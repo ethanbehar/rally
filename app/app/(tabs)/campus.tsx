@@ -40,7 +40,7 @@ export default function Campus() {
         data={data as any[]}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 200 }}
-        ListHeaderComponent={seg === "orgs" ? <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} /> : null}
+        ListHeaderComponent={seg === "orgs" ? <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} /> : seg === "tasks" ? <Button kind="soft" icon="cal" label="services you can book" onPress={() => router.push("/services")} /> : null}
         ListEmptyComponent={<Empty title="nothing here yet" />}
         renderItem={({ item }) =>
           seg === "tasks" ? <TaskCard task={item} /> :

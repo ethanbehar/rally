@@ -38,6 +38,7 @@ export default function ProfileScreen() {
       </Row>
       {u.bio ? <T size={15} asis>{u.bio}</T> : null}
       {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="bold" asis>{x}</T></View>)}</View> : null}
+      {u.interests?.length ? <View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>into</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(u.interests as string[]).map((x) => <View key={x} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: c.soft }}><T size={12.5} weight="bold">{x}</T></View>)}</View></View> : null}
       {!isMe ? (
         <Row>
           <Button label="message" style={{ flex: 1 }} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} />

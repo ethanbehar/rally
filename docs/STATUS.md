@@ -1,59 +1,64 @@
 # Status
 
-Written at the end of the first conversion from the clickable prototype. Read this before picking
+Written after the second build pass (backend completed and tested; screens added for it). Read this before picking
 the project up (person or model).
 
 ## How it was checked
 
-- **Database:** every migration applied to a real Postgres 16 with a stand-in for Supabase's auth
-  schema, then `supabase/tests/10_flows.sql` runs the rules end to end: school-email sign-up and the
-  App Store review exception, the name rules (60 days, rename removes the check), a full pickup task
-  from post → hold → claim → steps → proof → confirm → balance, auto-confirm, payouts gated on
-  verification, org creation gated on verification, officers-only channel, friends, DMs, blocking
-  (profile hidden, messages refused), pins (ride ban, expiry), reports hiding a photo after 3 people,
-  event capacity, public event page, account deletion. **All pass.**
+- **Database:** every migration is applied to a real Postgres 16 with a stand-in for Supabase's auth
+  schema, then `supabase/tests/` runs the rules end to end as different signed-in people. Covered:
+  sign-up rules and the App Store review exception, names, a full task from post → hold → claim →
+  steps → proof → confirm → balance, auto-confirm, payouts and org creation gated on the check,
+  friends, DMs, blocking, pins, reports, events and capacity, the public event page, account deletion,
+  **moderation** (queue, remove, pause, un-pause, org approval), **org tools** (invites, requests,
+  dues, check-in codes, points, removing members), **chat** (reactions, unsend, replies, polls, event
+  shares, group rename/add/leave), **location groups**, **services and bookings**, **alumni
+  hand-over**, and a sweep that reads every table as a student to catch rule loops. **All pass.**
+  That sweep caught a real bug from the first pass: the rules for events and RSVPs referred to each
+  other, so reading events would have failed in the app. Fixed.
 - **App logic:** `npm test` covers the task step bar / labels and date/name formatting.
-- **App screens:** type-checked against stand-in types for the libraries (packages couldn't be
-  installed where this was written). They have **not been run yet**. Expect a round of small fixes on
-  the first `npx expo run:ios` — wrong prop names on a library component, layout tweaks.
+- **App screens:** type-checked against stand-in types (packages can't be installed where this was
+  written). They have **not been run yet**. Expect a round of fixes on the first
+  `npx expo run:ios`: a wrong prop on a library component, a layout tweak, a query shape.
+- **Stripe functions:** written against Stripe's documented API and read through carefully, but never
+  executed. Test the task payment, cash-out and ID check in Stripe test mode before going live.
 
 ## Built
 
 | Area | Screens / pieces |
 |---|---|
-| Sign-up | school email → 6-digit code; "staff or alumni?" explainer; App Store review account |
-| Onboarding | name ("the name people know you by"), camera-first photo, class year, major; find friends (photo nudge after adding); join orgs; location ask ("always" explained) |
-| Home | feed of events, open tasks, posts/news, event updates for things you saved; "still going?" check-ins; "something to do" (friends out + live pins); notifications bell |
-| Events | detail with host bar, cover, save/going, who's going, capacity, comments, share link, post an update (host), report |
-| Tasks | claim screen ("how it goes"), task chat with pinned progress card, step bar, system lines with times, proof photo, confirm & pay, dispute, back out, rating; live bar above the tabs; card held on post via Stripe, charged on confirm |
-| Social | task chats with mini step bar, DMs, group and org channels, unread dots, new message picker, realtime chat in the regular Rally style with photos |
-| Campus | search + events / orgs / tasks / people; start an org |
-| Orgs | page with members + friends in it, join/leave/request, upcoming events, officers; creation with logo (required for official), verification gate |
-| Pins | composer tab with map preview, drag-circle selector (food/hang/need/alert/lost & found), duration, photo; map with friends + pins, hide yourself, thanks/report |
-| Profile | you tab (balance, orgs, preview), public profile (message, add friend, report reasons incl. not their photo / not their real name, block), settings (edit profile, name sheet, location mode, after-you-graduate email, notifications, legal, sign out, delete account) |
-| Money | balance, history, cash out (standard/instant), Stripe Connect onboarding, verified check required |
-| Verification | Stripe Identity: ID + selfie matched to the ID photo; webhook approves and clears report flags |
-| Website | landing page, public event pages with link previews, privacy, terms, support, universal links file, Vercel config |
-| Push | tokens saved after first meaningful action; every notification row is pushed; taps deep-link |
+| Sign-up | school email → 6-digit code; alumni sign in with their personal email; App Store review account |
+| Onboarding | name, camera-first photo, class year, major; find friends; join orgs; location ask |
+| Home | feed of events, open tasks, posts/news, event updates; "still going?"; live pins; notifications |
+| Events | detail, save/going, who's going, capacity, comments, host updates, report; **share into a chat**; **check-in by 4-digit code** with a list for hosts; **star rating afterwards** (hosts see the average) |
+| Tasks | claim, task chat with progress, proof photo, confirm & pay, dispute, back out, rating; card held on post, charged on confirm |
+| Social | task chats, DMs, groups, org channels, unread dots, realtime; **hold a message to react, reply, unsend or report**; **polls**; **group rename / add / leave** |
+| Campus | search + events / orgs / tasks / people; start an org; **services you can book** |
+| Orgs | page, join/leave/request/accept invite; creation with logo; **manage screen for officers: requests, invites, roles and titles, remove, dues tracking, attendance, points** |
+| Pins & map | composer, map with friends + pins, hide yourself; **"groups only" location with your own groups** |
+| Services | offer one (price, length, place), add open times, book a time (opens a chat with the provider), cancel from either side |
+| Profile | you tab, public profile with **interests**, settings (edit, name, location, after-you-graduate email, delete account) |
+| Money | balance, history, cash out, Stripe Connect onboarding, check required |
+| Verification | Stripe Identity: ID + selfie; webhook approves and clears report flags |
+| Moderation | **in-app screen for admins: open reports, dismiss / remove / remove-and-pause; approve or decline new orgs.** Paused accounts are hidden and can't post, message, or drop pins |
+| Alumni | **daily job moves the graduating class to alumni on July 1 and switches sign-in to their personal email** |
+| Website | landing, public event pages, privacy, terms, support, universal links, Vercel config |
+| Push | every notification row is pushed; taps deep-link |
 
-## Not built yet (from the prototype)
+## Not built yet
 
-Roughly in the order I'd do them:
-
-1. **Moderation screen** for you: open reports, hide content, suspend accounts, approve pending orgs
-   (orgs are created `pending`; flip `status` to `active` in the table editor for now).
-2. **Org tools:** roles & titles UI, invite/approve members, dues and club money, attendance check-ins,
-   recruitment, meeting notes, handoff binder, officer-only channel management.
-3. **Chat extras:** replies, reactions, unsend, mentions, polls, sharing events into chats, group editor.
-4. **Map extras:** groups you share with (location mode `groups`), spots/buildings, walking times.
-5. **Profile extras:** schedule from SIS screenshot, calendar/day view, mutuals, preferred name with dates.
-6. **Feed extras:** recaps with photo grids, photo of the week, campus unlock, off-campus picks,
-   openings/bookings (services), house points for Greek life, quick ratings after events, interests card.
-7. **Bookings/services, move-out swap, jobs** — separate product areas in the prototype.
-8. **Alumni space** — accounts keep working with `personal_email`, but moving sign-in to that email
-   when the school one expires needs an admin step (Supabase `auth.admin.updateUserById`) and the
-   alumni community itself isn't built.
+1. **Paying for dues and bookings in the app.** Dues are tracked (officers mark who paid) and
+   bookings are pay-in-person. Taking that money through Stripe is its own piece of work: club bank
+   accounts for dues, holds and no-show rules for bookings.
+2. **Org extras from the prototype:** recruitment, meeting notes, handoff binder, managing channels.
+3. **Chat:** @mentions.
+4. **Map:** building/spot directory, walking times.
+5. **Profile:** schedule from a SIS screenshot, calendar/day view, mutual friends.
+6. **Feed:** recaps with photo grids, photo of the week, campus unlock, off-campus picks.
+7. **Move-out swap, jobs** — separate product areas in the prototype.
+8. **Alumni community** — accounts carry over; an alumni-only space isn't built.
 9. **On-device face check** on new profile photos (Apple Vision via a small native module).
+10. **Android.** The code is cross-platform but only iOS and web are configured.
 
 ## Decisions made (change if you disagree)
 
@@ -64,4 +69,7 @@ Roughly in the order I'd do them:
 - Claimers don't need the check to do tasks; they need it to **cash out**. Running an org needs it.
 - Name rules: any name you go by, first + last, change once every 60 days, change removes the check.
 - Reports: 3 different people reporting a photo or name hides it until the person verifies.
+- Dues and bookings don't move money in the app yet (see above).
+- Reactions are five icons (like, love, funny, yes, no), not emoji, to match the rest of the app.
+- Nobody is told which location groups they're in.
 - Fonts: Outfit (headings) and Figtree (body) from Google Fonts, closest free match to the prototype.

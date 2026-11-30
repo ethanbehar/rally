@@ -23,4 +23,4 @@ sed '/^create role/d' tests/00_supabase_shim.sql > /tmp/rally_shim.sql
 run /tmp/rally_shim.sql
 for f in migrations/*.sql; do run "$f"; done
 run seed.sql
-$PSQL -v ON_ERROR_STOP=1 -d "$DB" -f tests/10_flows.sql | grep -E "PASSED|ERROR" || true
+$PSQL -v ON_ERROR_STOP=1 -d "$DB" -f tests/10_flows.sql 2>&1 | grep -E "PASSED|ERROR|CONTEXT|psql:" || true

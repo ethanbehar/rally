@@ -1,16 +1,22 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
-import { useMessages } from "@/hooks/data";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from "react-native";
+import { useEvent, useMe, useMessages, usePoll } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { clock } from "@/lib/format";
+import { clock, when } from "@/lib/format";
 import { friendlyError, signedUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
-import { Icon } from "./Icon";
-import { Avatar, IconButton, Row, T, useToast } from "./ui";
+import { Icon, type IconName } from "./Icon";
+import { ReportSheet } from "./ReportSheet";
+import { ActionList, Avatar, Button, Field, IconButton, Row, Sheet, T, useToast } from "./ui";
 
 type Person = { id: string; full_name: string; avatar_path: string | null };
+
+const REACTIONS: [api.Reaction, IconName, string][] = [["like", "thumb", "Like"], ["love", "heart", "Love"], ["laugh", "smile", "Funny"], ["yes", "check", "Yes"], ["no", "close", "No"]];
+const reactionIcon = (r: api.Reaction): IconName => REACTIONS.find((x) => x[0] === r)?.[1] ?? "thumb";
 
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   const c = useColors();
@@ -26,21 +32,85 @@ function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   );
 }
 
-/** Chat in the regular Rally style: avatar + name + plain text rows, grouped by sender.
- *  System messages (task steps, payments) are centered lines with a small icon. */
-export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true }: { threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean }) {
+/** A poll inside a chat: tap an option to vote, tap again to take it back. */
+function PollCard({ id, myId }: { id: string; myId: string }) {
   const c = useColors();
   const toast = useToast();
+  const q = usePoll(id);
+  const p = q.data;
+  if (!p) return <View style={{ height: 80, borderRadius: 14, backgroundColor: c.soft }} />;
+  const voters = new Set(p.votes.map((v) => v.user_id)).size;
+  const vote = async (i: number) => { try { await api.votePoll(p.id, i); q.refetch(); } catch (e) { toast(friendlyError(e)); } };
+  return (
+    <View style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: c.card, maxWidth: 300 }}>
+      <T size={15} weight="black" asis>{p.question}</T>
+      {p.options.map((o, i) => {
+        const n = p.votes.filter((v) => v.option_idx === i).length;
+        const mine = p.votes.some((v) => v.option_idx === i && v.user_id === myId);
+        return (
+          <Pressable key={i} disabled={!!p.closed_at} onPress={() => vote(i)} accessibilityRole="button" accessibilityLabel={`Vote for ${o}`} style={{ minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: mine ? c.ink : c.line, overflow: "hidden", justifyContent: "center" }}>
+            <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${voters ? (n / voters) * 100 : 0}%`, backgroundColor: mine ? c.blue : c.soft }} />
+            <Row style={{ paddingHorizontal: 10 }}><T size={14} weight={mine ? "black" : "bold"} asis style={{ flex: 1 }}>{o}</T><T size={13} weight="bold" color={c.muted2}>{n}</T></Row>
+          </Pressable>
+        );
+      })}
+      <Row>
+        <T size={12} color={c.muted2} style={{ flex: 1 }}>{voters} {voters === 1 ? "vote" : "votes"}{p.closed_at ? " · closed" : p.multi ? " · pick any" : ""}</T>
+        {!p.closed_at && p.created_by === myId ? <T size={12} weight="bold" color={c.muted2} onPress={async () => { try { await api.closePoll(p.id); q.refetch(); } catch (e) { toast(friendlyError(e)); } }}>close poll</T> : null}
+      </Row>
+    </View>
+  );
+}
+
+/** An event someone shared into the chat. */
+function EventShare({ id }: { id: string }) {
+  const c = useColors();
+  const q = useEvent(id);
+  const e = q.data;
+  if (!e) return <View style={{ height: 60, borderRadius: 14, backgroundColor: c.soft }} />;
+  return (
+    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 14, backgroundColor: c.card, maxWidth: 300 }}>
+      <View style={{ width: 42, height: 46, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
+        <T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleString("en", { month: "short" })}</T>
+        <T size={17} weight="display">{new Date(e.starts_at).getDate()}</T>
+      </View>
+      <View style={{ flex: 1 }}>
+        <T size={14.5} weight="black" asis lines={1}>{e.title}</T>
+        <T size={12} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
+      </View>
+      <Icon name="chevron" size={14} color={c.muted} />
+    </Pressable>
+  );
+}
+
+/** Chat in the regular Rally style: avatar + name + plain text rows, grouped by sender.
+ *  System messages (task steps, payments) are centered lines with a small icon.
+ *  Hold a message to react, reply, unsend or report. */
+export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true }: { threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const me = useMe();
+  const myId = me.data?.id ?? "";
   const msgs = useMessages(threadId);
   const [draft, setDraft] = useState("");
+  const [picked, setPicked] = useState<api.Message | null>(null);
+  const [replyTo, setReplyTo] = useState<api.Message | null>(null);
+  const [rep, setRep] = useState<api.Message | null>(null);
+  const [add, setAdd] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pq, setPq] = useState("");
+  const [opts, setOpts] = useState(["", ""]);
   const list = useRef<FlatList>(null);
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  const msgById = useMemo(() => new Map((msgs.data ?? []).map((m) => [m.id, m])), [msgs.data]);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["messages", threadId] });
 
   const rows = useMemo(() => {
     let prev: string | null = null;
     return (msgs.data ?? []).map((m) => {
       if (m.kind === "system") { prev = null; return { m, first: false }; }
-      const first = prev !== m.sender_id;
+      const first = prev !== m.sender_id || !!m.reply_to;
       prev = m.sender_id;
       return { m, first };
     });
@@ -48,17 +118,26 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
 
   useEffect(() => { setTimeout(() => list.current?.scrollToEnd({ animated: true }), 60); }, [rows.length]);
 
+  const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast(friendlyError(e)); } };
   const send = async () => {
     const b = draft.trim();
     if (!b) return;
-    setDraft("");
-    try { await api.sendMessage(threadId, b); } catch (e) { toast(friendlyError(e)); setDraft(b); }
+    const r = replyTo;
+    setDraft(""); setReplyTo(null);
+    try { await api.sendMessage(threadId, b, undefined, r?.id); } catch (e) { toast(friendlyError(e)); setDraft(b); setReplyTo(r); }
   };
   const photo = async () => {
+    setAdd(false);
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
     if (r.canceled) return;
     try { const path = await uploadImage("chat", r.assets[0].uri, threadId); await api.sendMessage(threadId, "", path); } catch (e) { toast(friendlyError(e)); }
   };
+  const makePoll = async () => {
+    const clean = opts.map((o) => o.trim()).filter(Boolean);
+    if (pq.trim().length < 2 || clean.length < 2) { toast("add a question and at least two options"); return; }
+    try { await api.createPoll(threadId, pq.trim(), clean); setPollOpen(false); setPq(""); setOpts(["", ""]); } catch (e) { toast(friendlyError(e)); }
+  };
+  const nameOf = (id: string | null) => byId.get(id ?? "")?.full_name ?? "someone";
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={8}>
@@ -68,7 +147,6 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         data={rows}
         keyExtractor={(r) => r.m.id}
         contentContainerStyle={{ padding: 14, gap: 2 }}
-        ListHeaderComponent={<T size={11.5} weight="black" color={c.faint} center style={{ paddingVertical: 4 }}>today</T>}
         renderItem={({ item: { m, first } }) => {
           if (m.kind === "system") {
             const money = !!(m.meta as any)?.money;
@@ -86,26 +164,89 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
             );
           }
           const who = byId.get(m.sender_id ?? "") ?? { id: "", full_name: "someone", avatar_path: null };
+          const meta = m.meta as { type?: string; poll_id?: string; event_id?: string; proof?: boolean };
+          const parent = m.reply_to ? msgById.get(m.reply_to) : null;
+          const counts = new Map<api.Reaction, { n: number; mine: boolean }>();
+          (m.reactions ?? []).forEach((r) => { const x = counts.get(r.reaction) ?? { n: 0, mine: false }; counts.set(r.reaction, { n: x.n + 1, mine: x.mine || r.user_id === myId }); });
           return (
-            <Row gap={12} style={{ alignItems: "flex-start", marginTop: first ? 10 : 2 }}>
+            <Pressable onLongPress={() => setPicked(m)} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={{ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2 }}>
               {first ? <Avatar name={who.full_name} path={who.avatar_path} size={38} /> : <View style={{ width: 38 }} />}
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: 3 }}>
                 {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis>{who.full_name}</T><T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
-                {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={(m.meta as any)?.proof ? "proof photo" : undefined} /> : null}
-                {m.body ? <T size={15} asis>{m.body}</T> : null}
+                {m.reply_to ? (
+                  <Row gap={6} style={{ paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: c.line }}>
+                    <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>{parent?.body ? "  " + parent.body : parent?.image_path ? "  photo" : ""}</T>
+                  </Row>
+                ) : null}
+                {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
+                {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
+                  : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
+                  : m.body ? <T size={15} asis>{m.body}</T> : null}
+                {counts.size ? (
+                  <Row gap={6} style={{ flexWrap: "wrap" }}>
+                    {[...counts.entries()].map(([r, x]) => (
+                      <Pressable key={r} onPress={() => run(() => api.react(m.id, r))} accessibilityLabel={`${r}, ${x.n}`} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 13, backgroundColor: x.mine ? c.blue : c.soft }}>
+                        <Icon name={reactionIcon(r)} size={13} color={x.mine ? c.blueInk : c.muted2} />
+                        <T size={12} weight="black" color={x.mine ? c.blueInk : c.muted2}>{x.n}</T>
+                      </Pressable>
+                    ))}
+                  </Row>
+                ) : null}
               </View>
-            </Row>
+            </Pressable>
           );
         }}
       />
       <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
         {bottom}
+        {replyTo ? (
+          <Row gap={8} style={{ paddingHorizontal: 6 }}>
+            <Icon name="reply" size={14} color={c.muted2} />
+            <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>replying to <T size={12.5} weight="bold" color={c.muted2} asis>{nameOf(replyTo.sender_id)}</T>{replyTo.body ? "  " + replyTo.body : ""}</T>
+            <IconButton name="close" label="Cancel reply" size={14} onPress={() => setReplyTo(null)} />
+          </Row>
+        ) : null}
         <Row gap={2} style={{ minHeight: 52, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div, alignItems: "flex-end" }}>
-          {canPhoto ? <IconButton name="plus" label="Add a photo" onPress={photo} size={20} /> : null}
+          {canPhoto ? <IconButton name="plus" label="Add a photo or poll" onPress={() => (canPoll ? setAdd(true) : photo())} size={20} /> : null}
           <TextInput value={draft} onChangeText={setDraft} placeholder={placeholder} placeholderTextColor={c.faint} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           <IconButton name="send" label="Send message" onPress={send} size={18} bg={draft.trim() ? c.blue : "transparent"} />
         </Row>
       </View>
+
+      <Sheet open={!!picked} onClose={() => setPicked(null)}>
+        <Row gap={8} style={{ justifyContent: "center" }}>
+          {REACTIONS.map(([r, icon, label]) => {
+            const on = picked?.reactions?.some((x) => x.user_id === myId && x.reaction === r);
+            return (
+              <Pressable key={r} accessibilityRole="button" accessibilityLabel={label} onPress={() => { const m = picked!; setPicked(null); run(() => api.react(m.id, r)); }} style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.blue : c.card }}>
+                <Icon name={icon} size={22} color={on ? c.blueInk : c.ink} />
+              </Pressable>
+            );
+          })}
+        </Row>
+        <ActionList items={[
+          { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
+          ...(picked?.sender_id === myId
+            ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }]
+            : [{ label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
+        ]} />
+      </Sheet>
+
+      <Sheet open={add} onClose={() => setAdd(false)}>
+        <ActionList items={[
+          { label: "photo", icon: "camera", onPress: photo },
+          { label: "poll", icon: "poll", onPress: () => { setAdd(false); setPollOpen(true); } },
+        ]} />
+      </Sheet>
+
+      <Sheet open={pollOpen} onClose={() => setPollOpen(false)} title="new poll">
+        <Field value={pq} onChangeText={setPq} placeholder="ask something" maxLength={140} />
+        {opts.map((o, i) => <Field key={i} value={o} onChangeText={(v) => setOpts(opts.map((x, j) => (j === i ? v : x)))} placeholder={`option ${i + 1}`} maxLength={60} />)}
+        {opts.length < 6 ? <T size={13} weight="bold" color={c.muted2} onPress={() => setOpts([...opts, ""])}>add an option</T> : null}
+        <Button label="send poll" onPress={makePoll} />
+      </Sheet>
+
+      <ReportSheet target={rep ? { type: "message", id: rep.id } : null} onClose={() => setRep(null)} />
     </KeyboardAvoidingView>
   );
 }

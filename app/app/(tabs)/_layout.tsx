@@ -22,6 +22,12 @@ export default function TabsLayout() {
   const unread = (threads.data ?? []).filter((t) => t.unread).length;
   return (
     <View style={{ flex: 1 }}>
+      {me.data?.suspended_at ? (
+        <View style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: c.pink }}>
+          <T size={13} weight="black" color={c.pinkInk} center>your account is paused · you can look around but not post</T>
+          <T size={12} color={c.pinkInk} center onPress={() => router.push("/support")}>contact support</T>
+        </View>
+      ) : null}
       <Tabs
         screenOptions={{ headerShown: false }}
         tabBar={({ state, navigation }) => (

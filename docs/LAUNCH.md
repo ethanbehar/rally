@@ -1,121 +1,206 @@
-# Launching Rally
+# Launching Rally — every step, in order
 
-Do these in order. Anything in `CAPS` is something you fill in. Budget: Apple developer account
-$99/year; Supabase and Vercel are free to start; Stripe charges per transaction.
+You do these once. Each step says where to click and what to paste. Words in `CAPS` are values you
+fill in. Dashboards rename menus now and then; if a label is slightly different, pick the closest one.
+
+**Cost:** Apple Developer $99/year. Supabase, Vercel, Expo and Stripe are free to start (Stripe takes a
+cut per payment; ID checks cost about $1.50 each).
+
+**Keep a note open** called "rally keys" and paste each value in as you get it:
+
+```
+DOMAIN            = (the domain you bought, e.g. rallycampus.app — no https://)
+SUPABASE_URL      =
+SUPABASE_ANON_KEY =
+SUPABASE_REF      = (the random id in the Supabase URL)
+STRIPE_PK         = pk_test_...
+STRIPE_SK         = sk_test_...
+STRIPE_WHSEC      = whsec_...
+RALLY_SECRET      = (make up a long random string, 40+ characters)
+APPLE_TEAM_ID     =
+BUNDLE_ID         = com.YOURDOMAIN.rally   (your domain backwards + .rally)
+```
+
+Maps need nothing: on iPhone the app uses Apple Maps, which is built in and needs no key.
 
 ---
 
-## 1. Accounts you need
+## Part 1 — Your Mac (15 min)
 
-| Account | Why | Link |
-|---|---|---|
-| Apple Developer Program | publish to the App Store | developer.apple.com/programs |
-| Expo (EAS) | builds the iPhone app in the cloud and submits it | expo.dev |
-| Supabase | database, sign-in codes, chat, photos | supabase.com |
-| Stripe | holding task money, payouts, ID checks | stripe.com |
-| Vercel (or Netlify/Cloudflare Pages) | hosts the website on your domain | vercel.com |
-| GitHub | keeps the code; Vercel deploys from it | github.com |
-
-You also need a Mac with Xcode for running the app locally (EAS can build without one, but testing is much easier with it).
-
-## 2. Backend (Supabase)
-
-1. Create a project. Note the **Project URL**, **anon key** and **service role key** (Settings → API).
-2. Install the CLI: `brew install supabase/tap/supabase`, then in `rally-app/`:
+1. Install **Xcode** from the Mac App Store. Open it once and accept the license.
+2. Install **Homebrew**: paste the command from brew.sh into Terminal.
+3. In Terminal:
    ```bash
-   supabase link --project-ref YOUR_PROJECT_REF
-   supabase db push              # runs everything in supabase/migrations
-   psql "$(supabase db url)" -f supabase/seed.sql   # adds RPI; add more schools later
+   brew install node supabase/tap/supabase
+   npm install -g eas-cli
+   git clone https://github.com/ethanbehar/rally.git
+   cd rally
    ```
-3. **School-email only sign-up:** Authentication → Hooks → *Before User Created* → Postgres function
-   `public.hook_before_user_created`. (Also in `supabase/config.toml` for local dev.)
-4. **Sign-in by code:** Authentication → Email → turn on Email OTP, code length 6. Edit the email
-   template so it shows `{{ .Token }}` (the 6-digit code) instead of a magic link. Set up custom SMTP
-   (Resend, Postmark…) so codes come from `no-reply@YOUR_DOMAIN` and don't hit spam.
-5. **Functions:**
+
+## Part 2 — Supabase: database, sign-in, chat, photos (30 min)
+
+1. supabase.com → **New project**. Name `rally`, pick a strong database password (save it), region
+   East US. Wait about two minutes.
+2. **Project Settings → API**: copy *Project URL* → `SUPABASE_URL`, *anon public* key →
+   `SUPABASE_ANON_KEY`. The ref is the part of the URL before `.supabase.co` → `SUPABASE_REF`.
+3. In Terminal, inside `rally/`:
    ```bash
-   cp supabase/functions/.env.example supabase/functions/.env   # fill in
+   supabase login
+   supabase link --project-ref SUPABASE_REF      # asks for the database password
+   supabase db push                              # creates every table and rule
+   ```
+4. Add RPI as the first school: Supabase → **SQL Editor** → paste the contents of
+   `supabase/seed.sql` → **Run**.
+5. **Only school emails can sign up:** Authentication → **Hooks** → *Before User Created* → enable →
+   type *Postgres* → schema `public` → function `hook_before_user_created` → save.
+6. **Sign-in by 6-digit code:** Authentication → **Sign In / Providers → Email**: turn **on** "Email
+   OTP", length **6**, and turn **off** "Confirm email". Then Authentication → **Emails → Templates →
+   Magic Link** and replace the body with:
+   ```html
+   <h2>Your Rally code</h2><p style="font-size:28px;letter-spacing:4px"><b>{{ .Token }}</b></p>
+   <p>It works for 10 minutes. If you didn't ask for this, ignore it.</p>
+   ```
+7. **Email that actually arrives** (Supabase's built-in sender is limited to a few emails an hour):
+   make a free account at resend.com → **Domains → Add** your `DOMAIN` → add the DNS records it shows
+   at your domain registrar → **API Keys → Create**. Then Supabase → Authentication → **Emails → SMTP
+   Settings** → enable custom SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = the
+   Resend API key, sender `no-reply@DOMAIN`, name `Rally`.
+8. **Check the timers:** Database → **Cron** (enable the integration if asked). You should see
+   `rally-auto-confirm` and `rally-graduate`. If they're missing, enable **pg_cron** under Database →
+   Extensions and run in the SQL Editor:
+   ```sql
+   select cron.schedule('rally-auto-confirm', '*/5 * * * *', 'select public.auto_confirm_due_tasks()');
+   select cron.schedule('rally-graduate', '15 9 * * *', 'select public.graduate_class()');
+   ```
+
+## Part 3 — Stripe: holding task money, payouts, ID checks (30 min)
+
+Do all of this in **test mode** first (toggle at the top of the Stripe dashboard).
+
+1. stripe.com → create an account. **Developers → API keys**: copy *Publishable key* → `STRIPE_PK`,
+   *Secret key* → `STRIPE_SK`.
+2. **Connect** (this pays students): left menu → Connect → **Get started** → choose *Platform or
+   marketplace* → payouts to **Express** accounts. In Connect → Settings → Branding, set the name to Rally.
+3. **Identity** (the ID + selfie check): left menu → More → **Identity** → Get started → accept.
+4. **Webhook:** Developers → Webhooks → **Add endpoint**
+   - URL: `https://SUPABASE_REF.supabase.co/functions/v1/stripe-webhook`
+   - Events: `payment_intent.amount_capturable_updated`, `payment_intent.canceled`, `account.updated`,
+     `identity.verification_session.verified`, `identity.verification_session.requires_input`
+   - After saving, click **Reveal signing secret** → `STRIPE_WHSEC`.
+5. Give the keys to the backend. In Terminal, inside `rally/`:
+   ```bash
+   cp supabase/functions/.env.example supabase/functions/.env
+   open -e supabase/functions/.env
+   ```
+   Fill in: `STRIPE_SECRET_KEY` = STRIPE_SK, `STRIPE_WEBHOOK_SECRET` = STRIPE_WHSEC,
+   `RALLY_WEBHOOK_SECRET` = RALLY_SECRET, `APP_URL` = `https://DOMAIN`. Save, then:
+   ```bash
    supabase secrets set --env-file supabase/functions/.env
    supabase functions deploy payments cash-out verify stripe-webhook push
    ```
-6. **Database webhooks** (Database → Webhooks), each with header `x-rally-secret: RALLY_WEBHOOK_SECRET`:
-   - `notifications` INSERT → `https://YOUR_PROJECT.supabase.co/functions/v1/push`
-   - `tasks` UPDATE → `https://YOUR_PROJECT.supabase.co/functions/v1/payments` (the function charges the
-     held card when a task completes and releases the hold when it's cancelled)
-7. **Auto-confirm:** the migration schedules `auto_confirm_due_tasks()` every 5 minutes with pg_cron.
-   Check Database → Cron that `rally-auto-confirm` exists.
-8. **App Store review account:** add the reviewer email you'll give Apple:
-   `insert into review_accounts (email, school_id) select 'appreview@YOUR_DOMAIN', id from schools where short_name = 'RPI';`
+6. **Two database webhooks** (Supabase → Database → **Webhooks → Create**; enable if asked). For both:
+   method POST, add HTTP header `x-rally-secret` = RALLY_SECRET.
+   - Name `push` · table `notifications` · event **Insert** · URL
+     `https://SUPABASE_REF.supabase.co/functions/v1/push`
+   - Name `task-payments` · table `tasks` · event **Update** · URL
+     `https://SUPABASE_REF.supabase.co/functions/v1/payments`
+7. **Going live later:** finish Stripe's business details and bank account, switch off test mode,
+   repeat steps 1, 4 and 5 with the live keys, and put the live publishable key in the app (Part 4).
 
-## 3. Payments (Stripe)
+> Before real money moves, read Stripe's rules for marketplaces and decide whether Rally takes a fee
+> (it takes none now). I'm not a lawyer or accountant; a short call with one is worth it here.
 
-1. Activate your Stripe account (business details, bank account).
-2. Turn on **Connect** (Express accounts) — students get paid out through it.
-3. Turn on **Identity** — this is the ID + selfie check behind the verified mark.
-4. Developers → Webhooks → add endpoint `https://YOUR_PROJECT.supabase.co/functions/v1/stripe-webhook`
-   with events: `payment_intent.amount_capturable_updated`, `payment_intent.canceled`,
-   `account.updated`, `identity.verification_session.verified`,
-   `identity.verification_session.requires_input`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-5. Keys: secret key → functions `.env`; publishable key → `app/.env`.
-6. Apple Pay (optional, recommended): create a Merchant ID `merchant.YOUR_BUNDLE_ID` in your Apple
-   developer account and add it in Stripe → Settings → Payment methods → Apple Pay.
-
-> Money rules to check with an accountant/lawyer before real money moves: Stripe's terms for
-> marketplaces, whether you charge a fee (the code currently takes none), and 1099-K reporting for
-> students who earn over the threshold (Stripe Connect handles the forms).
-
-## 4. The app (Expo)
+## Part 4 — Run the app on your Mac (20 min)
 
 ```bash
 cd app
-cp .env.example .env     # Supabase URL + anon key, Stripe publishable key, YOUR_DOMAIN, bundle id, team id
-npm install && npx expo install --fix
-npx expo run:ios         # first run builds the native app (a few minutes)
+cp .env.example .env
+open -e .env
+```
+Fill in `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+(STRIPE_PK), `EXPO_PUBLIC_DOMAIN` (DOMAIN), `IOS_BUNDLE_ID` (BUNDLE_ID). Leave `APPLE_TEAM_ID` for Part 6.
+
+```bash
+npm install
+npx expo install --fix
+npx expo run:ios          # first time takes several minutes; the simulator opens with Rally
 ```
 
-- Sign in with your own school email, go through onboarding, post a task from a second account
-  (a second simulator or a friend) and run it start to finish.
-- Replace `assets/icon.png` (1024×1024, no transparency) and `assets/splash.png` with your real logo.
+This is the first time the screens run for real, so expect some errors. Paste them to Claude and
+they get fixed quickly — see STATUS.md.
 
-## 5. The website on your domain
+**Make yourself the admin** (after you've signed up in the app with your RPI email). Supabase → SQL Editor:
+```sql
+insert into admins (user_id) select id from profiles where school_email = 'YOU@rpi.edu';
+```
+Settings in the app now shows **moderation**: reports, and new orgs waiting for approval.
 
-1. Push `rally-app` to a GitHub repo. In Vercel: New Project → import → **Root directory `app`**.
-   `vercel.json` already sets the build (`expo export --platform web`) and link rewrites.
-2. Add environment variables in Vercel (same `EXPO_PUBLIC_*` values as `.env`).
-3. Vercel → Domains → add `YOUR_DOMAIN`, then at your domain registrar set the DNS records Vercel shows
-   (an `A` record for the root and a `CNAME` for `www`).
-4. Universal links (so `YOUR_DOMAIN/e/...` opens the app): edit
-   `public/.well-known/apple-app-site-association` — replace `APPLE_TEAM_ID` and the bundle id — and
-   redeploy. Check it at `https://YOUR_DOMAIN/.well-known/apple-app-site-association`.
-5. Supabase → Authentication → URL configuration: Site URL `https://YOUR_DOMAIN`, redirect URLs
-   `https://YOUR_DOMAIN/**` and `rally://**`.
+**Try a full task:** a task needs two people. Sign up a friend (or a second RPI address), post a
+task from one, pay with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC), claim it
+from the other, and run it to "confirm & pay".
 
-What the website has: a landing page, public event pages for share links (`/e/<id>`, poster info
-only), privacy, terms, support, and the full app for signed-in students on desktop.
+## Part 5 — The website on your domain (20 min)
 
-## 6. App Store
+1. vercel.com → sign in with GitHub → **Add New → Project** → import `ethanbehar/rally`.
+2. **Root Directory:** `app`. Leave the rest (the repo's `vercel.json` sets the build).
+3. **Environment Variables:** add the four `EXPO_PUBLIC_...` values from `app/.env`. Deploy.
+4. Project → **Settings → Domains** → add `DOMAIN` and `www.DOMAIN`. Vercel shows two DNS records;
+   add them where you bought the domain (an `A` record for `@` and a `CNAME` for `www`). Wait until
+   Vercel shows both as valid.
+5. Supabase → Authentication → **URL Configuration**: Site URL `https://DOMAIN`; Redirect URLs
+   `https://DOMAIN/**` and `rally://**`.
 
-1. `npm i -g eas-cli && eas login && eas build:configure`
-2. App Store Connect → My Apps → **+** → new app with your bundle id. Put its numeric id in `eas.json`.
-3. `eas build --platform ios --profile production` then `eas submit --platform ios`.
-4. TestFlight: install on your phone and a few friends' phones first. Fix what breaks.
-5. Fill in the listing:
-   - **Privacy policy URL:** `https://YOUR_DOMAIN/privacy` · **Support URL:** `https://YOUR_DOMAIN/support`
-   - **App Privacy** labels: Contact info (email), Name, Photos, Precise location, User content,
-     Identifiers (user id), Purchases/financial info (via Stripe). Linked to the user; not used for tracking.
-   - **Age rating:** 17+ is safest for an app with user chat and location (or 12+ with
-     moderation answers — Apple's questionnaire decides).
-   - **Sign-in required:** give the review account email from step 2.8 and explain sign-in is by
-     6-digit email code. Apple reviewers can't receive your codes, so either (a) use an inbox you can
-     read and reply to the reviewer's note with the code during review, or (b) set that account's
-     OTP via Supabase's test OTP setting (Auth → Providers → Email → "Test OTPs") so a fixed code works.
-6. Things Apple checks for an app like this (already built in): in-app account deletion
-   (Settings → delete account), report and block on users and content, location permission
-   explanations, and no paid digital content (tasks are real-world services, so Stripe is allowed
-   instead of in-app purchase).
+The site has the landing page, share pages for events (`DOMAIN/e/...`), privacy, terms, support, and
+the whole app for signed-in students on a laptop.
 
-## 7. After launch
+## Part 6 — Apple and the App Store (1–2 hours, plus Apple's review)
 
-- Watch the `reports` table daily (or build the moderation screen listed in STATUS.md).
-- Add schools: `insert into schools (name, short_name, email_domains) values (...)`.
-- Regenerate types after schema changes: `npx supabase gen types typescript --linked > app/src/lib/database.types.ts`.
+1. developer.apple.com/programs → **Enroll** ($99). Approval takes up to two days.
+2. developer.apple.com/account → **Membership details** → copy *Team ID* → `APPLE_TEAM_ID`. Put it in
+   `app/.env`.
+3. Make share links open the app: edit `app/public/.well-known/apple-app-site-association` and replace
+   both `APPLE_TEAM_ID.com.yourdomain.rally` with `APPLE_TEAM_ID.BUNDLE_ID`. Commit and push; Vercel
+   redeploys. Check `https://DOMAIN/.well-known/apple-app-site-association` loads.
+4. **Apple Pay** (optional): developer.apple.com → Certificates, IDs & Profiles → Identifiers → **+**
+   → Merchant IDs → `merchant.BUNDLE_ID`. Then Stripe → Settings → Payment methods → Apple Pay → add it.
+5. appstoreconnect.apple.com → **Apps → +  → New App**: iOS, name "Rally" (add a word if taken), bundle
+   id BUNDLE_ID (create it when prompted), SKU `rally`. Open the app's **App Information** and copy the
+   numeric *Apple ID* into `app/eas.json` in place of `YOUR_APP_STORE_CONNECT_APP_ID`.
+6. Build and upload:
+   ```bash
+   cd app
+   eas login
+   eas build:configure
+   eas build --platform ios --profile production     # say yes when it offers to create certificates
+   eas submit --platform ios --latest
+   ```
+7. **TestFlight** (in App Store Connect): add yourself and a few friends as testers. Use it for a
+   week. Fix what breaks before you submit.
+8. **A sign-in for Apple's reviewer.** Supabase SQL Editor:
+   ```sql
+   insert into review_accounts (email, school_id) select 'appreview@DOMAIN', id from schools where short_name = 'RPI';
+   ```
+   Then Authentication → Sign In / Providers → Email → **Test OTPs**: add `appreview@DOMAIN` with code
+   `123456`. In App Store Connect → App Review Information: username `appreview@DOMAIN`, password
+   `123456`, and the note "Sign-in is by emailed code. Enter the email, then the code 123456."
+9. Fill in the listing:
+   - Privacy Policy URL `https://DOMAIN/privacy` · Support URL `https://DOMAIN/support`
+   - **App Privacy:** Contact info (email), Name, Photos, Precise location, User content, Identifiers,
+     Financial info. All "linked to you", none "used for tracking".
+   - **Age rating:** answer the questionnaire honestly; user-generated content and location usually land
+     on 17+ (or 13+/16+ under Apple's newer ratings).
+   - Screenshots: 6.9" iPhone. Take them from the simulator with ⌘S.
+10. **Submit for review.** Apple checks these, and they're already built: delete account in settings,
+    report and block on people and content, a reason shown for each permission, and payments for
+    real-world tasks through Stripe (allowed; in-app purchase is only for digital goods).
+
+## Part 7 — Running it day to day
+
+- **Moderation:** Settings → moderation. Dismiss, remove, or remove-and-pause. Undo a pause in the SQL
+  Editor with `select mod_unsuspend('USER_ID');` (as an admin in the app) or by clearing
+  `profiles.suspended_at`.
+- **New orgs** wait for you in the same screen; approving one announces it in the feed.
+- **Another school:** `insert into schools (name, short_name, email_domains) values ('…', '…', '{school.edu}');`
+- **After any database change:** `supabase db push`, then
+  `npx supabase gen types typescript --linked > app/src/lib/database.types.ts`.
+- **Testing the rules locally:** `supabase/tests/run.sh` (needs a local Postgres).

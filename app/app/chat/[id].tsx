@@ -1,16 +1,27 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Alert, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView } from "@/components/ChatView";
-import { Avatar, IconButton, Loading, Row, T } from "@/components/ui";
-import { useMe, useThread } from "@/hooks/data";
+import { ActionList, Avatar, Button, Field, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { useFriends, useMe, useThread } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 export default function Chat() {
   const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
   const th = useThread(id);
   const me = useMe();
+  const friends = useFriends();
+  const [menu, setMenu] = useState(false);
+  const [rename, setRename] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
   const t = th.data;
   const people = t.members.map((m) => m.user);
@@ -18,17 +29,48 @@ export default function Chat() {
   if (t.kind === "task" && t.task_id) return <Redirect href={`/task/${t.task_id}`} />;
   const title = t.name ? (t.kind === "org_channel" ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");
   const dm = t.kind === "dm" ? others[0] : null;
+  const group = t.kind === "group";
+  const inIt = new Set(people.map((p) => p.id));
+  const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+    try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
+  };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
       <Row style={{ paddingHorizontal: 6, paddingVertical: 8 }}>
         <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} />
         <Avatar name={title} path={dm?.avatar_path} size={36} square={t.kind === "org_channel"} />
         <View style={{ flex: 1 }}>
-          <T size={16} weight="black" asis lines={1} onPress={() => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : undefined)}>{title}</T>
+          <T size={16} weight="black" asis lines={1} onPress={() => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : group ? setMenu(true) : undefined)}>{title}</T>
           <T size={12} color={c.muted2}>{t.kind === "dm" ? "message" : `${people.length} people`}</T>
         </View>
+        {group ? <IconButton name="more" label="Group options" onPress={() => setMenu(true)} /> : null}
       </Row>
       <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+
+      <Sheet open={menu} onClose={() => setMenu(false)} title={title} sub={`${people.length} people`}>
+        {people.map((p) => (
+          <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Avatar name={p.full_name} path={p.avatar_path} size={34} /><T size={15} weight="bold" asis>{p.full_name}</T>
+          </Pressable>
+        ))}
+        <ActionList items={[
+          { label: "rename group", onPress: () => { setName(t.name ?? ""); setMenu(false); setRename(true); } },
+          { label: "add a friend", icon: "plus", onPress: () => { setMenu(false); setAdding(true); } },
+          { label: "leave group", danger: true, onPress: () => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" }, { text: "leave", style: "destructive", onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }]) },
+        ]} />
+      </Sheet>
+      <Sheet open={rename} onClose={() => setRename(false)} title="rename group">
+        <Field value={name} onChangeText={setName} maxLength={40} placeholder="group name" />
+        <Button label="save" disabled={!name.trim()} onPress={() => run(() => api.renameGroup(t.id, name.trim())).then(() => setRename(false))} />
+      </Sheet>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="add a friend">
+        {canAdd.length ? canAdd.map((f) => (
+          <Pressable key={f.id} onPress={() => run(() => api.addToGroup(t.id, f.id), `${f.full_name.split(" ")[0]} added`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+            <Avatar name={f.full_name} path={f.avatar_path} size={34} /><T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T><T size={13} weight="black" color={c.blueInk}>add</T>
+          </Pressable>
+        )) : <T size={14} color={c.muted2}>all your friends are already here</T>}
+      </Sheet>
     </SafeAreaView>
   );
 }

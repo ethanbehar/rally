@@ -30,6 +30,19 @@ export const useComments = (type: "event" | "post" | "task" | "pin", id: string)
   useQuery({ queryKey: ["comments", type, id], queryFn: () => api.comments(type, id), enabled: !!id });
 export const useFriendLocations = () => useQuery({ queryKey: ["friendLocations"], queryFn: api.friendLocations, refetchInterval: 30_000 });
 
+export const useIsAdmin = () => useQuery({ queryKey: ["isAdmin"], queryFn: api.isAdmin, staleTime: 600_000 });
+export const useModQueue = () => useQuery({ queryKey: ["modQueue"], queryFn: api.modQueue });
+export const useModOrgs = () => useQuery({ queryKey: ["modOrgs"], queryFn: api.modPendingOrgs });
+export const useOrgRequests = (id: string, on: boolean) => useQuery({ queryKey: ["org", id, "requests"], queryFn: () => api.orgRequests(id), enabled: on });
+export const useOrgDues = (id: string) => useQuery({ queryKey: ["org", id, "dues"], queryFn: () => api.orgDues(id) });
+export const useOrgAttendance = (id: string, on: boolean) => useQuery({ queryKey: ["org", id, "attendance"], queryFn: () => api.orgAttendance(id), enabled: on });
+export const useOrgPoints = (id: string) => useQuery({ queryKey: ["org", id, "points"], queryFn: () => api.orgPoints(id) });
+export const useIsEventHost = (id: string) => useQuery({ queryKey: ["event", id, "host"], queryFn: () => api.isEventHost(id) });
+export const useShareGroups = () => useQuery({ queryKey: ["shareGroups"], queryFn: api.shareGroups });
+export const useServices = () => useQuery({ queryKey: ["services"], queryFn: api.services });
+export const useService = (id: string) => useQuery({ queryKey: ["service", id], queryFn: () => api.service(id) });
+export const usePoll = (id: string) => useQuery({ queryKey: ["poll", id], queryFn: () => api.poll(id) });
+
 /** Messages in a thread, kept live with a realtime subscription. */
 export function useMessages(threadId: string | null | undefined) {
   const qc = useQueryClient();
@@ -42,6 +55,10 @@ export function useMessages(threadId: string | null | undefined) {
         qc.setQueryData<api.Message[]>(["messages", threadId], (old) => (old?.some((m) => m.id === (p.new as api.Message).id) ? old : [...(old ?? []), p.new as api.Message]));
         qc.invalidateQueries({ queryKey: ["threads"] });
       })
+      // unsends, reactions and poll votes: refetch (these tables carry no thread filter)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `thread_id=eq.${threadId}` }, () => qc.invalidateQueries({ queryKey: ["messages", threadId] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => qc.invalidateQueries({ queryKey: ["messages", threadId] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "poll_votes" }, () => qc.invalidateQueries({ queryKey: ["poll"] }))
       .subscribe();
     api.markRead(threadId).catch(() => {});
     return () => { supabase.removeChannel(ch); };

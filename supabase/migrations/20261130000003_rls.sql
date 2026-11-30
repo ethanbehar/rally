@@ -91,12 +91,22 @@ create policy messages_send on public.messages for insert to authenticated
 create policy messages_unsend on public.messages for update to authenticated using (sender_id = auth.uid());
 
 -- events
+-- helpers that look across events and rsvps without tripping each other's policies
+create or replace function public.has_rsvp(e uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.event_rsvps r where r.event_id = e and r.user_id = auth.uid())
+$$;
+create or replace function public.event_school(e uuid) returns uuid
+language sql stable security definer set search_path = public as $$
+  select school_id from public.events where id = e
+$$;
+
 create policy events_read on public.events for select to authenticated
   using (school_id = public.my_school() and (
     (status in ('scheduled', 'live', 'cancelled') and (publish_at is null or publish_at <= now()) and (
        visibility = 'campus'
        or (visibility = 'org' and public.org_role(org_id) is not null)
-       or (visibility = 'invite' and exists (select 1 from public.event_rsvps r where r.event_id = id and r.user_id = auth.uid()))))
+       or (visibility = 'invite' and public.has_rsvp(id))))
     or created_by = auth.uid()
     or (org_id is not null and public.is_org_officer(org_id))));
 create policy events_insert on public.events for insert to authenticated
@@ -110,8 +120,7 @@ create policy events_delete on public.events for delete to authenticated
 -- rsvps: who saved an event is visible to the school (powers "Maya + 12 others saved");
 -- writes go through rsvp() for capacity rules, except clearing your own
 create policy rsvps_read on public.event_rsvps for select to authenticated
-  using (exists (select 1 from public.events e where e.id = event_id and e.school_id = public.my_school())
-         and not public.is_blocked_between(auth.uid(), user_id));
+  using (public.event_school(event_id) = public.my_school() and not public.is_blocked_between(auth.uid(), user_id));
 create policy rsvps_delete_own on public.event_rsvps for delete to authenticated using (user_id = auth.uid());
 
 create policy event_updates_read on public.event_updates for select to authenticated

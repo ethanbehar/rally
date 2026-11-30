@@ -17,9 +17,11 @@ export default function SignIn() {
   const [why, setWhy] = useState(false);
 
   const send = async () => {
-    if (!/@.+\.edu$/i.test(email.trim())) { toast("use your school .edu email"); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { toast("that doesn't look like an email"); return; }
     setBusy(true);
-    try { await api.sendCode(email); setSent(true); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+    try { await api.sendCode(email); setSent(true); }
+    catch (e) { toast(/\.edu$/i.test(email.trim()) ? friendlyError(e) : "use your school .edu email · alumni use the personal email they added"); }
+    finally { setBusy(false); }
   };
   const verify = async (v: string) => {
     setCode(v);

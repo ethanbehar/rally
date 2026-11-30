@@ -1,0 +1,232 @@
+-- Moderation, org tools, chat extras, location groups, services, alumni. Included from 10_flows.sql.
+-- People: a = Jamie (blocked Maya), b = Ava (verified, owns Climbing Club), c = Maya (member), d1 = extra.
+\set A '00000000-0000-0000-0000-00000000000a'
+\set B '00000000-0000-0000-0000-00000000000b'
+\set C '00000000-0000-0000-0000-00000000000c'
+\set D '00000000-0000-0000-0000-0000000000d1'
+\set EV '33333333-0000-0000-0000-000000000001'
+select set_config('t.club', (select id::text from public.orgs where name = 'Climbing Club'), false);
+
+-- ---------- moderation ----------
+select pg_temp.as_user(:'D');
+select pg_temp.expect_error($q$select * from public.mod_queue()$q$, 'admins only');
+insert into public.posts (id, school_id, author_id, body) values ('44444444-0000-0000-0000-000000000001', public.my_school(), auth.uid(), 'buy my essay service');
+reset role;
+select pg_temp.as_user(:'C'); select public.report('post', '44444444-0000-0000-0000-000000000001', 'spam'); reset role;
+insert into public.admins (user_id) values (:'A');
+select pg_temp.as_user(:'A');
+do $$ declare r record; begin
+  select * into r from public.mod_queue() where target_type = 'post';
+  if r.summary is distinct from 'buy my essay service' then raise exception 'queue summary wrong: %', r.summary; end if;
+  perform public.mod_resolve(r.id, 'suspend', 'spam');
+  if exists (select 1 from public.mod_queue() where target_type = 'post') then raise exception 'report still open'; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin
+  if exists (select 1 from public.posts where id = '44444444-0000-0000-0000-000000000001') then raise exception 'hidden post still visible'; end if;
+  if exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-0000000000d1') then raise exception 'suspended profile visible'; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'D');
+select pg_temp.expect_error($q$insert into public.posts (school_id, author_id, body) values (public.my_school(), auth.uid(), 'again')$q$, 'paused');
+select pg_temp.expect_error($q$update public.profiles set suspended_at = null where id = auth.uid()$q$, 'dedicated action');
+select pg_temp.expect_error($q$select public.mod_unsuspend(auth.uid())$q$, 'admins only');
+reset role;
+select pg_temp.as_user(:'A'); select public.mod_unsuspend(:'D');
+select public.mod_review_org(current_setting('t.club')::uuid, true);
+reset role;
+select pg_temp.as_user(:'D');
+insert into public.posts (school_id, author_id, body) values (public.my_school(), auth.uid(), 'back');
+do $$ begin
+  if (select count(*) from public.posts where kind = 'new_org') <> 1 then raise exception 'approved org should be announced'; end if;
+end $$;
+select pg_temp.expect_error($q$insert into public.posts (school_id, author_id, kind, body) values (public.my_school(), auth.uid(), 'new_org', 'fake')$q$, 'row-level security');
+reset role;
+
+-- ---------- org tools ----------
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$select public.invite_member(current_setting('t.club')::uuid, '00000000-0000-0000-0000-0000000000d1')$q$, 'officers only');
+select pg_temp.expect_error($q$select public.open_checkin('33333333-0000-0000-0000-000000000001')$q$, 'hosts only');
+reset role;
+select pg_temp.as_user(:'B');
+select public.invite_member(current_setting('t.club')::uuid, :'D');
+do $$ begin
+  if (select count(*) from public.org_requests(current_setting('t.club')::uuid)) <> 1 then raise exception 'invite not listed'; end if;
+end $$;
+insert into public.org_dues (id, org_id, title, amount_cents, created_by)
+values ('55555555-0000-0000-0000-000000000001', current_setting('t.club')::uuid, 'fall dues', 2500, auth.uid());
+select public.mark_dues('55555555-0000-0000-0000-000000000001', :'C', true);
+select set_config('t.code', public.open_checkin(:'EV'), false);
+insert into public.org_points (org_id, user_id, points, reason, given_by) values (current_setting('t.club')::uuid, :'C', 5, 'set routes', auth.uid());
+reset role;
+select pg_temp.as_user(:'D');
+select public.join_org(current_setting('t.club')::uuid);
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'org_invite') <> 1 then raise exception 'invite notification missing'; end if;
+  if (select count(*) from public.org_dues) <> 1 then raise exception 'member should see dues'; end if;
+  if (select count(*) from public.org_dues_payments) <> 0 then raise exception 'other people''s payments visible'; end if;
+end $$;
+select pg_temp.expect_error($q$insert into public.event_ratings (event_id, user_id, stars) values ('33333333-0000-0000-0000-000000000001', auth.uid(), 5)$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin
+  if (select count(*) from public.org_dues_payments) <> 1 then raise exception 'own dues payment hidden'; end if;
+  if (select points from public.org_points_totals where user_id = auth.uid()) <> 5 then raise exception 'points total wrong'; end if;
+end $$;
+select pg_temp.expect_error($q$select public.mark_dues('55555555-0000-0000-0000-000000000001', auth.uid(), false)$q$, 'officers only');
+select pg_temp.expect_error($q$insert into public.org_points (org_id, user_id, points, reason, given_by) values (current_setting('t.club')::uuid, auth.uid(), 99, 'me', auth.uid())$q$, 'row-level security');
+select pg_temp.expect_error($q$select * from public.event_checkins$q$, 'permission denied');
+select pg_temp.expect_error($q$select public.check_in('33333333-0000-0000-0000-000000000001', 'nope')$q$, 'code isn');
+update public.event_rsvps set checked_in_at = now() where user_id = auth.uid();
+do $$ begin if exists (select 1 from public.event_rsvps where checked_in_at is not null) then raise exception 'checked in without the code'; end if; end $$;
+select public.check_in(:'EV', current_setting('t.code'));
+select pg_temp.expect_error($q$insert into public.event_ratings (event_id, user_id, stars) values ('33333333-0000-0000-0000-000000000001', auth.uid(), 5)$q$, 'row-level security');  -- not over yet
+reset role;
+update public.events set starts_at = now() - interval '3 hours' where id = :'EV';
+select pg_temp.as_user(:'C');
+insert into public.event_ratings (event_id, user_id, stars) values (:'EV', auth.uid(), 4);
+reset role;
+select pg_temp.as_user(:'B');
+do $$ declare r record; begin
+  select * into r from public.org_attendance(current_setting('t.club')::uuid);
+  if r.checked_in <> 1 then raise exception 'attendance wrong: %', r.checked_in; end if;
+  if (select count(*) from public.event_checked_in('33333333-0000-0000-0000-000000000001')) <> 1 then raise exception 'checked-in list wrong'; end if;
+  if (select average from public.event_rating_summary('33333333-0000-0000-0000-000000000001')) <> 4 then raise exception 'rating summary wrong'; end if;
+end $$;
+select pg_temp.expect_error($q$select public.remove_member(current_setting('t.club')::uuid, auth.uid())$q$, 'owners can');
+select public.remove_member(current_setting('t.club')::uuid, :'D');
+do $$ begin
+  if exists (select 1 from public.org_members where user_id = '00000000-0000-0000-0000-0000000000d1') then raise exception 'member not removed'; end if;
+end $$;
+reset role;
+
+-- ---------- chat extras ----------
+select pg_temp.as_user(:'C'); select public.request_friend(:'B'); reset role;
+select pg_temp.as_user(:'B'); select public.request_friend(:'C');
+select set_config('t.grp', public.create_group('study', array[:'C']::uuid[])::text, false);
+insert into public.messages (id, thread_id, sender_id, body) values ('66666666-0000-0000-0000-000000000001', current_setting('t.grp')::uuid, auth.uid(), 'library at 7?');
+select set_config('t.poll', public.create_poll(current_setting('t.grp')::uuid, 'which day?', array['mon', 'tue'])::text, false);
+select public.share_event(current_setting('t.grp')::uuid, :'EV');
+select pg_temp.expect_error($q$select public.add_to_group(current_setting('t.grp')::uuid, '00000000-0000-0000-0000-0000000000d1')$q$, 'friends only');
+select public.rename_group(current_setting('t.grp')::uuid, 'study crew');
+reset role;
+select pg_temp.as_user(:'C');
+select public.react('66666666-0000-0000-0000-000000000001', 'like');
+select public.react('66666666-0000-0000-0000-000000000001', 'love');
+do $$ begin
+  if (select count(*) from public.message_reactions where reaction = 'love') <> 1 or (select count(*) from public.message_reactions) <> 1 then raise exception 'reaction should be replaced'; end if;
+end $$;
+update public.messages set body = 'edited by someone else' where id = '66666666-0000-0000-0000-000000000001';
+select pg_temp.expect_error($q$select public.unsend_message('66666666-0000-0000-0000-000000000001')$q$, 'your own');
+select public.vote_poll(current_setting('t.poll')::uuid, 0);
+select public.vote_poll(current_setting('t.poll')::uuid, 1);
+do $$ begin
+  if (select count(*) from public.poll_votes) <> 1 or (select option_idx from public.poll_votes) <> 1 then raise exception 'single-choice poll kept two votes'; end if;
+  if (select count(*) from public.messages where kind = 'share') <> 2 then raise exception 'poll and event share should be messages'; end if;
+  if (select name from public.threads where id = current_setting('t.grp')::uuid) <> 'study crew' then raise exception 'rename failed'; end if;
+end $$;
+select pg_temp.expect_error($q$select public.vote_poll(current_setting('t.poll')::uuid, 5)$q$, 'no such option');
+select pg_temp.expect_error($q$select public.close_poll(current_setting('t.poll')::uuid)$q$, 'made the poll');
+select pg_temp.expect_error($q$insert into public.messages (thread_id, sender_id, body, reply_to) select id, auth.uid(), 'x', '66666666-0000-0000-0000-000000000001' from public.threads where kind = 'org_channel' limit 1$q$, 'another chat');
+reset role;
+select pg_temp.as_user(:'D');
+select pg_temp.expect_error($q$select public.react('66666666-0000-0000-0000-000000000001', 'like')$q$, 'message not found');
+select pg_temp.expect_error($q$select public.vote_poll(current_setting('t.poll')::uuid, 0)$q$, 'poll not found');
+reset role;
+select pg_temp.as_user(:'B');
+do $$ begin
+  if (select body from public.messages where id = '66666666-0000-0000-0000-000000000001') <> 'library at 7?' then raise exception 'someone else edited a message'; end if;
+end $$;
+select public.close_poll(current_setting('t.poll')::uuid);
+select public.unsend_message('66666666-0000-0000-0000-000000000001');
+do $$ begin
+  if (select body from public.messages where id = '66666666-0000-0000-0000-000000000001') is not null then raise exception 'unsent message kept its text'; end if;
+  if (select count(*) from public.message_reactions) <> 0 then raise exception 'reactions should go with the message'; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$select public.vote_poll(current_setting('t.poll')::uuid, 0)$q$, 'closed');
+select public.leave_group(current_setting('t.grp')::uuid);
+do $$ begin
+  if exists (select 1 from public.threads where id = current_setting('t.grp')::uuid) then raise exception 'left group still visible'; end if;
+end $$;
+reset role;
+
+-- ---------- location groups ----------
+select pg_temp.as_user(:'B'); select public.set_my_location(42.73, -73.68, 'Union'); reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select count(*) from public.user_locations) <> 1 then raise exception 'friend location hidden'; end if; end $$;
+reset role;
+select pg_temp.as_user(:'B');
+update public.profiles set location_mode = 'groups' where id = auth.uid();
+insert into public.share_groups (id, name) values ('77777777-0000-0000-0000-000000000001', 'roommates');
+select pg_temp.expect_error($q$insert into public.share_group_members values ('77777777-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1')$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin
+  if (select count(*) from public.user_locations) <> 0 then raise exception 'location visible outside groups'; end if;
+  if (select count(*) from public.share_groups) <> 0 then raise exception 'someone else''s groups visible'; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'B'); insert into public.share_group_members values ('77777777-0000-0000-0000-000000000001', :'C'); reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select count(*) from public.user_locations) <> 1 then raise exception 'group member can''t see location'; end if; end $$;
+reset role;
+select pg_temp.as_user(:'B'); update public.share_groups set active = false; reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select count(*) from public.user_locations) <> 0 then raise exception 'switched-off group still shares'; end if; end $$;
+reset role;
+
+-- ---------- services ----------
+select pg_temp.as_user(:'B');
+insert into public.services (id, school_id, title, category, price_cents) values ('88888888-0000-0000-0000-000000000001', public.my_school(), 'calc 2 tutoring', 'tutoring', 2000);
+insert into public.service_slots (id, service_id, starts_at) values ('88888888-0000-0000-0000-0000000000a1', '88888888-0000-0000-0000-000000000001', now() + interval '1 day');
+select pg_temp.expect_error($q$select public.book_slot('88888888-0000-0000-0000-0000000000a1')$q$, 'your own');
+reset role;
+select pg_temp.as_user(:'C'); select public.book_slot('88888888-0000-0000-0000-0000000000a1', 'chapter 7') is not null as booked; reset role;
+select pg_temp.as_user(:'D');
+select pg_temp.expect_error($q$select public.book_slot('88888888-0000-0000-0000-0000000000a1')$q$, 'just took');
+do $$ begin if (select count(*) from public.service_slots) <> 0 then raise exception 'booked slot visible to others'; end if; end $$;
+select pg_temp.expect_error($q$select public.cancel_booking('88888888-0000-0000-0000-0000000000a1')$q$, 'not found');
+reset role;
+select pg_temp.as_user(:'C'); select public.cancel_booking('88888888-0000-0000-0000-0000000000a1');
+select pg_temp.expect_error($q$update public.profiles set interests = array['1','2','3','4','5','6','7','8','9'] where id = auth.uid()$q$, 'check constraint');
+update public.profiles set interests = array['climbing', 'film'] where id = auth.uid();
+reset role;
+select pg_temp.as_user(:'D');
+do $$ begin
+  if (select count(*) from public.service_slots) <> 1 then raise exception 'cancelled slot should reopen'; end if;
+  if (select interests[1] from public.profile_cards where id = '00000000-0000-0000-0000-00000000000c') <> 'climbing' then raise exception 'interests not on card'; end if;
+end $$;
+select pg_temp.expect_error($q$select public.graduate_class()$q$, 'permission denied');
+reset role;
+
+-- unfriending drops the person from location groups
+select pg_temp.as_user(:'B'); select public.remove_friend(:'C');
+do $$ begin if (select count(*) from public.share_group_members) <> 0 then raise exception 'ex-friend still in group'; end if; end $$;
+reset role;
+
+-- ---------- alumni ----------
+select set_config('rally.bypass', 'on', false);
+update public.profiles set class_year = 2020, personal_email = 'jamie@gmail.com' where id = :'A';
+select set_config('rally.bypass', 'off', false);
+do $$ begin
+  if public.graduate_class() < 1 then raise exception 'nobody graduated'; end if;
+  if (select role from public.profiles where id = '00000000-0000-0000-0000-00000000000a') <> 'alum' then raise exception 'role not moved to alum'; end if;
+  if (select email from auth.users where id = '00000000-0000-0000-0000-00000000000a') <> 'jamie@gmail.com' then raise exception 'sign-in email not moved'; end if;
+  if (select role from public.profiles where id = '00000000-0000-0000-0000-00000000000b') <> 'student' then raise exception 'current student graduated early'; end if;
+end $$;
+
+-- ---------- every table and view can be read without a policy loop ----------
+select pg_temp.as_user(:'B');
+do $$ declare r record; begin
+  for r in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'public' and c.relkind in ('r', 'v') loop
+    begin
+      execute format('select count(*) from public.%I', r.relname);
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+end $$;
+reset role;

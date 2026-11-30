@@ -8,6 +8,7 @@ export type Profile = {
   pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
+  interests: string[]; suspended_at: string | null;
 };
 export type Org = {
   id: string; name: string; slug: string; initials: string; tagline: string | null; about: string | null;
@@ -33,6 +34,7 @@ export type Task = {
 export type Message = {
   id: string; thread_id: string; sender_id: string | null; kind: "text" | "photo" | "system" | "share";
   body: string | null; image_path: string | null; meta: Record<string, unknown>; created_at: string; deleted_at: string | null;
+  reply_to: string | null; reactions?: { user_id: string; reaction: Reaction }[];
 };
 export type Pin = {
   id: string; author_id: string; kind: PinKind; body: string; location_name: string | null;
@@ -56,7 +58,9 @@ function check<T>(r: { data: T; error: unknown }): T {
 
 // ---------- auth ----------
 export async function sendCode(email: string) {
-  check(await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } }));
+  // school emails can create an account; any other email only signs in an existing one (alumni)
+  const e = email.trim().toLowerCase();
+  check(await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: /\.edu$/.test(e) } }));
 }
 export async function verifyCode(email: string, token: string) {
   return check(await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" }));
@@ -72,7 +76,7 @@ export async function me(): Promise<Profile> {
 export async function profile(id: string) {
   return check(await supabase.from("profile_cards").select("*").eq("id", id).single());
 }
-export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "avatar_path" | "location_mode" | "personal_email" | "onboarded">>) {
+export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
 export async function setName(name: string) {
@@ -149,7 +153,7 @@ export async function event(id: string) {
   return check(await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card})`).eq("id", id).single()) as EventRow;
 }
 export async function eventPeople(id: string) {
-  return check(await supabase.from("event_rsvps").select(`status, user:profiles(${card})`).eq("event_id", id).neq("status", "not_going"));
+  return check(await supabase.from("event_rsvps").select(`status, checked_in_at, user:profiles(${card})`).eq("event_id", id).neq("status", "not_going"));
 }
 export const rsvp = async (id: string, status: "saved" | "going" | "not_going") => check(await supabase.rpc("rsvp", { e: id, st: status }));
 export async function unsave(id: string) {
@@ -187,6 +191,9 @@ export async function org(id: string) {
   ]);
   return { org: check(o) as Org, members: check(members) as any[], events: check(events) as EventRow[] };
 }
+export async function myOrgStatus(id: string) {
+  return (check(await supabase.from("org_members").select("status").eq("org_id", id).eq("user_id", await uid()).maybeSingle()) as { status: "active" | "requested" | "invited" } | null)?.status ?? null;
+}
 export const joinOrg = async (id: string) => check(await supabase.rpc("join_org", { o: id }));
 export const leaveOrg = async (id: string) => check(await supabase.rpc("leave_org", { o: id }));
 export async function createOrg(a: { name: string; tagline?: string; category?: string; kind?: Org["kind"]; join?: Org["join_policy"]; listed?: boolean; logo?: string | null; title?: string }) {
@@ -210,12 +217,12 @@ export async function thread(id: string) {
   return check(await supabase.from("threads").select(`*, members:thread_members(user:profiles(${card}))`).eq("id", id).single()) as ThreadRow;
 }
 export async function messages(threadId: string, before?: string) {
-  let q = supabase.from("messages").select("*").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: false }).limit(50);
+  let q = supabase.from("messages").select("*, reactions:message_reactions(user_id, reaction)").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: false }).limit(50);
   if (before) q = q.lt("created_at", before);
   return (check(await q) as Message[]).reverse();
 }
-export async function sendMessage(threadId: string, body: string, imagePath?: string) {
-  check(await supabase.from("messages").insert({ thread_id: threadId, sender_id: await uid(), kind: imagePath ? "photo" : "text", body: body || null, image_path: imagePath ?? null }));
+export async function sendMessage(threadId: string, body: string, imagePath?: string, replyTo?: string | null) {
+  check(await supabase.from("messages").insert({ thread_id: threadId, sender_id: await uid(), kind: imagePath ? "photo" : "text", body: body || null, image_path: imagePath ?? null, reply_to: replyTo ?? null }));
 }
 export const startDm = async (other: string) => check(await supabase.rpc("start_dm", { other })) as string;
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
@@ -296,3 +303,113 @@ export async function markNotificationsRead() {
 export async function savePushToken(token: string, platform: "ios" | "android" | "web") {
   check(await supabase.from("push_tokens").upsert({ user_id: await uid(), token, platform }));
 }
+
+// ---------- chat extras ----------
+export type Reaction = "like" | "love" | "laugh" | "wow" | "sad" | "yes" | "no";
+export const react = async (messageId: string, reaction: Reaction) => check(await supabase.rpc("react", { m: messageId, r: reaction }));
+export const unsendMessage = async (messageId: string) => check(await supabase.rpc("unsend_message", { m: messageId }));
+export type Poll = { id: string; question: string; options: string[]; multi: boolean; closed_at: string | null; created_by: string | null; votes: { user_id: string; option_idx: number }[] };
+export async function poll(id: string) {
+  return check(await supabase.from("polls").select("*, votes:poll_votes(user_id, option_idx)").eq("id", id).single()) as Poll;
+}
+export const createPoll = async (threadId: string, question: string, options: string[], multi = false) => check(await supabase.rpc("create_poll", { t: threadId, question, options, multi })) as string;
+export const votePoll = async (pollId: string, idx: number) => check(await supabase.rpc("vote_poll", { p: pollId, idx }));
+export const closePoll = async (pollId: string) => check(await supabase.rpc("close_poll", { p: pollId }));
+export const shareEvent = async (threadId: string, eventId: string) => check(await supabase.rpc("share_event", { t: threadId, e: eventId }));
+export const renameGroup = async (threadId: string, title: string) => check(await supabase.rpc("rename_group", { t: threadId, title }));
+export const addToGroup = async (threadId: string, userId: string) => check(await supabase.rpc("add_to_group", { t: threadId, uid: userId }));
+export const leaveGroup = async (threadId: string) => check(await supabase.rpc("leave_group", { t: threadId }));
+
+// ---------- org tools (officers) ----------
+export type OrgRequest = { user_id: string; full_name: string; avatar_path: string | null; status: "requested" | "invited"; joined_at: string };
+export const orgRequests = async (orgId: string) => check(await supabase.rpc("org_requests", { o: orgId })) as OrgRequest[];
+export const inviteMember = async (orgId: string, userId: string) => check(await supabase.rpc("invite_member", { o: orgId, uid: userId }));
+export const reviewRequest = async (orgId: string, userId: string, approve: boolean) => check(await supabase.rpc("review_request", { o: orgId, uid: userId, approve }));
+export const removeMember = async (orgId: string, userId: string) => check(await supabase.rpc("remove_member", { o: orgId, uid: userId }));
+export const setMember = async (orgId: string, userId: string, role: "member" | "officer" | "owner", title?: string | null) =>
+  check(await supabase.rpc("set_member", { o: orgId, uid: userId, new_role: role, new_status: "active", new_title: title ?? null }));
+export type Dues = { id: string; org_id: string; title: string; amount_cents: number; due_at: string | null; payments: { user_id: string; paid_at: string }[] };
+export async function orgDues(orgId: string) {
+  return check(await supabase.from("org_dues").select("*, payments:org_dues_payments(user_id, paid_at)").eq("org_id", orgId).order("created_at", { ascending: false })) as Dues[];
+}
+export async function createDues(orgId: string, title: string, amount_cents: number, due_at?: string | null) {
+  check(await supabase.from("org_dues").insert({ org_id: orgId, title, amount_cents, due_at: due_at ?? null, created_by: await uid() }));
+}
+export const markDues = async (duesId: string, userId: string, paid: boolean) => check(await supabase.rpc("mark_dues", { d: duesId, uid: userId, paid }));
+export type Attendance = { event_id: string; title: string; starts_at: string; going: number; checked_in: number };
+export const orgAttendance = async (orgId: string) => check(await supabase.rpc("org_attendance", { o: orgId })) as Attendance[];
+export async function orgPoints(orgId: string) {
+  return check(await supabase.from("org_points_totals").select("user_id, points").eq("org_id", orgId)) as { user_id: string; points: number }[];
+}
+export async function givePoints(orgId: string, userId: string, points: number, reason: string) {
+  check(await supabase.from("org_points").insert({ org_id: orgId, user_id: userId, points, reason, given_by: await uid() }));
+}
+
+// ---------- check-in and ratings ----------
+export const isEventHost = async (eventId: string) => check(await supabase.rpc("is_event_host", { e: eventId })) as boolean;
+export const openCheckin = async (eventId: string) => check(await supabase.rpc("open_checkin", { e: eventId })) as string;
+export const closeCheckin = async (eventId: string) => check(await supabase.rpc("close_checkin", { e: eventId }));
+export const checkIn = async (eventId: string, code: string) => check(await supabase.rpc("check_in", { e: eventId, code }));
+export const eventCheckedIn = async (eventId: string) => check(await supabase.rpc("event_checked_in", { e: eventId })) as { user_id: string; full_name: string; avatar_path: string | null; checked_in_at: string }[];
+export async function rateEvent(eventId: string, stars: number) {
+  check(await supabase.from("event_ratings").upsert({ event_id: eventId, user_id: await uid(), stars }, { onConflict: "event_id,user_id", ignoreDuplicates: true }));
+}
+export async function myEventRating(eventId: string) {
+  return (check(await supabase.from("event_ratings").select("stars").eq("event_id", eventId).eq("user_id", await uid()).maybeSingle()) as { stars: number } | null)?.stars ?? null;
+}
+export async function eventRatingSummary(eventId: string) {
+  const r = check(await supabase.rpc("event_rating_summary", { e: eventId })) as { average: number | null; ratings: number }[];
+  return r[0] ?? { average: null, ratings: 0 };
+}
+
+// ---------- location groups ----------
+export type ShareGroup = { id: string; name: string; active: boolean; members: { user_id: string }[] };
+export async function shareGroups() {
+  return check(await supabase.from("share_groups").select("id, name, active, members:share_group_members(user_id)").order("created_at")) as ShareGroup[];
+}
+export async function createShareGroup(name: string, memberIds: string[]) {
+  const g = check(await supabase.from("share_groups").insert({ name }).select("id").single()) as { id: string };
+  if (memberIds.length) check(await supabase.from("share_group_members").insert(memberIds.map((user_id) => ({ group_id: g.id, user_id }))));
+  return g.id;
+}
+export async function setShareGroupActive(id: string, active: boolean) { check(await supabase.from("share_groups").update({ active }).eq("id", id)); }
+export async function deleteShareGroup(id: string) { check(await supabase.from("share_groups").delete().eq("id", id)); }
+export async function setShareGroupMember(groupId: string, userId: string, on: boolean) {
+  if (on) check(await supabase.from("share_group_members").insert({ group_id: groupId, user_id: userId }));
+  else check(await supabase.from("share_group_members").delete().eq("group_id", groupId).eq("user_id", userId));
+}
+
+// ---------- services and bookings ----------
+export const SERVICE_CATEGORIES = ["tutoring", "hair", "photo", "tech", "moving", "music", "other"] as const;
+export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
+export type Slot = { id: string; service_id: string; starts_at: string; booked_by: string | null; note: string | null; booker?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null };
+export type Service = {
+  id: string; provider_id: string; title: string; description: string | null; category: ServiceCategory; price_cents: number;
+  duration_min: number; location_name: string | null; active: boolean;
+  provider?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean }; slots?: Slot[];
+};
+export async function services() {
+  return check(await supabase.from("services").select(`*, provider:profiles(${card}, verified), slots:service_slots(id, starts_at, booked_by)`).eq("active", true).order("created_at", { ascending: false })) as Service[];
+}
+export async function service(id: string) {
+  return check(await supabase.from("services").select(`*, provider:profiles(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, booker:profiles(${card}))`).eq("id", id).single()) as Service;
+}
+export async function createService(a: { title: string; description?: string; category: ServiceCategory; price_cents: number; duration_min: number; location_name?: string }) {
+  const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
+  return (check(await supabase.from("services").insert({ ...a, school_id: me_.school_id }).select("id").single()) as { id: string }).id;
+}
+export async function setServiceActive(id: string, active: boolean) { check(await supabase.from("services").update({ active }).eq("id", id)); }
+export async function addSlot(serviceId: string, startsAt: string) { check(await supabase.from("service_slots").insert({ service_id: serviceId, starts_at: startsAt })); }
+export async function removeSlot(id: string) { check(await supabase.from("service_slots").delete().eq("id", id)); }
+export const bookSlot = async (slotId: string, note?: string) => check(await supabase.rpc("book_slot", { slot: slotId, note: note ?? null })) as string;
+export const cancelBooking = async (slotId: string) => check(await supabase.rpc("cancel_booking", { slot: slotId }));
+
+// ---------- moderation (admins) ----------
+export async function isAdmin() {
+  return !!(check(await supabase.from("admins").select("user_id").maybeSingle()) as unknown);
+}
+export type ModReport = { id: string; created_at: string; reason: ReportReason; details: string | null; target_type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org"; target_id: string; reporter: string | null; summary: string | null; report_count: number };
+export const modQueue = async () => check(await supabase.rpc("mod_queue")) as ModReport[];
+export const modResolve = async (reportId: string, action: "dismiss" | "hide" | "suspend", note?: string) => check(await supabase.rpc("mod_resolve", { report_id: reportId, action, note: note ?? null }));
+export const modPendingOrgs = async () => check(await supabase.rpc("mod_pending_orgs")) as Org[];
+export const modReviewOrg = async (orgId: string, approve: boolean) => check(await supabase.rpc("mod_review_org", { o: orgId, approve }));

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -19,6 +20,7 @@ export default function OrgScreen() {
   const friends = useFriends();
   const [rep, setRep] = useState(false);
   const [busy, setBusy] = useState(false);
+  const status = useQuery({ queryKey: ["org", id, "myStatus"], queryFn: () => api.myOrgStatus(id) });
   if (!q.data) return <Screen title=""><Loading /></Screen>;
   const { org: o, members, events } = q.data;
   const mine = members.find((m) => m.user?.id === me.data?.id);
@@ -31,7 +33,7 @@ export default function OrgScreen() {
     try {
       if (mine) { await api.leaveOrg(o.id); toast("you left " + o.name); }
       else { const st = await api.joinOrg(o.id); toast(st === "requested" ? "request sent" : "you're in · the chat is in social"); }
-      q.refetch();
+      q.refetch(); status.refetch();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
@@ -52,7 +54,8 @@ export default function OrgScreen() {
           {friendMembers.length ? <Row gap={6}><Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={24} /><T size={13} weight="bold" asis color={c.muted2}>{friendMembers[0].user.full_name.split(" ")[0]}{friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}</T></Row> : null}
         </Row>
       </Card>
-      <Button label={mine ? "leave" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && o.join_policy === "invite"} onPress={join} />
+      <Button label={mine ? "leave" : status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && (status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited"))} onPress={join} />
+      {mine && mine.role !== "member" ? <Button kind="soft" icon="tool" label="manage" onPress={() => router.push(`/org/manage/${o.id}`)} /> : null}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       <T size={13} weight="black" color={c.muted2}>coming up</T>
       {events.map((e) => (

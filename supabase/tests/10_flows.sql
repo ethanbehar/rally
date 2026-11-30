@@ -226,6 +226,9 @@ select public.rsvp('33333333-0000-0000-0000-000000000001', 'going');
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select public.rsvp('33333333-0000-0000-0000-000000000001', 'saved');
+do $$ begin
+  if (select count(*) from public.events) <> 1 or (select count(*) from public.event_rsvps) <> 2 then raise exception 'events or rsvps not readable'; end if;
+end $$;
 select pg_temp.expect_error($q$select public.rsvp('33333333-0000-0000-0000-000000000001', 'going')$q$, 'full');
 select pg_temp.expect_error($q$insert into public.events (school_id, org_id, title, starts_at, created_by) values (public.my_school(), (select id from public.orgs where name = 'Climbing Club'), 'fake', now(), auth.uid())$q$, 'row-level security');
 reset role;
@@ -250,5 +253,7 @@ do $$ begin
   if (select going_count from public.public_event('33333333-0000-0000-0000-000000000001')) <> 1 then raise exception 'going count wrong'; end if;
 end $$;
 reset role;
+
+\ir 20_more.sql
 
 select 'ALL TESTS PASSED' as result;

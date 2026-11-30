@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Card, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
-import { useMe } from "@/hooks/data";
+import { useIsAdmin, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
+
+const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
 
 function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string; onPress: () => void; danger?: boolean }) {
   const c = useColors();
@@ -34,6 +36,8 @@ export default function Settings() {
   const [nameDraft, setNameDraft] = useState("");
   const [alt, setAlt] = useState("");
   const [busy, setBusy] = useState(false);
+  const [intOpen, setIntOpen] = useState(false);
+  const admin = useIsAdmin();
   useEffect(() => { if (me.data) { setDraft({ bio: me.data.bio ?? "", major: me.data.major ?? "", pronouns: me.data.pronouns ?? "", hometown: me.data.hometown ?? "", dorm: me.data.dorm ?? "" }); setNameDraft(me.data.full_name); setAlt(me.data.personal_email ?? ""); } }, [me.data]);
   if (!me.data) return <Screen title="settings"><Loading /></Screen>;
   const p = me.data;
@@ -51,13 +55,17 @@ export default function Settings() {
         <RowLink title="edit profile" sub="photo, bio, major, pronouns" onPress={() => setEditOpen(true)} />
         <RowLink title="your name" sub={p.full_name} onPress={() => setNameOpen(true)} />
         <RowLink title="verification" sub={p.verified ? "verified · you have the check" : "not yet · id and a selfie, about 30 seconds"} onPress={() => router.push("/verify")} />
+        <RowLink title="interests" sub={p.interests?.length ? p.interests.join(" · ") : "pick a few so people know what you're into"} onPress={() => setIntOpen(true)} />
         <RowLink title="after you graduate" sub={p.personal_email ?? "your school email shuts off after graduation"} onPress={() => setAltOpen(true)} />
       </Card>
 
       <T size={13} weight="black" color={c.muted2}>location</T>
       <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
 
+      {p.location_mode === "groups" ? <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}><RowLink title="location groups" sub="choose who can see where you are" onPress={() => router.push("/location-groups")} /></Card> : null}
+
       <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+        {admin.data ? <RowLink title="moderation" sub="reports and new orgs" onPress={() => router.push("/admin")} /> : null}
         <RowLink title="notifications" onPress={() => router.push("/notifications")} />
         <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
         <RowLink title="terms" onPress={() => router.push("/terms")} />
@@ -85,6 +93,23 @@ export default function Settings() {
         <Field label="from" value={draft.hometown} onChangeText={(v) => setDraft({ ...draft, hometown: v })} />
         <Field label="dorm" value={draft.dorm} onChangeText={(v) => setDraft({ ...draft, dorm: v })} />
         <Button label="save" loading={busy} onPress={() => save(() => api.updateMe({ bio: draft.bio || null, major: draft.major || null, pronouns: draft.pronouns || null, hometown: draft.hometown || null, dorm: draft.dorm || null }), "profile saved", () => setEditOpen(false))} />
+      </Sheet>
+
+      <Sheet open={intOpen} onClose={() => setIntOpen(false)} title="interests" sub="up to 8 · shown on your profile">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {INTERESTS.map((x) => {
+            const on = (p.interests ?? []).includes(x);
+            return (
+              <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => {
+                const next = on ? p.interests.filter((i) => i !== x) : [...(p.interests ?? []), x];
+                if (next.length > 8) { toast("that's 8 · remove one first"); return; }
+                save(() => api.updateMe({ interests: next }), on ? "removed" : "added");
+              }} style={{ minHeight: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+                <T size={13.5} weight="bold" color={on ? c.bg : c.ink}>{x}</T>
+              </Pressable>
+            );
+          })}
+        </View>
       </Sheet>
 
       <Sheet open={nameOpen} onClose={() => setNameOpen(false)} title="your name" sub="the name people know you by">
