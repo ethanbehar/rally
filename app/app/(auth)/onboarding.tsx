@@ -1,0 +1,155 @@
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { Avatar, Button, Field, Row, Screen, T, useToast } from "@/components/ui";
+import { useOrgs, useSuggestions } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { askForLocation } from "@/lib/location";
+import { friendlyError, uploadImage } from "@/lib/supabase";
+import { useColors } from "@/lib/theme";
+import { useQueryClient } from "@tanstack/react-query";
+
+const YEARS = () => { const y = new Date().getFullYear(); return [y, y + 1, y + 2, y + 3, y + 4]; };
+
+export default function Onboarding() {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState("");
+  const [year, setYear] = useState<number | null>(null);
+  const [major, setMajor] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [added, setAdded] = useState<Record<string, boolean>>({});
+  const [joined, setJoined] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
+  const sugg = useSuggestions();
+  const orgs = useOrgs();
+
+  const pick = async (camera: boolean) => {
+    const fn = camera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
+    if (camera) { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) return; }
+    const r = await fn({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8, cameraType: ImagePicker.CameraType.front });
+    if (!r.canceled) setPhoto(r.assets[0].uri);
+  };
+
+  const next = async () => {
+    setBusy(true);
+    try {
+      if (step === 0) {
+        await api.setName(name);
+        const avatar_path = photo ? await uploadImage("avatars", photo) : undefined;
+        await api.updateMe({ class_year: year, major: major.trim() || null, ...(avatar_path ? { avatar_path } : {}) });
+      }
+      if (step === 1) await Promise.all(Object.keys(added).filter((k) => added[k]).map((id) => api.requestFriend(id)));
+      if (step === 2) await Promise.all(Object.keys(joined).filter((k) => joined[k]).map((id) => api.joinOrg(id)));
+      if (step === 3) {
+        await askForLocation();
+        await api.updateMe({ onboarded: true });
+        await qc.invalidateQueries({ queryKey: ["me"] });
+        router.replace("/");
+        return;
+      }
+      setStep(step + 1);
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const canNext = step !== 0 || (name.trim().split(/\s+/).length >= 2 && !!year);
+  const addedAny = Object.values(added).some(Boolean);
+
+  return (
+    <Screen>
+      <Row gap={4}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? c.rose : c.line }} />)}</Row>
+
+      {step === 0 && (
+        <View style={{ gap: 16 }}>
+          <T size={28} weight="display">who are you?</T>
+          <Row gap={14}>
+            <Pressable onPress={() => pick(true)}>
+              <View>
+                <Avatar name={name || "?"} uri={photo} size={76} />
+                <View style={{ position: "absolute", right: -3, bottom: -3, width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: c.bg, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}>
+                  <Icon name="camera" size={12} color={c.bg} />
+                </View>
+              </View>
+            </Pressable>
+            <View style={{ gap: 6, alignItems: "flex-start" }}>
+              <Button small icon="camera" label="take a photo" onPress={() => pick(true)} />
+              <T size={12.5} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => pick(false)}>or choose from library</T>
+            </View>
+          </Row>
+          <Field label="the name people know you by" value={name} onChangeText={setName} placeholder="first and last name" autoCapitalize="words" textContentType="name" />
+          <T size={13} weight="bold" color={c.muted2}>class of</T>
+          <Row gap={8}>
+            {YEARS().map((y) => (
+              <Pressable key={y} onPress={() => setYear(y)} style={{ flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: year === y ? c.ink : c.card, borderWidth: 1, borderColor: year === y ? c.ink : c.line }}>
+                <T size={15} weight="black" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T>
+              </Pressable>
+            ))}
+          </Row>
+          <Field value={major} onChangeText={setMajor} placeholder="major · optional" />
+        </View>
+      )}
+
+      {step === 1 && (
+        <View style={{ gap: 12 }}>
+          <T size={28} weight="display">find your people</T>
+          {(sugg.data ?? []).map((p: any) => (
+            <Row key={p.id}>
+              <Avatar name={p.full_name} path={p.avatar_path} size={44} />
+              <View style={{ flex: 1 }}>
+                <T size={15} weight="bold" asis>{p.full_name}</T>
+                <T size={12.5} color={c.muted2}>{p.class_year ? `class of '${String(p.class_year).slice(2)}` : "on rally"}</T>
+              </View>
+              <Button small kind={added[p.id] ? "ink" : "outline"} label={added[p.id] ? "added" : "add"} onPress={() => setAdded({ ...added, [p.id]: !added[p.id] })} />
+            </Row>
+          ))}
+          {!sugg.data?.length ? <T size={14} color={c.muted2}>you're early · invite friends from your profile once you're in</T> : null}
+          {addedAny && !photo ? (
+            <Pressable onPress={() => pick(true)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+              <Avatar name={name} size={36} />
+              <T size={13} weight="bold" style={{ flex: 1 }}>add a photo so friends recognize you</T>
+              <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 9, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="black" color={c.bg}>add</T></View>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
+
+      {step === 2 && (
+        <View style={{ gap: 12 }}>
+          <T size={28} weight="display">what are you into?</T>
+          <T size={14} color={c.muted2}>join a few orgs to start · you can leave anytime</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {(orgs.data ?? []).slice(0, 24).map((o) => (
+              <Pressable key={o.id} onPress={() => setJoined({ ...joined, [o.id]: !joined[o.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: 12, borderWidth: 1, borderColor: joined[o.id] ? c.ink : c.line, backgroundColor: joined[o.id] ? c.ink : c.card }}>
+                <Avatar name={o.name} path={o.logo_path} size={30} square />
+                <T size={13.5} weight="bold" asis color={joined[o.id] ? c.bg : c.ink}>{o.name}</T>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {step === 3 && (
+        <View style={{ gap: 12 }}>
+          <T size={28} weight="display">see what's around you</T>
+          <T size={14} color={c.muted2}>rally shows what's happening near you. friends only see you on the map with location set to "always" · you can hide anytime.</T>
+          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, gap: 8 }}>
+            <Row><Icon name="pin" color={c.rose} /><T size={14} weight="bold">free food, pickup games and pins nearby</T></Row>
+            <Row><Icon name="people" color={c.rose} /><T size={14} weight="bold">friends you choose see where you are</T></Row>
+            <Row><Icon name="eye" color={c.rose} /><T size={14} weight="bold">go invisible with one tap</T></Row>
+          </View>
+        </View>
+      )}
+
+      <Button label={step === 3 ? "turn on location" : step === 1 && !addedAny ? "skip" : step === 2 && !Object.values(joined).some(Boolean) ? "skip" : "continue"} onPress={next} loading={busy} disabled={!canNext} />
+      {step === 3 ? <T size={13} weight="bold" color={c.muted2} center onPress={async () => { await api.updateMe({ onboarded: true }); await qc.invalidateQueries({ queryKey: ["me"] }); router.replace("/"); }}>not now</T> : null}
+    </Screen>
+  );
+}

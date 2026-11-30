@@ -1,0 +1,77 @@
+// React Query hooks + realtime. Keys are short arrays so screens can invalidate each other.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import * as api from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { useSession } from "./session";
+
+export const useMe = () => {
+  const { session } = useSession();
+  return useQuery({ queryKey: ["me", session?.user.id], queryFn: api.me, enabled: !!session });
+};
+export const useFeed = () => useQuery({ queryKey: ["feed"], queryFn: api.feed });
+export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
+export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });
+export const useOrgs = () => useQuery({ queryKey: ["orgs"], queryFn: api.orgs });
+export const useMyOrgs = () => useQuery({ queryKey: ["myOrgs"], queryFn: api.myOrgs });
+export const useOrg = (id: string) => useQuery({ queryKey: ["org", id], queryFn: () => api.org(id) });
+export const useFriends = () => useQuery({ queryKey: ["friends"], queryFn: api.friends });
+export const useSuggestions = () => useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
+export const useProfile = (id: string) => useQuery({ queryKey: ["profile", id], queryFn: () => api.profile(id) });
+export const useThreads = () => useQuery({ queryKey: ["threads"], queryFn: api.threads });
+export const useThread = (id: string) => useQuery({ queryKey: ["thread", id], queryFn: () => api.thread(id) });
+export const useTask = (id: string) => useQuery({ queryKey: ["task", id], queryFn: () => api.task(id) });
+export const useActiveTasks = () => useQuery({ queryKey: ["activeTasks"], queryFn: api.myActiveTasks });
+export const usePins = () => useQuery({ queryKey: ["pins"], queryFn: api.pins, refetchInterval: 60_000 });
+export const useBalance = () => useQuery({ queryKey: ["balance"], queryFn: api.balance });
+export const useLedger = () => useQuery({ queryKey: ["ledger"], queryFn: api.ledger });
+export const useNotifications = () => useQuery({ queryKey: ["notifications"], queryFn: api.notifications });
+export const useComments = (type: "event" | "post" | "task" | "pin", id: string) =>
+  useQuery({ queryKey: ["comments", type, id], queryFn: () => api.comments(type, id), enabled: !!id });
+export const useFriendLocations = () => useQuery({ queryKey: ["friendLocations"], queryFn: api.friendLocations, refetchInterval: 30_000 });
+
+/** Messages in a thread, kept live with a realtime subscription. */
+export function useMessages(threadId: string | null | undefined) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["messages", threadId], queryFn: () => api.messages(threadId!), enabled: !!threadId });
+  useEffect(() => {
+    if (!threadId) return;
+    const ch = supabase
+      .channel("thread:" + threadId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${threadId}` }, (p) => {
+        qc.setQueryData<api.Message[]>(["messages", threadId], (old) => (old?.some((m) => m.id === (p.new as api.Message).id) ? old : [...(old ?? []), p.new as api.Message]));
+        qc.invalidateQueries({ queryKey: ["threads"] });
+      })
+      .subscribe();
+    api.markRead(threadId).catch(() => {});
+    return () => { supabase.removeChannel(ch); };
+  }, [threadId, qc]);
+  return q;
+}
+
+/** A task's row, kept live (the other person advancing it updates your screen). */
+export function useLiveTask(id: string) {
+  const qc = useQueryClient();
+  const q = useTask(id);
+  useEffect(() => {
+    const ch = supabase
+      .channel("task:" + id)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tasks", filter: `id=eq.${id}` }, () => {
+        qc.invalidateQueries({ queryKey: ["task", id] });
+        qc.invalidateQueries({ queryKey: ["activeTasks"] });
+        qc.invalidateQueries({ queryKey: ["balance"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [id, qc]);
+  return q;
+}
+
+/** Wrap an api call so success refreshes the given queries. */
+export function useAction<A extends unknown[], R>(fn: (...a: A) => Promise<R>, refresh: string[][] = []) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: A) => fn(...args),
+    onSuccess: () => refresh.forEach((k) => qc.invalidateQueries({ queryKey: k })),
+  });
+}

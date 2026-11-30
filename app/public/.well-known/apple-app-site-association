@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.com.yourdomain.rally"],
+        "components": [
+          { "/": "/e/*", "comment": "event share links open the app" },
+          { "/": "/u/*" },
+          { "/": "/task/*" },
+          { "/": "/org/*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": { "apps": ["APPLE_TEAM_ID.com.yourdomain.rally"] }
+}

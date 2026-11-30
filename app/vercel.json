@@ -1,0 +1,17 @@
+{
+  "buildCommand": "npx expo export --platform web",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/e/:id", "destination": "/e/[id]" },
+    { "source": "/u/:id", "destination": "/u/[id]" },
+    { "source": "/event/:id", "destination": "/event/[id]" },
+    { "source": "/org/:id", "destination": "/org/[id]" },
+    { "source": "/task/:id", "destination": "/task/[id]" },
+    { "source": "/chat/:id", "destination": "/chat/[id]" },
+    { "source": "/post/:id", "destination": "/post/[id]" }
+  ],
+  "headers": [
+    { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] }
+  ]
+}

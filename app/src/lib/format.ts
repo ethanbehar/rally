@@ -1,0 +1,48 @@
+// Small formatting helpers. UI copy is lowercase; names keep their capitals.
+const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+export function clock(d: Date): string {
+  const h = d.getHours();
+  const m = d.getMinutes();
+  return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** "tonight 7 pm", "tomorrow 10 am", "friday 8 pm", "sat, dec 12" */
+export function when(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const diff = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day0) / 864e5);
+  if (diff === 0) return (d.getHours() >= 17 ? "tonight " : "today ") + clock(d);
+  if (diff === 1) return "tomorrow " + clock(d);
+  if (diff > 1 && diff < 7) return DAYS[d.getDay()] + " " + clock(d);
+  return `${DAYS[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+}
+
+export function ago(iso: string, now = new Date()): string {
+  const s = Math.max(0, (now.getTime() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "now";
+  if (s < 3600) return Math.floor(s / 60) + "m";
+  if (s < 86400) return Math.floor(s / 3600) + "h";
+  if (s < 604800) return Math.floor(s / 86400) + "d";
+  const d = new Date(iso);
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+}
+
+export function initials(name: string): string {
+  const stop = new Set(["of", "the", "and", "at", "for", "a", "an", "&"]);
+  const w = name.trim().split(/\s+/).filter((x) => x && !stop.has(x.toLowerCase()));
+  if (!w.length) return "?";
+  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+}
+
+export const firstName = (n?: string | null) => (n || "").split(" ")[0];
+
+/** "Maya + 12 others saved" style proof line from friend names and a total. */
+export function proofLine(friendNames: string[], total: number, verb: string): string {
+  if (!total) return "";
+  const f = friendNames.slice(0, 2).map(firstName);
+  const rest = total - f.length;
+  if (!f.length) return `${total} ${verb}`;
+  return `${f.join(", ")}${rest > 0 ? ` + ${rest} other${rest === 1 ? "" : "s"}` : ""} ${verb}`;
+}

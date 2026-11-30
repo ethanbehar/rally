@@ -1,0 +1,76 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { ReportSheet } from "@/components/ReportSheet";
+import { Avatar, Button, Card, Faces, IconButton, Loading, Row, Screen, T, VerifiedBadge, useToast } from "@/components/ui";
+import { useFriends, useMe, useOrg } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { when } from "@/lib/format";
+import { friendlyError } from "@/lib/supabase";
+import { useColors } from "@/lib/theme";
+
+export default function OrgScreen() {
+  const c = useColors();
+  const toast = useToast();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const q = useOrg(id);
+  const me = useMe();
+  const friends = useFriends();
+  const [rep, setRep] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!q.data) return <Screen title=""><Loading /></Screen>;
+  const { org: o, members, events } = q.data;
+  const mine = members.find((m) => m.user?.id === me.data?.id);
+  const fids = new Set((friends.data ?? []).map((f) => f.id));
+  const friendMembers = members.filter((m) => fids.has(m.user?.id));
+  const officers = members.filter((m) => m.role !== "member");
+
+  const join = async () => {
+    setBusy(true);
+    try {
+      if (mine) { await api.leaveOrg(o.id); toast("you left " + o.name); }
+      else { const st = await api.joinOrg(o.id); toast(st === "requested" ? "request sent" : "you're in · the chat is in social"); }
+      q.refetch();
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <Screen title="" right={<IconButton name="flag" label="Report" onPress={() => setRep(true)} />}>
+      <Row style={{ alignItems: "flex-end" }}>
+        <Avatar name={o.name} path={o.logo_path} size={72} square bg={o.color} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Row gap={6}><T size={23} weight="display" asis style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={17} /> : null}</Row>
+          <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · in review" : ""}</T>
+        </View>
+      </Row>
+      {o.tagline ? <T size={15} asis>{o.tagline}</T> : null}
+      <Card onPress={() => {}}>
+        <Row>
+          <Icon name="people" color={c.muted2} />
+          <T size={15} weight="black" style={{ flex: 1 }}>{members.length} members</T>
+          {friendMembers.length ? <Row gap={6}><Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={24} /><T size={13} weight="bold" asis color={c.muted2}>{friendMembers[0].user.full_name.split(" ")[0]}{friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}</T></Row> : null}
+        </Row>
+      </Card>
+      <Button label={mine ? "leave" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && o.join_policy === "invite"} onPress={join} />
+      {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
+      <T size={13} weight="black" color={c.muted2}>coming up</T>
+      {events.map((e) => (
+        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
+          <View style={{ flex: 1 }}><T size={15} weight="black" asis>{e.title}</T><T size={12.5} color={c.muted2} asis>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
+          <Icon name="chevron" size={14} color={c.muted} />
+        </Pressable>
+      ))}
+      {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
+      <T size={13} weight="black" color={c.muted2}>officers</T>
+      {officers.map((m) => (
+        <Pressable key={m.user.id} onPress={() => router.push(`/u/${m.user.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Avatar name={m.user.full_name} path={m.user.avatar_path} size={36} />
+          <T size={15} weight="bold" asis style={{ flex: 1 }}>{m.user.full_name}</T>
+          <T size={12.5} color={c.muted2}>{m.title ?? m.role}</T>
+        </Pressable>
+      ))}
+      <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
+    </Screen>
+  );
+}

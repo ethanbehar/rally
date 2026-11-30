@@ -1,0 +1,28 @@
+# Supabase CLI config (only the parts Rally changes from the defaults).
+project_id = "rally"
+
+[auth]
+site_url = "https://YOUR_DOMAIN"
+additional_redirect_urls = ["rally://", "https://YOUR_DOMAIN"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+# sign-in is a 6-digit code (email OTP), no passwords
+otp_length = 6
+otp_expiry = 900
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/hook_before_user_created"
+
+# Stripe and database webhooks call these without a user session
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.push]
+verify_jwt = false
+
+[functions.payments]
+verify_jwt = false   # also called by the database webhook; checks the caller itself

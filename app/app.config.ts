@@ -1,0 +1,48 @@
+import type { ExpoConfig } from "expo/config";
+
+const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "example.com";
+const bundleId = process.env.IOS_BUNDLE_ID ?? "com.example.rally";
+
+const config: ExpoConfig = {
+  name: "Rally",
+  slug: "rally",
+  scheme: "rally",
+  version: "1.0.0",
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "automatic",
+  splash: { image: "./assets/splash.png", resizeMode: "contain", backgroundColor: "#faf6ee" },
+  ios: {
+    bundleIdentifier: bundleId,
+    supportsTablet: false,
+    associatedDomains: [`applinks:${domain}`, `webcredentials:${domain}`],
+    config: { usesNonExemptEncryption: false },
+    infoPlist: {
+      NSLocationWhenInUseUsageDescription:
+        "Rally shows what's happening near you and lets friends you choose see where you are.",
+      NSLocationAlwaysAndWhenInUseUsageDescription:
+        "With “Always”, friends you share with still see you on the map when Rally is closed. You can turn this off anytime.",
+      NSCameraUsageDescription: "Take a profile photo, a photo for a pin, or proof that a task is done.",
+      NSPhotoLibraryUsageDescription: "Pick photos for your profile, posts and chats.",
+      UIBackgroundModes: ["location", "remote-notification"],
+    },
+    privacyManifests: {
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["CA92.1"] },
+      ],
+    },
+  },
+  web: { bundler: "metro", output: "static", favicon: "./assets/favicon.png" },
+  plugins: [
+    "expo-router",
+    "expo-font",
+    ["expo-location", { isIosBackgroundLocationEnabled: true }],
+    ["expo-image-picker", { cameraPermission: "Take a profile photo, a pin photo, or proof that a task is done." }],
+    ["expo-notifications", { color: "#c8878b" }],
+    ["@stripe/stripe-react-native", { merchantIdentifier: `merchant.${bundleId}`, enableGooglePay: false }],
+  ],
+  experiments: { typedRoutes: true },
+  extra: { domain },
+};
+
+export default config;

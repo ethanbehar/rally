@@ -1,0 +1,107 @@
+import * as ImagePicker from "expo-image-picker";
+import { router, useLocalSearchParams } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Alert, Pressable, View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { Avatar, Button, Card, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { useMe } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { stopSharing } from "@/lib/location";
+import { friendlyError, uploadImage } from "@/lib/supabase";
+import { useColors } from "@/lib/theme";
+
+function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string; onPress: () => void; danger?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingHorizontal: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+      <View style={{ flex: 1 }}><T size={15} weight="bold" color={danger ? c.danger : c.ink}>{title}</T>{sub ? <T size={12.5} color={c.muted2} asis>{sub}</T> : null}</View>
+      <Icon name="chevron" size={14} color={c.muted} />
+    </Pressable>
+  );
+}
+
+export default function Settings() {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const me = useMe();
+  const [editOpen, setEditOpen] = useState(edit === "1");
+  const [nameOpen, setNameOpen] = useState(false);
+  const [altOpen, setAltOpen] = useState(false);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [nameDraft, setNameDraft] = useState("");
+  const [alt, setAlt] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (me.data) { setDraft({ bio: me.data.bio ?? "", major: me.data.major ?? "", pronouns: me.data.pronouns ?? "", hometown: me.data.hometown ?? "", dorm: me.data.dorm ?? "" }); setNameDraft(me.data.full_name); setAlt(me.data.personal_email ?? ""); } }, [me.data]);
+  if (!me.data) return <Screen title="settings"><Loading /></Screen>;
+  const p = me.data;
+  const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
+  const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
+
+  const save = async (fn: () => Promise<unknown>, ok: string, after?: () => void) => {
+    setBusy(true);
+    try { await fn(); await refresh(); toast(ok); after?.(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <Screen title="settings">
+      <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+        <RowLink title="edit profile" sub="photo, bio, major, pronouns" onPress={() => setEditOpen(true)} />
+        <RowLink title="your name" sub={p.full_name} onPress={() => setNameOpen(true)} />
+        <RowLink title="verification" sub={p.verified ? "verified · you have the check" : "not yet · id and a selfie, about 30 seconds"} onPress={() => router.push("/verify")} />
+        <RowLink title="after you graduate" sub={p.personal_email ?? "your school email shuts off after graduation"} onPress={() => setAltOpen(true)} />
+      </Card>
+
+      <T size={13} weight="black" color={c.muted2}>location</T>
+      <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
+
+      <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+        <RowLink title="notifications" onPress={() => router.push("/notifications")} />
+        <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
+        <RowLink title="terms" onPress={() => router.push("/terms")} />
+        <RowLink title="help & support" onPress={() => router.push("/support")} />
+      </Card>
+      <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+        <RowLink title="sign out" onPress={() => api.signOut()} />
+        <RowLink danger title="delete account" sub="removes your profile, posts and chats" onPress={() => Alert.alert("delete your account?", "this can't be undone.", [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: () => api.deleteAccount().catch((e) => toast(friendlyError(e))) }])} />
+      </Card>
+
+      <Sheet open={editOpen} onClose={() => setEditOpen(false)} title="edit profile">
+        <Row>
+          <Avatar name={p.full_name} path={p.avatar_path} size={64} />
+          <View style={{ gap: 6 }}>
+            <Button small label="change photo" onPress={async () => {
+              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
+              if (!r.canceled) save(async () => api.updateMe({ avatar_path: await uploadImage("avatars", r.assets[0].uri) }), "profile photo updated");
+            }} />
+            {p.avatar_path ? <T size={13} weight="bold" color={c.muted2} onPress={() => save(() => api.updateMe({ avatar_path: null }), "photo removed · showing your initials")}>remove photo</T> : null}
+          </View>
+        </Row>
+        <Field label="bio" value={draft.bio} onChangeText={(v) => setDraft({ ...draft, bio: v.slice(0, 150) })} multiline />
+        <Field label="major" value={draft.major} onChangeText={(v) => setDraft({ ...draft, major: v })} />
+        <Field label="pronouns" value={draft.pronouns} onChangeText={(v) => setDraft({ ...draft, pronouns: v })} />
+        <Field label="from" value={draft.hometown} onChangeText={(v) => setDraft({ ...draft, hometown: v })} />
+        <Field label="dorm" value={draft.dorm} onChangeText={(v) => setDraft({ ...draft, dorm: v })} />
+        <Button label="save" loading={busy} onPress={() => save(() => api.updateMe({ bio: draft.bio || null, major: draft.major || null, pronouns: draft.pronouns || null, hometown: draft.hometown || null, dorm: draft.dorm || null }), "profile saved", () => setEditOpen(false))} />
+      </Sheet>
+
+      <Sheet open={nameOpen} onClose={() => setNameOpen(false)} title="your name" sub="the name people know you by">
+        <Field value={nameDraft} onChangeText={setNameDraft} placeholder="first and last name" autoCapitalize="words" />
+        <T size={12} color={c.muted2}>{daysLeft > 0 ? `you can change it again in ${daysLeft} days` : p.verified ? "you can change it once every 60 days · changing it removes your check until you scan your id again" : "you can change it once every 60 days"}</T>
+        <Button label="save" loading={busy} disabled={daysLeft > 0} onPress={() => save(() => api.setName(nameDraft), p.verified ? "name updated · scan your id to get the check back" : "name updated", () => setNameOpen(false))} />
+      </Sheet>
+
+      <Sheet open={altOpen} onClose={() => setAltOpen(false)} title="keep rally after you graduate" sub="your school email shuts off after graduation · add a personal one">
+        <Field value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" keyboardType="email-address" />
+        <T size={12} color={c.muted2}>your account moves to alumni when you graduate · we only use this to sign you in</T>
+        <Button label="save" loading={busy} onPress={() => {
+          if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(alt.trim())) { toast("that doesn't look like an email"); return; }
+          if (/\.edu$/i.test(alt.trim())) { toast("use a personal email · your school one shuts off"); return; }
+          save(() => api.updateMe({ personal_email: alt.trim().toLowerCase() }), "saved", () => setAltOpen(false));
+        }} />
+      </Sheet>
+    </Screen>
+  );
+}

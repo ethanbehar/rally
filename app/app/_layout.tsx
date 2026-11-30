@@ -1,0 +1,74 @@
+import { Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold } from "@expo-google-fonts/figtree";
+import { Outfit_700Bold, Outfit_800ExtraBold } from "@expo-google-fonts/outfit";
+import { StripeProvider } from "@stripe/stripe-react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
+import { Stack, router, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { Platform } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ToastProvider } from "@/components/ui";
+import { useMe } from "@/hooks/data";
+import { SessionProvider, useSession } from "@/hooks/session";
+import { listenForTaps } from "@/lib/push";
+import { useColors } from "@/lib/theme";
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1 } } });
+
+// pages anyone can open on the website without an account
+const PUBLIC = new Set(["e", "privacy", "terms", "welcome", "support", "stripe"]);
+
+function Gate() {
+  const { session, ready } = useSession();
+  const me = useMe();
+  const seg = useSegments();
+  const c = useColors();
+
+  useEffect(() => {
+    if (!ready) return;
+    const top = seg[0] as string | undefined;
+    if (top && PUBLIC.has(top)) return;
+    const inAuth = top === "(auth)";
+    if (!session) {
+      if (!inAuth) router.replace(Platform.OS === "web" ? "/welcome" : "/sign-in");
+      return;
+    }
+    if (me.data && !me.data.onboarded && seg[1] !== "onboarding") router.replace("/onboarding");
+    else if (me.data?.onboarded && inAuth) router.replace("/");
+  }, [ready, session, me.data, seg]);
+
+  useEffect(() => listenForTaps(), []);
+
+  return (
+    <>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+        <Stack.Screen name="compose" options={{ presentation: "modal" }} />
+        <Stack.Screen name="verify" options={{ presentation: "modal" }} />
+        <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function Root() {
+  const [loaded] = useFonts({ Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold, Outfit_700Bold, Outfit_800ExtraBold });
+  useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
+  if (!loaded) return null;
+  return (
+    <SafeAreaProvider>
+      <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} merchantIdentifier="merchant.rally" urlScheme="rally">
+        <QueryClientProvider client={qc}>
+          <SessionProvider>
+            <ToastProvider>
+              <Gate />
+            </ToastProvider>
+          </SessionProvider>
+        </QueryClientProvider>
+      </StripeProvider>
+    </SafeAreaProvider>
+  );
+}

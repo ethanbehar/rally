@@ -1,30 +1,37 @@
-# ClubQuad 🎪
-Discord-style home for college clubs. Chat, events, volunteer calls, officer inbox, alumni rollover, advisor view.
+# Rally
 
-## Run it
-Requires Node 22.5+ (no npm install needed — zero dependencies).
+Campus app: events, orgs and their chats, friends on the map, pins, and paid tasks between students.
+One codebase builds the **iPhone app** and the **website** (Expo), backed by **Supabase** (database,
+sign-in, realtime chat, file storage) and **Stripe** (task payments, payouts, ID verification).
 
-    node server.js            # then open http://localhost:3000
+```
+rally-app/
+  app/                    Expo app (iOS + web)
+    app/                  screens (file = route, expo-router)
+    src/components/       shared UI (cards, chat, step bar, pin selector, sheets)
+    src/lib/              api calls, task flow, formatting, theme, location, push
+    src/hooks/            data hooks (React Query + realtime)
+    public/.well-known/   universal links file for your domain
+  supabase/
+    migrations/           database: tables, security rules, actions (tested)
+    functions/            server code: payments, cash-out, verify, stripe webhook, push
+    tests/                end-to-end rule tests (run.sh)
+  docs/
+    LAUNCH.md             step by step: accounts → backend → app → website → App Store
+    STATUS.md             what's built, what's left, and notes for the next person
+```
 
-Env vars: `PORT` (3000), `CAMPUS` (label), `DB` (sqlite path), `SEED=0` (skip demo data).
-Demo logins (password `demo1234`): demo@student.edu (officer), maya@student.edu (president), advisor@school.edu (advisor).
-**Before going live:** run with `SEED=0` so demo accounts don't exist, and serve over HTTPS (add `Secure` to the cookie in `startSession`).
+## Quick start (on your Mac)
 
-## What's in it
-- Clubs with channels (announcement / chat / officers-only / members-only / alumni), live messages, reactions, typing, unread badges
-- Explore directory: search, tags, one-tap join or request-to-join, invite codes
-- One events board across all clubs: RSVP, capacity, volunteer spots, cancel-with-notify, advisor approval
-- Inbox: message any club's officers from one place (all officers see it)
-- Officer tools: roles, join requests, channels, class-year rollover to alumni, ownership transfer, advisor link
-- Advisor dashboard: activity stats and event approvals
+```bash
+cd app
+cp .env.example .env              # fill in after setting up Supabase + Stripe (docs/LAUNCH.md)
+npm install
+npx expo install --fix            # lines up package versions with your Expo SDK
+npm test                          # task-flow + formatting tests
+npx expo run:ios                  # builds and opens on the simulator / your plugged-in iPhone
+```
 
-Files: `server.js` (API + live stream + SQLite), `seed.js`, `public/` (app.js, style.css, index.html).
+Database tests (needs Postgres locally): `supabase/tests/run.sh`.
 
-## Put it online (real multi-user app)
-GitHub Pages can't run this (static only). Use a Node host:
-1. Push the whole folder (server.js, seed.js, package.json, render.yaml, public/) to GitHub.
-2. render.com → New → Blueprint → select the repo → Deploy. You get a https://….onrender.com link.
-3. Free plan wipes data on restart; for real use add a disk (see render.yaml) and set `SEED=0`.
-
-## Install on a phone (no App Store)
-Open the link in Safari (iPhone) or Chrome (Android) → Share → Add to Home Screen. It opens full-screen with its own icon.
+Full launch steps are in **docs/LAUNCH.md**.

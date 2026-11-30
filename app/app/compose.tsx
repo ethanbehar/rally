@@ -1,0 +1,232 @@
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { useStripe } from "@stripe/stripe-react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { MapView, Marker } from "@/components/Map";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Icon } from "@/components/Icon";
+import { PinSelector } from "@/components/PinSelector";
+import { Avatar, Button, Field, IconButton, Row, Segmented, T, useToast } from "@/components/ui";
+import { useMe, useMyOrgs } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { currentSpot } from "@/lib/location";
+import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
+import { registerForPush } from "@/lib/push";
+import { friendlyError, uploadImage } from "@/lib/supabase";
+import { dollars } from "@/lib/taskFlow";
+import { fonts, useColors } from "@/lib/theme";
+
+type Kind = "task" | "event" | "pin";
+
+export default function Compose() {
+  const c = useColors();
+  const params = useLocalSearchParams<{ kind?: Kind }>();
+  const [kind, setKind] = useState<Kind>(params.kind ?? "task");
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <Row style={{ padding: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Segmented options={[["task", "task"], ["event", "event"], ["pin", "pin"]]} value={kind} onChange={setKind} />
+        </View>
+        <IconButton name="close" label="Close" onPress={() => router.back()} bg={c.soft} />
+      </Row>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 60 }}>
+        {kind === "task" ? <TaskForm /> : kind === "event" ? <EventForm /> : <PinForm />}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+// ---------- task ----------
+function TaskForm() {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { initPaymentSheet, presentPaymentSheet } = useStripe();
+  const [title, setTitle] = useState("");
+  const [details, setDetails] = useState("");
+  const [tk, setTk] = useState<"service" | "pickup">("service");
+  const [pay, setPay] = useState(1500);
+  const [where, setWhere] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [mins, setMins] = useState(30);
+  const [busy, setBusy] = useState(false);
+
+  const post = async () => {
+    if (RIDE_WORDS.test(title + " " + details)) { toast("ride posts aren't allowed on rally"); return; }
+    setBusy(true);
+    let created: api.Task | null = null;
+    try {
+      created = await api.postTask({ title: title.trim(), details: details.trim() || undefined, kind: tk, pay_cents: pay, est_minutes: mins, location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
+      // hold the money on the poster's card now; it's charged only when they confirm
+      const hold = await api.holdTaskPayment(created.id);
+      const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe" });
+      if (init.error) throw init.error;
+      const res = await presentPaymentSheet();
+      if (res.error) { await api.cancelTask(created.id).catch(() => {}); toast(res.error.code === "Canceled" ? "not posted" : res.error.message); return; }
+      registerForPush().catch(() => {});
+      qc.invalidateQueries({ queryKey: ["activeTasks"] });
+      toast(`posted · ${dollars(pay)} is held until it's done`);
+      router.replace(`/task/${created.id}`);
+    } catch (e) {
+      if (created) await api.cancelTask(created.id).catch(() => {});
+      toast(friendlyError(e));
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <TextInput value={title} onChangeText={setTitle} placeholder="what do you need done?" placeholderTextColor={c.faint} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
+        <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
+        <TextInput value={details} onChangeText={setDetails} placeholder="add details · what to bring, anything tricky" placeholderTextColor={c.faint} multiline maxLength={1000} style={{ minHeight: 70, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+      </View>
+      <Segmented options={[["service", "help with something"], ["pickup", "pick up & drop off"]]} value={tk} onChange={setTk} />
+      {tk === "pickup" ? (
+        <Row><View style={{ flex: 1 }}><Field value={from} onChangeText={setFrom} placeholder="from · e.g. mail center" /></View><View style={{ flex: 1 }}><Field value={to} onChangeText={setTo} placeholder="to · e.g. BARH" /></View></Row>
+      ) : <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121, DCC 308" />}
+      <Row style={{ justifyContent: "space-between" }}>
+        <T size={14} weight="bold">how long</T>
+        <Row gap={6}>{[15, 30, 60, 120].map((m) => <Pressable key={m} onPress={() => setMins(m)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 9, justifyContent: "center", backgroundColor: mins === m ? c.ink : c.soft }}><T size={13} weight="black" color={mins === m ? c.bg : c.ink}>{m < 60 ? m + "m" : m / 60 + "h"}</T></Pressable>)}</Row>
+      </Row>
+      <Row style={{ justifyContent: "space-between" }}>
+        <T size={14} weight="bold">you pay</T>
+        <Row>
+          <IconButton name="close" label="Less" onPress={() => setPay(Math.max(500, pay - 500))} bg={c.soft} />
+          <T size={30} weight="display" color={c.money}>{dollars(pay)}</T>
+          <IconButton name="plus" label="More" onPress={() => setPay(Math.min(50000, pay + 500))} bg={c.soft} />
+        </Row>
+      </Row>
+      <T size={12} color={c.muted2}>your card is held now and charged only when you confirm it's done · cancel anytime before someone claims it</T>
+      <Button label={`post · ${dollars(pay)}`} onPress={post} loading={busy} disabled={title.trim().length < 3} />
+    </>
+  );
+}
+
+// ---------- event ----------
+function EventForm() {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const orgs = useMyOrgs();
+  const me = useMe();
+  const officerOrgs = ((orgs.data ?? []) as any[]).filter((m) => m.role !== "member").map((m) => m.org);
+  const [host, setHost] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [desc, setDesc] = useState("");
+  const [where, setWhere] = useState("");
+  const [start, setStart] = useState(() => { const d = new Date(); d.setHours(d.getHours() + 2, 0, 0, 0); return d; });
+  const [cover, setCover] = useState<string | null>(null);
+  const [cap, setCap] = useState("");
+  const [free, setFree] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [showPicker, setShowPicker] = useState(Platform.OS === "ios");
+
+  const post = async () => {
+    setBusy(true);
+    try {
+      const cover_path = cover ? await uploadImage("media", cover, "events") : null;
+      const e = await api.createEvent({ title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host });
+      qc.invalidateQueries({ queryKey: ["feed"] });
+      toast("your event is up");
+      router.replace(`/event/${(e as any).id}`);
+    } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      {officerOrgs.length ? (
+        <View style={{ gap: 6 }}>
+          <T size={13} weight="bold" color={c.muted2}>posting as</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {[{ id: null, name: me.data?.full_name ?? "you", logo_path: me.data?.avatar_path }, ...officerOrgs].map((o: any) => (
+              <Pressable key={o.id ?? "me"} onPress={() => setHost(o.id)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingRight: 12, padding: 4, borderRadius: 12, borderWidth: 1, borderColor: host === o.id ? c.ink : c.line, backgroundColor: host === o.id ? c.soft : c.card }}>
+                <Avatar name={o.name} path={o.logo_path} size={28} square={!!o.id} /><T size={13} weight="bold" asis>{o.name}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      <Pressable onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setCover(r.assets[0].uri); }}
+        style={{ height: cover ? 180 : 70, borderRadius: 16, borderWidth: 1.5, borderStyle: cover ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
+        {cover ? <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo or flyer</T></Row>}
+      </Pressable>
+      <Field value={title} onChangeText={setTitle} placeholder="what's happening?" maxLength={80} />
+      <Field value={desc} onChangeText={setDesc} placeholder="details" multiline style={{ minHeight: 80, paddingTop: 14 }} />
+      <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121" />
+      <Row style={{ justifyContent: "space-between" }}>
+        <T size={14} weight="bold">when</T>
+        {Platform.OS !== "ios" ? <Button small kind="soft" label={start.toLocaleString()} onPress={() => setShowPicker(true)} /> : null}
+      </Row>
+      {showPicker ? <DateTimePicker value={start} mode="datetime" minimumDate={new Date()} onChange={(_e, d) => { if (Platform.OS !== "ios") setShowPicker(false); if (d) setStart(d); }} /> : null}
+      <Row><View style={{ flex: 1 }}><Field value={cap} onChangeText={(v) => setCap(v.replace(/\D/g, ""))} placeholder="spots · optional" keyboardType="number-pad" /></View><View style={{ flex: 1 }}><Field value={free} onChangeText={setFree} placeholder="free food? · optional" /></View></Row>
+      <Button label="post event" onPress={post} loading={busy} disabled={title.trim().length < 2} />
+    </>
+  );
+}
+
+// ---------- pin ----------
+function PinForm() {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [stop, setStop] = useState<"food" | "hang" | "need" | "alert" | "lf">("food");
+  const [lf, setLf] = useState<"lost" | "found">("lost");
+  const [body, setBody] = useState("");
+  const [place, setPlace] = useState("");
+  const [mins, setMins] = useState<number | null>(60);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pk: PinKind = stop === "lf" ? lf : stop;
+
+  useEffect(() => { currentSpot().then(setSpot); }, []);
+  useEffect(() => { setMins(DEFAULT_MINUTES[pk]); }, [pk]);
+
+  const post = async () => {
+    if (!spot) { toast("turn on location to drop a pin"); return; }
+    if (RIDE_WORDS.test(body)) { toast("ride posts aren't allowed on rally"); return; }
+    setBusy(true);
+    try {
+      const path = photo ? await uploadImage("media", photo, "pins") : null;
+      await api.dropPin(pk, body.trim(), spot.lat, spot.lng, place.trim() || undefined, mins, path);
+      qc.invalidateQueries({ queryKey: ["pins"] });
+      toast(mins ? `posted · up for ${mins < 60 ? mins + " min" : mins / 60 + (mins === 60 ? " hour" : " hours")}` : "posted · stays up until it's resolved");
+      router.back();
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <View style={{ height: 150, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+        {spot ? (
+          <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} region={{ latitude: spot.lat, longitude: spot.lng, latitudeDelta: 0.004, longitudeDelta: 0.004 }}>
+            <Marker coordinate={{ latitude: spot.lat, longitude: spot.lng }} />
+          </MapView>
+        ) : <T size={13} color="#fffdf6" center style={{ marginTop: 64 }}>finding you…</T>}
+      </View>
+      <PinSelector value={stop} onChange={setStop} />
+      {stop === "lf" ? <Segmented options={[["lost", "i lost something"], ["found", "i found something"]]} value={lf} onChange={setLf} /> : null}
+      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <TextInput value={body} onChangeText={setBody} placeholder={PLACEHOLDER[pk]} placeholderTextColor={c.faint} multiline maxLength={80} style={{ minHeight: 64, padding: 16, fontSize: 17, fontFamily: fonts.bodyBold, color: c.ink }} />
+        {photo ? <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: 12, marginLeft: 16, marginBottom: 8 }} /> : null}
+        <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
+        <Row style={{ paddingHorizontal: 12 }}>
+          <Icon name="pin" size={17} color={c.muted2} />
+          <TextInput value={place} onChangeText={setPlace} placeholder="where · e.g. Folsom Library" placeholderTextColor={c.faint} style={{ flex: 1, minHeight: 48, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+          <IconButton name="camera" label="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} />
+        </Row>
+      </View>
+      {pk !== "lost" && pk !== "found" ? (
+        <Row><T size={13} weight="black">up for</T><View style={{ flex: 1 }}><Segmented options={[["30", "30 min"], ["60", "1 hr"], ["120", "2 hrs"], ["180", "3 hrs"]]} value={String(mins)} onChange={(v) => setMins(Number(v))} /></View></Row>
+      ) : null}
+      <T size={12} color={c.muted2}>{pk === "lost" ? "stays up until it's found" : pk === "found" ? "stays up until it's claimed" : "people within a 10 min walk see it"}</T>
+      <Button label="post" onPress={post} loading={busy} disabled={body.trim().length < 2} />
+    </>
+  );
+}

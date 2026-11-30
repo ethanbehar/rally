@@ -1,0 +1,164 @@
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { Pressable, View } from "react-native";
+import type { EventRow, FeedItem, Task } from "@/lib/api";
+import { ago, firstName, proofLine, when } from "@/lib/format";
+import { publicUrl } from "@/lib/supabase";
+import { dollars } from "@/lib/taskFlow";
+import { useColors } from "@/lib/theme";
+import { Icon } from "./Icon";
+import { Avatar, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
+
+function Author({ name, path, square, verified, sub, onPress, right }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
+  const c = useColors();
+  return (
+    <Row>
+      <Pressable onPress={onPress}><Avatar name={name} path={path} size={34} square={square} /></Pressable>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Row gap={6}>
+          <T size={14} weight="black" asis lines={1} onPress={onPress} style={{ flexShrink: 1 }}>{name}</T>
+          {verified ? <VerifiedBadge /> : null}
+          {right}
+        </Row>
+        {sub ? <T size={12} color={c.muted2}>{sub}</T> : null}
+      </View>
+    </Row>
+  );
+}
+
+function Cover({ path, h = 180, children }: { path?: string | null; h?: number; children?: React.ReactNode }) {
+  const c = useColors();
+  const uri = publicUrl("media", path);
+  return (
+    <View style={{ height: h, marginHorizontal: -14, marginTop: -14, marginBottom: 2, borderTopLeftRadius: 15, borderTopRightRadius: 15, overflow: "hidden", backgroundColor: c.soft }}>
+      {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
+      {children}
+    </View>
+  );
+}
+
+export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void }) {
+  const c = useColors();
+  const e = item.event;
+  const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
+  const proof = proofLine(item.saved, item.total, "saved");
+  return (
+    <Card onPress={() => router.push(`/event/${e.id}`)}>
+      {e.cover_path ? <Cover path={e.cover_path} /> : null}
+      <Author name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} verified={e.org?.kind === "official"}
+        onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} />
+      {e.free_note ? <T size={12} weight="black" color={c.butterInk}>{e.free_note}</T> : null}
+      <T size={21} weight="display" asis>{e.title}</T>
+      <Row gap={14}>
+        <Row gap={5}><Icon name="cal" size={15} color={c.muted2} /><T size={13.5} weight="bold">{when(e.starts_at)}</T></Row>
+        {e.location_name ? <Row gap={5} style={{ flexShrink: 1 }}><Icon name="pin" size={15} color={c.muted2} /><T size={13.5} weight="bold" asis lines={1}>{e.location_name}</T></Row> : null}
+      </Row>
+      {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={18} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row> : null}
+      {e.description ? <T size={14} lines={2} asis><Name>{hostName}</Name> {e.description}</T> : null}
+      <Row>
+        <Button small kind={item.mine ? "soft" : "outline"} icon="save" label={item.mine === "going" ? "going" : item.mine ? "saved" : "save"} onPress={() => onSave(e, item.mine ? null : "saved")} style={{ flex: 1 }} />
+        <Button small kind="outline" icon="chat" label="" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 48 }} />
+      </Row>
+      <T size={12} color={c.muted}>{ago(e.created_at)}</T>
+    </Card>
+  );
+}
+
+export function TaskCard({ task }: { task: Task }) {
+  const c = useColors();
+  const name = task.poster?.full_name ?? "someone";
+  const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
+  return (
+    <Card onPress={() => router.push(`/task/${task.id}`)}>
+      <Author name={name} path={task.poster?.avatar_path} sub={ago(task.created_at)} onPress={() => router.push(`/u/${task.poster_id}`)} />
+      <Row style={{ alignItems: "flex-start" }}>
+        <T size={19} weight="display" asis style={{ flex: 1 }}>{task.title}</T>
+        <View style={{ alignItems: "flex-end" }}>
+          <T size={24} weight="display" color={c.money}>{dollars(task.pay_cents)}</T>
+          <T size={11} weight="bold" color={c.muted2}>total</T>
+        </View>
+      </Row>
+      <T size={13} color={c.muted2} asis>{meta}</T>
+      {task.details ? <T size={14} lines={2} asis><Name>{name}</Name> {task.details}</T> : null}
+      <Button label={`claim · ${dollars(task.pay_cents)}`} onPress={() => router.push(`/task/${task.id}?claim=1`)} />
+    </Card>
+  );
+}
+
+export function PostCard({ post }: { post: any }) {
+  const c = useColors();
+  const isOrg = !!post.org;
+  const name = post.org?.name ?? post.author?.full_name ?? "rally";
+  const img = post.image_paths?.[0];
+  const isNews = post.kind === "news";
+  const isNewOrg = post.kind === "new_org";
+  return (
+    <Card onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
+      {img || isNews ? (
+        <Cover path={img} h={img ? 180 : 70}>
+          {isNews ? (
+            <Row gap={6} style={{ position: "absolute", left: 12, top: 12 }}>
+              <View style={{ width: 4, height: 18, borderRadius: 2, backgroundColor: "#f4a9b6" }} />
+              <T size={16} weight="black" color={img ? "#fffdf6" : c.pinkInk} style={{ textShadowColor: img ? "rgba(30,22,18,0.55)" : "transparent", textShadowRadius: 8 }}>news</T>
+            </Row>
+          ) : null}
+        </Cover>
+      ) : null}
+      <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"}
+        onPress={() => (post.org ? router.push(`/org/${post.org.id}`) : post.author && router.push(`/u/${post.author.id}`))} />
+      {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
+      {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
+      {post.body ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : null}
+      <T size={12} color={c.muted}>{ago(post.created_at)}</T>
+    </Card>
+  );
+}
+
+export function UpdateCard({ update }: { update: any }) {
+  const c = useColors();
+  const ev = update.event;
+  const host = ev?.org?.name ?? "event update";
+  return (
+    <Card onPress={() => router.push(`/event/${update.event_id}`)}>
+      <Row>
+        <Avatar name={host} path={ev?.org?.logo_path} size={34} square />
+        <View style={{ flex: 1 }}>
+          <T size={14} weight="black" asis lines={1}>{host}</T>
+          <T size={12} weight="bold" color={c.muted2}>event update</T>
+        </View>
+      </Row>
+      <T size={15} asis><Name>{host}</Name> {update.body}</T>
+      <Pressable onPress={() => router.push(`/event/${update.event_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 8, borderRadius: 14, backgroundColor: c.grey3 }}>
+        {ev?.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ width: 54, height: 54, borderRadius: 11 }} /> : <View style={{ width: 54, height: 54, borderRadius: 11, backgroundColor: c.pink }} />}
+        <View style={{ flex: 1 }}>
+          <T size={14} weight="black" asis lines={1}>{ev?.title}</T>
+          <T size={12} color={c.muted2} asis lines={1}>{ev ? when(ev.starts_at) : ""}{ev?.location_name ? " · " + ev.location_name : ""}</T>
+        </View>
+        <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 9, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="black" color={c.bg}>view</T></View>
+      </Pressable>
+      <T size={12} color={c.muted}>{ago(update.created_at)}</T>
+    </Card>
+  );
+}
+
+/** "still going?" check-in for something you saved that starts soon. */
+export function CheckInCard({ e, onAnswer }: { e: EventRow; onAnswer: (going: boolean) => void }) {
+  const c = useColors();
+  return (
+    <Card>
+      <Row>
+        {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 50, height: 50, borderRadius: 12 }} /> : <View style={{ width: 50, height: 50, borderRadius: 12, backgroundColor: c.blue }} />}
+        <View style={{ flex: 1 }}>
+          <T size={15} weight="bold" lines={1}>still going to <Name>{e.title}</Name>?</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
+        </View>
+      </Row>
+      <Row>
+        <Button small icon="check" label="yes" onPress={() => onAnswer(true)} style={{ flex: 1 }} />
+        <Button small kind="outline" label="no" onPress={() => onAnswer(false)} style={{ flex: 1 }} />
+      </Row>
+    </Card>
+  );
+}
+
+export const firstOf = firstName;

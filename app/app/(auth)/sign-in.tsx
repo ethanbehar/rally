@@ -1,0 +1,64 @@
+import { useState } from "react";
+import { Pressable, TextInput, View } from "react-native";
+import { Button, Field, Screen, Sheet, T, useToast } from "@/components/ui";
+import * as api from "@/lib/api";
+import { friendlyError } from "@/lib/supabase";
+import { fonts, useColors } from "@/lib/theme";
+import { router } from "expo-router";
+
+/** School email → 6-digit code. Only school emails get in (enforced on the server too). */
+export default function SignIn() {
+  const c = useColors();
+  const toast = useToast();
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [why, setWhy] = useState(false);
+
+  const send = async () => {
+    if (!/@.+\.edu$/i.test(email.trim())) { toast("use your school .edu email"); return; }
+    setBusy(true);
+    try { await api.sendCode(email); setSent(true); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const verify = async (v: string) => {
+    setCode(v);
+    if (v.length !== 6) return;
+    setBusy(true);
+    try { await api.verifyCode(email, v); } catch (e) { toast("that code didn't work · try again"); setCode(""); } finally { setBusy(false); }
+  };
+
+  return (
+    <Screen>
+      <View style={{ gap: 14, paddingTop: 40 }}>
+        <T size={30} weight="display">what's your school email?</T>
+        <T size={14} color={c.muted2}>
+          rally is students only. we'll send you a code.{" "}
+          <T size={14} weight="bold" style={{ textDecorationLine: "underline" }} onPress={() => setWhy(true)}>staff or alumni?</T>
+        </T>
+        <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" editable={!sent} />
+        {sent ? (
+          <View style={{ gap: 8 }}>
+            <T size={13} weight="bold" color={c.muted2}>enter the 6-digit code we sent</T>
+            <TextInput
+              value={code}
+              onChangeText={(v) => verify(v.replace(/\D/g, "").slice(0, 6))}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              autoFocus
+              style={{ height: 60, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, textAlign: "center", fontSize: 28, letterSpacing: 10, color: c.ink, fontFamily: fonts.display }}
+            />
+            <Pressable onPress={() => { setSent(false); setCode(""); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
+          </View>
+        ) : (
+          <Button label="send code" onPress={send} loading={busy} />
+        )}
+      </View>
+      <Sheet open={why} onClose={() => setWhy(false)} title="rally is for students right now" sub="staff, faculty and alumni">
+        <T size={14} color={c.muted2}>campus offices can run an official org account, like union programs. graduating students keep their account by adding a personal email in settings before their school email shuts off.</T>
+        <Button label="see the privacy policy" kind="soft" onPress={() => { setWhy(false); router.push("/privacy"); }} />
+      </Sheet>
+    </Screen>
+  );
+}
