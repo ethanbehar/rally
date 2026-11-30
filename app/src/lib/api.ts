@@ -406,7 +406,7 @@ export const cancelBooking = async (slotId: string) => check(await supabase.rpc(
 
 // ---------- moderation (admins) ----------
 export async function isAdmin() {
-  return !!(check(await supabase.from("admins").select("user_id").maybeSingle()) as unknown);
+  return !!(check(await supabase.rpc("is_admin")) as boolean);
 }
 export type ModReport = { id: string; created_at: string; reason: ReportReason; details: string | null; target_type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org"; target_id: string; reporter: string | null; summary: string | null; report_count: number };
 export const modQueue = async () => check(await supabase.rpc("mod_queue")) as ModReport[];

@@ -133,3 +133,8 @@ grant execute on all functions in schema public to authenticated;
 revoke execute on function public.system_message(uuid, text, jsonb), public.complete_task_internal(uuid, boolean),
   public.auto_confirm_due_tasks(), public.approve_verification(uuid), public.hook_before_user_created(jsonb),
   public.graduate_class() from authenticated;
+
+-- works whether or not the project grants API access to new tables automatically
+grant select on public.admins to authenticated;
+grant all on all tables in schema public to service_role;
+grant execute on all functions in schema public to service_role;
