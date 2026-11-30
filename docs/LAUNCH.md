@@ -23,19 +23,29 @@ BUNDLE_ID         = com.YOURDOMAIN.rally   (your domain backwards + .rally)
 
 Maps need nothing: on iPhone the app uses Apple Maps, which is built in and needs no key.
 
+**This guide is for a Windows PC and an iPhone. You don't need a Mac.** Expo builds the iPhone app on
+its own Macs in the cloud; you test in your browser and on your own phone.
+
+**Do this first, today:** developer.apple.com/programs → **Enroll** ($99/year, use your own Apple ID).
+Apple can take up to two days to approve, and you need it before the app can go on your phone. Everything
+through Part 4a works while you wait.
+
 ---
 
-## Part 1 — Your Mac (15 min)
+## Part 1 — Your PC (15 min)
 
-1. Install **Xcode** from the Mac App Store. Open it once and accept the license.
-2. Install **Homebrew**: paste the command from brew.sh into Terminal.
-3. In Terminal:
-   ```bash
-   brew install node supabase/tap/supabase
+1. Install **Node** from nodejs.org (the LTS button; click Next through the installer).
+2. Install **Git** from git-scm.com (defaults are fine).
+3. Open **PowerShell** (Start menu → type "powershell") and run these one at a time:
+   ```powershell
    npm install -g eas-cli
+   cd $HOME\Documents
    git clone https://github.com/ethanbehar/rally.git
    cd rally
    ```
+   If the repo is still empty on GitHub, unzip `rally-app.zip` into Documents instead and `cd` into it.
+
+Every command in this guide is typed in PowerShell, from inside the `rally` folder unless it says otherwise.
 
 ## Part 2 — Supabase: database, sign-in, chat, photos (30 min)
 
@@ -43,11 +53,11 @@ Maps need nothing: on iPhone the app uses Apple Maps, which is built in and need
    East US. Wait about two minutes.
 2. **Project Settings → API**: copy *Project URL* → `SUPABASE_URL`, *anon public* key →
    `SUPABASE_ANON_KEY`. The ref is the part of the URL before `.supabase.co` → `SUPABASE_REF`.
-3. In Terminal, inside `rally/`:
-   ```bash
-   supabase login
-   supabase link --project-ref SUPABASE_REF      # asks for the database password
-   supabase db push                              # creates every table and rule
+3. In PowerShell, inside `rally`:
+   ```powershell
+   npx supabase login
+   npx supabase link --project-ref SUPABASE_REF      # asks for the database password
+   npx supabase db push                              # creates every table and rule
    ```
 4. Add RPI as the first school: Supabase → **SQL Editor** → paste the contents of
    `supabase/seed.sql` → **Run**.
@@ -87,16 +97,16 @@ Do all of this in **test mode** first (toggle at the top of the Stripe dashboard
    - Events: `payment_intent.amount_capturable_updated`, `payment_intent.canceled`, `account.updated`,
      `identity.verification_session.verified`, `identity.verification_session.requires_input`
    - After saving, click **Reveal signing secret** → `STRIPE_WHSEC`.
-5. Give the keys to the backend. In Terminal, inside `rally/`:
-   ```bash
-   cp supabase/functions/.env.example supabase/functions/.env
-   open -e supabase/functions/.env
+5. Give the keys to the backend. In PowerShell, inside `rally`:
+   ```powershell
+   copy supabase\functions\.env.example supabase\functions\.env
+   notepad supabase\functions\.env
    ```
    Fill in: `STRIPE_SECRET_KEY` = STRIPE_SK, `STRIPE_WEBHOOK_SECRET` = STRIPE_WHSEC,
    `RALLY_WEBHOOK_SECRET` = RALLY_SECRET, `APP_URL` = `https://DOMAIN`. Save, then:
-   ```bash
-   supabase secrets set --env-file supabase/functions/.env
-   supabase functions deploy payments cash-out verify stripe-webhook push
+   ```powershell
+   npx supabase secrets set --env-file supabase/functions/.env
+   npx supabase functions deploy payments cash-out verify stripe-webhook push
    ```
 6. **Two database webhooks** (Supabase → Database → **Webhooks → Create**; enable if asked). For both:
    method POST, add HTTP header `x-rally-secret` = RALLY_SECRET.
@@ -110,26 +120,55 @@ Do all of this in **test mode** first (toggle at the top of the Stripe dashboard
 > Before real money moves, read Stripe's rules for marketplaces and decide whether Rally takes a fee
 > (it takes none now). I'm not a lawyer or accountant; a short call with one is worth it here.
 
-## Part 4 — Run the app on your Mac (20 min)
+## Part 4a — See the app in your browser (15 min)
 
-```bash
+```powershell
 cd app
-cp .env.example .env
-open -e .env
+copy .env.example .env
+notepad .env
 ```
 Fill in `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-(STRIPE_PK), `EXPO_PUBLIC_DOMAIN` (DOMAIN), `IOS_BUNDLE_ID` (BUNDLE_ID). Leave `APPLE_TEAM_ID` for Part 6.
+(STRIPE_PK), `EXPO_PUBLIC_DOMAIN` (DOMAIN), `IOS_BUNDLE_ID` (BUNDLE_ID). Leave `APPLE_TEAM_ID` for later.
 
-```bash
+```powershell
 npm install
 npx expo install --fix
-npx expo run:ios          # first time takes several minutes; the simulator opens with Rally
+npx expo start --web       # opens Rally in your browser
 ```
 
-This is the first time the screens run for real, so expect some errors. Paste them to Claude and
-they get fixed quickly — see STATUS.md.
+This is the first time the screens run for real, so expect some errors. Copy the red text, paste it to
+Claude, and it gets fixed. In the browser the map is a placeholder and the card sheet doesn't open;
+those are tested on the phone in 4b. Sign-up, the feed, chat, orgs, events and settings all work here.
 
-**Make yourself the admin** (after you've signed up in the app with your RPI email). Supabase → SQL Editor:
+## Part 4b — Put it on your iPhone (30 min, after Apple approves you)
+
+1. On the iPhone: Settings → Privacy & Security → **Developer Mode** → on (the phone restarts). If the
+   switch isn't there yet, it appears after step 3.
+2. Register the phone. In PowerShell, inside `rally\app`:
+   ```powershell
+   eas login                 # make a free account at expo.dev first
+   eas build:configure
+   eas device:create         # sign in with your Apple ID, then scan the QR code with the iPhone camera
+   ```
+   On the phone, tap through to install the profile it offers (Settings → Profile Downloaded → Install).
+3. Build the test version (10–20 minutes in the free queue):
+   ```powershell
+   eas build --platform ios --profile development
+   ```
+   Say **yes** each time it offers to create certificates or profiles. When it finishes it shows a QR
+   code; scan it with the iPhone camera and tap **Install**.
+4. Start the app's live connection from your PC:
+   ```powershell
+   npx expo start --dev-client --tunnel
+   ```
+   Open **Rally** on the phone and scan the QR code shown in PowerShell. (`--tunnel` makes it work on
+   campus Wi-Fi, which usually blocks devices from seeing each other.)
+
+From here, code changes show up on the phone in a second or two with no rebuild. You only repeat
+step 3 when a new native piece is added (Claude will say so). To add a friend's iPhone as a tester
+before TestFlight, run `eas device:create` again, send them the link, and rebuild.
+
+**Make yourself the admin** (after you've signed up, in the browser or on the phone, with your RPI email). Supabase → SQL Editor:
 ```sql
 insert into admins (user_id) select id from profiles where school_email = 'YOU@rpi.edu';
 ```
@@ -155,7 +194,7 @@ the whole app for signed-in students on a laptop.
 
 ## Part 6 — Apple and the App Store (1–2 hours, plus Apple's review)
 
-1. developer.apple.com/programs → **Enroll** ($99). Approval takes up to two days.
+1. You enrolled at the start. Wait for Apple's approval email before continuing.
 2. developer.apple.com/account → **Membership details** → copy *Team ID* → `APPLE_TEAM_ID`. Put it in
    `app/.env`.
 3. Make share links open the app: edit `app/public/.well-known/apple-app-site-association` and replace
@@ -167,10 +206,8 @@ the whole app for signed-in students on a laptop.
    id BUNDLE_ID (create it when prompted), SKU `rally`. Open the app's **App Information** and copy the
    numeric *Apple ID* into `app/eas.json` in place of `YOUR_APP_STORE_CONNECT_APP_ID`.
 6. Build and upload:
-   ```bash
+   ```powershell
    cd app
-   eas login
-   eas build:configure
    eas build --platform ios --profile production     # say yes when it offers to create certificates
    eas submit --platform ios --latest
    ```
@@ -189,7 +226,8 @@ the whole app for signed-in students on a laptop.
      Financial info. All "linked to you", none "used for tracking".
    - **Age rating:** answer the questionnaire honestly; user-generated content and location usually land
      on 17+ (or 13+/16+ under Apple's newer ratings).
-   - Screenshots: 6.9" iPhone. Take them from the simulator with ⌘S.
+   - Screenshots: take them on your iPhone (side button + volume up) and send them to your PC. Apple
+     wants the 6.9" size (1320 × 2868); if your phone is a different size, ask Claude to resize them.
 10. **Submit for review.** Apple checks these, and they're already built: delete account in settings,
     report and block on people and content, a reason shown for each permission, and payments for
     real-world tasks through Stripe (allowed; in-app purchase is only for digital goods).
@@ -203,4 +241,5 @@ the whole app for signed-in students on a laptop.
 - **Another school:** `insert into schools (name, short_name, email_domains) values ('…', '…', '{school.edu}');`
 - **After any database change:** `supabase db push`, then
   `npx supabase gen types typescript --linked > app/src/lib/database.types.ts`.
-- **Testing the rules locally:** `supabase/tests/run.sh` (needs a local Postgres).
+- **After any database change, regenerate types with `npx supabase` as above.** The rule tests in
+  `supabase/tests/` need a local Postgres; Claude runs them for you.
