@@ -110,3 +110,56 @@ export function StopSlider<K extends string>({ stops, value, onChange }: { stops
     </View>
   );
 }
+
+/** Swipe left, right or down on something (photos, stories). Taps still go through to what is underneath. */
+export function useSwipe(on: { left?: () => void; right?: () => void; down?: () => void }) {
+  const ref = useRef(on);
+  ref.current = on;
+  return useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => (Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3) || (!!ref.current.down && g.dy > 14 && g.dy > Math.abs(g.dx) * 1.3),
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) > Math.abs(g.dy)) { if (g.dx < -36) ref.current.left?.(); else if (g.dx > 36) ref.current.right?.(); }
+      else if (g.dy > 60) ref.current.down?.();
+    },
+  }), []).panHandlers;
+}
+
+/**
+ * Swipe in from the left edge to go back, the screen following your finger. The phone build gets this from the
+ * system; this is for the web app.
+ */
+export function useEdgeBack(onBack: () => void) {
+  const x = useRef(new Animated.Value(0)).current;
+  const back = useRef(onBack);
+  back.current = onBack;
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderMove: (_, g) => x.setValue(Math.max(0, g.dx)),
+    onPanResponderRelease: (_, g) => {
+      if (g.dx > 90 || g.vx > 0.8) Animated.timing(x, { toValue: 420, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => back.current());
+      else Animated.timing(x, { toValue: 0, duration: 280, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
+    },
+    onPanResponderTerminate: () => Animated.timing(x, { toValue: 0, duration: 200, useNativeDriver: false }).start(),
+  }), [x]);
+  const strip: ReactNode = !web ? null : <View {...pan.panHandlers} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 22, zIndex: 20 }} />;
+  return { x, strip };
+}
+
+/** Drag sideways on a number to change it: every few points of travel is one step. */
+export function DragNumber({ value, step, min, max, onChange, children }: { value: number; step: number; min: number; max: number; onChange: (n: number) => void; children: ReactNode }) {
+  const start = useRef(value);
+  const cur = useRef(value);
+  cur.current = value;
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 4,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => { start.current = cur.current; },
+    onPanResponderMove: (_, g) => {
+      const next = Math.max(min, Math.min(max, start.current + Math.round(g.dx / 9) * step));
+      if (next !== cur.current) onChange(next);
+    },
+  }), [step, min, max, onChange]);
+  return <View {...pan.panHandlers} accessibilityRole="adjustable">{children}</View>;
+}

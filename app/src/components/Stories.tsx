@@ -9,6 +9,7 @@ import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts } from "@/lib/theme";
+import { useSwipe } from "./gestures";
 import { Icon } from "./Icon";
 import { Avatar, T, useToast } from "./ui";
 
@@ -44,6 +45,7 @@ export function StoryStrip() {
     try { await api.postStory(await uploadImage("media", draft, "stories"), caption.trim() || undefined); await refresh(); setDraft(null); toast("up for 24 hours · friends can see it"); }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  const storySwipe = useSwipe({ left: () => step(1), right: () => step(-1), down: () => setAt(null) });
   const step = (d: 1 | -1) => {
     if (!at) return;
     const g = groups[at.g];
@@ -72,7 +74,7 @@ export function StoryStrip() {
       <Modal visible={!!cur} animationType="fade" onRequestClose={() => setAt(null)}>
         <View style={{ flex: 1, backgroundColor: "#1c1410" }}>
           {cur ? <Image source={{ uri: publicUrl("media", cur.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="contain" /> : null}
-          <View style={{ flex: 1, flexDirection: "row" }}>
+          <View {...storySwipe} style={{ flex: 1, flexDirection: "row" }}>
             <Pressable accessibilityLabel="Previous" style={{ flex: 1 }} onPress={() => step(-1)} />
             <Pressable accessibilityLabel="Next" style={{ flex: 2 }} onPress={() => step(1)} />
           </View>

@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Animated, FlatList, Pressable, RefreshControl, TextInput, View } from "react-native";
-import { usePull } from "@/components/gestures";
+import { Animated, FlatList, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
+import { usePull, useSwipe } from "@/components/gestures";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Appear, Avatar, Badge, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Nudge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
+import { ActionList, Sheet, Appear, Avatar, Badge, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Nudge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
 import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
@@ -31,7 +31,9 @@ export default function Home() {
   const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
 
   const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]));
-  const items = feed.data ?? [];
+  const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string } | null>(null);
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const items = (feed.data ?? []).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")]);
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
     i.type === "event" && i.mine === "saved" && !answered[i.event.id] &&
@@ -110,8 +112,10 @@ export default function Home() {
   if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
   const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
+  const heroSwipe = useSwipe({ left: () => covers.length > 1 && setSlide((n) => (n + 1) % covers.length), right: () => covers.length > 1 && setSlide((n) => (n - 1 + covers.length) % covers.length) });
   const header = (
     <View>
+      <View {...heroSwipe}>
       <Hero height={200} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
         <HeroTitle title="rally" right={
           <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
@@ -128,6 +132,7 @@ export default function Home() {
           </View>
         ) : null}
       </Hero>
+      </View>
       <HeroSheet style={{ paddingHorizontal: 8 }}>
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
           <Icon name="cap" size={24} color={c.ink} />
@@ -181,15 +186,24 @@ export default function Home() {
         renderItem={({ item, index }) => (
           <Appear delay={Math.min(index, 5) * 70} style={{ paddingHorizontal: 14 }}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
-             item.type === "event" ? <EventCard item={item} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
-             item.type === "task" ? <TaskCard task={item.task} /> :
-             item.type === "post" ? <PostCard post={item.post} /> :
+             item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}` })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
+             item.type === "task" ? <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}` })} /> :
+             item.type === "post" ? <PostCard post={item.post} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} /> :
              <UpdateCard update={item.update} />}
           </Appear>
         )}
       />
       </Animated.View>
       </View>
+      {/* hold a card for the same menu the prototype opens */}
+      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
+        {menu ? <ActionList items={[
+          { label: "open", icon: "chevron", onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
+          { label: "send to a friend", icon: "send", onPress: () => { const m = menu; setMenu(null); Share.share({ message: `${m.title} · https://${process.env.EXPO_PUBLIC_DOMAIN}${m.link}` }).catch(() => {}); } },
+          { label: "hide this", icon: "eye", onPress: () => { setHidden({ ...hidden, [menu.kind + menu.id]: true }); setMenu(null); toast("hidden for now"); } },
+          { label: "report", icon: "flag", danger: true, onPress: async () => { const m = menu; setMenu(null); try { await api.report(m.kind, m.id, "other"); toast("reported · thanks, we'll take a look"); } catch (e) { toast(friendlyError(e)); } } },
+        ]} /> : null}
+      </Sheet>
     </TabIn>
   );
 }

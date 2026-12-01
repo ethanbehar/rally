@@ -39,7 +39,7 @@ function Cover({ path, h = 180, children }: { path?: string | null; h?: number; 
   );
 }
 
-export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void }) {
+export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void }) {
   const c = useColors();
   const e = item.event;
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
@@ -58,7 +58,7 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
   // the prototype's event card: a tall poster with the details and glass buttons laid over it, then the caption below
   const glass = { height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   return (
-    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+    <Pressable onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} delayLongPress={320} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       <View style={{ height: uri ? 470 : 300, backgroundColor: c.blue }}>
         {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
@@ -69,7 +69,7 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
             <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
             {e.org?.kind === "official" ? <VerifiedBadge /> : null}
             <View style={{ flex: 1 }} />
-            <Icon name="more" size={18} color={cream} stroke={3} />
+            <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
           </Row>
           <View style={{ gap: 9 }}>
             {e.free_note ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
@@ -100,12 +100,12 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
   );
 }
 
-export function TaskCard({ task }: { task: Task }) {
+export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) {
   const c = useColors();
   const name = task.poster?.full_name ?? "someone";
   const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
-    <Card style={ART} onPress={() => router.push(`/task/${task.id}`)}>
+    <Card style={ART} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
       <Author name={name} path={task.poster?.avatar_path} sub={ago(task.created_at)} onPress={() => router.push(`/u/${task.poster_id}`)} />
       <Row style={{ alignItems: "flex-start" }}>
         <T size={19} weight="display" asis style={{ flex: 1 }}>{task.title}</T>
@@ -130,7 +130,7 @@ export function TaskCard({ task }: { task: Task }) {
   );
 }
 
-export function PostCard({ post }: { post: any }) {
+export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
   const c = useColors();
   const isOrg = !!post.org;
   const name = post.org?.name ?? post.author?.full_name ?? "rally";
@@ -139,7 +139,7 @@ export function PostCard({ post }: { post: any }) {
   const isNewOrg = post.kind === "new_org";
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
   return (
-    <Card style={ART} onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
+    <Card style={ART} onLongPress={onMenu} onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />

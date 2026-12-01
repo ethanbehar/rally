@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Animated, Platform, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import { MapView, Marker } from "@/components/Map";
-import { StopSlider, useDragDown } from "@/components/gestures";
+import { DragNumber, StopSlider, useDragDown } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
@@ -128,22 +128,17 @@ function TaskForm() {
           <Row gap={10} style={{ paddingHorizontal: 16 }}><Icon name="pin" size={17} color={c.muted2} /><TextInput value={where} onChangeText={setWhere} placeholder="where? · e.g. union 121, dcc 308" placeholderTextColor={c.ph} style={input} /></Row>
         )}
         {line}
-        <Row style={{ paddingHorizontal: 16, height: 56 }}>
-          <T size={15} weight="semi" style={{ flex: 1 }}>how long</T>
-          {[15, 30, 60, 120].map((m) => (
-            <Pressable key={m} onPress={() => setMins(m)} hitSlop={6} style={{ width: 52, alignItems: "center", gap: 5 }}>
-              <T size={15} weight={mins === m ? "bold" : "semi"} color={mins === m ? c.ink : c.muted2}>{m < 60 ? m + "m" : m / 60 + "h"}</T>
-              <View style={{ width: mins === m ? 16 : 3, height: 3, borderRadius: 2, backgroundColor: mins === m ? c.ink : c.grey1 }} />
-            </Pressable>
-          ))}
-        </Row>
+        <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 12 }}>
+          <T size={15} weight="semi">how long</T>
+          <StopSlider stops={[["15", "15m"], ["30", "30m"], ["60", "1h"], ["120", "2h"]] as const} value={String(mins) as "15" | "30" | "60" | "120"} onChange={(k) => setMins(Number(k))} />
+        </View>
         {line}
         <Row style={{ paddingHorizontal: 16, height: 76 }}>
           <View style={{ flex: 1, gap: 4 }}>
             <T size={15} weight="semi">you pay</T>
-            <T size={11.5} color={c.muted2}>held now · charged when it's done</T>
+            <T size={11.5} color={c.muted2}>slide the amount · held until it's done</T>
           </View>
-          <T size={30} weight="display" color={c.money} style={{ marginRight: 12 }}>{dollars(pay)}</T>
+          <DragNumber value={pay} step={100} min={500} max={50000} onChange={setPay}><T size={30} weight="display" color={c.money} style={{ marginRight: 12 }}>{dollars(pay)}</T></DragNumber>
           <View style={{ gap: 4 }}>
             <Pressable accessibilityLabel="More" onPress={() => setPay(Math.min(50000, pay + 500))} style={{ width: 28, height: 22, borderRadius: 7, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
             <Pressable accessibilityLabel="Less" onPress={() => setPay(Math.max(500, pay - 500))} style={{ width: 28, height: 22, borderRadius: 7, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>

@@ -13,7 +13,7 @@ import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
-import { useDragDown } from "./gestures";
+import { useDragDown, useEdgeBack } from "./gestures";
 
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
@@ -36,11 +36,13 @@ export const Name = ({ children, bold = true }: { children: ReactNode; bold?: bo
 );
 
 // ---------- layout ----------
-export function Screen({ children, title, back = true, right, scroll = true, pad = true }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean }) {
+export function Screen({ children, title, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
+  const edge = useEdgeBack(() => (router.canGoBack() ? router.back() : router.replace("/")));
   const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 120 }}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
+      <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateX: edge.x }, { translateY: shiftY ?? 0 }] }}>
       <PushIn>
       {title !== undefined && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 6 }}>
@@ -51,6 +53,8 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
       )}
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
       </PushIn>
+      </Animated.View>
+      {edge.strip}
     </SafeAreaView>
   );
 }
@@ -194,10 +198,10 @@ export function Skeleton({ height = 120, radius = 16, style }: { height?: number
   return <Animated.View style={[{ height, borderRadius: radius, backgroundColor: c.soft, opacity: v }, style]} />;
 }
 
-export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+export function Card({ children, style, onPress, onLongPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void }) {
   const c = useColors();
   const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
-  return onPress ? <Bounce onPress={onPress} style={s} scale={0.975}>{children}</Bounce> : <View style={s}>{children}</View>;
+  return onPress ? <Bounce onPress={onPress} onLongPress={onLongPress} style={s} scale={0.975}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
 export function Row({ children, gap = 10, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
@@ -388,7 +392,7 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -16, paddingHorizontal: 16 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
-            {title ? <View style={{ gap: 2 }}><T size={22} weight="display">{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View> : null}
+            {title ? <View style={{ gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View> : null}
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>{children}</ScrollView>
         </Animated.View>
