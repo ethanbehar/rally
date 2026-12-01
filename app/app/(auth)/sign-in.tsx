@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Button, Field, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
@@ -15,6 +16,18 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState(false);
+  // the "open rally" button in the email lands here with the address and code already filled in
+  const link = useLocalSearchParams<{ email?: string; code?: string }>();
+  useEffect(() => {
+    const e = (link.email ?? "").trim().toLowerCase();
+    const k = (link.code ?? "").replace(/\D/g, "").slice(0, 6);
+    if (!e) return;
+    setEmail(e); setSent(true);
+    if (k.length === 6) {
+      setCode(k); setBusy(true);
+      api.verifyCode(e, k).catch(() => { toast("that code has expired · type the newest one, or send another"); setCode(""); }).finally(() => setBusy(false));
+    }
+  }, [link.email, link.code]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async () => {
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { toast("that doesn't look like an email"); return; }
