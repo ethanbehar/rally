@@ -10,7 +10,7 @@ export const CONTACT = "hello@rallyu.app";
 /** The registered company that owns and operates Rally. Shown on every public page. */
 export const COMPANY = "Sidetask LLC";
 /** Mailing address as registered. Written "Box", never "PO Box". */
-export const ADDRESS = ["595 New Loudon Rd", "Box 114"];
+export const ADDRESS = ["595 New Loudon Rd", "Box 114", "Latham, NY 12110"];
 const NAV: [string, string][] = [["features", "/features"], ["for orgs", "/for-orgs"], ["safety", "/safety"], ["about", "/about"]];
 
 export function SiteNav({ onDark }: { onDark?: boolean }) {

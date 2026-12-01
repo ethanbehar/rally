@@ -16,7 +16,7 @@ export default function Terms() {
     <SitePage title="terms of use" lead="the short version of the rules for using rally.">
       <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is a service of Sidetask LLC (&quot;Rally&quot;, &quot;we&quot;). By using the Rally app or rallyu.app you agree to these terms.</T>
       {S.map(([h, b]) => <Block key={h} title={h}>{b}</Block>)}
-      <T size={14} asis>Last updated November 2026 · Sidetask LLC, 595 New Loudon Rd, Box 114 · hello@rallyu.app</T>
+      <T size={14} asis>Last updated November 2026 · Sidetask LLC, 595 New Loudon Rd, Box 114, Latham, NY 12110 · hello@rallyu.app</T>
     </SitePage>
   );
 }
