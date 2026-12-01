@@ -1,6 +1,6 @@
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, View, useColorScheme } from "react-native";
+import { Animated, Easing, Platform, Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
@@ -19,7 +19,7 @@ const TABS: { name: string; label: string; icon: IconName }[] = [
 
 function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: (name: string) => void; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number }) {
   const c = useColors();
-  const scheme = useColorScheme();
+  const scheme = useIsDark() ? "dark" : "light";
   // measured, not read from the window, so it is right after the static page hydrates
   const [W, setW] = useState(0);
   const x = useRef(new Animated.Value(index)).current;
@@ -65,6 +65,7 @@ const QUICK: { label: string; icon: IconName; tint: "butter" | "soft" | "tan" | 
 
 function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: number; tab: string }) {
   const c = useColors();
+  const dark = useIsDark();
   const [open, setOpen] = useState(false);
   const turn = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
@@ -77,7 +78,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   if (tab === "campus") {
     return (
       <Animated.View style={dock}>
-        <Bounce label="Search campus" scale={0.9} onPress={() => { setNavHidden(false); campusSearch(); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.card, alignItems: "center", justifyContent: "center", ...shadow.lift }}>
+        <Bounce label="Search campus" scale={0.9} onPress={() => { setNavHidden(false); campusSearch(); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: dark ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, alignItems: "center", justifyContent: "center", ...shadow.lift, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : {}) }}>
           <Icon name="search" size={23} color={c.ink} stroke={2.4} />
         </Bounce>
       </Animated.View>
@@ -114,6 +115,8 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   );
 }
 
+import { useIsDark } from "@/lib/theme";
+import { statusTap } from "@/lib/nav";
 export default function TabsLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -139,6 +142,7 @@ export default function TabsLayout() {
         {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}
       </Tabs>
       <LiveTaskBar />
+      <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
       <PostButton tab={tabName} barBottom={Math.max(insets.bottom, 18)} bottom={Math.max(insets.bottom, 18) + (liveBar ? 158 : 86)} />
     </View>
   );

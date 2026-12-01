@@ -5,7 +5,6 @@ import type { PropsWithChildren } from "react";
 // round-ended icon strokes, no focus rings on fields, no scrollbars on touch screens.
 const CSS = [
   "body{background:#faf6ee;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overscroll-behavior-y:none}",
-  "@media (prefers-color-scheme: dark){body{background:#211a16}}",
   "*{-webkit-tap-highlight-color:transparent}",
   // phones must not enlarge text on their own: it breaks every measured layout
   "html,body,body *{-webkit-text-size-adjust:100%;text-size-adjust:100%}",

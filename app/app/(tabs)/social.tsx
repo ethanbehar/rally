@@ -24,7 +24,7 @@ export default function Social() {
   const threads = useThreads();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
-  const drop = useDrop(Math.max(240, (winH || 800) - (insets.top + 180) - 210));
+  const drop = useDrop(Math.max(240, (winH || 800) - (insets.top + 180) - 210), () => router.push("/map"));
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");

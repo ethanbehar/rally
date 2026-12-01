@@ -1,6 +1,7 @@
 // Stripe on the web. The phone build uses Stripe's native card sheet; here the same two calls
 // (initPaymentSheet / presentPaymentSheet) open Stripe's web Payment Element in a sheet of our own,
 // so the rest of the app doesn't need to know which one it is talking to.
+import { isDark } from "@/lib/theme";
 import type { ReactNode } from "react";
 
 type Err = { code: string; message: string } | undefined;
@@ -33,7 +34,7 @@ const css = (el: HTMLElement, style: Partial<CSSStyleDeclaration>) => { Object.a
 
 function present(): Promise<{ error: Err }> {
   return new Promise(async (resolve) => {
-    const dark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    const dark = isDark();
     const col = dark ? { bg: "#211a16", card: "#30271f", ink: "#F3EBE3", muted: "#A8968A", line: "#5a4b40", rose: "#EDA3AA" } : { bg: "#faf6ee", card: "#fffdf6", ink: "#4E4440", muted: "#6E5A50", line: "#E5C9C2", rose: "#9A565C" };
     const scrim = css(document.createElement("div"), { position: "fixed", inset: "0", background: "rgba(40,20,10,0.4)", zIndex: "9998", opacity: "0", transition: "opacity .25s ease" });
     const sheet = css(document.createElement("div"), { position: "fixed", left: "0", right: "0", bottom: "0", zIndex: "9999", maxHeight: "92%", overflowY: "auto", background: col.bg, borderRadius: "24px 24px 0 0", padding: "10px 16px calc(24px + env(safe-area-inset-bottom))", boxSizing: "border-box", transform: "translateY(100%)", transition: "transform .42s cubic-bezier(0.16,1,0.3,1)", fontFamily: "Figtree_500Medium, system-ui, sans-serif", color: col.ink });

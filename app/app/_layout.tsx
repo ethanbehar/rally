@@ -15,7 +15,7 @@ import { ToastProvider } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import { SessionProvider, useSession } from "@/hooks/session";
 import { listenForTaps } from "@/lib/push";
-import { useColors } from "@/lib/theme";
+import { useColors, useIsDark } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1 } } });
@@ -45,12 +45,13 @@ function Gate() {
   }, [ready, session, me.data, seg]);
 
   useEffect(() => listenForTaps(), []);
+  const dark = useIsDark();
 
   return (
     <>
-      <StatusBar style="auto" />
+      <StatusBar style={dark ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-        <Stack.Screen name="compose" options={{ presentation: "modal" }} />
+        <Stack.Screen name="compose" options={sheetOpts} />
         {/* previews rise over the page you were on */}
         <Stack.Screen name="u/[id]" options={sheetOpts} />
         <Stack.Screen name="org/[id]" options={sheetOpts} />

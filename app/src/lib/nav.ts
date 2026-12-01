@@ -40,3 +40,8 @@ export const navScroll = { onScroll: onNavScroll, scrollEventThrottle: 16 } as c
 let focusSearch: (() => void) | null = null;
 export const onCampusSearch = (fn: (() => void) | null) => { focusSearch = fn; };
 export const campusSearch = () => focusSearch?.();
+
+// tapping the status bar scrolls the current tab to the top. each tab registers how.
+let topFn: (() => void) | null = null;
+export const onStatusTap = (fn: (() => void) | null) => { topFn = fn; };
+export const statusTap = () => topFn?.();

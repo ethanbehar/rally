@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -14,7 +14,7 @@ import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
 import * as api from "@/lib/api";
 import { dollars } from "@/lib/taskFlow";
-import { onCampusSearch, onNavScroll } from "@/lib/nav";
+import { navHide, onCampusSearch, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
 type Seg = "home" | "events" | "orgs" | "tasks" | "people";
@@ -33,6 +33,7 @@ export default function Campus() {
   const deals = useDeals();
   const potw = usePhotoOfWeek();
   const searchRef = useRef<TextInput>(null);
+  useFocusEffect(useCallback(() => { onStatusTap(() => pageRef.current?.scrollTo({ y: 0, animated: true })); return () => onStatusTap(null); }, []));
   const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
   const submitPhoto = async () => {
@@ -149,6 +150,7 @@ export default function Campus() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
+      {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: insets.top + 17, left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <ScrollView ref={pageRef} style={{ overscrollBehavior: "none" } as object} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
           {/* the campus photo washes down into the page; there is no sheet on this tab */}
@@ -158,7 +160,7 @@ export default function Campus() {
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 1]} style={FILL} />
           </View>
           <View style={{ paddingTop: insets.top + 17, paddingHorizontal: 16 }}>
-            {titleBlock}
+            <View style={{ height: 42 }} />
             <View style={{ height: 31 }} />
             {searchBar}
           </View>

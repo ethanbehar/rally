@@ -34,9 +34,10 @@ export default function Compose() {
   const TABS: [Kind, string, "dollar" | "star" | "pin"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"]];
   // a sheet riding over the gradient, with the three kinds as icon tabs (as in the prototype)
   return (
-    <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={[{ flex: 1 }, Platform.OS === "web" ? ({ animationName: "rl-fabopen", animationDuration: "0.5s", animationTimingFunction: "cubic-bezier(0.32,0.72,0,1)", animationFillMode: "both" } as object) : null]}>
+    <View style={[{ flex: 1, backgroundColor: "rgba(40,20,10,0.16)" }, Platform.OS === "web" ? ({ backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)" } as object) : null, Platform.OS === "web" ? ({ animationName: "rl-fabopen", animationDuration: "0.5s", animationTimingFunction: "cubic-bezier(0.32,0.72,0,1)", animationFillMode: "both" } as object) : null]}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 20, height: 84, alignItems: "flex-start" }}><Logo height={42} /><T size={30} weight="display" color="#fffdf6">rally</T></Row>
+        {/* the page you came from shows through above the sheet; tapping there closes it */}
+        <Pressable accessibilityLabel="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ height: 84 }} />
         <Animated.View style={{ flex: 1, marginHorizontal: 10, marginBottom: -60, paddingBottom: 60, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 }, transform: [{ translateY: drag.y }] }}>
           <View {...drag.handlers} style={{ height: 24, justifyContent: "center" }}><View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 4 }} /></View>
           <Row style={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 10 }}>
@@ -58,7 +59,7 @@ export default function Compose() {
           </ScrollView>
         </Animated.View>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 

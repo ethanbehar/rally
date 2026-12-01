@@ -1,6 +1,6 @@
 // Design tokens carried over from the prototype. Light and dark palettes share keys.
 import { useSyncExternalStore } from "react";
-import { useColorScheme } from "react-native";
+import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const light = {
@@ -32,19 +32,26 @@ const dark: typeof light = {
 };
 export type Colors = typeof light;
 
-// light / dark / follow the phone. The choice is remembered on this device.
+// Light by default, like the prototype. Dark or "match phone" only if the person picks it in settings.
+// The page is first drawn in light (that is what the saved HTML contains), then switches once it wakes up,
+// so a phone in dark mode never shows a half-light, half-dark screen.
 export type ThemePref = "system" | "light" | "dark";
-let pref: ThemePref = "system";
+let pref: ThemePref = "light";
+let awake = false;
 const subs = new Set<() => void>();
-AsyncStorage.getItem("rally.theme").then((v) => { if (v === "light" || v === "dark") { pref = v; subs.forEach((f) => f()); } }).catch(() => {});
-export function setThemePref(p: ThemePref) { pref = p; subs.forEach((f) => f()); AsyncStorage.setItem("rally.theme", p).catch(() => {}); }
+const tell = () => subs.forEach((f) => f());
+AsyncStorage.getItem("rally.theme").then((v) => { if (v === "system" || v === "dark" || v === "light") pref = v; }).catch(() => {}).finally(() => { awake = true; tell(); });
+Appearance.addChangeListener(tell);
+export function setThemePref(p: ThemePref) { pref = p; tell(); AsyncStorage.setItem("rally.theme", p).catch(() => {}); }
+const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export function useThemePref(): ThemePref {
-  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => pref, () => "system");
+  return useSyncExternalStore(sub, () => pref, () => "light");
 }
+const resolved = (): "light" | "dark" => (!awake ? "light" : pref === "system" ? (Appearance.getColorScheme() === "dark" ? "dark" : "light") : pref);
+export const isDark = () => resolved() === "dark";
+export function useIsDark(): boolean { return useSyncExternalStore(sub, resolved, () => "light") === "dark"; }
 export function useColors(): Colors {
-  const sys = useColorScheme();
-  const p = useThemePref();
-  return (p === "system" ? sys : p) === "dark" ? dark : light;
+  return useSyncExternalStore(sub, resolved, () => "light") === "dark" ? dark : light;
 }
 
 export const fonts = {

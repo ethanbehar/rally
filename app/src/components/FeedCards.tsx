@@ -12,6 +12,7 @@ import { Icon } from "./Icon";
 import { useMe } from "@/hooks/data";
 import { Avatar, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
+import { MiniMap } from "./MiniMap";
 
 function Author({ name, path, square, verified, sub, onPress, right }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
   const c = useColors();
@@ -111,6 +112,10 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   return (
     <Card style={ART} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
       <Author name={name} path={task.poster?.avatar_path} sub={ago(task.created_at)} onPress={() => router.push(`/u/${task.poster_id}`)} />
+      <MiniMap
+        pins={task.kind === "pickup" && task.from_name ? [{ text: task.from_name, place: task.from_name }, { text: task.to_name ?? "drop off", place: task.to_name ?? "drop", tint: "ink" as const }] : [{ text: dollars(task.pay_cents), place: task.location_name ?? task.title }]}
+        label={task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name ?? "on campus"}
+      />
       <Row style={{ alignItems: "flex-start" }}>
         <T size={19} weight="display" asis style={{ flex: 1 }}>{task.title}</T>
         <View style={{ alignItems: "flex-end" }}>

@@ -170,14 +170,17 @@ export function DragNumber({ value, step, min, max, onChange, children }: { valu
  * A panel that drops out of the way when you pull it down (to see what is behind it) and comes back when you
  * push it up or tap it. Spread `touch` on the panel, move it by `y`, feed `onScroll` from the list inside.
  */
-export function useDrop(max: number) {
+export function useDrop(max: number, onDown?: () => void) {
   const y = useRef(new Animated.Value(0)).current;
   const at = useRef({ scroll: 0, start: null as number | null, d: 0 });
   const [down, setDown] = useState(false);
   const isDown = useRef(false);
   const snap = (to: boolean) => {
     isDown.current = to; setDown(to);
-    Animated.timing(y, { toValue: to ? max : 0, duration: 380, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
+    Animated.timing(y, { toValue: to ? max : 0, duration: 380, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(() => {
+      // pulled all the way down: hand over to whatever sits behind (the live map), then come back up quietly
+      if (to && onDown) { onDown(); setTimeout(() => { isDown.current = false; setDown(false); y.setValue(0); }, 500); }
+    });
   };
   const touch = {
     onTouchStart: (e: GestureResponderEvent) => { at.current.start = isDown.current || at.current.scroll <= 0 ? pageY(e) : null; at.current.d = 0; },

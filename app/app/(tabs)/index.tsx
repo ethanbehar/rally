@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
 import { usePull, useSwipe } from "@/components/gestures";
 import { Image } from "expo-image";
@@ -16,7 +16,7 @@ import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
-import { navHide, onNavScroll } from "@/lib/nav";
+import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, useColors } from "@/lib/theme";
 
 const NO_BOUNCE = { overscrollBehavior: "none" } as object;
@@ -65,6 +65,7 @@ export default function Home() {
   const [rep, setRep] = useState<{ type: "event" | "task" | "post"; id: string } | null>(null);
   const list = useRef<FlatList>(null);
   const toTop = () => list.current?.scrollToOffset({ offset: 0, animated: true });
+  useFocusEffect(useCallback(() => { onStatusTap(toTop); return () => onStatusTap(null); }, []));
   // "new posts" pill: something landed at the top while you were reading further down
   const topKey = useRef<string | null>(null);
   const depth = useRef(0);
@@ -176,12 +177,11 @@ export default function Home() {
   const frost = scrollY.interpolate({ inputRange: [96, 140], outputRange: [0, 1], extrapolate: "clamp" });
   const titleBar = (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
-      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: frost, backgroundColor: "rgba(250,246,238,0.9)", borderBottomWidth: 1, borderBottomColor: c.div, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" } as object) : {}) }} />
       <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: insets.top + 20, paddingHorizontal: 16, paddingBottom: 14 }}>
         <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
-          <Animated.View style={{ position: "absolute", opacity: frost }}><Row gap={6}><T size={30} weight="display">rally</T>{me.data?.verified ? <VerifiedBadge size={17} /> : null}</Row></Animated.View>
+          <Animated.View style={{ position: "absolute", opacity: frost }}><Row gap={6}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T>{me.data?.verified ? <VerifiedBadge size={17} /> : null}</Row></Animated.View>
         </Pressable>
         <View>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>

@@ -2,8 +2,8 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QR } from "@/components/QR";
-import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, BANNERS, Card, Hero, Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
@@ -12,7 +12,7 @@ import { clock } from "@/lib/format";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
-import { onNavScroll } from "@/lib/nav";
+import { onNavScroll, onStatusTap } from "@/lib/nav";
 import { useColors } from "@/lib/theme";
 import { minLabel } from "../schedule";
 
@@ -33,6 +33,8 @@ export default function You() {
   const c = useColors();
   const toast = useToast();
   const [pass, setPass] = useState(false);
+  const pageTop = useRef<ScrollView>(null);
+  useFocusEffect(useCallback(() => { onStatusTap(() => pageTop.current?.scrollTo({ y: 0, animated: true })); return () => onStatusTap(null); }, []));
   const [suggOpen, setSuggOpen] = useState(true);
   const [added, setAdded] = useState<Record<string, boolean>>({});
   const sugg = useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
@@ -58,7 +60,7 @@ export default function You() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
-    <ScrollView style={[{ flex: 1 }, { overscrollBehavior: "none" } as object]} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
+    <ScrollView ref={pageTop} style={[{ flex: 1 }, { overscrollBehavior: "none" } as object]} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
       <Hero height={112} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>
           <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
