@@ -69,10 +69,11 @@ the project up (person or model).
   ten photos after an event; the feed shows them as a grid).
 - **Daily drop** (a prompt a day; friends' answers unlock when you answer), **photo of the week**, a
   recap **album viewer**, and the home header tucking into a slim bar on scroll.
+- **Organizer dashboard** at `/organize/<org id>`: a wide page for officers on a laptop.
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
-  chat folders; Greek rush and bid day, live vote, flyer maker, wrapped, guest/prospective-student mode, organizer web dashboard.
+  chat folders; Greek rush and bid day, live vote, flyer maker, wrapped, guest/prospective-student mode, schedule import from a SIS screenshot; springy sheets.
 
 ## Not built yet
 
