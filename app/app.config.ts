@@ -32,6 +32,7 @@ const config: ExpoConfig = {
       ],
     },
   },
+  android: { package: process.env.ANDROID_PACKAGE ?? "app.rallyu.rally" },
   web: { bundler: "metro", output: "static", favicon: "./assets/favicon.png" },
   plugins: [
     "expo-router",
