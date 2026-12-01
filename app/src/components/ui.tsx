@@ -2,9 +2,9 @@
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
+  ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context";
@@ -52,10 +52,48 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
   );
 }
 
+// ---------- motion ----------
+const native = Platform.OS !== "web";
+
+/** Fades and lifts its children in when they first appear. Stagger a list with `delay`. */
+export function Appear({ children, delay = 0, from = 14, style }: { children: ReactNode; delay?: number; from?: number; style?: StyleProp<ViewStyle> }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 360, delay, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+  }, [v, delay]);
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]}>{children}</Animated.View>;
+}
+
+/** A pressable that sinks slightly under the finger and springs back. */
+export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, disabled, label }: { children: ReactNode; onPress?: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; scale?: number; disabled?: boolean; label?: string }) {
+  const v = useRef(new Animated.Value(1)).current;
+  const to = (n: number) => Animated.spring(v, { toValue: n, useNativeDriver: native, speed: 40, bounciness: n === 1 ? 10 : 0 }).start();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} onLongPress={onLongPress} onPressIn={() => to(scale)} onPressOut={() => to(1)}>
+      <Animated.View style={[style, { transform: [{ scale: v }] }]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
+/** A soft pulsing block shown while content loads. */
+export function Skeleton({ height = 120, radius = 16, style }: { height?: number; radius?: number; style?: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  const v = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: native }),
+      Animated.timing(v, { toValue: 0.45, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: native }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return <Animated.View style={[{ height, borderRadius: radius, backgroundColor: c.soft, opacity: v }, style]} />;
+}
+
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const c = useColors();
   const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 16, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
-  return onPress ? <Pressable onPress={onPress} style={({ pressed }) => [s, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]}>{children}</Pressable> : <View style={s}>{children}</View>;
+  return onPress ? <Bounce onPress={onPress} style={s} scale={0.975}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
 export function Row({ children, gap = 10, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
@@ -91,6 +129,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
         minHeight: small ? 36 : 50, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 14,
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: c.line,
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.85 : 1,
+        transform: [{ scale: pressed ? 0.97 : 1 }],
       }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : <>
@@ -244,13 +283,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((m: string) => {
     setMsg(m);
     clearTimeout(timer.current);
-    Animated.timing(op, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-    timer.current = setTimeout(() => Animated.timing(op, { toValue: 0, duration: 220, useNativeDriver: true }).start(), 2600);
+    Animated.timing(op, { toValue: 1, duration: 180, useNativeDriver: native }).start();
+    timer.current = setTimeout(() => Animated.timing(op, { toValue: 0, duration: 220, useNativeDriver: native }).start(), 2600);
   }, [op]);
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 110, alignItems: "center", opacity: op }}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 110, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, maxWidth: "88%" }}>
           <T size={13.5} weight="bold" color={c.bg} center>{msg}</T>
         </View>
@@ -261,10 +300,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export const useToast = () => useContext(ToastCtx);
 
 export function Loading() {
-  const c = useColors();
-  return <View style={{ padding: 40, alignItems: "center" }}><ActivityIndicator color={c.muted2} /></View>;
+  return <View style={{ padding: 12, gap: 12 }}><Skeleton height={150} /><Skeleton height={84} /><Skeleton height={84} /></View>;
 }
-
 export function Empty({ title, sub }: { title: string; sub?: string }) {
   const c = useColors();
   return <View style={{ padding: 28, alignItems: "center", gap: 4 }}><T size={16} weight="bold" center>{title}</T>{sub ? <T size={13} color={c.muted2} center>{sub}</T> : null}</View>;

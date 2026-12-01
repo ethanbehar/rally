@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
-import { Avatar, T } from "@/components/ui";
+import { Avatar, Bounce, T } from "@/components/ui";
 import { useMe, useThreads } from "@/hooks/data";
 import { useColors } from "@/lib/theme";
 
@@ -48,10 +48,11 @@ export default function TabsLayout() {
         {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}
       </Tabs>
       <LiveTaskBar />
-      <Pressable accessibilityLabel="Post something" onPress={() => router.push("/compose")}
-        style={({ pressed }) => ({ position: "absolute", right: 18, bottom: 176, width: 58, height: 58, borderRadius: 29, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } })}>
-        <Icon name="plus" size={26} color="#fffdf6" stroke={2.6} />
-      </Pressable>
+      <View style={{ position: "absolute", right: 18, bottom: 176 }}>
+        <Bounce label="Post something" scale={0.88} onPress={() => router.push("/compose")} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", shadowColor: "#28140a", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } }}>
+          <Icon name="plus" size={26} color="#fffdf6" stroke={2.6} />
+        </Bounce>
+      </View>
     </View>
   );
 }

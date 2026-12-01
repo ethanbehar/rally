@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Avatar, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, useToast } from "@/components/ui";
+import { Appear, Avatar, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, useToast } from "@/components/ui";
 import { useAction, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
@@ -105,13 +105,13 @@ export default function Home() {
         ListHeaderComponent={header}
         ListEmptyComponent={feed.isLoading ? <Loading /> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
         refreshControl={<RefreshControl refreshing={feed.isRefetching} onRefresh={() => { feed.refetch(); pins.refetch(); week.refetch(); }} tintColor={c.rose} />}
-        renderItem={({ item }) => (
-          <View style={{ paddingHorizontal: 10 }}>
+        renderItem={({ item, index }) => (
+          <Appear delay={Math.min(index, 5) * 70} style={{ paddingHorizontal: 10 }}>
             {item.type === "event" ? <EventCard item={item} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
              item.type === "task" ? <TaskCard task={item.task} /> :
              item.type === "post" ? <PostCard post={item.post} /> :
              <UpdateCard update={item.update} />}
-          </View>
+          </Appear>
         )}
       />
     </View>

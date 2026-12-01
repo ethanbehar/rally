@@ -4,7 +4,7 @@ import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Empty, Hero, HeroTitle, Row, Segmented, T } from "@/components/ui";
+import { Appear, Avatar, Button, Empty, Hero, HeroTitle, Row, Segmented, T } from "@/components/ui";
 import { useDeals, useFeed, useOrgs, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
@@ -97,7 +97,7 @@ export default function Campus() {
               </ScrollView>
             </View>
           ) : null}
-          <Row gap={12} style={{ alignItems: "stretch" }}>
+          <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
             {tile("events", "events", events.length, events[0]?.title, events[0] ? when(events[0].starts_at) + (events[0].location_name ? " · " + events[0].location_name : "") : undefined, 0)}
             <Pressable accessibilityRole="button" accessibilityLabel="Deals" onPress={() => router.push("/deals")} style={{ flex: 1, minHeight: 176, borderRadius: 18, backgroundColor: c.butter, padding: 12, justifyContent: "space-between" }}>
               <Row gap={6}><T size={15} weight="black" color={c.butterInk}>deals</T><T size={14} weight="bold" color={c.butterInk} style={{ flex: 1 }}>{(deals.data ?? []).length || ""}</T><Icon name="chevron" size={14} color={c.butterInk} /></Row>
@@ -109,11 +109,11 @@ export default function Campus() {
                 </View>
               ) : <T size={14} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
             </Pressable>
-          </Row>
-          <Row gap={12} style={{ alignItems: "stretch" }}>
+          </Row></Appear>
+          <Appear delay={90}><Row gap={12} style={{ alignItems: "stretch" }}>
             {tile("orgs", "orgs", (orgs.data ?? []).length, (orgs.data ?? [])[0]?.name, (orgs.data ?? [])[0]?.tagline ?? (orgs.data ?? [])[0]?.category, 1)}
             {tile("services", "services", (services.data ?? []).length, (services.data ?? [])[0]?.title, (services.data ?? [])[0]?.provider?.full_name, 2)}
-          </Row>
+          </Row></Appear>
           <Pressable onPress={() => setSeg("tasks")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <Icon name="box" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>tasks</T><T size={13} color={c.muted2}>{tasks.length ? `${tasks.length} open · ${dollars(tasks[0].pay_cents)} and up` : "none open"}</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
