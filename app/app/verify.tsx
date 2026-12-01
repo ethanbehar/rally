@@ -1,4 +1,4 @@
-import { useStripeIdentity } from "@stripe/stripe-identity-react-native";
+import { paymentsAvailable, useStripeIdentity } from "@/lib/pay";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
@@ -56,7 +56,7 @@ export default function Verify() {
           <Row key={t} gap={8}><Icon name="check" size={15} color="#8FC1E3" stroke={3} /><T size={13} color={c.muted2}>{t}</T></Row>
         ))}
       </View>
-      <Button label="start" loading={loading} onPress={present} />
+      {paymentsAvailable ? <Button label="start" loading={loading} onPress={present} /> : <T size={14} weight="bold" center>the id scan uses your phone's camera · open rally on your iPhone to do this</T>}
     </Screen>
   );
 }

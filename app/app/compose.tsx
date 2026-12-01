@@ -1,5 +1,5 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { useStripe } from "@stripe/stripe-react-native";
+import { DatePick } from "@/components/DatePick";
+import { useStripe } from "@/lib/pay";
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -66,7 +66,7 @@ function TaskForm() {
       // hold the money on the poster's card now; it's charged only when they confirm
       const hold = await api.holdTaskPayment(created.id);
       const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe" });
-      if (init.error) throw init.error;
+      if (init.error) { await api.cancelTask(created.id).catch(() => {}); toast(init.error.message); return; }
       const res = await presentPaymentSheet();
       if (res.error) { await api.cancelTask(created.id).catch(() => {}); toast(res.error.code === "Canceled" ? "not posted" : res.error.message); return; }
       registerForPush().catch(() => {});
@@ -125,7 +125,7 @@ function EventForm() {
   const [cap, setCap] = useState("");
   const [free, setFree] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showPicker, setShowPicker] = useState(Platform.OS === "ios");
+  const [showPicker, setShowPicker] = useState(Platform.OS !== "android");
 
   const post = async () => {
     setBusy(true);
@@ -161,9 +161,9 @@ function EventForm() {
       <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121" />
       <Row style={{ justifyContent: "space-between" }}>
         <T size={14} weight="bold">when</T>
-        {Platform.OS !== "ios" ? <Button small kind="soft" label={start.toLocaleString()} onPress={() => setShowPicker(true)} /> : null}
+        {Platform.OS === "android" ? <Button small kind="soft" label={start.toLocaleString()} onPress={() => setShowPicker(true)} /> : null}
       </Row>
-      {showPicker ? <DateTimePicker value={start} mode="datetime" minimumDate={new Date()} onChange={(_e, d) => { if (Platform.OS !== "ios") setShowPicker(false); if (d) setStart(d); }} /> : null}
+      {showPicker ? <DatePick value={start} onChange={setStart} onClose={() => setShowPicker(false)} /> : null}
       <Row><View style={{ flex: 1 }}><Field value={cap} onChangeText={(v) => setCap(v.replace(/\D/g, ""))} placeholder="spots · optional" keyboardType="number-pad" /></View><View style={{ flex: 1 }}><Field value={free} onChangeText={setFree} placeholder="free food? · optional" /></View></Row>
       <Button label="post event" onPress={post} loading={busy} disabled={title.trim().length < 2} />
     </>

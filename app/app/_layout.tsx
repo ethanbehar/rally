@@ -1,7 +1,8 @@
 import { Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold } from "@expo-google-fonts/figtree";
 import { Outfit_700Bold, Outfit_800ExtraBold } from "@expo-google-fonts/outfit";
-import { StripeProvider } from "@stripe/stripe-react-native";
+import { StripeProvider } from "@/lib/pay";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import Constants from "expo-constants";
 import { useFonts } from "expo-font";
 import { Stack, router, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -60,7 +61,7 @@ export default function Root() {
   if (!loaded) return null;
   return (
     <SafeAreaProvider>
-      <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} merchantIdentifier="merchant.rally" urlScheme="rally">
+      <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} merchantIdentifier={`merchant.${Constants.expoConfig?.ios?.bundleIdentifier ?? "rally"}`} urlScheme="rally">
         <QueryClientProvider client={qc}>
           <SessionProvider>
             <ToastProvider>
