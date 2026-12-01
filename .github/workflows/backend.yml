@@ -27,4 +27,4 @@ jobs:
       - name: Apply database changes
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Upload functions
-        run: supabase functions deploy --project-ref "$PROJECT_REF"
+        run: supabase functions deploy --yes
