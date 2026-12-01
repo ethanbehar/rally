@@ -124,7 +124,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   return (
     <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }]} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
       <View style={{ height: big ? 440 : undefined }}>
-      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} />
+      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={dollars(task.pay_cents)} />
       <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
         ? { position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: 8, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }

@@ -1,6 +1,8 @@
 // "submit photo of the week" from the home page: the theme, pick a photo, crop it to the banner's shape, send it in.
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { publicUrl } from "@/lib/supabase";
 import { Image, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Row, Sheet, T, useToast } from "@/components/ui";
@@ -77,6 +79,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
   const [uri, setUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const rect = useRef<{ sx: number; sy: number; sw: number; sh: number } | null>(null);
+  const st = useQuery({ queryKey: ["potwStatus"], queryFn: api.potwStatus, enabled: open });
   useEffect(() => { if (!open) setUri(null); }, [open]);
   const pick = async () => {
     // the phone app crops in the system's own editor; the web app crops here
@@ -89,8 +92,8 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
     try {
       const final = Platform.OS === "web" && rect.current ? await cropOnWeb(uri, rect.current) : uri;
       const pid = await api.submitPhoto(await uploadImage("media", final, "potw"), "");
-      toast("you're in · most upvotes wins next week's banner");
-      onClose(); onSent?.(pid);
+      toast(st.data?.voting ? "you're in for next week's vote" : "you're in · voting opens friday");
+      st.refetch(); onClose(); onSent?.(pid);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
@@ -104,7 +107,8 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
         </>
       ) : (
         <>
-          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>the best campus photo becomes rally's banner for the week. finalists go to a vote. make sure everyone in it is cool with it.</T>
+          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>the best campus photo becomes rally's banner for the week. send yours in by thursday night; friday to sunday everyone picks between two at a time, and the winner goes up monday. make sure everyone in it is cool with it.</T>
+          {st.data?.entered ? <View style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.blueTint }}><T size={13} weight="bold" color={c.blueInk}>you're already in · adding another replaces it</T></View> : null}
           <View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.line, gap: 2 }}>
             <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 0.8, textTransform: "uppercase" }}>this week's theme</T>
             <T size={18} weight="black">{theme || "anything on campus"}</T>
@@ -120,5 +124,40 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
         <T size={15} weight="bold" color={uri ? c.bg : c.faint}>{busy ? "sending…" : "submit for next week"}</T>
       </Pressable>
     </Sheet>
+  );
+}
+
+
+/** Friday to Sunday, in the feed: two entries side by side, tap the one that should be next week's banner. A few
+ *  pairs each and you're done; nobody has to scroll through every entry. */
+export function PotwVoteCard({ pair, onDone }: { pair: { id: string; image_path: string }[]; onDone: () => void }) {
+  const c = useColors();
+  const toast = useToast();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [a, b] = pair;
+  useEffect(() => { setPicked(null); }, [a?.id, b?.id]);
+  if (!a || !b) return null;
+  const choose = async (w: string, l: string) => {
+    if (picked) return;
+    setPicked(w);
+    try { await api.potwPick(w, l); } catch (e) { toast(friendlyError(e)); }
+    setTimeout(onDone, 650);
+  };
+  const flag = async (id: string) => { try { await api.potwFlag(id); toast("thanks · we'll take a look"); onDone(); } catch (e) { toast(friendlyError(e)); } };
+  const tile = (me: { id: string; image_path: string }, other: { id: string; image_path: string }) => (
+    <Pressable accessibilityLabel="Pick this photo" onPress={() => choose(me.id, other.id)} onLongPress={() => flag(me.id)} style={{ flex: 1, height: 150, borderRadius: 12, overflow: "hidden", backgroundColor: c.soft, opacity: picked && picked !== me.id ? 0.35 : 1, borderWidth: picked === me.id ? 3 : 0, borderColor: c.rose }}>
+      <Image source={{ uri: publicUrl("media", me.image_path)! }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+      {picked === me.id ? <View style={{ position: "absolute", right: 8, top: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={14} color="#fffdf6" stroke={2.8} /></View> : null}
+    </Pressable>
+  );
+  return (
+    <View style={{ padding: 12, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+        <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 24, lineHeight: 26, color: c.roseInk }}>photo of the week</Text>
+        <T size={12.5} color={c.muted2} style={{ flex: 1 }}>tap the one you'd put on the banner</T>
+      </View>
+      <Row gap={8}>{tile(a, b)}{tile(b, a)}</Row>
+      <T size={11.5} color={c.muted}>voting closes sunday night · hold a photo to report it</T>
+    </View>
   );
 }

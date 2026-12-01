@@ -45,7 +45,7 @@ export default function Campus() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
     if (r.canceled) return;
     setSubmitting(true);
-    try { const path = await uploadImage("media", r.assets[0].uri, "potw"); const id = await api.submitPhoto(path, ""); potw.refetch(); router.push(`/post/${id}`); }
+    try { const path = await uploadImage("media", r.assets[0].uri, "potw"); await api.submitPhoto(path, ""); toast("you're in · voting opens friday"); }
     catch (e) { toast(friendlyError(e)); } finally { setSubmitting(false); }
   };
   // the last few things you searched, kept on this phone
@@ -157,7 +157,7 @@ export default function Campus() {
     <TabIn style={{ backgroundColor: c.bg }}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
       prev={seg === "home" ? () => router.navigate("/social") : () => setSeg("home")}>
-      {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: insets.top + 4, left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
+      {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
           {/* the campus photo washes down into the page; there is no sheet on this tab */}
@@ -166,7 +166,7 @@ export default function Campus() {
             <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 1]} style={FILL} />
           </View>
-          <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 16 }}>
+          <View style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
             <View style={{ height: 42 }} />
             <View style={{ height: 31 }} />
             {searchBar}
@@ -191,7 +191,7 @@ export default function Campus() {
             </View>
           ) : null}
           {potw.data ? (
-            <Pressable onPress={() => router.push(`/post/${potw.data!.post_id}`)} style={{ height: 210, borderRadius: 18, overflow: "hidden", backgroundColor: c.map }}>
+            <Pressable style={{ height: 210, borderRadius: 18, overflow: "hidden", backgroundColor: c.map }}>
               <Image source={{ uri: publicUrl("media", potw.data.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
               <LinearGradient colors={["rgba(30,20,15,0.35)", "rgba(30,20,15,0)", "rgba(30,20,15,0.7)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
@@ -284,7 +284,7 @@ export default function Campus() {
           <Pressable accessibilityLabel="Submit a photo of the week" onPress={submitPhoto} disabled={submitting} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, opacity: submitting ? 0.6 : 1 })}>
             <Icon name="camera" size={18} color={c.ink} />
             <T size={14} weight="bold" style={{ flex: 1 }}>{submitting ? "sending your photo…" : "enter a photo of the week"}</T>
-            <T size={12} color={c.muted2}>most upvotes wins</T>
+            <T size={12} color={c.muted2}>voting fri–sun</T>
           </Pressable>
           <Pressable onPress={() => setHoursOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Icon name="clock" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>hours on campus</T><T size={13} color={c.muted2}>what's open now</T><Icon name="chevron" size={14} color={c.muted} />

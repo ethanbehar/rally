@@ -31,7 +31,7 @@ export default function Social() {
   const { height: winH } = useWindowDimensions();
   // pulled down, the card leaves the screen and the map behind it takes over; the tab bar slides away with it
   const [mapOpen, setMapOpen] = useState(false);
-  const FULL = (winH || 800) - (insets.top + 126) + 40;
+  const FULL = (winH || 800) - (Math.max(insets.top - 12, 6) + 122) + 40;
   const gone = (to: number) => Animated.timing(navGone, { toValue: to, duration: 320, useNativeDriver: false }).start();
   const drop = useDrop(FULL, () => { setMapOpen(true); gone(1); }, () => { setMapOpen(false); gone(0); });
   useEffect(() => () => navGone.setValue(0), []);
@@ -63,7 +63,7 @@ export default function Social() {
   const feedItems = (feedQ.data ?? []) as any[];
   const mapEvents = feedItems.filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name)).filter((e) => e.lat && e.lng).slice(0, 8);
   const mapTasks = feedItems.filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name)).filter((t) => t.lat && t.lng).slice(0, 8);
-  const bandMid = Math.round((insets.top + 126) / 2) + 14;
+  const bandMid = Math.round((Math.max(insets.top - 12, 6) + 122) / 2) + 14;
   const fit = (() => {
     const pts = [...out.slice(0, 8), ...mapEvents, ...mapTasks, ...((pins.data ?? []) as any[]).slice(0, 10)].filter((p) => p.lat && p.lng).map((p) => [p.lat as number, p.lng as number]);
     if (!pts.length) return { key: "none", region: { latitude: 42.7302, longitude: -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 } };
@@ -142,7 +142,7 @@ export default function Social() {
         </Animated.View>
         {!mapOpen ? <Pressable accessibilityLabel="Open the map" onPress={() => drop.lower()} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       </View>
-      <Animated.View pointerEvents={mapOpen ? "none" : "box-none"} style={{ paddingTop: insets.top + 4, paddingHorizontal: 16, opacity: drop.y.interpolate({ inputRange: [0, FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>
+      <Animated.View pointerEvents={mapOpen ? "none" : "box-none"} style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, opacity: drop.y.interpolate({ inputRange: [0, FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>
         <View pointerEvents="box-none">
           <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
           {run.length && !space ? (
@@ -157,7 +157,7 @@ export default function Social() {
         </View>
       </Animated.View>
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + 126, bottom: 0, transform: [{ translateY: drop.y }] }}>
+      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: Math.max(insets.top - 12, 6) + 122, bottom: 0, transform: [{ translateY: drop.y }] }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />

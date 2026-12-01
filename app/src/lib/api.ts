@@ -650,6 +650,12 @@ export async function dailyDrop() {
   return { prompt, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
 }
 export async function answerDrop(body: string) { check(await supabase.from("drop_answers").insert({ body })); }
+// the weekly photo contest: send one in, vote between pairs fri–sun, the winner is next week's banner
+export type PotwStatus = { voting: boolean; entered: boolean; entries: number; my_votes: number };
+export const potwStatus = async () => ((await supabase.rpc("potw_status")).data ?? null) as PotwStatus | null;
+export async function potwPair() { const r = await supabase.rpc("potw_pair"); return r.error ? [] : ((r.data ?? []) as { id: string; image_path: string }[]); }
+export const potwPick = async (winner: string, loser: string) => check(await supabase.rpc("potw_pick", { w: winner, l: loser }));
+export const potwFlag = async (entry: string) => check(await supabase.rpc("potw_flag", { e: entry }));
 export async function photoOfWeek() {
   const r = await supabase.rpc("photo_of_week");
   return r.error ? null : (((r.data ?? []) as { post_id: string; image_path: string; title: string | null; org_name: string | null; author_name: string | null; comments: number }[])[0] ?? null);

@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
@@ -9,7 +9,7 @@ import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PhotoWeekSheet } from "@/components/PhotoWeekSheet";
+import { PhotoWeekSheet, PotwVoteCard } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
@@ -66,12 +66,6 @@ export default function Home() {
     if (i.type === "post") { const p = i.post; return p.org?.id ? { key: "org:" + p.org.id, name: p.org.name } : p.author?.id ? { key: "user:" + p.author.id, name: firstName(p.author.full_name), userId: p.author.id } : undefined; }
     return undefined;
   };
-  const submitPhoto = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
-    if (r.canceled) return;
-    toast("sending your photo…");
-    try { const path = await uploadImage("media", r.assets[0].uri, "potw"); const pid = await api.submitPhoto(path, ""); router.push(`/post/${pid}`); } catch (e) { toast(friendlyError(e)); }
-  };
   const [cal, setCal] = useState<CalEvent | null>(null);
   const [sharing, setSharing] = useState<Shareable | null>(null);
   const [addPlace, setAddPlace] = useState(false);
@@ -110,6 +104,7 @@ export default function Home() {
 
   // the banner is the photo of the week, with whoever took it credited; until there is one, the school's own banner
   const potw = usePhotoOfWeek();
+  const pair = useQuery({ queryKey: ["potwPair"], queryFn: api.potwPair, staleTime: 5 * 60_000 });
   const covers = potw.data?.image_path ? [potw.data.image_path] : school.data?.banner_path ? [school.data.banner_path] : [];
   const heroCover = covers[0];
   const hosting = (week.data ?? []).filter((w) => w.kind === "hosting").slice(0, 2).map((h) => {
@@ -161,12 +156,13 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" };
+  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   const rows: RowItem[] = sort === "near" ? [...items].filter(placed).sort((a, b) => at(a).localeCompare(at(b))).concat(items.filter((i) => !placed(i))) : [...items];
   if (todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
+  if (pair.data?.length === 2) rows.unshift({ type: "potw" });
   if (me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
   const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
   const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
@@ -187,7 +183,7 @@ export default function Home() {
   const frost = scrollY.interpolate({ inputRange: [96, 140], outputRange: [0, 1], extrapolate: "clamp" });
   const titleBar = (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
-      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: insets.top + 4, paddingHorizontal: 16, paddingBottom: 14 }}>
+      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
         <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
@@ -205,9 +201,9 @@ export default function Home() {
       {/* a window onto the photo of the week behind, with whose it is */}
       <View style={{ height: 200 + insets.top }}>
         {potw.data?.image_path ? (
-          <Pressable accessibilityLabel="Open the photo of the week" onPress={() => router.push(`/post/${potw.data!.post_id}`)} style={{ position: "absolute", right: 12, bottom: 34, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.45)", flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <View accessibilityLabel="Photo of the week" style={{ position: "absolute", right: 12, bottom: 48, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.45)", flexDirection: "row", alignItems: "center", gap: 5 }}>
             <Icon name="camera" size={11} color="#fffdf6" /><T size={11.5} weight="bold" color="#fffdf6" asis lines={1}>photo of the week · {potw.data.org_name ?? potw.data.author_name ?? "a student"}</T>
-          </Pressable>
+          </View>
         ) : null}
       </View>
       <HeroSheet style={{ paddingHorizontal: 8 }}>
@@ -272,6 +268,7 @@ export default function Home() {
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
+             item.type === "potw" ? <PotwVoteCard pair={pair.data as { id: string; image_path: string }[]} onDone={() => pair.refetch()} /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
