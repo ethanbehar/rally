@@ -41,7 +41,8 @@ export const MapView = forwardRef(function MapView(
       const still = scrollEnabled === false;
       map = L.map(host.current, { zoomControl: false, dragging: !still, touchZoom: zoomEnabled !== false, scrollWheelZoom: zoomEnabled !== false, doubleClickZoom: zoomEnabled !== false, boxZoom: false, keyboard: !still })
         .setView([start.latitude, start.longitude], zoomFor(start));
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 20, subdomains: "abcd", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' }).addTo(map);
+      // OpenStreetMap's own tiles: no key needed. Fine at launch size; a busy site should move to a paid tile host.
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
       setCtx({ L, map });
     }).catch(() => {});
     return () => { dead = true; if (map) map.remove(); };
