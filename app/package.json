@@ -19,6 +19,7 @@
     "@stripe/stripe-react-native": "0.45.0",
     "@supabase/supabase-js": "^2.49.4",
     "@tanstack/react-query": "^5.74.4",
+    "@expo/metro-runtime": "~5.0.5",
     "expo": "~53.0.0",
     "expo-dev-client": "~5.2.0",
     "expo-constants": "~17.1.0",
