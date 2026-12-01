@@ -167,8 +167,15 @@ export default function Social() {
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
           <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
+        {/* the title stays put while the chats scroll under it */}
+        <View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden" }}>
+        {space ? null : (
+          <Row style={{ paddingHorizontal: 10, height: 48, backgroundColor: c.bg, zIndex: 2 }}>
+            <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>messages</T>
+          </Row>
+        )}
         <FlatList
-          style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }, {} as object]}
+          style={{ flex: 1 }}
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
@@ -177,10 +184,6 @@ export default function Social() {
           contentContainerStyle={{ padding: 4, paddingBottom: 200, ...BOUNCE }}
           ListHeaderComponent={<View>
             {space ? <OrgPane orgId={space} /> : null}
-            <Row style={{ paddingHorizontal: 6, height: 44, display: space ? "none" : "flex" }}>
-              <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
-              {spaceOrg ? <T size={13} weight="black" color={c.muted2} onPress={() => router.push(`/org/${spaceOrg.id}`)}>org page</T> : null}
-            </Row>
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
@@ -257,6 +260,7 @@ export default function Social() {
           );
         }}
         />
+        </View>
       </View>
         {drop.down ? <Pressable accessibilityLabel="Bring the chats back up" onPress={drop.raise} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       </Animated.View>
