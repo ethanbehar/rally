@@ -6,7 +6,8 @@ import { ActionList, Avatar, Button, Card, Empty, Loading, Row, Screen, Segmente
 import { useIsAdmin, useModOrgs, useModQueue } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
-import { friendlyError } from "@/lib/supabase";
+import * as ImagePicker from "expo-image-picker";
+import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 const REASON: Record<api.ReportReason, string> = { photo: "not their photo", name: "not their real name", not_student: "not a student", harassment: "harassment", spam: "spam", unsafe: "unsafe", other: "other" };
@@ -34,6 +35,14 @@ export default function Admin() {
 
   return (
     <Screen title="moderation">
+      <Button kind="soft" icon="camera" label="set the school's banner photo" onPress={async () => {
+        try {
+          const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
+          if (r.canceled) return;
+          await api.setSchoolBanner(await uploadImage("media", r.assets[0].uri, "banners"));
+          qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
+        } catch (e) { toast(friendlyError(e)); }
+      }} />
       <Segmented options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`]]} value={tab} onChange={setTab} />
       {tab === "reports" ? (
         queue.isLoading ? <Loading /> : !reports.length ? <Empty title="all clear" sub="no open reports" /> : reports.map((r) => (

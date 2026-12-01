@@ -495,6 +495,19 @@ select pg_temp.as_user(:'D');
 do $$ begin if (select count(*) from public.opportunity_saves) <> 0 then raise exception 'someone else''s saves visible'; end if; end $$;
 reset role;
 
+-- ---------- banners ----------
+select pg_temp.as_user(:'C');
+update public.profiles set banner_path = 'c/banner.jpg' where id = auth.uid();
+select pg_temp.expect_error($q$select public.set_school_banner('c/school.jpg')$q$, 'admins only');
+reset role;
+select pg_temp.as_user(:'A'); select public.set_school_banner('a/school.jpg'); reset role;
+select pg_temp.as_user(:'D');
+do $$ begin
+  if (select banner_path from public.profile_cards where id = '00000000-0000-0000-0000-00000000000c') <> 'c/banner.jpg' then raise exception 'profile banner not on card'; end if;
+  if (select banner_path from public.schools limit 1) <> 'a/school.jpg' then raise exception 'school banner not set'; end if;
+end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

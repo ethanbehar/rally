@@ -1,12 +1,15 @@
 import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Card, Hero, Loading, Row, T, VerifiedBadge } from "@/components/ui";
+import { Avatar, BANNERS, Card, Hero, Loading, Row, T, VerifiedBadge, useToast } from "@/components/ui";
 import { useBalance, useClassBlocks, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
 import { clock } from "@/lib/format";
-import { publicUrl } from "@/lib/supabase";
+import * as api from "@/lib/api";
+import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 import { minLabel } from "../schedule";
@@ -26,6 +29,8 @@ function SoftButton({ label, icon, onPress, flex }: { label?: string; icon?: Par
 
 export default function You() {
   const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
   const me = useMe();
   const bal = useBalance();
   const ledger = useLedger();
@@ -43,8 +48,18 @@ export default function You() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 200 }}>
-      <Hero height={118}>
-        <Row style={{ justifyContent: "flex-end" }}>
+      <Hero height={150} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
+        <Row style={{ justifyContent: "flex-end" }} gap={4}>
+          <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
+            try {
+              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
+              if (r.canceled) return;
+              await api.updateMe({ banner_path: await uploadImage("media", r.assets[0].uri, "banners") });
+              await qc.invalidateQueries({ queryKey: ["me"] }); toast("banner updated");
+            } catch (e) { toast(friendlyError(e)); }
+          }} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(255,251,242,0.28)", flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name="camera" size={15} color="#FFFBF2" /><T size={12.5} weight="black" color="#FFFBF2">{p.banner_path ? "banner" : "add banner"}</T>
+          </Pressable>
           <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} hitSlop={10} style={{ padding: 6 }}><Icon name="menu" size={24} color="#FFFBF2" /></Pressable>
         </Row>
       </Hero>

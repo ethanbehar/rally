@@ -1,10 +1,10 @@
 import { router } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Platform, Pressable, RefreshControl, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Appear, Avatar, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, useToast } from "@/components/ui";
+import { Appear, Avatar, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, useToast } from "@/components/ui";
 import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
@@ -45,18 +45,33 @@ export default function Home() {
     }),
   ].slice(0, 4);
 
-  const heroCover = (items.find((i) => i.type === "event" && i.event.cover_path) as Extract<api.FeedItem, { type: "event" }> | undefined)?.event.cover_path;
+  const covers = useMemo(() => {
+    const fromEvents = items.filter((i): i is Extract<api.FeedItem, { type: "event" }> => i.type === "event" && !!i.event.cover_path).slice(0, 5).map((i) => i.event.cover_path as string);
+    return fromEvents.length ? fromEvents : school.data?.banner_path ? [school.data.banner_path] : [];
+  }, [items, school.data?.banner_path]);
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    if (covers.length < 2) return;
+    const t = setInterval(() => setSlide((n) => (n + 1) % covers.length), 5000);
+    return () => clearInterval(t);
+  }, [covers.length]);
+  const heroCover = covers[slide % Math.max(1, covers.length)];
   const hosting = (week.data ?? []).filter((w) => w.kind === "hosting").slice(0, 2);
 
   const header = (
     <View>
-      <Hero height={heroCover ? 230 : 132} photo={publicUrl("media", heroCover)}>
+      <Hero height={230} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
         <HeroTitle title="rally" right={
           <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6 }}>
             <Icon name="bell" size={25} color="#FFFBF2" />
             {unreadNotes ? <View style={{ position: "absolute", top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#E11D48", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T size={10.5} weight="black" color="#fff">{unreadNotes}</T></View> : null}
           </Pressable>
         } />
+        {covers.length > 1 ? (
+          <View style={{ position: "absolute", left: 0, right: 0, bottom: 38, flexDirection: "row", justifyContent: "center", gap: 5 }}>
+            {covers.map((_, n) => <View key={n} style={{ width: n === slide % covers.length ? 22 : 8, height: 5, borderRadius: 3, backgroundColor: n === slide % covers.length ? "#FFFBF2" : "rgba(255,251,242,0.55)" }} />)}
+          </View>
+        ) : null}
       </Hero>
       <HeroSheet style={{ paddingHorizontal: 10 }}>
         <Row style={{ paddingHorizontal: 6 }}>

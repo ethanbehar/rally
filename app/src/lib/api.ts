@@ -8,7 +8,7 @@ export type Profile = {
   pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
-  interests: string[]; suspended_at: string | null; muted_kinds?: string[];
+  interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
 };
 export type Org = {
   id: string; name: string; slug: string; initials: string; tagline: string | null; about: string | null;
@@ -76,7 +76,7 @@ export async function me(): Promise<Profile> {
 export async function profile(id: string) {
   return check(await supabase.from("profile_cards").select("*").eq("id", id).single());
 }
-export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds">>) {
+export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
 export async function setName(name: string) {
@@ -111,8 +111,8 @@ export async function suggestions() {
 }
 
 export async function mySchool() {
-  const p = check(await supabase.from("profiles").select("school:schools(id, name, short_name, city)").eq("id", await uid()).single()) as any;
-  return p.school as { id: string; name: string; short_name: string; city: string | null };
+  const p = check(await supabase.from("profiles").select("school:schools(*)").eq("id", await uid()).single()) as any;
+  return p.school as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null };
 }
 /** Everything on my calendar: events I'm going to or saved, events I host, tasks I'm doing. */
 export async function myWeek() {
@@ -669,3 +669,5 @@ export async function saveOpportunity(id: string, on: boolean) {
   else check(await supabase.from("opportunity_saves").delete().eq("opportunity_id", id).eq("user_id", await uid()));
 }
 export async function deleteOpportunity(id: string) { check(await supabase.from("opportunities").delete().eq("id", id)); }
+
+export const setSchoolBanner = async (path: string | null) => check(await supabase.rpc("set_school_banner", { path }));

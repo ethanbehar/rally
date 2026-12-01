@@ -5,7 +5,7 @@ import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Appear, Avatar, Button, Empty, Hero, HeroTitle, Row, Segmented, T } from "@/components/ui";
+import { Appear, Avatar, BANNERS, Button, Empty, Hero, HeroTitle, Row, Segmented, T } from "@/components/ui";
 import { useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
@@ -47,6 +47,7 @@ export default function Campus() {
     ...events.filter((e: any) => new Date(e.created_at).getTime() > weekAgo).map((e: any) => ({ key: "e" + e.id, tag: "new", title: e.title, go: `/event/${e.id}` })),
     ...(services.data ?? []).slice(0, 4).map((x) => ({ key: "s" + x.id, tag: x.category, title: x.title, go: `/service/${x.id}` })),
   ].slice(0, 10);
+  const banner = school.data?.banner_path ?? null;
   const showHome = seg === "home" && !q.trim();
   const listSeg: Exclude<Seg, "home"> = seg === "home" ? "events" : seg;
   const WASH: [string, string, string][] = [["#8E9AB8", "#8FA89A", "#B9A083"], ["#9CB7A6", "#A9A58F", "#C79A8F"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#B79A8E", "#A3A79B", "#8FB0B5"]];
@@ -71,7 +72,7 @@ export default function Campus() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Hero height={118}>
+      <Hero height={150} photo={publicUrl("media", banner) ?? BANNERS.campus}>
         <HeroTitle title="campus" sub={`everything at ${school.data?.short_name ?? "your school"}`} />
         <Row gap={8} style={{ marginTop: 14 }}>
           <View style={{ flex: 1, height: 46, borderRadius: 13, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "#FFFBF2" }}>

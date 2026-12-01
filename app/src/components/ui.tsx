@@ -166,18 +166,21 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
 // ---------- tab header ----------
 /** The gradient header every tab opens with. Content sits on the wash in cream text; the page
  *  below starts as a rounded sheet that overlaps it (use <HeroSheet>). */
-export function Hero({ children, height = 150, photo, background }: { children?: ReactNode; height?: number; photo?: string | null; background?: ReactNode }) {
+export function Hero({ children, height = 150, photo, background }: { children?: ReactNode; height?: number; photo?: string | number | null; background?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ minHeight: height + insets.top, overflow: "hidden" }}>
       <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+      {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
       {background ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{background}</View> : null}
       {photo || background ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.3)"]} locations={[0, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 34 }}>{children}</View>
     </View>
   );
 }
+/** Campus photos that ship with the app, used until a school or person sets their own banner. */
+export const BANNERS = { campus: require("../../assets/banner-campus.jpg") as number, profile: require("../../assets/banner-profile.jpg") as number };
+
 /** The goose. */
 export function Logo({ height = 44 }: { height?: number }) {
   return <Image source={require("../../assets/goose.png")} style={{ height, width: height * (400 / 388) }} contentFit="contain" />;

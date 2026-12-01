@@ -1,11 +1,13 @@
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Share, View } from "react-native";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ActionList, Avatar, Button, IconButton, Loading, Row, Screen, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
+import { BANNERS } from "@/components/ui";
 import { useFriends, useMe, useProfile } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 export default function ProfileScreen() {
@@ -29,8 +31,9 @@ export default function ProfileScreen() {
 
   return (
     <Screen title="" right={!isMe ? <IconButton name="more" label="More" onPress={() => setMenu(true)} /> : undefined}>
+      <Image source={u.banner_path ? { uri: publicUrl("media", u.banner_path)! } : BANNERS.profile} style={{ height: 130, marginHorizontal: -16, marginTop: -16, marginBottom: -46 }} contentFit="cover" />
       <Row style={{ alignItems: "flex-end" }}>
-        <Avatar name={u.full_name} path={u.avatar_path} size={84} />
+        <View style={{ borderRadius: 46, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={84} /></View>
         <View style={{ flex: 1, paddingBottom: 6 }}>
           <Row gap={5}><T size={23} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={17} /> : null}</Row>
           {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : null}

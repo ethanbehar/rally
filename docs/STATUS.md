@@ -74,6 +74,8 @@ the project up (person or model).
   comments; per-kind switches in settings; mute a chat from its bell; see and undo blocks.
 - **Opportunities** board (jobs, research, internships, volunteering; officers and admins post) and
   **scheduled events** ("post it later" in the composer).
+- **Banners**: photo headers on every tab (event photos on home, the live map on social, a campus
+  photo on campus and org pages, your own banner on your profile); admins set the school's banner.
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
