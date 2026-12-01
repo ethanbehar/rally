@@ -1,5 +1,7 @@
 // Design tokens carried over from the prototype. Light and dark palettes share keys.
+import { useSyncExternalStore } from "react";
 import { useColorScheme } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const light = {
   bg: "#faf6ee", card: "#fffdf6", paper: "#fffdf6", soft: "#F1E8DA", warm: "#F7F1E7",
@@ -30,8 +32,19 @@ const dark: typeof light = {
 };
 export type Colors = typeof light;
 
+// light / dark / follow the phone. The choice is remembered on this device.
+export type ThemePref = "system" | "light" | "dark";
+let pref: ThemePref = "system";
+const subs = new Set<() => void>();
+AsyncStorage.getItem("rally.theme").then((v) => { if (v === "light" || v === "dark") { pref = v; subs.forEach((f) => f()); } }).catch(() => {});
+export function setThemePref(p: ThemePref) { pref = p; subs.forEach((f) => f()); AsyncStorage.setItem("rally.theme", p).catch(() => {}); }
+export function useThemePref(): ThemePref {
+  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => pref, () => "system");
+}
 export function useColors(): Colors {
-  return useColorScheme() === "dark" ? dark : light;
+  const sys = useColorScheme();
+  const p = useThemePref();
+  return (p === "system" ? sys : p) === "dark" ? dark : light;
 }
 
 export const fonts = {

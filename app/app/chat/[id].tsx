@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChatView } from "@/components/ChatView";
+import { ChatView, SharedPhotos } from "@/components/ChatView";
 import { ActionList, Avatar, Button, Field, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import { useFriends, useMe, useThread } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -21,6 +21,7 @@ export default function Chat() {
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const [rename, setRename] = useState(false);
+  const [shared, setShared] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
@@ -46,6 +47,7 @@ export default function Chat() {
           <T size={12} color={c.muted2}>{t.kind === "dm" ? "message" : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
         </View>
         <IconButton name="bell" label={muted.data ? "Unmute this chat" : "Mute this chat"} size={17} square bg={muted.data ? c.pink : c.soft} onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} />
+        <IconButton name="camera" label="Shared in this chat" size={17} square bg={c.soft} onPress={() => setShared(true)} />
         {group ? <IconButton name="more" label="Group options" square bg={c.soft} onPress={() => setMenu(true)} /> : null}
       </Row>
       <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
@@ -61,6 +63,9 @@ export default function Chat() {
           { label: "add a friend", icon: "plus", onPress: () => { setMenu(false); setAdding(true); } },
           { label: "leave group", danger: true, onPress: () => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" }, { text: "leave", style: "destructive", onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }]) },
         ]} />
+      </Sheet>
+      <Sheet open={shared} onClose={() => setShared(false)} title="shared in this chat">
+        <SharedPhotos threadId={t.id} />
       </Sheet>
       <Sheet open={rename} onClose={() => setRename(false)} title="rename group">
         <Field value={name} onChangeText={setName} maxLength={40} placeholder="group name" />

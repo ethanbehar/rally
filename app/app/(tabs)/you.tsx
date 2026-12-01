@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { QR } from "@/components/QR";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Animated, Pressable, ScrollView, Share, View } from "react-native";
@@ -31,6 +32,11 @@ function SoftButton({ label, icon, onPress, flex }: { label?: string; icon?: Par
 export default function You() {
   const c = useColors();
   const toast = useToast();
+  const [pass, setPass] = useState(false);
+  const [suggOpen, setSuggOpen] = useState(true);
+  const [added, setAdded] = useState<Record<string, boolean>>({});
+  const sugg = useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
+  const visibleSugg = (sugg.data ?? []).filter((u: any) => !added[u.id]).slice(0, 8);
   const qc = useQueryClient();
   const me = useMe();
   const bal = useBalance();
@@ -85,9 +91,24 @@ export default function You() {
         <Row gap={8}>
           <SoftButton flex label="edit profile" onPress={() => router.push("/settings?edit=1")} />
           <SoftButton flex label="share profile" onPress={() => router.push(`/u/${p.id}?share=1`)} />
-          <SoftButton icon="qr" onPress={() => router.push(`/u/${p.id}?share=1`)} />
-          <SoftButton icon="addfriend" onPress={() => router.push("/campus?seg=people")} />
+          <SoftButton icon="qr" onPress={() => setPass(true)} />
+          <SoftButton icon="addfriend" onPress={() => setSuggOpen(!suggOpen)} />
         </Row>
+        {suggOpen && visibleSugg.length ? (
+          <View style={{ gap: 8 }}>
+            <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>people you may know</T><Pressable hitSlop={8} onPress={() => router.push("/campus?seg=people")}><T size={12.5} weight="bold" color={c.roseInk}>see all</T></Pressable></Row>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+              {visibleSugg.map((u: any) => (
+                <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={{ width: 118, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", gap: 6 }}>
+                  <Avatar name={u.full_name} path={u.avatar_path} size={54} />
+                  <T size={13} weight="bold" asis lines={1}>{u.full_name}</T>
+                  <T size={11.5} color={c.muted2} asis lines={1}>{u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : "student")}</T>
+                  <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={async () => { setAdded({ ...added, [u.id]: true }); try { await api.requestFriend(u.id); toast("request sent"); } catch (e) { toast(friendlyError(e)); } }} style={{ alignSelf: "stretch", height: 30, borderRadius: 10, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>add</T></Pressable>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <Card style={{ borderRadius: 14, marginTop: 4 }} onPress={() => router.push("/money")}>
           <Row style={{ justifyContent: "space-between" }}>
@@ -243,6 +264,14 @@ export default function You() {
           );
         })() : null}
       </Sheet>
-    </TabIn>
+    <Sheet open={pass} onClose={() => setPass(false)} title="my pass">
+        <View style={{ alignItems: "center", gap: 12, paddingVertical: 6 }}>
+          <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={230} />
+          <T size={19} weight="display" asis>{me.data?.full_name}</T>
+          <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in</T>
+          <Pressable onPress={() => Share.share({ message: `${me.data?.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}` }).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
+        </View>
+      </Sheet>
+      </TabIn>
   );
 }

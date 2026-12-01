@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
@@ -30,6 +31,11 @@ export default function Campus() {
   const deals = useDeals();
   const potw = usePhotoOfWeek();
   const searchRef = useRef<TextInput>(null);
+  // the last few things you searched, kept on this phone
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => { AsyncStorage.getItem("rally.searches").then((v) => v && setRecent(JSON.parse(v))).catch(() => {}); }, []);
+  const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem("rally.searches", JSON.stringify(list)).catch(() => {}); };
+  const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
   const pageRef = useRef<ScrollView>(null);
   useEffect(() => { onCampusSearch(() => { pageRef.current?.scrollTo({ y: 0, animated: true }); setTimeout(() => searchRef.current?.focus(), 120); }); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
@@ -103,11 +109,20 @@ export default function Campus() {
   const deal0 = (deals.data ?? [])[0];
 
   const searchBar = (
+    <View style={{ gap: 8 }}>
     <View style={{ height: 44, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
       <Icon name="search" size={18} color={c.muted2} />
-      <TextInput ref={searchRef} value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+      <TextInput ref={searchRef} value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={remember} onBlur={remember} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+      {q ? <Pressable accessibilityLabel="Clear search" onPress={() => { remember(); setQ(""); }} hitSlop={8}><Icon name="close" size={16} color={c.muted2} /></Pressable> : null}
       <Pressable accessibilityLabel="Your week" onPress={() => router.push("/schedule")} hitSlop={6}><Icon name="clock" size={18} color={c.ink} /></Pressable>
       <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
+    </View>
+      {!q && recent.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, alignItems: "center" }}>
+          {recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => setQ(r)} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: "rgba(255,250,240,0.82)", justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
+          <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={() => keep([])} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
+        </ScrollView>
+      ) : null}
     </View>
   );
   const titleBlock = (

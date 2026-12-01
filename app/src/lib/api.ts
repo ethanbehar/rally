@@ -671,3 +671,48 @@ export async function saveOpportunity(id: string, on: boolean) {
 export async function deleteOpportunity(id: string) { check(await supabase.from("opportunities").delete().eq("id", id)); }
 
 export const setSchoolBanner = async (path: string | null) => check(await supabase.rpc("set_school_banner", { path }));
+
+// ---------- upvotes, follows, reviews, nicknames ----------
+async function tally(table: string, col: string, id: string) {
+  const me_ = await uid();
+  const rows = check(await supabase.from(table).select("user_id").eq(col, id)) as { user_id: string }[];
+  return { count: rows.length, mine: rows.some((r) => r.user_id === me_) };
+}
+async function flip(table: string, col: string, id: string, on: boolean) {
+  const me_ = await uid();
+  if (on) check(await supabase.from(table).upsert({ [col]: id, user_id: me_ }));
+  else check(await supabase.from(table).delete().eq(col, id).eq("user_id", me_));
+}
+export const postVotes = (id: string) => tally("post_votes", "post_id", id);
+export const votePost = (id: string, on: boolean) => flip("post_votes", "post_id", id, on);
+export const orgFollow = (id: string) => tally("org_follows", "org_id", id);
+export const followOrg = (id: string, on: boolean) => flip("org_follows", "org_id", id, on);
+export const providerFollow = (id: string) => tally("service_follows", "provider_id", id);
+export const followProvider = (id: string, on: boolean) => flip("service_follows", "provider_id", id, on);
+export async function commentLikes(ids: string[]) {
+  if (!ids.length) return {} as Record<string, { count: number; mine: boolean }>;
+  const me_ = await uid();
+  const rows = check(await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", ids)) as { comment_id: string; user_id: string }[];
+  const out: Record<string, { count: number; mine: boolean }> = {};
+  for (const r of rows) { const o = (out[r.comment_id] ??= { count: 0, mine: false }); o.count++; if (r.user_id === me_) o.mine = true; }
+  return out;
+}
+export const likeComment = (id: string, on: boolean) => flip("comment_likes", "comment_id", id, on);
+export type ServiceReview = { service_id: string; author_id: string; stars: number; body: string | null; created_at: string; author?: Pick<Profile, "id" | "full_name" | "avatar_path"> };
+export async function serviceReviews(id: string) {
+  return check(await supabase.from("service_reviews").select(`*, author:profiles(${card})`).eq("service_id", id).order("created_at", { ascending: false })) as ServiceReview[];
+}
+export async function reviewService(id: string, stars: number, body: string) {
+  check(await supabase.from("service_reviews").upsert({ service_id: id, author_id: await uid(), stars, body: body.trim() || null }));
+}
+export async function personNote(about: string) {
+  const r = await supabase.from("person_notes").select("nickname, note").eq("owner_id", await uid()).eq("about_id", about).maybeSingle();
+  return (r.data ?? { nickname: null, note: null }) as { nickname: string | null; note: string | null };
+}
+export async function savePersonNote(about: string, nickname: string, note: string) {
+  check(await supabase.from("person_notes").upsert({ owner_id: await uid(), about_id: about, nickname: nickname.trim() || null, note: note.trim() || null, updated_at: new Date().toISOString() }));
+}
+export async function orgsOf(userId: string) {
+  const r = await supabase.from("org_members").select("role, title, org:orgs(id, name, logo_path)").eq("user_id", userId).eq("status", "active").limit(12);
+  return ((r.data ?? []) as any[]).filter((m) => m.org) as { role: string; title: string | null; org: { id: string; name: string; logo_path: string | null } }[];
+}

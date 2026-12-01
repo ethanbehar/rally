@@ -9,8 +9,8 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
-import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
+import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
+import { useAction, useDailyDrop, useFeed, useFriendLocations, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
@@ -29,6 +29,9 @@ export default function Home() {
   const notes = useNotifications();
   const school = useSchool();
   const week = useMyWeek();
+  const me = useMe();
+  const myOrgs = useMyOrgs();
+  const run = ((myOrgs.data ?? []) as any[]).find((m) => m.role === "owner" || m.role === "officer");
   const drop = useDailyDrop();
   const [dropText, setDropText] = useState("");
   const insets = useSafeAreaInsets();
@@ -162,7 +165,7 @@ export default function Home() {
         <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
-          <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display">rally</T></Animated.View>
+          <Animated.View style={{ position: "absolute", opacity: frost }}><Row gap={6}><T size={30} weight="display">rally</T>{me.data?.verified ? <VerifiedBadge size={17} /> : null}</Row></Animated.View>
         </Pressable>
         <View>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
@@ -190,6 +193,7 @@ export default function Home() {
             <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
+          {run?.org ? <Pressable accessibilityLabel="Orgs you run" onPress={() => router.push(`/organize/${run.org.id}`)} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="tool" size={18} color={c.ink} /></Pressable> : null}
           <Pressable accessibilityLabel="Open tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{openTasks ? dot : null}</Pressable>
           <Pressable accessibilityLabel="Post what's happening now" onPress={() => router.push("/compose?kind=pin")} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{(pins.data ?? []).length ? dot : null}</Pressable>
         </Row>

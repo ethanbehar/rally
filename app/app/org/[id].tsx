@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
+import { FollowButton } from "@/components/Engage";
 import { Avatar, BANNERS, Button, Card, Faces, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
 import { useFriends, useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -63,6 +64,15 @@ export default function OrgScreen() {
         </Row>
       </Card>
       <Button label={mine ? "leave" : status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && (status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited"))} onPress={join} />
+      <Row gap={8}>
+        <FollowButton kind="org" id={o.id} />
+        <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={async () => {
+          const officer = members.find((m: any) => m.role === "owner") ?? members.find((m: any) => m.role === "officer");
+          if (!officer) { toast("no officers to message yet"); return; }
+          try { router.push(`/chat/${await api.startDm(officer.user.id)}`); } catch (e) { toast(friendlyError(e)); }
+        }} />
+        <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/org/${o.id}` }).catch(() => {})} />
+      </Row>
       {o.kind === "greek" && !mine ? (
         <Card>
           <T size={13} weight="black" color={c.muted2}>rush</T>

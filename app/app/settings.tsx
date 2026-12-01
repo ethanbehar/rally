@@ -10,7 +10,7 @@ import { useIsAdmin, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
 import { friendlyError, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { setThemePref, useColors, useThemePref } from "@/lib/theme";
 
 const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
 
@@ -36,6 +36,7 @@ function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string;
 
 export default function Settings() {
   const c = useColors();
+  const themePref = useThemePref();
   const toast = useToast();
   const qc = useQueryClient();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
@@ -81,6 +82,14 @@ export default function Settings() {
       <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
         {admin.data ? <RowLink title="moderation" sub="reports and new orgs" onPress={() => router.push("/admin")} /> : null}
         <RowLink title="notifications" sub="choose what you hear about" onPress={() => setNotifOpen(true)} />
+        <View style={{ gap: 8, paddingVertical: 6 }}>
+          <T size={15} weight="bold">theme</T>
+          <Row gap={6}>
+            {(["system", "light", "dark"] as const).map((k) => (
+              <Pressable key={k} accessibilityLabel={`Theme ${k}`} accessibilityState={{ selected: themePref === k }} onPress={() => setThemePref(k)} style={{ flex: 1, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: themePref === k ? c.ink : "transparent", borderWidth: 1, borderColor: themePref === k ? c.ink : c.line }}><T size={13} weight="bold" color={themePref === k ? c.bg : c.ink}>{k === "system" ? "match phone" : k}</T></Pressable>
+            ))}
+          </Row>
+        </View>
         <RowLink title="blocked people" sub={(blocks.data ?? []).length ? `${blocks.data!.length} blocked` : "nobody"} onPress={() => setBlocksOpen(true)} />
         <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
         <RowLink title="terms" onPress={() => router.push("/terms")} />

@@ -11,6 +11,7 @@ import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { useMe } from "@/hooks/data";
 import { Avatar, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
+import { Upvote } from "./Engage";
 
 function Author({ name, path, square, verified, sub, onPress, right }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
   const c = useColors();
@@ -175,7 +176,12 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
       {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : null}
-      <T size={12} color={c.muted}>{ago(post.created_at)}</T>
+      <Row gap={8}>
+        {isNewOrg ? null : <Upvote postId={post.id} />}
+        {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => router.push(`/post/${post.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
+        <View style={{ flex: 1 }} />
+        <T size={12} color={c.muted}>{ago(post.created_at)}</T>
+      </Row>
     </Card>
   );
 }

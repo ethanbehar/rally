@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import { MapView, Marker } from "@/components/Map";
 import { DragNumber, StopSlider, useDragDown } from "@/components/gestures";
@@ -17,6 +17,7 @@ import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
 import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
 import { registerForPush } from "@/lib/push";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { fonts, heroGradient, useColors } from "@/lib/theme";
@@ -74,6 +75,21 @@ function TaskForm() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [mins, setMins] = useState(30);
+  // what you typed is kept as a draft until you post it or clear it
+  const [restored, setRestored] = useState(false);
+  const loaded = useRef(false);
+  useEffect(() => {
+    AsyncStorage.getItem("rally.draft.task").then((v) => {
+      const d = v ? JSON.parse(v) : null;
+      if (d?.title || d?.details) { setTitle(d.title ?? ""); setDetails(d.details ?? ""); if (d.pay) setPay(d.pay); if (d.mins) setMins(d.mins); setRestored(true); }
+    }).catch(() => {}).finally(() => { loaded.current = true; });
+  }, []);
+  useEffect(() => {
+    if (!loaded.current) return;
+    if (title.trim() || details.trim()) AsyncStorage.setItem("rally.draft.task", JSON.stringify({ title, details, pay, mins })).catch(() => {});
+    else AsyncStorage.removeItem("rally.draft.task").catch(() => {});
+  }, [title, details, pay, mins]);
+  const clearDraft = () => { setTitle(""); setDetails(""); setRestored(false); AsyncStorage.removeItem("rally.draft.task").catch(() => {}); };
   const [busy, setBusy] = useState(false);
 
   const post = async () => {
@@ -89,6 +105,7 @@ function TaskForm() {
       if (init.error) { await api.cancelTask(created.id).catch(() => {}); toast(init.error.message); return; }
       const res = await presentPaymentSheet();
       if (res.error) { await api.cancelTask(created.id).catch(() => {}); toast(res.error.code === "Canceled" ? "not posted" : res.error.message); return; }
+      AsyncStorage.removeItem("rally.draft.task").catch(() => {});
       registerForPush().catch(() => {});
       for (const k of ["activeTasks", "feed", "myWeek", "balance", "ledger"]) qc.invalidateQueries({ queryKey: [k] });
       toast(`posted · ${dollars(pay)} is held until it's done`);
@@ -104,6 +121,7 @@ function TaskForm() {
   return (
     <>
       <T size={13} weight="bold" color={c.ink} onPress={() => router.push("/services")} style={{ marginTop: -4 }}>offering a service instead? set up bookings  ›</T>
+      {restored ? <Row gap={8} style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft }}><T size={13} weight="bold" style={{ flex: 1 }}>picked up your draft</T><Pressable accessibilityLabel="Delete draft" hitSlop={8} onPress={clearDraft}><T size={13} weight="bold" color={c.roseInk}>start fresh</T></Pressable></Row> : null}
       <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
         <Row style={{ backgroundColor: c.warm, borderTopLeftRadius: 13, borderTopRightRadius: 13, paddingRight: 16 }}>
           <TextInput value={title} onChangeText={setTitle} placeholder="what do you need done?" placeholderTextColor={c.ph} maxLength={80} style={{ flex: 1, minHeight: 58, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }} />

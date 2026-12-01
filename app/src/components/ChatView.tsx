@@ -25,7 +25,7 @@ function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   useEffect(() => { signedUrl(path).then(setUri); }, [path]);
   return (
     <View style={{ gap: 4 }}>
-      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 220, height: 160, borderRadius: 14, overflow: "hidden", backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
+      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 220, maxWidth: "100%", height: 160, borderRadius: 14, overflow: "hidden", backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
         {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       </Pressable>
       {caption ? <T size={11} weight="bold" color={c.faint}>{caption}</T> : null}
@@ -114,11 +114,18 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
 
   const rows = useMemo(() => {
     let prev: string | null = null;
+    let lastDay = "";
     return (msgs.data ?? []).map((m) => {
-      if (m.kind === "system") { prev = null; return { m, first: false }; }
+      // a divider whenever the day changes: today, yesterday, then the date
+      const d = new Date(m.created_at), key = d.toDateString();
+      const gap = Math.round((new Date(new Date().toDateString()).getTime() - new Date(key).getTime()) / 864e5);
+      const day = key !== lastDay ? (gap === 0 ? "today" : gap === 1 ? "yesterday" : d.toLocaleDateString("en", gap < 7 ? { weekday: "long" } : { month: "short", day: "numeric" }).toLowerCase()) : undefined;
+      if (day) prev = null;
+      lastDay = key;
+      if (m.kind === "system") { prev = null; return { m, first: false, day }; }
       const first = prev !== m.sender_id || !!m.reply_to;
       prev = m.sender_id;
-      return { m, first };
+      return { m, first, day };
     });
   }, [msgs.data]);
 
@@ -153,6 +160,12 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         data={rows}
         keyExtractor={(r) => r.m.id}
         contentContainerStyle={{ padding: 14, gap: 2 }}
+        CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
+          <View {...rest}>
+            {item?.day ? <View style={{ alignItems: "center", paddingTop: 14, paddingBottom: 8 }}><View style={{ paddingHorizontal: 10, height: 22, borderRadius: 11, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>{item.day}</T></View></View> : null}
+            {children}
+          </View>
+        )}
         renderItem={({ item: { m, first } }) => {
           if (m.kind === "system") {
             const money = !!(m.meta as any)?.money;
@@ -260,4 +273,14 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
       <ReportSheet target={rep ? { type: "message", id: rep.id } : null} onClose={() => setRep(null)} />
     </KeyboardAvoidingView>
   );
+}
+
+
+/** Every photo sent in a chat, newest first: the prototype's "shared in this chat". */
+export function SharedPhotos({ threadId }: { threadId: string }) {
+  const c = useColors();
+  const msgs = useMessages(threadId);
+  const photos = (msgs.data ?? []).filter((m) => m.kind === "photo" && m.image_path).reverse();
+  if (!photos.length) return <T size={14} color={c.muted2}>photos sent here show up in this list</T>;
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{photos.map((m) => <View key={m.id} style={{ width: "47%" }}><PhotoMsg path={m.image_path!} /></View>)}</View>;
 }

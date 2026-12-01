@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { ReportSheet } from "@/components/ReportSheet";
+import { FollowButton, ServiceReviews } from "@/components/Engage";
 import { Avatar, Button, Card, Field, IconButton, Loading, Row, Screen, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
 import { useMe, useService } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -94,6 +95,8 @@ export default function ServiceScreen() {
       ) : !myBooking.length ? (
         <Button kind="outline" icon="chat" label="message" onPress={async () => { try { router.push(`/chat/${await api.startDm(s.provider_id)}`); } catch (e) { toast(friendlyError(e)); } }} />
       ) : null}
+      {!mine ? <FollowButton kind="provider" id={s.provider_id} /> : null}
+      <ServiceReviews serviceId={s.id} canReview={!mine} />
 
       <Sheet open={!!slot} onClose={() => setSlot(null)} title={slot ? when(slot.starts_at) : ""} sub={`${s.title} · ${price(s.price_cents)} · pay ${s.provider?.full_name?.split(" ")[0]} directly`}>
         <Field value={note} onChangeText={setNote} placeholder="anything they should know (optional)" maxLength={200} />
