@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import type { EventRow, FeedItem, Task } from "@/lib/api";
@@ -42,25 +43,43 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
   const e = item.event;
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
   const proof = proofLine(item.saved, item.total, "saved");
+  const uri = publicUrl("media", e.cover_path);
+  const cream = "#FFFBF2";
+  const goHost = () => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`));
+  // a full-bleed poster: photo (or a soft wash) with the details laid over it, like the prototype
   return (
-    <Card onPress={() => router.push(`/event/${e.id}`)}>
-      {e.cover_path ? <Cover path={e.cover_path} /> : null}
-      <Author name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} verified={e.org?.kind === "official"}
-        onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} />
-      {e.free_note ? <T size={12} weight="black" color={c.butterInk}>{e.free_note}</T> : null}
-      <T size={21} weight="display" asis>{e.title}</T>
-      <Row gap={14}>
-        <Row gap={5}><Icon name="cal" size={15} color={c.muted2} /><T size={13.5} weight="bold">{when(e.starts_at)}</T></Row>
-        {e.location_name ? <Row gap={5} style={{ flexShrink: 1 }}><Icon name="pin" size={15} color={c.muted2} /><T size={13.5} weight="bold" asis lines={1}>{e.location_name}</T></Row> : null}
-      </Row>
-      {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={18} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row> : null}
-      {e.description ? <T size={14} lines={2} asis><Name>{hostName}</Name> {e.description}</T> : null}
-      <Row>
-        <Button small kind={item.mine ? "soft" : "outline"} icon="save" label={item.mine === "going" ? "going" : item.mine ? "saved" : "save"} onPress={() => onSave(e, item.mine ? null : "saved")} style={{ flex: 1 }} />
-        <Button small kind="outline" icon="chat" label="" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 48 }} />
-      </Row>
-      <T size={12} color={c.muted}>{ago(e.created_at)}</T>
-    </Card>
+    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ borderRadius: 22, overflow: "hidden", backgroundColor: c.map, minHeight: uri ? 420 : 300 }}>
+      {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+        : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+      <LinearGradient colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)", "rgba(30,20,15,0.72)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      <View style={{ flex: 1, padding: 16, justifyContent: "space-between", gap: 16 }}>
+        <Row>
+          <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} /></Pressable>
+          <T size={15} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
+          {e.org?.kind === "official" ? <VerifiedBadge /> : null}
+          <View style={{ flex: 1 }} />
+          <T size={12} weight="bold" color={cream} style={{ opacity: 0.85 }}>{ago(e.created_at)}</T>
+        </Row>
+        <View style={{ gap: 8 }}>
+          {e.free_note ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="black" color={c.butterInk}>{e.free_note}</T></View> : null}
+          <T size={27} weight="display" color={cream} asis lines={3}>{e.title}</T>
+          <Row gap={14} style={{ flexWrap: "wrap" }}>
+            <Row gap={5}><Icon name="cal" size={15} color={cream} /><T size={14} weight="bold" color={cream}>{when(e.starts_at)}</T></Row>
+            {e.location_name ? <Row gap={5} style={{ flexShrink: 1 }}><Icon name="pin" size={15} color={cream} /><T size={14} weight="bold" color={cream} asis lines={1}>{e.location_name}</T></Row> : null}
+          </Row>
+          {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row> : null}
+          <Row>
+            <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={{ flex: 1, height: 42, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: item.mine ? cream : "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
+              <Icon name={item.mine === "going" ? "check" : "save"} size={16} color={item.mine ? "#4E4440" : cream} />
+              <T size={14} weight="black" color={item.mine ? "#4E4440" : cream}>{item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
+            </Pressable>
+            <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 48, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
+              <Icon name="chat" size={17} color={cream} />
+            </Pressable>
+          </Row>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 

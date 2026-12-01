@@ -7,10 +7,11 @@ import {
   ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context";
 import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
-import { fonts, pastelFor, useColors } from "@/lib/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import { fonts, heroGradient, pastelFor, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 
 // ---------- text ----------
@@ -121,6 +122,35 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
       ))}
     </View>
   );
+}
+
+// ---------- tab header ----------
+/** The gradient header every tab opens with. Content sits on the wash in cream text; the page
+ *  below starts as a rounded sheet that overlaps it (use <HeroSheet>). */
+export function Hero({ children, height = 150 }: { children?: ReactNode; height?: number }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ minHeight: height + insets.top, paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 34 }}>
+      {children}
+    </LinearGradient>
+  );
+}
+export function HeroTitle({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <LinearGradient colors={["#8FD0C4", "#C9C58F", "#E6A5B4"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 54, height: 42, borderRadius: 4 }} />
+      <View style={{ flex: 1 }}>
+        <T size={31} weight="display" color="#FFFBF2" style={{ textShadowColor: "rgba(60,40,30,0.25)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
+        {sub ? <T size={13} weight="bold" color="#FFFBF2" style={{ opacity: 0.92 }}>{sub}</T> : null}
+      </View>
+      {right}
+    </View>
+  );
+}
+/** The cream sheet that rides up over the hero. */
+export function HeroSheet({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  return <View style={[{ marginTop: -26, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, paddingTop: 14, gap: 12 }, style]}>{children}</View>;
 }
 
 // ---------- inputs ----------

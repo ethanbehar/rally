@@ -41,4 +41,7 @@ export function pastelFor(seed: string, c: Colors): string {
   return opts[h % opts.length];
 }
 
+/** The soft sage-to-rose wash behind every tab's header (same in light and dark). */
+export const heroGradient = ["#93BFB0", "#AFAFA3", "#D2A2A6"] as const;
+
 export const radius = { sm: 9, md: 12, lg: 16, xl: 22 };

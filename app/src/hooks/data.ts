@@ -9,6 +9,8 @@ export const useMe = () => {
   const { session } = useSession();
   return useQuery({ queryKey: ["me", session?.user.id], queryFn: api.me, enabled: !!session });
 };
+export const useSchool = () => useQuery({ queryKey: ["school"], queryFn: api.mySchool, staleTime: 3600_000 });
+export const useMyWeek = () => useQuery({ queryKey: ["myWeek"], queryFn: api.myWeek });
 export const useFeed = () => useQuery({ queryKey: ["feed"], queryFn: api.feed });
 export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
 export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });

@@ -110,6 +110,28 @@ export async function suggestions() {
   return rows.filter((r) => !fr.has(r.id)).sort((a, b) => Number(!!b.avatar_path) - Number(!!a.avatar_path)).slice(0, 12);
 }
 
+export async function mySchool() {
+  const p = check(await supabase.from("profiles").select("school:schools(id, name, short_name, city)").eq("id", await uid()).single()) as any;
+  return p.school as { id: string; name: string; short_name: string; city: string | null };
+}
+/** Everything on my calendar: events I'm going to or saved, events I host, tasks I'm doing. */
+export async function myWeek() {
+  const me_ = await uid();
+  const from = new Date(); from.setHours(0, 0, 0, 0);
+  const to = new Date(from.getTime() + 14 * 864e5);
+  const [rs, hosted, tasks] = await Promise.all([
+    supabase.from("event_rsvps").select(`status, event:events(id, title, starts_at, location_name, cover_path, created_by, org:orgs(${orgCard}))`).eq("user_id", me_).neq("status", "not_going"),
+    supabase.from("events").select(`id, title, starts_at, location_name, cover_path, created_by, org:orgs(${orgCard})`).eq("created_by", me_).gte("starts_at", from.toISOString()),
+    supabase.from("tasks").select("id, title, pay_cents, due_at, location_name, status, poster_id, claimer_id").or(`poster_id.eq.${me_},claimer_id.eq.${me_}`).in("status", ["open", "claimed", "proof", "review"]),
+  ]);
+  type Item = { key: string; kind: "event" | "hosting" | "task"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
+  const out = new Map<string, Item>();
+  for (const e of (hosted.data ?? []) as any[]) out.set(e.id, { key: "e" + e.id, kind: "hosting", id: e.id, title: e.title, at: e.starts_at, where: e.location_name, cover: e.cover_path });
+  for (const r of (rs.data ?? []) as any[]) if (r.event && !out.has(r.event.id)) out.set(r.event.id, { key: "e" + r.event.id, kind: r.event.created_by === me_ ? "hosting" : "event", id: r.event.id, title: r.event.title, at: r.event.starts_at, where: r.event.location_name, cover: r.event.cover_path });
+  for (const t of (tasks.data ?? []) as any[]) if (t.due_at) out.set(t.id, { key: "t" + t.id, kind: "task", id: t.id, title: t.title, at: t.due_at, where: t.location_name, cover: null, pay: t.pay_cents });
+  return [...out.values()].filter((i) => new Date(i.at) >= from && new Date(i.at) < to).sort((a, b) => a.at.localeCompare(b.at));
+}
+
 // ---------- feed ----------
 export type FeedItem =
   | { type: "event"; at: string; event: EventRow; saved: string[]; total: number; mine: "saved" | "going" | null }
