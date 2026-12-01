@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { FlatList, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
@@ -11,6 +11,7 @@ import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
+import { navScroll } from "@/lib/nav";
 import { fonts, useColors } from "@/lib/theme";
 
 export default function Social() {
@@ -64,7 +65,8 @@ export default function Social() {
     if (!m) return "say hi";
     if (m.kind === "system") return m.body ?? "";
     const who = m.sender_id === myId ? "you" : firstName(t.members.find((x) => x.user.id === m.sender_id)?.user.full_name);
-    return `${who}: ${m.kind === "photo" ? "sent a photo" : m.body ?? ""}`;
+    const text = m.kind === "photo" ? "sent a photo" : m.body ?? "";
+    return t.kind === "dm" && m.sender_id !== myId ? text : `${who}: ${text}`;
   };
 
   const startWith = async (id: string) => {
@@ -74,15 +76,20 @@ export default function Social() {
 
   const spaceOrg = (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === space);
   const railItem = (key: string, on: boolean, n: number, onPress: () => void, child: React.ReactNode, label: string) => (
-    <Pressable key={key} accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={{ width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: on ? c.ink : "transparent" }}>
-      {child}
-      {n ? <View style={{ position: "absolute", right: -3, bottom: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={10} weight="black" color="#fffdf6">{n}</T></View> : null}
+    <Pressable key={key} accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ width: 68, height: 44, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+      {on ? <View style={{ position: "absolute", left: 0, top: 2, width: 3, height: 40, borderTopRightRadius: 3, borderBottomRightRadius: 3, backgroundColor: c.ink }} /> : null}
+      <View style={{ width: 44, height: 44 }}>
+        {child}
+        {n ? <View style={{ position: "absolute", right: -5, bottom: -4, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View> : null}
+      </View>
     </Pressable>
   );
+  const glassBox = { backgroundColor: "rgba(255,253,246,0.6)", borderRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" } as object) : {}) } as const;
+  const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}.` : a; };
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
-      <Hero height={236} background={
+      <Hero height={256} background={
         <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
           initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
           {out.slice(0, 8).map((l) => <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}><View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View></Marker>)}
@@ -91,39 +98,40 @@ export default function Social() {
         <HeroTitle title="social" sub="friends, chats and orgs" right={
           <Pressable accessibilityLabel="Open the friends map" onPress={() => router.push("/map")} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="map" size={20} color="#FFFBF2" /></Pressable>
         } />
-        <Pressable onPress={() => router.push("/map")} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: "#FFFBF2" }}>
+        <Pressable onPress={() => router.push("/map")} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)" }}>
             {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
-            <T size={13} weight="black" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
+            <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
           </View>
-          {out.slice(0, 4).map((l) => <View key={l.user_id} style={{ borderRadius: 20, borderWidth: 2, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>)}
         </Pressable>
         <StoryStrip />
-        <Row gap={8} style={{ marginTop: 12 }}>
-          <View style={{ flex: 1, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "rgba(255,251,242,0.3)", borderWidth: 1, borderColor: "rgba(255,251,242,0.6)" }}>
-            <Icon name="search" size={17} color="#FFFBF2" />
-            <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor="rgba(255,251,242,0.85)" autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: "#FFFBF2", fontFamily: fonts.body }} />
+        <Row gap={8} style={{ position: "absolute", left: 12, right: 12, bottom: 34 }}>
+          <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12 }]}>
+            <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
+            <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           </View>
-          <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: "rgba(255,251,242,0.3)", borderWidth: 1, borderColor: "rgba(255,251,242,0.6)", alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={19} color="#FFFBF2" /></Pressable>
+          <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Icon name="edit" size={20} color={c.ink} /></Pressable>
         </Row>
       </Hero>
-      <View style={{ flex: 1, flexDirection: "row", marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, overflow: "hidden" }}>
-        <ScrollView style={{ width: 66, flexGrow: 0, borderRightWidth: 1, borderRightColor: c.div }} contentContainerStyle={{ alignItems: "center", gap: 10, paddingTop: 14, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
-          {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
+      <View style={{ flex: 1, flexDirection: "row", marginTop: -22, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
+        <ScrollView style={{ width: 68, flexGrow: 0 }} contentContainerStyle={{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
+          {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push(`/chat/${cls.data}`),
-            <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="display" color={c.bg}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
-          {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={42} square bg={m.org.color} />, m.org.name))}
-          <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 42, height: 42, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
+            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
+          {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
+          <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
         <FlatList
-          style={{ flex: 1 }}
+          style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }}
           data={rows}
           keyExtractor={(t) => t.id}
-          contentContainerStyle={{ padding: 8, paddingBottom: 200 }}
+          showsVerticalScrollIndicator={false}
+          {...navScroll}
+          contentContainerStyle={{ padding: 4, paddingBottom: 200 }}
           refreshControl={<RefreshControl refreshing={threads.isRefetching} onRefresh={() => { threads.refetch(); tasks.refetch(); }} tintColor={c.rose} />}
           ListHeaderComponent={<View>
-            <Row style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 6 }}>
-              <T size={19} weight="display" asis style={{ flex: 1 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
+            <Row style={{ paddingHorizontal: 6, height: 44 }}>
+              <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
               {spaceOrg ? <T size={13} weight="black" color={c.muted2} onPress={() => router.push(`/org/${spaceOrg.id}`)}>org page</T> : null}
             </Row>
             {!space && !q.trim() && openFolder ? (
@@ -181,16 +189,15 @@ export default function Social() {
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
           return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} square={t.kind === "org_channel"} />
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, height: 60, marginBottom: 1, paddingHorizontal: 8, borderRadius: 11, backgroundColor: pressed ? c.press : t.unread ? "rgba(255,253,246,0.75)" : "transparent" })}>
+              <View style={{ borderRadius: 24, borderWidth: 2, borderColor: c.bg, opacity: t.unread ? 1 : 0.86 }}><Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} /></View>
               <View style={{ flex: 1 }}>
                 <Row gap={6}>
-                  <T size={14.5} weight={t.unread ? "black" : "bold"} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : titleOf(t)}</T>
-                  <T size={11.5} color={c.faint}>{ago(t.last_message_at)}</T>
+                  <T size={14} weight={t.unread ? "black" : "body"} color={t.unread ? c.ink : c.muted} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
+                  <T size={12} weight="regular" color={c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
-                <T size={13} asis lines={1} color={t.unread ? c.ink : c.muted2}>{preview(t)}</T>
+                <T size={13} weight="regular" asis lines={1} color={t.unread ? c.ink : c.muted}>{preview(t)}</T>
               </View>
-              {t.unread ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.rose }} /> : null}
             </Pressable>
           );
         }}
