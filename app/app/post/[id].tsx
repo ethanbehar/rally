@@ -1,17 +1,52 @@
+import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Modal, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PostCard } from "@/components/FeedCards";
 import { Comments } from "@/components/Comments";
-import { Loading, Screen } from "@/components/ui";
-import { supabase } from "@/lib/supabase";
+import { Icon } from "@/components/Icon";
+import { Loading, Screen, T } from "@/components/ui";
+import { publicUrl, supabase } from "@/lib/supabase";
+import { useColors } from "@/lib/theme";
 
 export default function PostScreen() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
+  const [at, setAt] = useState<number | null>(null);
+  const photos: string[] = (q.data as any)?.kind === "recap" ? ((q.data as any).image_paths ?? []) : [];
   return (
     <Screen title="">
       {q.data ? <PostCard post={q.data} /> : <Loading />}
+      {photos.length > 1 ? (
+        <View style={{ gap: 6 }}>
+          <T size={13} weight="black" color={c.muted2}>all {photos.length} photos</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+            {photos.map((ph, i) => (
+              <Pressable key={ph} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={{ width: "32.4%", aspectRatio: 1, borderRadius: 10, overflow: "hidden", backgroundColor: c.soft }}>
+                <Image source={{ uri: publicUrl("media", ph)! }} style={{ flex: 1 }} contentFit="cover" />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
       <Comments type="post" id={id} />
+      <Modal visible={at !== null} animationType="fade" onRequestClose={() => setAt(null)}>
+        <View style={{ flex: 1, backgroundColor: "#1c1410" }}>
+          {at !== null ? <Image source={{ uri: publicUrl("media", photos[at])! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="contain" /> : null}
+          <View style={{ flex: 1, flexDirection: "row" }}>
+            <Pressable accessibilityLabel="Previous photo" style={{ flex: 1 }} onPress={() => setAt((n) => (n === null ? n : Math.max(0, n - 1)))} />
+            <Pressable accessibilityLabel="Next photo" style={{ flex: 1 }} onPress={() => setAt((n) => (n === null ? n : n + 1 >= photos.length ? null : n + 1))} />
+          </View>
+          <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 10, left: 14, right: 14, flexDirection: "row", alignItems: "center" }}>
+            <T size={14} weight="black" color="#FFFBF2" style={{ flex: 1 }}>{at !== null ? `${at + 1} of ${photos.length}` : ""}</T>
+            <Pressable accessibilityLabel="Close" hitSlop={12} onPress={() => setAt(null)}><Icon name="close" size={24} color="#FFFBF2" /></Pressable>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }

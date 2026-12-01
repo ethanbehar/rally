@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
@@ -5,8 +6,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { Appear, Avatar, Button, Empty, Hero, HeroTitle, Row, Segmented, T } from "@/components/ui";
-import { useDeals, useFeed, useOrgs, useSchool, useServices, useSuggestions } from "@/hooks/data";
+import { useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
+import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { fonts, useColors } from "@/lib/theme";
 
@@ -23,6 +25,7 @@ export default function Campus() {
   const school = useSchool();
   const services = useServices();
   const deals = useDeals();
+  const potw = usePhotoOfWeek();
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
 
   const data = useMemo(() => {
@@ -96,6 +99,16 @@ export default function Campus() {
                 ))}
               </ScrollView>
             </View>
+          ) : null}
+          {potw.data ? (
+            <Pressable onPress={() => router.push(`/post/${potw.data!.post_id}`)} style={{ height: 210, borderRadius: 18, overflow: "hidden", backgroundColor: c.map }}>
+              <Image source={{ uri: publicUrl("media", potw.data.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+              <LinearGradient colors={["rgba(30,20,15,0.35)", "rgba(30,20,15,0)", "rgba(30,20,15,0.7)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+              <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
+                <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8, backgroundColor: "#FFFBF2" }}><T size={12} weight="black" color="#4E4440">photo of the week</T></View>
+                <View><T size={19} weight="display" color="#FFFBF2" asis lines={1}>{potw.data.title ?? "this week"}</T><T size={12.5} weight="bold" color="#FFFBF2" asis>{potw.data.org_name ?? potw.data.author_name}</T></View>
+              </View>
+            </Pressable>
           ) : null}
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
             {tile("events", "events", events.length, events[0]?.title, events[0] ? when(events[0].starts_at) + (events[0].location_name ? " · " + events[0].location_name : "") : undefined, 0)}

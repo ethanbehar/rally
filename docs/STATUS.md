@@ -67,6 +67,8 @@ the project up (person or model).
   officers-only **handoff binder**.
 - **Officer elections** (run, one secret vote each, counts on close) and **recaps** (hosts post up to
   ten photos after an event; the feed shows them as a grid).
+- **Daily drop** (a prompt a day; friends' answers unlock when you answer), **photo of the week**, a
+  recap **album viewer**, and the home header tucking into a slim bar on scroll.
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;

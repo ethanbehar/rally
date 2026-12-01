@@ -613,3 +613,23 @@ export async function postRecap(a: { event_id?: string | null; org_id?: string |
   const p = check(await supabase.from("profiles").select("school_id").eq("id", me_).single()) as { school_id: string };
   check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, org_id: a.org_id ?? null, kind: "recap", title: a.title, body: a.body ?? null, image_paths: a.image_paths, event_id: a.event_id ?? null }));
 }
+
+// ---------- daily drop + photo of the week (added in a later database update; quiet until it's applied) ----------
+export const DROP_PROMPTS = ["best thing you ate on campus this week", "where are you studying tonight", "one event everyone should go to", "your comfort show right now", "best spot on campus nobody knows about", "what are you avoiding doing", "song on repeat", "hot take about the dining hall", "what would you teach a class on", "the last thing that made you laugh", "who should we be following", "what's your friday plan", "one thing you'd change about campus", "what are you proud of this week"];
+/** Today's prompt (rotates daily), my answer, and friends' answers once I've answered. */
+export async function dailyDrop() {
+  const now = new Date();
+  const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
+  const prompt = DROP_PROMPTS[dayOfYear % DROP_PROMPTS.length];
+  const me_ = await uid();
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
+  const r = await supabase.from("drop_answers").select(`user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
+  if (r.error) return null;
+  const rows = r.data as any[] as { user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
+  return { prompt, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
+}
+export async function answerDrop(body: string) { check(await supabase.from("drop_answers").insert({ body })); }
+export async function photoOfWeek() {
+  const r = await supabase.rpc("photo_of_week");
+  return r.error ? null : (((r.data ?? []) as { post_id: string; image_path: string; title: string | null; org_name: string | null; author_name: string | null; comments: number }[])[0] ?? null);
+}

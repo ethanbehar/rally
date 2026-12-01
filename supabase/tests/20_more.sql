@@ -426,6 +426,21 @@ do $$ begin if (select votes from public.election_results(current_setting('t.el'
 select pg_temp.expect_error($q$select public.cast_ballot(current_setting('t.el')::uuid, auth.uid())$q$, 'closed');
 reset role;
 
+-- ---------- daily drop + photo of the week ----------
+select pg_temp.as_user(:'C'); insert into public.drop_answers (body) values ('the union fries'); reset role;
+select pg_temp.as_user(:'D');
+do $$ begin if (select count(*) from public.drop_answers) <> 0 then raise exception 'saw a friend''s answer before answering'; end if; end $$;
+insert into public.drop_answers (body) values ('moes');
+do $$ begin if (select count(*) from public.drop_answers) <> 2 then raise exception 'friend answers hidden after answering'; end if; end $$;
+select pg_temp.expect_error($q$insert into public.drop_answers (day, body) values (current_date - 3, 'backdated')$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'B');
+insert into public.drop_answers (body) values ('not their friend');
+do $$ begin if (select count(*) from public.drop_answers) <> 1 then raise exception 'non-friend answers visible'; end if; end $$;
+insert into public.posts (school_id, author_id, org_id, kind, title, image_paths) values (public.my_school(), auth.uid(), current_setting('t.club')::uuid, 'recap', 'bouldering night', array['b/one.jpg', 'b/two.jpg']);
+do $$ begin if (select image_path from public.photo_of_week()) <> 'b/one.jpg' then raise exception 'photo of the week missing'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

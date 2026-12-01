@@ -1,15 +1,17 @@
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { Animated, Platform, Pressable, RefreshControl, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { Appear, Avatar, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, useToast } from "@/components/ui";
-import { useAction, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
+import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { fonts, heroGradient, useColors } from "@/lib/theme";
+import { LinearGradient } from "expo-linear-gradient";
 
 export default function Home() {
   const c = useColors();
@@ -20,6 +22,10 @@ export default function Home() {
   const notes = useNotifications();
   const school = useSchool();
   const week = useMyWeek();
+  const drop = useDailyDrop();
+  const [dropText, setDropText] = useState("");
+  const insets = useSafeAreaInsets();
+  const y = useRef(new Animated.Value(0)).current;
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
 
@@ -74,6 +80,28 @@ export default function Home() {
             try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? "you're going" : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
           }} />
         ))}
+        {drop.data ? (
+          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.lav, gap: 8 }}>
+            <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>daily drop</T>
+            <T size={18} weight="display" asis>{drop.data.prompt}</T>
+            {drop.data.mine ? (
+              <>
+                <T size={14.5} asis><T size={14.5} weight="black">you</T>  {drop.data.mine}</T>
+                {drop.data.friends.slice(0, 4).map((f) => (
+                  <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)}><Row gap={8} style={{ alignItems: "flex-start" }}><Avatar name={f.user.full_name} path={f.user.avatar_path} size={24} /><T size={14.5} asis style={{ flex: 1 }}><T size={14.5} weight="black" asis>{firstName(f.user.full_name)}</T>  {f.body}</T></Row></Pressable>
+                ))}
+                {!drop.data.friends.length ? <T size={12.5} color={c.muted2}>friends' answers show up here as they come in</T> : drop.data.friends.length > 4 ? <T size={12.5} color={c.muted2}>+{drop.data.friends.length - 4} more</T> : null}
+              </>
+            ) : (
+              <Row gap={8}>
+                <View style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
+                  <TextInput value={dropText} onChangeText={setDropText} placeholder="answer to see your friends'" placeholderTextColor={c.faint} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                </View>
+                <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={async () => { try { await api.answerDrop(dropText.trim()); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: dropText.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={17} color={dropText.trim() ? c.bg : c.muted} /></Pressable>
+              </Row>
+            )}
+          </View>
+        ) : null}
         {todo.length ? (
           <Card>
             <SectionHead title="something to do" action="see all" onAction={() => router.push("/map")} />
@@ -98,7 +126,9 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <FlatList
+      <Animated.FlatList
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: Platform.OS !== "web" })}
+        scrollEventThrottle={16}
         data={items}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : i.update.id)}
         contentContainerStyle={{ gap: 12, paddingBottom: 200 }}
@@ -114,6 +144,13 @@ export default function Home() {
           </Appear>
         )}
       />
+      {/* the header tucks into a slim bar once you scroll past it */}
+      <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: y.interpolate({ inputRange: [90, 150], outputRange: [0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [90, 150], outputRange: [-14, 0], extrapolate: "clamp" }) }] }}>
+        <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ paddingTop: insets.top + 6, paddingBottom: 10, paddingHorizontal: 16, flexDirection: "row", alignItems: "center" }}>
+          <T size={22} weight="display" color="#FFFBF2" style={{ flex: 1 }}>rally</T>
+          <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10}><Icon name="bell" size={22} color="#FFFBF2" /></Pressable>
+        </LinearGradient>
+      </Animated.View>
     </View>
   );
 }

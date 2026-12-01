@@ -19,6 +19,8 @@ export const useListings = (kind: api.Listing["kind"]) => useQuery({ queryKey: [
 export const useStories = () => useQuery({ queryKey: ["stories"], queryFn: api.stories, refetchInterval: 120_000 });
 export const useChatFolders = () => useQuery({ queryKey: ["chatFolders"], queryFn: api.chatFolders });
 export const useWrapped = () => useQuery({ queryKey: ["wrapped"], queryFn: api.wrapped });
+export const useDailyDrop = () => useQuery({ queryKey: ["dailyDrop"], queryFn: api.dailyDrop });
+export const usePhotoOfWeek = () => useQuery({ queryKey: ["photoOfWeek"], queryFn: api.photoOfWeek, staleTime: 600_000 });
 export const useFeed = () => useQuery({ queryKey: ["feed"], queryFn: api.feed });
 export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
 export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });
