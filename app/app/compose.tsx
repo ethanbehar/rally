@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import { MapView, Marker } from "@/components/Map";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
@@ -18,7 +18,8 @@ import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pi
 import { registerForPush } from "@/lib/push";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, heroGradient, useColors } from "@/lib/theme";
+import { LinearGradient } from "expo-linear-gradient";
 
 type Kind = "task" | "event" | "pin";
 
@@ -26,18 +27,33 @@ export default function Compose() {
   const c = useColors();
   const params = useLocalSearchParams<{ kind?: Kind }>();
   const [kind, setKind] = useState<Kind>(params.kind ?? "task");
+  const TABS: [Kind, string, "dollar" | "star" | "pin"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"]];
+  // a sheet riding over the gradient, with the three kinds as icon tabs (as in the prototype)
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      <Row style={{ padding: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Segmented options={[["task", "task"], ["event", "event"], ["pin", "pin"]]} value={kind} onChange={setKind} />
+    <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
+        <View style={{ flex: 1, marginTop: 10, marginHorizontal: 8, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, overflow: "hidden" }}>
+          <View style={{ alignSelf: "center", width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1, marginTop: 8 }} />
+          <Row style={{ padding: 12 }}>
+            <View style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: c.soft }}>
+              {TABS.map(([k, label, icon]) => {
+                const on = kind === k;
+                return (
+                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setKind(k)} style={{ flex: 1, height: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent" }}>
+                    <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : "transparent" }}><Icon name={icon} size={15} color={on ? c.pinkInk : c.muted2} /></View>
+                    <T size={12.5} weight="black" color={on ? c.ink : c.muted2}>{label}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} bg={c.soft} />
+          </Row>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, gap: 12, paddingBottom: 80 }}>
+            {kind === "task" ? <TaskForm /> : kind === "event" ? <EventForm /> : <PinForm />}
+          </ScrollView>
         </View>
-        <IconButton name="close" label="Close" onPress={() => router.back()} bg={c.soft} />
-      </Row>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 60 }}>
-        {kind === "task" ? <TaskForm /> : kind === "event" ? <EventForm /> : <PinForm />}
-      </ScrollView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
@@ -88,6 +104,7 @@ function TaskForm() {
         <TextInput value={details} onChangeText={setDetails} placeholder="add details · what to bring, anything tricky" placeholderTextColor={c.faint} multiline maxLength={1000} style={{ minHeight: 70, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
       </View>
       <Segmented options={[["service", "help with something"], ["pickup", "pick up & drop off"]]} value={tk} onChange={setTk} />
+      <T size={13} weight="bold" color={c.muted2} onPress={() => router.push("/services")}>offering a service instead? set up bookings  ›</T>
       {tk === "pickup" ? (
         <Row><View style={{ flex: 1 }}><Field value={from} onChangeText={setFrom} placeholder="from · e.g. mail center" /></View><View style={{ flex: 1 }}><Field value={to} onChangeText={setTo} placeholder="to · e.g. BARH" /></View></Row>
       ) : <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121, DCC 308" />}
@@ -125,6 +142,8 @@ function EventForm() {
   const [cover, setCover] = useState<string | null>(null);
   const [cap, setCap] = useState("");
   const [free, setFree] = useState("");
+  const [signups, setSignups] = useState(false);
+  const [sees, setSees] = useState<"invite" | "org" | "campus">("campus");
   const [busy, setBusy] = useState(false);
   const [showPicker, setShowPicker] = useState(Platform.OS !== "android");
 
@@ -132,7 +151,7 @@ function EventForm() {
     setBusy(true);
     try {
       const cover_path = cover ? await uploadImage("media", cover, "events") : null;
-      const e = await api.createEvent({ title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host });
+      const e = await api.createEvent({ title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host, signup_required: signups, ...({ visibility: sees === "org" && !host ? "campus" : sees } as object) });
       qc.invalidateQueries({ queryKey: ["feed"] });
       toast("your event is up");
       router.replace(`/event/${(e as any).id}`);
@@ -157,15 +176,29 @@ function EventForm() {
         style={{ height: cover ? 180 : 70, borderRadius: 16, borderWidth: 1.5, borderStyle: cover ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
         {cover ? <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo or flyer</T></Row>}
       </Pressable>
-      <Field value={title} onChangeText={setTitle} placeholder="what's happening?" maxLength={80} />
-      <Field value={desc} onChangeText={setDesc} placeholder="details" multiline style={{ minHeight: 80, paddingTop: 14 }} />
-      <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121" />
+      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <TextInput value={title} onChangeText={setTitle} placeholder="what's happening?" placeholderTextColor={c.faint} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
+        <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
+        <TextInput value={desc} onChangeText={setDesc} placeholder="add details · what to expect, who it's for" placeholderTextColor={c.faint} multiline maxLength={2000} style={{ minHeight: 80, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+      </View>
       <Row style={{ justifyContent: "space-between" }}>
         <T size={14} weight="bold">when</T>
-        {Platform.OS === "android" ? <Button small kind="soft" label={start.toLocaleString()} onPress={() => setShowPicker(true)} /> : null}
+        <Row gap={8}>
+          <Pressable onPress={() => setStart(new Date())} style={{ height: 40, paddingHorizontal: 18, borderRadius: 12, justifyContent: "center", backgroundColor: Math.abs(start.getTime() - Date.now()) < 5 * 60000 ? c.ink : c.soft }}><T size={14} weight="black" color={Math.abs(start.getTime() - Date.now()) < 5 * 60000 ? c.bg : c.ink}>now</T></Pressable>
+          {Platform.OS === "android" ? <Button small kind="soft" icon="cal" label={start.toLocaleString()} onPress={() => setShowPicker(true)} /> : null}
+        </Row>
       </Row>
       {showPicker ? <DatePick value={start} onChange={setStart} onClose={() => setShowPicker(false)} /> : null}
+      <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121, DCC 308" />
       <Row><View style={{ flex: 1 }}><Field value={cap} onChangeText={(v) => setCap(v.replace(/\D/g, ""))} placeholder="spots · optional" keyboardType="number-pad" /></View><View style={{ flex: 1 }}><Field value={free} onChangeText={setFree} placeholder="free food? · optional" /></View></Row>
+      <Row style={{ justifyContent: "space-between", minHeight: 44 }}>
+        <Row gap={8}><Icon name="check" size={16} color={c.muted2} /><T size={14} weight="bold">take sign-ups</T></Row>
+        <Switch accessibilityLabel="Take sign-ups" value={signups} onValueChange={setSignups} trackColor={{ true: c.money, false: c.grey1 }} />
+      </Row>
+      <View style={{ gap: 8 }}>
+        <T size={14} weight="bold">who sees it</T>
+        <Segmented options={[["invite", "invite only"], ["org", "members"], ["campus", "campus"]]} value={sees} onChange={(v) => { if (v === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(v); }} />
+      </View>
       <Button label="post event" onPress={post} loading={busy} disabled={title.trim().length < 2} />
     </>
   );
