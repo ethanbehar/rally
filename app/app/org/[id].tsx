@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { Linking, Pressable, ScrollView, Share, View } from "react-native";
+import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
@@ -9,7 +10,7 @@ import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row,
 import { useFriends, useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 export default function OrgScreen() {
@@ -18,6 +19,9 @@ export default function OrgScreen() {
   const { id: orgId } = useLocalSearchParams<{ id: string }>();
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
   const [boardOpen, setBoardOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const [askBody, setAskBody] = useState("");
+  const [claim, setClaim] = useState("");
   const [bTitle, setBTitle] = useState("");
   const [bBody, setBBody] = useState("");
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,6 +38,7 @@ export default function OrgScreen() {
   const fids = new Set((friends.data ?? []).map((f) => f.id));
   const friendMembers = members.filter((m) => fids.has(m.user?.id));
   const officers = members.filter((m) => m.role !== "member");
+  const pg = (((o as any).page ?? {}) as api.OrgPage);
 
   const join = async () => {
     setBusy(true);
@@ -46,7 +51,7 @@ export default function OrgScreen() {
 
   return (
     <SheetScreen pad={false}>
-      <Hero height={124} photo={BANNERS.campus}>
+      <Hero height={124} photo={pg.banner_path ? publicUrl("media", pg.banner_path)! : BANNERS.campus}>
         <Row style={{ justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color="#FFFBF2" /></Pressable>
           <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color="#FFFBF2" /></Pressable>
@@ -71,11 +76,7 @@ export default function OrgScreen() {
       <Button label={mine ? "leave" : status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && (status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited"))} onPress={join} />
       <Row gap={8}>
         <FollowButton kind="org" id={o.id} />
-        <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={async () => {
-          const officer = members.find((m: any) => m.role === "owner") ?? members.find((m: any) => m.role === "officer");
-          if (!officer) { toast("no officers to message yet"); return; }
-          try { router.push(`/chat/${await api.startDm(officer.user.id)}`); } catch (e) { toast(friendlyError(e)); }
-        }} />
+        <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
         <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/org/${o.id}` }).catch(() => {})} />
       </Row>
       {o.kind === "greek" && !mine ? (
@@ -84,6 +85,7 @@ export default function OrgScreen() {
           {rush.data === "bid" ? (
             <>
               <T size={18} weight="display" asis>you got a bid from {o.name}</T>
+              <Button kind="soft" label="open your bid" onPress={() => router.push(`/bid/${o.id}`)} />
               <Row>
                 <Button kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, false); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
                 <Button label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, true); toast("welcome · the chapter chat is in social"); q.refetch(); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
@@ -105,9 +107,21 @@ export default function OrgScreen() {
         </Card>
       ) : null}
       {mine ? <Button kind="outline" icon="poll" label="elections" onPress={() => router.push(`/org/elections/${o.id}`)} /> : null}
+      {mine && mine.role !== "member" ? <Button kind="outline" icon="edit" label="page, inbox and announcements" onPress={() => router.push(`/org/tools/${o.id}`)} /> : null}
       {mine ? <Button kind="outline" icon="box" label={mine.role === "member" ? "meeting notes" : "notes & handoff binder"} onPress={() => router.push(`/org/notes/${o.id}`)} /> : null}
       {mine && mine.role !== "member" ? <Row><Button kind="soft" icon="tool" label="manage" style={{ flex: 1 }} onPress={() => router.push(`/org/manage/${o.id}`)} /><Button kind="soft" icon="poll" label="dashboard" style={{ flex: 1 }} onPress={() => router.push(`/organize/${o.id}`)} /></Row> : null}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
+      {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
+      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => Linking.openURL(pg.video_url!).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
+      {pg.links?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pg.links.map((l) => <Pressable key={l.url} onPress={() => Linking.openURL(l.url).catch(() => {})} style={{ height: 36, paddingHorizontal: 13, borderRadius: 18, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold" asis>{l.label}</T></Pressable>)}</View> : null}
+      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g) => <Image key={g} source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: 16, backgroundColor: c.soft }} contentFit="cover" />)}</ScrollView> : null}
+      {!officers.length ? (
+        <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.soft, gap: 8 }}>
+          <T size={15} weight="black">do you run this org?</T>
+          <T size={13} color={c.muted2}>the union listed it but nobody has claimed it yet. enter the code they gave you to take it over.</T>
+          <Row gap={8}><View style={{ flex: 1 }}><Field value={claim} onChangeText={setClaim} placeholder="claim code" autoCapitalize="none" maxLength={20} /></View><Button label="claim" disabled={claim.trim().length < 4} onPress={async () => { try { await api.claimOrg(o.id, claim); setClaim(""); toast("it's yours · set up the page next"); router.push(`/org/tools/${o.id}`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
+        </View>
+      ) : null}
       <T size={13} weight="black" color={c.muted2}>coming up</T>
       {events.map((e) => (
         <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
@@ -125,6 +139,10 @@ export default function OrgScreen() {
         </Pressable>
       ))}
       {!(board.data ?? []).length ? <T size={14} color={c.muted2}>announcements from the officers show up here</T> : null}
+      <Sheet open={askOpen} onClose={() => setAskOpen(false)} title={`message ${o.name}`} sub="goes to the officers' inbox · their reply comes back as a notification">
+        <Field value={askBody} onChangeText={setAskBody} maxLength={600} multiline placeholder="ask about joining, events, anything" />
+        <Button label="send" disabled={askBody.trim().length < 2} onPress={async () => { try { await api.writeToOrg(o.id, askBody); setAskBody(""); setAskOpen(false); toast("sent to the officers"); } catch (e) { toast(friendlyError(e)); } }} />
+      </Sheet>
       <Sheet open={boardOpen} onClose={() => setBoardOpen(false)} title="new board post" sub="everyone at your school can see it, and it lands in the feed">
         <Field value={bTitle} onChangeText={setBTitle} placeholder="title · optional" maxLength={120} />
         <Field value={bBody} onChangeText={setBBody} placeholder="what do you want people to know?" maxLength={2000} multiline />

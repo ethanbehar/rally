@@ -264,6 +264,12 @@ export default function Campus() {
           <Pressable onPress={() => router.push("/study")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Icon name="cap" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>study spots</T><T size={13} color={c.muted2}>see where friends are working</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
+          <Pressable onPress={() => router.push("/greek")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Icon name="star" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>greek life</T><T size={13} color={c.muted2}>chapters and rush</T><Icon name="chevron" size={14} color={c.muted} />
+          </Pressable>
+          <Pressable onPress={() => router.push("/landlords")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Icon name="home" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>landlords</T><T size={13} color={c.muted2}>reviews from students</T><Icon name="chevron" size={14} color={c.muted} />
+          </Pressable>
           <Pressable onPress={() => setSeg("people")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Icon name="people" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>people</T><T size={13} color={c.muted2}>find classmates</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>

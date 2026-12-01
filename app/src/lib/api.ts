@@ -489,14 +489,14 @@ export async function addStudySpot(a: { name: string; building?: string; vibe: S
 export const LISTING_CATEGORIES = { item: ["furniture", "electronics", "books", "kitchen", "clothes", "bike", "other"], sublet: ["room", "apartment"] } as const;
 export type Listing = {
   id: string; seller_id: string; kind: "item" | "sublet"; title: string; description: string | null; price_cents: number; category: string;
-  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string; reserved_by?: string | null;
+  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string; reserved_by?: string | null; video_url?: string | null; landlord_id?: string | null;
   seller?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean };
 };
 export async function listings(kind: Listing["kind"]): Promise<Listing[]> {
   const r = await supabase.from("listings").select(`*, seller:profiles(${card}, verified)`).eq("kind", kind).order("created_at", { ascending: false }).limit(100);
   return r.error ? [] : (r.data as Listing[]);
 }
-export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null }) {
+export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null; video_url?: string | null; landlord_id?: string | null }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
   check(await supabase.from("listings").insert({ ...a, school_id: me_.school_id }));
 }
@@ -746,3 +746,36 @@ export async function guestQuestions() {
 export const answerGuest = async (id: string, reply: string) => check(await supabase.rpc("answer_guest_question", { q: id, reply }));
 export const hideGuest = async (id: string) => check(await supabase.rpc("hide_guest_question", { q: id }));
 export const submitPhoto = async (path: string, caption: string) => check(await supabase.rpc("submit_photo", { path, caption })) as string;
+// ---------- org page designer, inbox, announcements, claiming ----------
+export type OrgPage = { cta_label?: string; cta_url?: string; video_url?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
+export const updateOrgPage = async (orgId: string, tagline: string, about: string, page: OrgPage) => check(await supabase.rpc("update_org_page", { o: orgId, new_tagline: tagline, new_about: about, new_page: page }));
+export async function orgInbox(orgId: string) {
+  const r = await supabase.from("org_inbox").select(`*, sender:profiles!org_inbox_from_user_fkey(${card})`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(50);
+  return (r.data ?? []) as any[];
+}
+export async function writeToOrg(orgId: string, body: string) { check(await supabase.from("org_inbox").insert({ org_id: orgId, body: body.trim() })); }
+export const replyOrgInbox = async (id: string, answer: string) => check(await supabase.rpc("reply_org_inbox", { m: id, answer }));
+export const orgAnnounce = async (orgId: string, title: string, body: string) => check(await supabase.rpc("org_announce", { o: orgId, t: title, b: body })) as string;
+export const claimOrg = async (orgId: string, code: string) => check(await supabase.rpc("claim_org", { o: orgId, code }));
+// ---------- housing: landlords, reviews, alerts ----------
+export type Landlord = { id: string; name: string; area: string | null; phone: string | null; site: string | null; reviews: { stars: number }[] };
+export async function landlords() {
+  return ((await supabase.from("landlords").select("id, name, area, phone, site, reviews:landlord_reviews(stars)").order("name")).data ?? []) as Landlord[];
+}
+export async function addLandlord(name: string, area: string, phone: string, site: string) {
+  const row = check(await supabase.from("landlords").insert({ name: name.trim(), area: area.trim() || null, phone: phone.trim() || null, site: site.trim() || null }).select("id").single()) as { id: string };
+  return row.id;
+}
+export async function landlordReviews(id: string) {
+  return ((await supabase.from("landlord_reviews").select(`*, author:profiles(${card})`).eq("landlord_id", id).order("helpful", { ascending: false })).data ?? []) as any[];
+}
+export async function reviewLandlord(id: string, stars: number, body: string, lived: boolean) {
+  check(await supabase.from("landlord_reviews").upsert({ landlord_id: id, author_id: await uid(), stars, body: body.trim() || null, lived_there: lived }));
+}
+export const markHelpful = async (landlord: string, author: string) => check(await supabase.rpc("mark_review_helpful", { l: landlord, author }));
+export async function housingAlert() { return ((await supabase.from("housing_alerts").select("max_rent_cents").eq("user_id", await uid()).maybeSingle()).data ?? null) as { max_rent_cents: number | null } | null; }
+export async function setHousingAlert(on: boolean, maxRentCents: number | null) {
+  const me_ = await uid();
+  if (on) check(await supabase.from("housing_alerts").upsert({ user_id: me_, max_rent_cents: maxRentCents }));
+  else check(await supabase.from("housing_alerts").delete().eq("user_id", me_));
+}

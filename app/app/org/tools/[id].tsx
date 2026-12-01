@@ -1,0 +1,120 @@
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { useLocalSearchParams } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { useMe, useOrg } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { ago } from "@/lib/format";
+import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import { useColors } from "@/lib/theme";
+
+const url = (u: string) => { const t = u.trim(); return !t ? "" : /^https?:\/\//i.test(t) ? t : "https://" + t; };
+
+/** Officer tools: design the org's page, answer the inbox as the org, and send an announcement to every member. */
+export default function OrgTools() {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const me = useMe();
+  const q = useOrg(id);
+  const inbox = useQuery({ queryKey: ["orgInbox", id], queryFn: () => api.orgInbox(id), enabled: !!id });
+  const [tab, setTab] = useState<"page" | "inbox" | "announce">("page");
+  const [tagline, setTagline] = useState("");
+  const [about, setAbout] = useState("");
+  const [page, setPage] = useState<api.OrgPage>({});
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState({ label: "", url: "" });
+  const [pick, setPick] = useState<any | null>(null);
+  const [reply, setReply] = useState("");
+  const [aTitle, setATitle] = useState("");
+  const [aBody, setABody] = useState("");
+  const o = q.data?.org as any;
+  useEffect(() => { if (o) { setTagline(o.tagline ?? ""); setAbout(o.about ?? ""); setPage((o.page ?? {}) as api.OrgPage); } }, [o?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!o || !me.data) return <Screen title=""><Loading /></Screen>;
+  const mine = ((q.data?.members ?? []) as any[]).find((m) => m.user.id === me.data!.id);
+  if (!mine || mine.role === "member") return <Screen title="org tools"><Empty title="officers only" sub="ask an officer to give you a role" /></Screen>;
+  const photo = async (folder: string) => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
+    return r.canceled ? null : uploadImage("media", r.assets[0].uri, folder);
+  };
+  const save = async (next: api.OrgPage = page) => {
+    setBusy(true);
+    try { await api.updateOrgPage(id, tagline, about, next); setPage(next); qc.invalidateQueries({ queryKey: ["org", id] }); toast("page saved"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const links = page.links ?? [], gallery = page.gallery ?? [];
+  const move = (i: number, d: number) => { const l = [...links]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setPage({ ...page, links: l }); };
+  const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
+  const label = { marginTop: 6 } as const;
+  return (
+    <Screen title={o.name}>
+      <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
+      {tab === "page" ? (
+        <>
+          <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+            {page.banner_path ? <Image source={{ uri: publicUrl("media", page.banner_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.9)" }}><Icon name="camera" size={15} color="#4E4440" /><T size={13} weight="bold" color="#4E4440">{page.banner_path ? "change banner" : "add a banner"}</T></View>
+          </Pressable>
+          <T size={13} weight="black" color={c.muted2} style={label}>tagline</T>
+          <Field value={tagline} onChangeText={setTagline} maxLength={40} placeholder="one line about the org" />
+          <T size={13} weight="black" color={c.muted2} style={label}>about</T>
+          <Field value={about} onChangeText={setAbout} maxLength={2000} multiline placeholder="what you do, when you meet, who should join" />
+          <T size={13} weight="black" color={c.muted2} style={label}>main button</T>
+          <Field value={page.cta_label ?? ""} onChangeText={(v) => setPage({ ...page, cta_label: v })} maxLength={24} placeholder="button text · e.g. sign up for tryouts" />
+          <Field value={page.cta_url ?? ""} onChangeText={(v) => setPage({ ...page, cta_url: v })} autoCapitalize="none" placeholder="where it goes · a link" />
+          <T size={13} weight="black" color={c.muted2} style={label}>about-us video</T>
+          <Field value={page.video_url ?? ""} onChangeText={(v) => setPage({ ...page, video_url: v })} autoCapitalize="none" placeholder="a youtube or other video link" />
+          <T size={13} weight="black" color={c.muted2} style={label}>links</T>
+          {links.map((l, i) => (
+            <Row key={l.url + i} gap={6} style={{ padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+              <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.label}</T><T size={12} color={c.muted2} asis lines={1}>{l.url}</T></View>
+              <Pressable accessibilityLabel="Move up" hitSlop={8} onPress={() => move(i, -1)} style={{ transform: [{ rotate: "-90deg" }], opacity: i ? 1 : 0.3 }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
+              <Pressable accessibilityLabel="Move down" hitSlop={8} onPress={() => move(i, 1)} style={{ transform: [{ rotate: "90deg" }], opacity: i < links.length - 1 ? 1 : 0.3 }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
+              <Pressable accessibilityLabel="Remove link" hitSlop={8} onPress={() => setPage({ ...page, links: links.filter((_, k) => k !== i) })}><Icon name="trash" size={16} color={c.muted2} /></Pressable>
+            </Row>
+          ))}
+          {links.length < 6 ? (
+            <Row gap={6}>
+              <View style={{ flex: 1 }}><Field value={link.label} onChangeText={(v) => setLink({ ...link, label: v })} maxLength={30} placeholder="label" /></View>
+              <View style={{ flex: 1.4 }}><Field value={link.url} onChangeText={(v) => setLink({ ...link, url: v })} autoCapitalize="none" placeholder="link" /></View>
+              <Pressable accessibilityLabel="Add link" disabled={!link.label.trim() || !link.url.trim()} onPress={() => { setPage({ ...page, links: [...links, { label: link.label.trim(), url: url(link.url) }] }); setLink({ label: "", url: "" }); }} style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: !link.label.trim() || !link.url.trim() ? 0.35 : 1 }}><Icon name="plus" size={18} color={c.bg} /></Pressable>
+            </Row>
+          ) : null}
+          <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {gallery.map((g) => (
+              <Pressable key={g} accessibilityLabel="Remove photo" onLongPress={() => setPage({ ...page, gallery: gallery.filter((x) => x !== g) })} style={{ width: "31%", aspectRatio: 1, borderRadius: 12, overflow: "hidden", backgroundColor: c.soft }}><Image source={{ uri: publicUrl("media", g)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>
+            ))}
+            {gallery.length < 9 ? <Pressable accessibilityLabel="Add gallery photo" onPress={async () => { try { const p = await photo("org-gallery"); if (p) setPage({ ...page, gallery: [...gallery, p] }); } catch (e) { toast(friendlyError(e)); } }} style={{ width: "31%", aspectRatio: 1, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.muted2} /></Pressable> : null}
+          </View>
+          {gallery.length ? <T size={12} color={c.muted2}>hold a photo to remove it</T> : null}
+          <Button label="save page" loading={busy} onPress={() => save({ ...page, cta_url: url(page.cta_url ?? ""), video_url: url(page.video_url ?? "") })} />
+        </>
+      ) : tab === "inbox" ? (
+        inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty title="nothing in the inbox" sub="questions students send from your page land here" /> : (inbox.data ?? []).map((m) => (
+          <View key={m.id} style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
+            <Row gap={8}><Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} size={28} /><T size={13.5} weight="bold" asis style={{ flex: 1 }}>{m.sender?.full_name}</T><T size={11.5} color={c.faint}>{ago(m.created_at)}</T></Row>
+            <T size={15} asis>{m.body}</T>
+            {m.reply ? <View style={{ padding: 11, borderRadius: 14, borderTopRightRadius: 5, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>{o.name} replied</T><T size={14.5} asis>{m.reply}</T></View>
+              : <Button small label={`reply as ${o.name}`} onPress={() => { setReply(""); setPick(m); }} />}
+          </View>
+        ))
+      ) : (
+        <>
+          <T size={14} color={c.muted2}>goes on your board and the campus feed, and every member gets a notification.</T>
+          <Field value={aTitle} onChangeText={setATitle} maxLength={120} placeholder="title · optional" />
+          <Field value={aBody} onChangeText={setABody} maxLength={2000} multiline placeholder="what do members need to know?" />
+          <Button label="send to all members" disabled={!aBody.trim()} loading={busy} onPress={async () => { setBusy(true); try { await api.orgAnnounce(id, aTitle, aBody); setATitle(""); setABody(""); qc.invalidateQueries({ queryKey: ["orgPosts", id] }); toast("sent to every member"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
+        </>
+      )}
+      <Sheet open={!!pick} onClose={() => setPick(null)} title={`reply as ${o.name}`} sub={pick?.body}>
+        <Field value={reply} onChangeText={setReply} maxLength={600} multiline placeholder="your reply" />
+        <Button label="send reply" disabled={!reply.trim()} onPress={async () => { try { await api.replyOrgInbox(pick.id, reply); setPick(null); inbox.refetch(); toast("replied"); } catch (e) { toast(friendlyError(e)); } }} />
+      </Sheet>
+    </Screen>
+  );
+}
