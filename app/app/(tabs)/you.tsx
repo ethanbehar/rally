@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Animated, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, BANNERS, Card, Hero, Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
-import { useBalance, useClassBlocks, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
+import { useActiveTasks, useBalance, useClassBlocks, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
 import { clock } from "@/lib/format";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
@@ -38,6 +38,7 @@ export default function You() {
   const orgs = useMyOrgs();
   const week = useMyWeek();
   const classes = useClassBlocks();
+  const myTasks = useActiveTasks().data ?? [];
   const [page, setPage] = useState<number>(() => Math.min(2, Math.floor(((new Date().getDay() + 6) % 7) / 3)));   // which three weekdays are showing
   const [day, setDay] = useState<Date | null>(null);   // the day whose sheet is open
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -166,6 +167,18 @@ export default function You() {
           <View style={{ flex: 1 }}><T size={15} weight="black" color={c.pinkInk}>your year on rally</T><T size={12.5} color={c.pinkInk}>events, tasks and people, wrapped up</T></View>
           <Icon name="chevron" size={14} color={c.pinkInk} />
         </Pressable>
+        {myTasks.length ? (
+          <>
+            <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>your tasks</T>
+            {myTasks.map((t) => (
+              <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+                <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{t.title}</T><T size={12} color={c.muted2}>{t.poster_id === p.id ? (t.status === "open" ? "posted · waiting for someone" : "posted · in progress") : "you're doing this"}</T></View>
+                <T size={15} weight="bold" color={c.money}>{dollars(t.pay_cents)}</T>
+                <Icon name="chevron" size={14} color={c.muted} />
+              </Pressable>
+            ))}
+          </>
+        ) : null}
         <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>your orgs</T>
         {(orgs.data ?? []).map((m: any) => (
           <Pressable key={m.org.id} onPress={() => router.push(`/org/${m.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

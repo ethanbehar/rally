@@ -163,7 +163,7 @@ export async function feed(): Promise<FeedItem[]> {
   const mySaved = new Set([...byEvent.entries()].filter(([, v]) => v.mine).map(([k]) => k));
   const items: FeedItem[] = [
     ...((ev.data ?? []) as EventRow[]).map((e) => ({ type: "event" as const, at: e.created_at, event: e, ...(byEvent.get(e.id) ?? { saved: [], total: 0, mine: null }) })),
-    ...((tasks.data ?? []) as Task[]).filter((t) => t.poster_id !== me_).map((t) => ({ type: "task" as const, at: t.created_at, task: t })),
+    ...((tasks.data ?? []) as Task[]).map((t) => ({ type: "task" as const, at: t.created_at, task: t })),
     ...(posts.data ?? []).map((p: any) => ({ type: "post" as const, at: p.created_at, post: p })),
     ...(updates.data ?? []).filter((u: any) => mySaved.has(u.event_id)).map((u: any) => ({ type: "update" as const, at: u.created_at, update: u })),
   ];

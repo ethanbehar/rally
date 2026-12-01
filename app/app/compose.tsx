@@ -90,7 +90,7 @@ function TaskForm() {
       const res = await presentPaymentSheet();
       if (res.error) { await api.cancelTask(created.id).catch(() => {}); toast(res.error.code === "Canceled" ? "not posted" : res.error.message); return; }
       registerForPush().catch(() => {});
-      qc.invalidateQueries({ queryKey: ["activeTasks"] });
+      for (const k of ["activeTasks", "feed", "myWeek", "balance", "ledger"]) qc.invalidateQueries({ queryKey: [k] });
       toast(`posted · ${dollars(pay)} is held until it's done`);
       router.replace(`/task/${created.id}`);
     } catch (e) {

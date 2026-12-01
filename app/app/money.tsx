@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Row, Screen, Segmented, T } from "@/components/ui";
-import { useBalance, useLedger, useMe } from "@/hooks/data";
+import { useActiveTasks, useBalance, useLedger, useMe } from "@/hooks/data";
 import { ago } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
@@ -17,6 +17,7 @@ export default function Money() {
   const bal = useBalance();
   const ledger = useLedger();
   const [filter, setFilter] = useState<Filter>("all");
+  const held = (useActiveTasks().data ?? []).filter((t) => t.poster_id === me.data?.id);
   const rows = ((ledger.data ?? []) as any[]).filter((l) => (filter === "earned" ? l.amount_cents > 0 : filter === "spent" ? l.amount_cents < 0 : true));
   const label = (l: any) => (l.note ?? l.memo ?? String(l.kind ?? "").replace(/_/g, " ")) as string;
   const btn = { flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1 } as const;
@@ -40,6 +41,18 @@ export default function Money() {
         <View style={{ flex: 1 }}><T size={14.5} weight="bold">offer a service</T><T size={12} color={c.muted2}>tutoring, photos, haircuts · people book a time and pay you here</T></View>
         <Icon name="chevron" size={14} color={c.muted} />
       </Pressable>
+      {held.length ? (
+        <View style={{ gap: 8 }}>
+          <T size={13} weight="bold" color={c.muted2}>held on your card · not charged yet</T>
+          {held.map((t) => (
+            <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+              <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="clock" size={17} color={c.butterInk} /></View>
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{t.title}</T><T size={12} color={c.muted2}>{t.status === "open" ? "waiting for someone to claim it" : "in progress"} · charged only when you confirm it's done</T></View>
+              <T size={15} weight="bold">{dollars(t.pay_cents)}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <Segmented look="tabs" options={[["all", "all"], ["earned", "earned"], ["spent", "spent"]]} value={filter} onChange={setFilter} />
       <View>
         {rows.map((l, i) => (

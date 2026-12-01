@@ -9,6 +9,7 @@ import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
+import { useMe } from "@/hooks/data";
 import { Avatar, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
 
 function Author({ name, path, square, verified, sub, onPress, right }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
@@ -102,6 +103,8 @@ export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { 
 
 export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) {
   const c = useColors();
+  const me = useMe();
+  const mine = me.data?.id === task.poster_id;
   const name = task.poster?.full_name ?? "someone";
   const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
@@ -118,9 +121,13 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
       {task.details ? <T size={14} lines={2} asis><Name>{name}</Name> {task.details}</T> : null}
       {/* the prototype's action row: slim buttons, the main one filled, the rest outlined and pushed right */}
       <Row gap={6}>
+        {mine ? (
+          <View style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>yours · {(task as { paid_held?: boolean }).paid_held === false ? "confirming the hold" : "waiting for someone"}</T></View>
+        ) : (
         <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }] })}>
           <T size={13} weight="black" color={c.bg}>claim · {dollars(task.pay_cents)}</T>
         </Pressable>
+        )}
         <View style={{ flex: 1 }} />
         <Pressable accessibilityLabel="Details" onPress={() => router.push(`/task/${task.id}`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 11, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
           <Icon name="chat" size={16} color={c.ink} /><T size={13} weight="bold">ask</T>
