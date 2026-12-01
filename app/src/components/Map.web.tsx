@@ -44,10 +44,12 @@ function loadApple(): Promise<any> {
 const zoomFor = (r: Region) => Math.max(3, Math.min(19, Math.round(Math.log2(360 / (r.longitudeDelta || 0.012))) + 1));
 
 export const MapView = forwardRef(function MapView(
-  { style, children, initialRegion, region, scrollEnabled, zoomEnabled, dark }: { style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; dark?: boolean; [k: string]: unknown },
+  { style, children, initialRegion, region, scrollEnabled, zoomEnabled, dark, onRegionChangeComplete, onMapReady, keepTo }: { keepTo?: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null; style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; dark?: boolean; onRegionChangeComplete?: (r: Region) => void; onMapReady?: () => void; [k: string]: unknown },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
+  const cb = useRef<{ move?: (r: Region) => void; ready?: () => void }>({});
+  cb.current = { move: onRegionChangeComplete, ready: onMapReady };
   const [ctx, setCtx] = useState<Ctx>(null);
   const start = region ?? initialRegion ?? { latitude: 42.7302, longitude: -73.6788, longitudeDelta: 0.012 };
 
@@ -62,6 +64,8 @@ export const MapView = forwardRef(function MapView(
         isScrollEnabled: scrollEnabled !== false, isZoomEnabled: zoomEnabled !== false, isRotationEnabled: false,
       });
       map.__apple = true;
+      map.addEventListener("region-change-end", () => { const r = map.region; cb.current.move?.({ latitude: r.center.latitude, longitude: r.center.longitude, latitudeDelta: r.span.latitudeDelta, longitudeDelta: r.span.longitudeDelta }); });
+      setTimeout(() => cb.current.ready?.(), 350);
       setCtx({ mk, map });
       return true;
     }).catch(() => false) : Promise.resolve(false);
@@ -88,8 +92,11 @@ export const MapView = forwardRef(function MapView(
         const at = host.current?.querySelector(".leaflet-control-attribution") as HTMLElement | null;
         if (at) { at.style.background = "rgba(40,46,60,0.6)"; at.style.color = "#cfd6e4"; at.style.fontSize = "9px"; }
       } else L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: credit }).addTo(map);
+      // tell the screen when the map has settled somewhere new, and when it's first drawn
+      map.on("moveend", () => { const cc = map.getCenter(), b = map.getBounds(); cb.current.move?.({ latitude: cc.lat, longitude: cc.lng, latitudeDelta: b.getNorth() - b.getSouth(), longitudeDelta: b.getEast() - b.getWest() }); });
+      setTimeout(() => cb.current.ready?.(), 350);
       setCtx({ L, map });
-    }).catch(() => {});
+    }).catch(() => { cb.current.ready?.(); });
     return () => { dead = true; if (map) (map.__apple ? map.destroy() : map.remove()); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -100,7 +107,22 @@ export const MapView = forwardRef(function MapView(
     else ctx.map.setView([region.latitude, region.longitude], zoomFor(region));
   }, [ctx, region?.latitude, region?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // keep the map to an area (the campus and the town around it); lifting it lets you go see a friend who is away
+  useEffect(() => {
+    if (!ctx || ctx.mk) return;
+    if (keepTo) {
+      const b = ctx.L.latLngBounds([keepTo.latitude - keepTo.latitudeDelta / 2, keepTo.longitude - keepTo.longitudeDelta / 2], [keepTo.latitude + keepTo.latitudeDelta / 2, keepTo.longitude + keepTo.longitudeDelta / 2]);
+      ctx.map.setMaxBounds(b); ctx.map.options.maxBoundsViscosity = 0.85; ctx.map.setMinZoom(Math.max(3, ctx.map.getBoundsZoom(b, true)));
+    } else { ctx.map.setMaxBounds(null); ctx.map.setMinZoom(3); }
+  }, [ctx, keepTo?.latitude, keepTo?.longitude, keepTo?.latitudeDelta, keepTo?.longitudeDelta]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useImperativeHandle(ref, () => ({
+    fitToCoordinates: (pts: { latitude: number; longitude: number }[]) => {
+      if (!ctx || !pts.length) return;
+      const la = pts.map((p) => p.latitude), lo = pts.map((p) => p.longitude);
+      if (ctx.mk) ctx.map.setRegionAnimated(new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate((Math.max(...la) + Math.min(...la)) / 2, (Math.max(...lo) + Math.min(...lo)) / 2), new ctx.mk.CoordinateSpan((Math.max(...la) - Math.min(...la)) * 1.5 + 0.004, (Math.max(...lo) - Math.min(...lo)) * 1.5 + 0.004)), true);
+      else ctx.map.flyToBounds([[Math.min(...la), Math.min(...lo)], [Math.max(...la), Math.max(...lo)]], { padding: [60, 120], duration: 0.7, maxZoom: 17 });
+    },
     animateToRegion: (r: Region) => (ctx?.mk ? ctx.map.setCenterAnimated(new ctx.mk.Coordinate(r.latitude, r.longitude), true) : ctx?.map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 })),
   }), [ctx]);
 

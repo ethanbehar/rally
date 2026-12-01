@@ -9,6 +9,7 @@ import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { Avatar, Button, Sheet, T, useToast } from "@/components/ui";
 import { placed } from "@/lib/places";
+import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
 import { useFeed, useFriendLocations, useMe, usePins, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -24,6 +25,10 @@ const short = (d: string) => new Date(d).toLocaleTimeString("en", { hour: "numer
 
 /** The friends map, as in the prototype: a dark campus map with friends, events and paid tasks on it,
  *  and a sheet at the bottom you pull up to search, see who's out, and open whatever you tapped. */
+const CAMPUS = { latitude: 42.7302, longitude: -73.6788 };
+// as far as the map goes by default: campus plus the town around it
+const AREA = { ...CAMPUS, latitudeDelta: 0.07, longitudeDelta: 0.1 };
+
 export default function MapScreen() {
   const c = useColors();
   const toast = useToast();
@@ -39,6 +44,8 @@ export default function MapScreen() {
   const map = useRef<any>(null);
   const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
   const [q, setQ] = useState("");
+  const [ready, setReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady(true), 6000); return () => clearTimeout(t); }, []);   // never wait on the map forever
   const [whoSel, setWho] = useState<any | null>(null);
   const [ev, setEv] = useState<any | null>(null);
   const [pinSel, setPinSel] = useState<string | null>(pin ?? null);
@@ -75,13 +82,30 @@ export default function MapScreen() {
     onTouchMove: (e: any) => { h.setValue(Math.max(PEEK, Math.min(OPEN + 40, drag.current.from + (drag.current.y - pageY(e))))); },
     onTouchEnd: (e: any) => { const d = drag.current.y - (e.nativeEvent?.changedTouches?.[0]?.pageY ?? drag.current.y); snap(Math.abs(d) < 6 ? !isOpen.current : d > 0); },
   };
-  const fly = (lat: number, lng: number) => map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400);
+  const flying = useRef(0);   // when we last moved the map ourselves, so that move is not read as you looking around
+  const fly = (lat: number, lng: number) => { flying.current = Date.now(); map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400); };
   const openFriend = (l: any) => { setEv(null); setPinSel(null); setWho(l); fly(l.lat, l.lng); snap(true); };
   const openEvent = (e: any) => { setWho(null); setPinSel(null); setEv(e); if (e.lat && e.lng) fly(e.lat, e.lng); snap(true); };
   const clear = () => { setWho(null); setEv(null); setPinSel(null); setTaskSel(null); setListAll(false); };
 
   const live = useLive(locs.data as any[] | undefined);
   const out = (live as any[]).filter((l) => l.user_id !== me.data?.id);
+  // like Life360: as you move the map, whoever is nearest the middle comes into focus
+  const [near, setNear] = useState<string | null>(null);
+  const onMoved = (r: { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number }) => {
+    if (Date.now() - flying.current < 1200) return;
+    const reach = Math.max(0.0004, (r.longitudeDelta ?? 0.008) * 0.16);
+    let best: string | null = null, bd = reach;
+    for (const l of out) { const d = Math.hypot((l.lat - r.latitude) * 1.36, l.lng - r.longitude); if (d < bd) { bd = d; best = l.user_id; } }
+    setNear(best);
+  };
+  // the map stays on campus and the town around it. friends sharing from further away are counted on a chip;
+  // tapping it lifts the limit and fits them in, and "back to campus" brings you home.
+  const [away, setAway] = useState(false);
+  const offCampus = out.filter((l) => Math.hypot((l.lat - CAMPUS.latitude) * 111, (l.lng - CAMPUS.longitude) * 81.5) > 2.2);
+  const seeAway = () => { setAway(true); flying.current = Date.now(); setTimeout(() => map.current?.fitToCoordinates?.([CAMPUS, ...offCampus.map((l) => ({ latitude: l.lat, longitude: l.lng }))], { edgePadding: { top: 120, right: 60, bottom: 220, left: 60 }, animated: true }), 60); };
+  const backHome = () => { flying.current = Date.now(); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
+  const nearLoc = near && !whoSel && !ev && !pinSel && !taskSel ? out.find((l) => l.user_id === near) ?? null : null;
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
   const shown = out.filter(inGroup);
@@ -118,11 +142,11 @@ export default function MapScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
-      <MapView ref={map} style={{ flex: 1 }} showsUserLocation {...({ dark: true } as object)} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+      <MapView ref={map} style={{ flex: 1 }} showsUserLocation minZoomLevel={away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
         {shown.map((l) => (
           <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ borderRadius: 28, borderWidth: 3, borderColor: who?.user_id === l.user_id ? c.rose : "#f3ece0" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
+              <View style={{ borderRadius: 28, borderWidth: 3, borderColor: who?.user_id === l.user_id || nearLoc?.user_id === l.user_id ? c.rose : "#f3ece0", transform: [{ scale: nearLoc?.user_id === l.user_id ? 1.18 : 1 }] }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
               {label(firstName(l.user?.full_name))}
               {l.heading && who?.user_id !== l.user_id ? <View style={{ marginTop: 2, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.78)" }}><T size={10} weight="bold" color="#fffdf6" asis>→ {l.heading}</T></View> : null}
               {who?.user_id === l.user_id && l.heading ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>heading to {l.heading}</T></View> : null}
@@ -165,6 +189,30 @@ export default function MapScreen() {
         <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color="#3c3230" /></Pressable>
       </View>
 
+      {/* while the map itself is still drawing */}
+      {!ready ? (
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#3f4a5c", alignItems: "center", justifyContent: "center", gap: 10, paddingBottom: 120 }}>
+          <GooseBoat size={84} />
+          <T size={14} weight="bold" color="#e9edf5">finding everyone…</T>
+        </View>
+      ) : null}
+      {/* friends who are sharing from off campus, and the way back */}
+      {ready && (offCampus.length || away) ? (
+        <Pressable accessibilityLabel={away ? "Back to campus" : "See friends who are off campus"} onPress={away ? backHome : seeAway} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: away ? 12 : 5, paddingRight: 12, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+          {away ? <Icon name="back" size={13} color="#4E4440" /> : <View style={{ flexDirection: "row" }}>{offCampus.slice(0, 3).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 13, borderWidth: 1.5, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={22} /></View>)}</View>}
+          <T size={12.5} weight="bold" color="#4E4440">{away ? "back to campus" : `${offCampus.length} ${offCampus.length === 1 ? "friend" : "friends"} off campus`}</T>
+        </Pressable>
+      ) : null}
+      {/* whoever the map is centred nearest: tap for their card */}
+      {nearLoc ? (
+        <Animated.View style={{ position: "absolute", left: 0, right: 0, alignItems: "center", bottom: Animated.add(h, 10) }}>
+          <Pressable accessibilityLabel={`Open ${nearLoc.user?.full_name ?? "friend"}`} onPress={() => openFriend(nearLoc)} style={({ pressed }) => ({ height: 44, paddingLeft: 5, paddingRight: 14, borderRadius: 22, backgroundColor: "rgba(255,253,246,0.96)", flexDirection: "row", alignItems: "center", gap: 9, transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } })}>
+            <View style={{ borderRadius: 19, borderWidth: 2, borderColor: c.rose }}><Avatar name={nearLoc.user?.full_name ?? "?"} path={nearLoc.user?.avatar_path} size={30} /></View>
+            <View><T size={13.5} weight="black" color="#4E4440" asis>{firstName(nearLoc.user?.full_name)}</T><T size={11.5} color="#7a6d66" asis>{whereText(nearLoc)}</T></View>
+            <Icon name="chevron" size={12} color="#7a6d66" />
+          </Pressable>
+        </Animated.View>
+      ) : null}
       {/* the sheet */}
       <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden" }}>
         <View {...handle} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.line }} /></View>
