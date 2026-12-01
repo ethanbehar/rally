@@ -1,5 +1,6 @@
 import { Tabs, router } from "expo-router";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
@@ -13,6 +14,29 @@ const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: "campus", label: "campus", icon: "compass" },
   { name: "you", label: "you", icon: "people" },
 ];
+
+function Bar({ index, go, unread, me, bottom }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number }) {
+  const c = useColors();
+  const [w, setW] = useState(0);
+  const x = useRef(new Animated.Value(index)).current;
+  useEffect(() => { Animated.spring(x, { toValue: index, useNativeDriver: Platform.OS !== "web", speed: 18, bounciness: 7 }).start(); }, [index, x]);
+  const cell = w ? (w - 10) / TABS.length : 0;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 14, right: 14, bottom, flexDirection: "row", padding: 5, borderRadius: 26, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
+      {cell ? <Animated.View style={{ position: "absolute", left: 5, top: 5, width: cell, height: 54, borderRadius: 21, backgroundColor: c.bg, transform: [{ translateX: x.interpolate({ inputRange: [0, TABS.length - 1], outputRange: [0, cell * (TABS.length - 1)] }) }] }} /> : null}
+      {TABS.map((t, i) => {
+        const on = index === i;
+        return (
+          <Pressable key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => go(t.name)} style={{ flex: 1, height: 54, borderRadius: 21, alignItems: "center", justifyContent: "center", gap: 2 }}>
+            {t.name === "you" && me ? <Avatar name={me.full_name} path={me.avatar_path} size={24} /> : <Icon name={t.icon} size={21} color={on ? c.roseInk : c.muted} />}
+            <T size={11.5} weight="black" color={on ? c.roseInk : c.muted}>{t.label}</T>
+            {t.name === "social" && unread ? <View style={{ position: "absolute", top: 4, right: "28%", minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#E11D48", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T size={10.5} weight="black" color="#fff">{unread}</T></View> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   const c = useColors();
@@ -30,20 +54,7 @@ export default function TabsLayout() {
       ) : null}
       <Tabs
         screenOptions={{ headerShown: false }}
-        tabBar={({ state, navigation }) => (
-          <View style={{ position: "absolute", left: 14, right: 14, bottom: Math.max(insets.bottom, 10), flexDirection: "row", padding: 5, borderRadius: 26, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
-            {TABS.map((t, i) => {
-              const on = state.index === i;
-              return (
-                <Pressable key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => navigation.navigate(t.name)} style={{ flex: 1, height: 54, borderRadius: 21, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.bg : "transparent" }}>
-                  {t.name === "you" && me.data ? <Avatar name={me.data.full_name} path={me.data.avatar_path} size={24} /> : <Icon name={t.icon} size={21} color={on ? c.roseInk : c.muted} />}
-                  <T size={11.5} weight="black" color={on ? c.roseInk : c.muted}>{t.label}</T>
-                  {t.name === "social" && unread ? <View style={{ position: "absolute", top: 4, right: "28%", minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#E11D48", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T size={10.5} weight="black" color="#fff">{unread}</T></View> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+        tabBar={({ state, navigation }) => <Bar index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom, 10)} />}
       >
         {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}
       </Tabs>

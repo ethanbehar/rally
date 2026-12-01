@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { Pressable, View } from "react-native";
+import { useRef } from "react";
+import { Animated, Platform, Pressable, View } from "react-native";
 import type { EventRow, FeedItem, Task } from "@/lib/api";
 import { ago, firstName, proofLine, when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
@@ -46,6 +47,14 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
   const uri = publicUrl("media", e.cover_path);
   const cream = "#FFFBF2";
   const goHost = () => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`));
+  const pop = useRef(new Animated.Value(1)).current;
+  const save = () => {
+    if (!item.mine) Animated.sequence([
+      Animated.timing(pop, { toValue: 1.08, duration: 110, useNativeDriver: Platform.OS !== "web" }),
+      Animated.spring(pop, { toValue: 1, useNativeDriver: Platform.OS !== "web", speed: 22, bounciness: 14 }),
+    ]).start();
+    onSave(e, item.mine ? null : "saved");
+  };
   // a full-bleed poster: photo (or a soft wash) with the details laid over it, like the prototype
   return (
     <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ borderRadius: 22, overflow: "hidden", backgroundColor: c.map, minHeight: uri ? 420 : 300 }}>
@@ -69,10 +78,10 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
           </Row>
           {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row> : null}
           <Row>
-            <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={{ flex: 1, height: 42, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: item.mine ? cream : "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
+            <Animated.View style={{ flex: 1, transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={save} style={{ height: 42, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: item.mine ? cream : "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
               <Icon name={item.mine === "going" ? "check" : "save"} size={16} color={item.mine ? "#4E4440" : cream} />
               <T size={14} weight="black" color={item.mine ? "#4E4440" : cream}>{item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
-            </Pressable>
+            </Pressable></Animated.View>
             <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 48, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
               <Icon name="chat" size={17} color={cream} />
             </Pressable>
