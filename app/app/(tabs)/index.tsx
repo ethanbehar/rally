@@ -130,13 +130,6 @@ export default function Home() {
   const fixedHero = (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, transform: [{ scale: pull.y.interpolate({ inputRange: [0, 84], outputRange: [1, 1.08] }) }] }}>
       <Hero height={290} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
-        {covers.length > 1 ? (
-          <View style={{ position: "absolute", left: 0, right: 0, bottom: 132, alignItems: "center" }}>
-            <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", backgroundColor: "#8fdcec", shadowColor: "#140e0a", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
-              {covers.map((_, n) => <View key={n} style={{ flex: 1, backgroundColor: n === slide % covers.length ? "#f6b3bc" : "#8fdcec" }} />)}
-            </View>
-          </View>
-        ) : null}
       </Hero>
     </Animated.View>
   );
@@ -163,6 +156,13 @@ export default function Home() {
       {/* a window onto the photo behind; swipe it to change the photo */}
       <View {...heroSwipe} style={{ height: 200 + insets.top }} />
       <HeroSheet style={{ paddingHorizontal: 8 }}>
+        {covers.length > 1 ? (
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -20, alignItems: "center" }}>
+            <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", backgroundColor: "#8fdcec", shadowColor: "#140e0a", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
+              {covers.map((_, n) => <View key={n} style={{ flex: 1, backgroundColor: n === slide % covers.length ? "#f6b3bc" : "#8fdcec" }} />)}
+            </View>
+          </View>
+        ) : null}
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
           <Icon name="cap" size={24} color={c.ink} />
           <Pressable accessibilityLabel="Sort and communities" accessibilityState={{ expanded: spaceOpen }} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>

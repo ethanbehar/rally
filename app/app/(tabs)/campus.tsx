@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,8 +11,7 @@ import { useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, use
 import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
-import { onNavScroll } from "@/lib/nav";
-import { usePull } from "@/components/gestures";
+import { onCampusSearch, onNavScroll } from "@/lib/nav";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
 type Seg = "home" | "events" | "orgs" | "tasks" | "people";
@@ -30,7 +29,9 @@ export default function Campus() {
   const services = useServices();
   const deals = useDeals();
   const potw = usePhotoOfWeek();
-  const pull = usePull(() => Promise.all([feed.refetch(), orgs.refetch(), deals.refetch(), services.refetch()]), 6);
+  const searchRef = useRef<TextInput>(null);
+  const pageRef = useRef<ScrollView>(null);
+  useEffect(() => { onCampusSearch(() => { pageRef.current?.scrollTo({ y: 0, animated: true }); setTimeout(() => searchRef.current?.focus(), 120); }); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
 
   const data = useMemo(() => {
@@ -104,7 +105,7 @@ export default function Campus() {
   const searchBar = (
     <View style={{ height: 44, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
       <Icon name="search" size={18} color={c.muted2} />
-      <TextInput value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+      <TextInput ref={searchRef} value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       <Pressable accessibilityLabel="Your week" onPress={() => router.push("/schedule")} hitSlop={6}><Icon name="clock" size={18} color={c.ink} /></Pressable>
       <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
     </View>
@@ -122,10 +123,7 @@ export default function Campus() {
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
       {showHome ? (
-        <View style={{ flex: 1 }} {...pull.touch}>
-        {pull.note}
-        <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
-        <ScrollView style={{ overscrollBehavior: "none" } as object} showsVerticalScrollIndicator={false} onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
+        <ScrollView ref={pageRef} style={{ overscrollBehavior: "none" } as object} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
           {/* the campus photo washes down into the page; there is no sheet on this tab */}
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 250 + insets.top }}>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
@@ -241,8 +239,6 @@ export default function Campus() {
           <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} />
           </View>
         </ScrollView>
-        </Animated.View>
-        </View>
       ) : (
       <View style={{ flex: 1 }}>
       <Hero height={150} photo={publicUrl("media", banner) ?? BANNERS.campus}>

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Share, View } from "react-native";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, IconButton, Loading, Row, Screen, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
+import { ActionList, Avatar, Button, IconButton, Loading, Row, Screen, Sheet, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
 import { BANNERS } from "@/components/ui";
 import { useFriends, useMe, useProfile } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -30,7 +30,8 @@ export default function ProfileScreen() {
   const pills = [u.class_year ? `class of '${String(u.class_year).slice(2)}` : null, u.major, u.pronouns, u.hometown ? "from " + u.hometown : null].filter(Boolean) as string[];
 
   return (
-    <Screen title="" right={!isMe ? <IconButton name="more" label="More" onPress={() => setMenu(true)} /> : undefined}>
+    <SheetScreen>
+      {!isMe ? <View style={{ position: "absolute", right: 8, top: 22, zIndex: 3 }}><IconButton name="more" label="More" onPress={() => setMenu(true)} /></View> : null}
       <Image source={u.banner_path ? { uri: publicUrl("media", u.banner_path)! } : BANNERS.profile} style={{ height: 130, marginHorizontal: -16, marginTop: -16, marginBottom: -46 }} contentFit="cover" />
       <Row style={{ alignItems: "flex-end" }}>
         <View style={{ borderRadius: 46, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={84} /></View>
@@ -57,6 +58,6 @@ export default function ProfileScreen() {
         ]} />
       </Sheet>
       <ReportSheet target={rep ? { type: "profile", id: u.id, name: u.full_name } : null} onClose={() => setRep(false)} />
-    </Screen>
+    </SheetScreen>
   );
 }

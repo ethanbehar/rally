@@ -59,6 +59,35 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
   );
 }
 
+/**
+ * A page shown as a sheet rising over whatever you were looking at (profiles, orgs, events), the way the
+ * prototype previews things. Tap outside or drag the handle down to close.
+ */
+export function SheetScreen({ children, pad = true }: { children: ReactNode; pad?: boolean }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const up = useRef(new Animated.Value(0)).current;
+  const drag = useDragDown(close);
+  useEffect(() => { Animated.timing(up, { toValue: 1, duration: 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); }, [up]);
+  return (
+    <View style={{ flex: 1 }}>
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
+        <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
+      </Animated.View>
+      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: insets.top + 34, backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: 120 }}>{children}</View>
+        </ScrollView>
+        {/* the grab strip sits over the top of the content */}
+        <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: pad ? c.line : "rgba(255,253,246,0.85)" }} />
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
 // ---------- motion ----------
 const native = Platform.OS !== "web";
 

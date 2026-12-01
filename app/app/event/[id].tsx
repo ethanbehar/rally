@@ -6,10 +6,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { Comments } from "@/components/Comments";
-import { useDragDown } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -19,7 +18,6 @@ import { useColors } from "@/lib/theme";
 
 export default function EventScreen() {
   const c = useColors();
-  const drag = useDragDown(() => (router.canGoBack() ? router.back() : router.replace("/")));
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ev = useEvent(id);
@@ -59,9 +57,8 @@ export default function EventScreen() {
   };
 
   return (
-    <Screen shiftY={drag.y}>
+    <SheetScreen>
       {/* laid out like the prototype's event sheet: host row, the photo as an inset card, then the details in ink */}
-      <View {...drag.handlers} style={{ height: 26, marginTop: -16, marginBottom: -10, marginHorizontal: -16, justifyContent: "center" }}><View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} /></View>
       <Row gap={10}>
         <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={{ flex: 1 }}>
           <Row gap={10}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color={c.muted2} /></Row>
@@ -220,6 +217,6 @@ export default function EventScreen() {
         <Field value={updText} onChangeText={setUpdText} placeholder="e.g. we moved to the '86 field" multiline maxLength={500} />
         <Button label="post update" onPress={async () => { try { await api.postEventUpdate(e.id, updText.trim()); setUpd(false); setUpdText(""); toast("update posted"); } catch (er) { toast(friendlyError(er)); } }} disabled={!updText.trim()} />
       </Sheet>
-    </Screen>
+    </SheetScreen>
   );
 }

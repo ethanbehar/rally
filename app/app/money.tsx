@@ -1,0 +1,62 @@
+// "your money": the balance, what moved in and out, and the ways to use it (the prototype's money page).
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { Avatar, Row, Screen, Segmented, T } from "@/components/ui";
+import { useBalance, useLedger, useMe } from "@/hooks/data";
+import { ago } from "@/lib/format";
+import { dollars } from "@/lib/taskFlow";
+import { useColors } from "@/lib/theme";
+
+type Filter = "all" | "earned" | "spent";
+
+export default function Money() {
+  const c = useColors();
+  const me = useMe();
+  const bal = useBalance();
+  const ledger = useLedger();
+  const [filter, setFilter] = useState<Filter>("all");
+  const rows = ((ledger.data ?? []) as any[]).filter((l) => (filter === "earned" ? l.amount_cents > 0 : filter === "spent" ? l.amount_cents < 0 : true));
+  const label = (l: any) => (l.note ?? l.memo ?? String(l.kind ?? "").replace(/_/g, " ")) as string;
+  const btn = { flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1 } as const;
+  return (
+    <Screen title="your money">
+      <View style={{ alignItems: "center", gap: 2, marginTop: 4 }}>
+        <Row gap={6}><Icon name="eye" size={13} color={c.muted2} /><T size={12.5} color={c.muted2}>rally balance</T></Row>
+        <T size={44} weight="display" style={{ letterSpacing: -1 }}>{dollars(bal.data ?? 0)}</T>
+      </View>
+      <Row gap={8}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/cash-out")} style={({ pressed }) => [btn, { backgroundColor: c.ink, borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><T size={14} weight="bold" color={c.bg}>transfer</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : c.card }]}><T size={14} weight="bold">view tasks</T></Pressable>
+      </Row>
+      <Pressable onPress={() => router.push("/cash-out")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+        <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={17} color={c.ink} /></View>
+        <View style={{ flex: 1 }}><T size={14.5} weight="bold">{me.data?.verified ? "your bank" : "get verified to cash out"}</T><T size={12} color={c.muted2}>{me.data?.verified ? "standard transfers are free · instant is 1.5%" : "a quick id check, once"}</T></View>
+        <T size={13} weight="bold">{me.data?.verified ? "transfer" : "start"}</T>
+      </Pressable>
+      <Pressable onPress={() => router.push("/services")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+        <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={17} color={c.ink} /></View>
+        <View style={{ flex: 1 }}><T size={14.5} weight="bold">offer a service</T><T size={12} color={c.muted2}>tutoring, photos, haircuts · people book a time and pay you here</T></View>
+        <Icon name="chevron" size={14} color={c.muted} />
+      </Pressable>
+      <Segmented look="tabs" options={[["all", "all"], ["earned", "earned"], ["spent", "spent"]]} value={filter} onChange={setFilter} />
+      <View>
+        {rows.map((l, i) => (
+          <Row key={l.id ?? i} gap={12} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+            <Avatar name={label(l)} size={42} />
+            <View style={{ flex: 1 }}>
+              <T size={14.5} weight="bold" lines={1}>{l.amount_cents > 0 ? "you were paid" : l.kind === "cash_out" ? "you cashed out" : "you paid"}</T>
+              <T size={12.5} color={c.muted2} asis lines={1}>{label(l)}</T>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <T size={15} weight="bold" color={l.amount_cents > 0 ? c.money : c.ink}>{l.amount_cents > 0 ? "+ " : "- "}{dollars(Math.abs(l.amount_cents))}</T>
+              <T size={11.5} color={c.faint}>{ago(l.created_at)}</T>
+            </View>
+          </Row>
+        ))}
+        {!rows.length ? <View style={{ padding: 24, alignItems: "center", gap: 4 }}><T size={15} weight="bold">nothing here yet</T><T size={13} color={c.muted2} center>do a task and what you earn shows up here</T></View> : null}
+      </View>
+    </Screen>
+  );
+}

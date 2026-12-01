@@ -1,13 +1,13 @@
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, View, useColorScheme } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
 import { useActiveTasks, useMe, useThreads } from "@/hooks/data";
-import { navHide, setNavHidden } from "@/lib/nav";
+import { campusSearch, navHide, setNavHidden } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
@@ -17,11 +17,13 @@ const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: "you", label: "you", icon: "people" },
 ];
 
-function Bar({ index, go, unread, me, bottom }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number }) {
+function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: (name: string) => void; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number }) {
   const c = useColors();
+  const scheme = useColorScheme();
   // measured, not read from the window, so it is right after the static page hydrates
   const [W, setW] = useState(0);
   const x = useRef(new Animated.Value(index)).current;
+  useEffect(() => { onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the white pill glides to the chosen tab on the prototype's curve
   useEffect(() => { Animated.timing(x, { toValue: index, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); }, [index, x]);
   // tucked: 74 in from each side, 40 tall buttons, no labels
@@ -32,7 +34,7 @@ function Bar({ index, go, unread, me, bottom }: { index: number; go: (name: stri
   const labelOp = navHide.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" });
   if (!W) return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 0, right: 0, bottom, height: 1 }} />;
   return (
-    <Animated.View style={{ position: "absolute", left: side, right: side, bottom, flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
+    <Animated.View style={{ position: "absolute", left: side, right: side, bottom, flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: scheme === "dark" ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
       <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: cellH, borderRadius: 22, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: Animated.multiply(x, cell) }] }} />
       {TABS.map((t, i) => {
         const on = index === i;
@@ -61,7 +63,7 @@ const QUICK: { label: string; icon: IconName; tint: "butter" | "soft" | "tan" | 
   { label: "post an event", icon: "cal", tint: "tan", to: "/compose?kind=event" },
 ];
 
-function PostButton({ bottom, barBottom }: { bottom: number; barBottom: number }) {
+function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: number; tab: string }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const turn = useRef(new Animated.Value(0)).current;
@@ -71,6 +73,17 @@ function PostButton({ bottom, barBottom }: { bottom: number; barBottom: number }
     Animated.timing(fade, { toValue: open ? 1 : 0, duration: 200, useNativeDriver: false }).start();
   }, [open, turn, fade]);
   const pick = (to: string) => { setOpen(false); router.push(to as never); };
+  const dock = { position: "absolute" as const, right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] };
+  if (tab === "campus") {
+    return (
+      <Animated.View style={dock}>
+        <Bounce label="Search campus" scale={0.9} onPress={() => { setNavHidden(false); campusSearch(); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.card, alignItems: "center", justifyContent: "center", ...shadow.lift }}>
+          <Icon name="search" size={23} color={c.ink} stroke={2.4} />
+        </Bounce>
+      </Animated.View>
+    );
+  }
+  if (tab !== "index") return null;
   return (
     <>
       <Animated.View pointerEvents={open ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrimSoft, opacity: fade }}>
@@ -106,6 +119,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const me = useMe();
   const threads = useThreads();
+  const [tabName, setTabName] = useState("index");
   const unread = (threads.data ?? []).filter((t) => t.unread).length;
   // the + rides above the live task bar when one is showing
   const active = useActiveTasks();
@@ -120,12 +134,12 @@ export default function TabsLayout() {
       ) : null}
       <Tabs
         screenOptions={{ headerShown: false }}
-        tabBar={({ state, navigation }) => <Bar index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom, 18)} />}
+        tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom, 18)} />}
       >
         {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}
       </Tabs>
       <LiveTaskBar />
-      <PostButton barBottom={Math.max(insets.bottom, 18)} bottom={Math.max(insets.bottom, 18) + (liveBar ? 158 : 86)} />
+      <PostButton tab={tabName} barBottom={Math.max(insets.bottom, 18)} bottom={Math.max(insets.bottom, 18) + (liveBar ? 158 : 86)} />
     </View>
   );
 }

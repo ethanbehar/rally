@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
-import { Avatar, BANNERS, Button, Card, Faces, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast } from "@/components/ui";
+import { Avatar, BANNERS, Button, Card, Faces, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
 import { useFriends, useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -39,7 +39,7 @@ export default function OrgScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 140 }}>
+    <SheetScreen pad={false}>
       <Hero height={124} photo={BANNERS.campus}>
         <Row style={{ justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color="#FFFBF2" /></Pressable>
@@ -111,6 +111,6 @@ export default function OrgScreen() {
       ))}
       </View>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
-    </ScrollView>
+    </SheetScreen>
   );
 }

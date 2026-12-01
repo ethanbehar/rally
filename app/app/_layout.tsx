@@ -23,6 +23,8 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, ret
 // pages anyone can open on the website without an account
 const PUBLIC = new Set(["e", "privacy", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);
 
+const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
+
 function Gate() {
   const { session, ready } = useSession();
   const me = useMe();
@@ -49,6 +51,10 @@ function Gate() {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="compose" options={{ presentation: "modal" }} />
+        {/* previews rise over the page you were on */}
+        <Stack.Screen name="u/[id]" options={sheetOpts} />
+        <Stack.Screen name="org/[id]" options={sheetOpts} />
+        <Stack.Screen name="event/[id]" options={sheetOpts} />
         <Stack.Screen name="verify" options={{ presentation: "modal" }} />
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>

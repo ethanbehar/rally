@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
@@ -12,7 +12,9 @@ import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
 import { onNavScroll } from "@/lib/nav";
-import { usePull } from "@/components/gestures";
+import { useDrop } from "@/components/gestures";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors } from "@/lib/theme";
 
 export default function Social() {
@@ -20,7 +22,9 @@ export default function Social() {
   const toast = useToast();
   const me = useMe();
   const threads = useThreads();
-  const pull = usePull(() => threads.refetch(), 236);
+  const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const drop = useDrop(Math.max(240, (winH || 800) - (insets.top + 180) - 210));
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
@@ -91,31 +95,36 @@ export default function Social() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
-      <Hero height={256} background={
-        <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
-          initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
-          {out.slice(0, 8).map((l) => <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}><View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View></Marker>)}
-        </MapView>
-      }>
-        <HeroTitle title="social" sub="friends, chats and orgs" right={
-          <Pressable accessibilityLabel="Open the friends map" onPress={() => router.push("/map")} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="map" size={20} color="#FFFBF2" /></Pressable>
-        } />
-        <Pressable onPress={() => router.push("/map")} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)" }}>
+      {/* the map is the whole background; tap it anywhere to open it */}
+      <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map }}>
+        <View pointerEvents="none" style={{ flex: 1 }}>
+          <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
+            initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+            {out.slice(0, 8).map((l) => <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}><View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View></Marker>)}
+          </MapView>
+        </View>
+        <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 190 }} />
+      </Pressable>
+      <View pointerEvents="box-none" style={{ paddingTop: insets.top + 17, paddingHorizontal: 16 }}>
+        <View pointerEvents="none">
+          <HeroTitle title="social" sub="friends, chats and orgs" />
+          <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
             {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
             <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
           </View>
-        </Pressable>
+        </View>
         <StoryStrip />
-        <Row gap={8} style={{ position: "absolute", left: 12, right: 12, bottom: 34 }}>
+      </View>
+      {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
+      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + 180, bottom: 0, transform: [{ translateY: drop.y }] }}>
+        <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
             <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           </View>
           <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Icon name="edit" size={20} color={c.ink} /></Pressable>
         </Row>
-      </Hero>
-      <View style={{ flex: 1, flexDirection: "row", marginTop: -22, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
+      <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
         <ScrollView style={{ width: 68, flexGrow: 0 }} contentContainerStyle={{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push(`/chat/${cls.data}`),
@@ -123,16 +132,14 @@ export default function Social() {
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
           <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
-        <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }} {...pull.touch}>
         <FlatList
           style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }, { overscrollBehavior: "none" } as object]}
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
-          onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }}
+          onScroll={(e) => { drop.onScroll(e); onNavScroll(e); }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 200 }}
-          refreshControl={<RefreshControl refreshing={threads.isRefetching} onRefresh={() => { threads.refetch(); tasks.refetch(); }} tintColor={c.rose} />}
           ListHeaderComponent={<View>
             <Row style={{ paddingHorizontal: 6, height: 44 }}>
               <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
@@ -206,9 +213,9 @@ export default function Social() {
           );
         }}
         />
-        </Animated.View>
       </View>
-      {pull.note}
+        {drop.down ? <Pressable accessibilityLabel="Bring the chats back up" onPress={drop.raise} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+      </Animated.View>
       <Sheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? titleOf(menuFor) : ""} sub="move this chat into a folder · only you see your folders">
         {menuFor ? (
           <>

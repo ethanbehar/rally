@@ -165,3 +165,38 @@ export function DragNumber({ value, step, min, max, onChange, children }: { valu
   }), [step, min, max, onChange]);
   return <View {...pan.panHandlers} accessibilityRole="adjustable">{children}</View>;
 }
+
+/**
+ * A panel that drops out of the way when you pull it down (to see what is behind it) and comes back when you
+ * push it up or tap it. Spread `touch` on the panel, move it by `y`, feed `onScroll` from the list inside.
+ */
+export function useDrop(max: number) {
+  const y = useRef(new Animated.Value(0)).current;
+  const at = useRef({ scroll: 0, start: null as number | null, d: 0 });
+  const [down, setDown] = useState(false);
+  const isDown = useRef(false);
+  const snap = (to: boolean) => {
+    isDown.current = to; setDown(to);
+    Animated.timing(y, { toValue: to ? max : 0, duration: 380, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
+  };
+  const touch = {
+    onTouchStart: (e: GestureResponderEvent) => { at.current.start = isDown.current || at.current.scroll <= 0 ? pageY(e) : null; at.current.d = 0; },
+    onTouchMove: (e: GestureResponderEvent) => {
+      const s = at.current;
+      if (s.start == null) return;
+      s.d = pageY(e) - s.start;
+      if (!isDown.current) { if (s.scroll <= 0 && s.d > 0) y.setValue(Math.min(max, s.d)); }
+      else if (s.d < 0) y.setValue(Math.max(0, max + s.d));
+    },
+    onTouchEnd: () => {
+      const s = at.current;
+      if (s.start == null) return;
+      s.start = null;
+      if (!isDown.current) snap(s.scroll <= 0 && s.d > 70);
+      else snap(!(s.d < -40));
+      s.d = 0;
+    },
+  };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current.scroll = e.nativeEvent.contentOffset.y; };
+  return { y, touch, onScroll, down, raise: () => snap(false) };
+}
