@@ -96,7 +96,7 @@ export default function You() {
         </Row>
         {suggOpen && visibleSugg.length ? (
           <View style={{ gap: 8 }}>
-            <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>people you may know</T><Pressable hitSlop={8} onPress={() => router.push("/campus?seg=people")}><T size={12.5} weight="bold" color={c.roseInk}>see all</T></Pressable></Row>
+            <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>people you may know</T><Pressable hitSlop={8} onPress={() => router.push("/friends")}><T size={12.5} weight="bold" color={c.roseInk}>friends</T></Pressable></Row>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
               {visibleSugg.map((u: any) => (
                 <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={{ width: 118, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", gap: 6 }}>

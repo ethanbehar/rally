@@ -50,6 +50,7 @@ export default function SignIn() {
         <T size={14} color={c.muted2}>
           rally is students only. we'll send you a code.{" "}
           <T size={14} weight="bold" style={{ textDecorationLine: "underline" }} onPress={() => setWhy(true)}>staff or alumni?</T>
+          <T size={14} weight="bold" color={c.muted2} onPress={() => router.push("/welcome")}>not a student? take a look around</T>
         </T>
         <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" editable={!sent} />
         {sent ? (

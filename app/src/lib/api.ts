@@ -489,7 +489,7 @@ export async function addStudySpot(a: { name: string; building?: string; vibe: S
 export const LISTING_CATEGORIES = { item: ["furniture", "electronics", "books", "kitchen", "clothes", "bike", "other"], sublet: ["room", "apartment"] } as const;
 export type Listing = {
   id: string; seller_id: string; kind: "item" | "sublet"; title: string; description: string | null; price_cents: number; category: string;
-  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string;
+  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string; reserved_by?: string | null;
   seller?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean };
 };
 export async function listings(kind: Listing["kind"]): Promise<Listing[]> {
@@ -716,3 +716,5 @@ export async function orgsOf(userId: string) {
   const r = await supabase.from("org_members").select("role, title, org:orgs(id, name, logo_path)").eq("user_id", userId).eq("status", "active").limit(12);
   return ((r.data ?? []) as any[]).filter((m) => m.org) as { role: string; title: string | null; org: { id: string; name: string; logo_path: string | null } }[];
 }
+export const reserveListing = async (id: string) => check(await supabase.rpc("reserve_listing", { l: id })) as "reserved" | "released" | "cleared";
+export async function requestCommunity(name: string) { check(await supabase.from("community_requests").insert({ name: name.trim() })); }

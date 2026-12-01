@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Platform, Pressable, Share, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useFriends, useMe, useOrg, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
@@ -93,7 +93,11 @@ export default function ManageOrg() {
               ) : null}
             </Row>
           ))}
-          <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{members.length} members</T><Button small kind="soft" icon="plus" label="invite" onPress={() => setInviteOpen(true)} /></Row>
+          <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{members.length} members</T><Button small kind="outline" label="export" onPress={() => {
+            const csv = "name,role,title\n" + members.map((m) => [m.user.full_name, m.role, (m as any).title ?? ""].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+            if (Platform.OS === "web") { const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv); a.download = "members.csv"; document.body.appendChild(a); a.click(); a.remove(); toast("members.csv downloaded"); }
+            else Share.share({ message: csv }).catch(() => {});
+          }} /><Button small kind="soft" icon="plus" label="invite" onPress={() => setInviteOpen(true)} /></Row>
           {members.map((m) => (
             <Pressable key={m.user.id} onPress={() => setPicked(m)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 }}>
               <Avatar name={m.user.full_name} path={m.user.avatar_path} size={38} />

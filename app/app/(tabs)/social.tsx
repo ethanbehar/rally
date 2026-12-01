@@ -31,6 +31,8 @@ export default function Social() {
   const [picker, setPicker] = useState(false);
   const [space, setSpace] = useState<string | null>(null);
   const [reqOpen, setReqOpen] = useState(false);
+  const [outOpen, setOutOpen] = useState(false);
+  const [waved, setWaved] = useState<Record<string, boolean>>({});
   const folders = useChatFolders();
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<api.ThreadRow | null>(null);
@@ -106,12 +108,12 @@ export default function Social() {
         <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 190 }} />
       </Pressable>
       <View pointerEvents="box-none" style={{ paddingTop: insets.top + 17, paddingHorizontal: 16 }}>
-        <View pointerEvents="none">
-          <HeroTitle title="social" sub="friends, chats and orgs" />
-          <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
+        <View pointerEvents="box-none">
+          <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
+          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
             {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
             <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
-          </View>
+          </Pressable>
         </View>
         <StoryStrip />
       </View>
@@ -235,6 +237,20 @@ export default function Social() {
           </>
         ) : null}
       </Sheet>
+      <Sheet open={outOpen} onClose={() => setOutOpen(false)} title="out now" sub="friends sharing where they are">
+        {out.map((l) => (
+          <View key={l.user_id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Pressable onPress={() => { setOutOpen(false); router.push(`/u/${l.user_id}`); }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} size={46} /></Pressable>
+            <View style={{ flex: 1 }}>
+              <T size={15} weight="bold" asis lines={1}>{l.user?.full_name}</T>
+              <T size={12.5} color={c.muted2} asis lines={1}>{l.place_name ?? "on campus"} · {ago(l.updated_at)} ago</T>
+            </View>
+            <Pressable accessibilityLabel={`Wave at ${l.user?.full_name}`} disabled={!!waved[l.user_id]} onPress={async () => { setWaved({ ...waved, [l.user_id]: true }); try { await api.sendMessage(await api.startDm(l.user_id), "waved at you"); toast("waved"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: waved[l.user_id] ? c.soft : c.pink }}><T size={13} weight="bold" color={waved[l.user_id] ? c.muted2 : c.pinkInk}>{waved[l.user_id] ? "waved" : "wave"}</T></Pressable>
+            <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="chat" size={16} color={c.ink} /></Pressable>
+          </View>
+        ))}
+        <Pressable onPress={() => { setOutOpen(false); router.push("/map"); }} style={{ height: 46, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>see them on the map</T></Pressable>
+      </Sheet>
       <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title="message requests" sub="people you aren't friends with yet · replying moves the chat to messages">
         {requests.map((t) => {
           const u = t.members.find((m) => m.user.id !== myId)?.user;
@@ -260,7 +276,7 @@ export default function Social() {
           </Pressable>
         ))}
         {!friends.data?.length ? <T size={14} color={c.muted2}>add friends from their profile to message them</T> : null}
-        <Button kind="soft" label="find people" onPress={() => { setPicker(false); router.push("/campus?seg=people"); }} />
+        <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); router.push("/friends"); }} />
       </Sheet>
     </TabIn>
   );

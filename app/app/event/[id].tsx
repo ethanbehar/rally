@@ -3,12 +3,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { CalendarSheet } from "@/components/CalendarSheet";
+import { QR } from "@/components/QR";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +21,7 @@ import { useColors } from "@/lib/theme";
 export default function EventScreen() {
   const c = useColors();
   const toast = useToast();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, code: scanned } = useLocalSearchParams<{ id: string; code?: string }>();
   const ev = useEvent(id);
   const people = useEventPeople(id);
   const me = useMe();
@@ -37,6 +38,13 @@ export default function EventScreen() {
   const [vq, setVq] = useState("");
   const [vopts, setVopts] = useState(["", ""]);
   const [code, setCode] = useState<string | null>(null);     // host: the code to show the room
+  // arriving from the door QR: the code rides along in the link, so check them in straight away
+  const hasEvent = !!ev.data;
+  useEffect(() => {
+    if (!scanned || !/^\d{4}$/.test(scanned) || !hasEvent) return;
+    api.checkIn(id, scanned).then(() => { toast("you're checked in"); people.refetch(); }).catch((e) => toast(friendlyError(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanned, hasEvent, id]);
   const [entry, setEntry] = useState("");                    // guest: the code they type
   const [checkOpen, setCheckOpen] = useState(false);
   const myRating = useQuery({ queryKey: ["event", id, "myRating"], queryFn: () => api.myEventRating(id) });
@@ -143,6 +151,8 @@ export default function EventScreen() {
             <View style={{ alignItems: "center", gap: 2, paddingVertical: 6 }}>
               <T size={12.5} color={c.muted2}>show this code at the door</T>
               <T size={44} weight="display" style={{ letterSpacing: 8 }}>{code}</T>
+              <View style={{ marginTop: 8 }}><QR value={`https://${domain}/event/${e.id}?code=${code}`} size={170} /></View>
+              <T size={12} color={c.muted2}>or let them scan this with their camera</T>
             </View>
           ) : null}
           <Row>

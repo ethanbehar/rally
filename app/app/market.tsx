@@ -83,11 +83,13 @@ export default function Market() {
             {mine(open) ? (
               <Row>
                 <Button kind="outline" label="remove" style={{ flex: 1 }} onPress={async () => { try { await api.deleteListing(open.id); await refresh(); setOpen(null); } catch (e) { toast(friendlyError(e)); } }} />
+                {open.reserved_by ? <Button kind="soft" label="clear the hold" style={{ flex: 1 }} onPress={async () => { try { await api.reserveListing(open.id); await refresh(); setOpen(null); toast("hold cleared"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
                 <Button label={open.status === "gone" ? "relist" : kind === "item" ? "mark sold" : "mark taken"} style={{ flex: 1 }} onPress={async () => { try { await api.setListingStatus(open.id, open.status === "gone" ? "active" : "gone"); await refresh(); setOpen(null); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
             ) : (
               <>
-                <Button icon="chat" label={`message ${open.seller?.full_name?.split(" ")[0] ?? ""}`} onPress={async () => { try { const t = await api.startDm(open.seller_id); await api.sendMessage(t, `hi! is "${open.title}" still available?`); setOpen(null); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
+                {kind === "item" ? <Button kind={open.reserved_by === me.data?.id ? "outline" : "ink"} disabled={!!open.reserved_by && open.reserved_by !== me.data?.id} label={open.reserved_by === me.data?.id ? "you reserved this · let it go" : open.reserved_by ? "someone reserved this" : "reserve it"} onPress={async () => { try { const r = await api.reserveListing(open.id); await refresh(); setOpen(null); toast(r === "reserved" ? "reserved · message them to set a pickup" : "you let it go"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
+                <Button kind="soft" icon="chat" label={`message ${open.seller?.full_name?.split(" ")[0] ?? ""}`} onPress={async () => { try { const t = await api.startDm(open.seller_id); await api.sendMessage(t, `hi! is "${open.title}" still available?`); setOpen(null); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
                 <T size={12} color={c.muted2} center>meet somewhere public on campus · pay each other directly</T>
                 <T size={13} weight="bold" color={c.muted2} center onPress={() => { setRep(open); setOpen(null); }}>report this listing</T>
               </>

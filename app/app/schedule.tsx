@@ -48,6 +48,8 @@ export default function Schedule() {
         </Card>
       ))}
       <Button kind="soft" icon="plus" label="add a class" onPress={() => setOpen(true)} />
+      <Button kind="outline" icon="clock" label="add a busy time" onPress={() => { setTitle("busy"); setOpen(true); }} />
+      <T size={12.5} color={c.muted2}>busy times work like classes: work shifts, practice, anything that repeats</T>
       <Sheet open={open} onClose={() => setOpen(false)} title="add a class">
         <Field value={title} onChangeText={setTitle} placeholder="e.g. Data Structures" autoCapitalize="words" maxLength={40} />
         <Field value={where} onChangeText={setWhere} placeholder="room · optional" maxLength={40} />

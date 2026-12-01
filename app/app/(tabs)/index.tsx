@@ -6,6 +6,7 @@ import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
 import { ReportSheet } from "@/components/ReportSheet";
+import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
@@ -46,6 +47,9 @@ export default function Home() {
   useEffect(() => { AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {}); }, []);
   const hide = (key: string) => { const next = { ...hidden, [key]: true }; setHidden(next); AsyncStorage.setItem("rally.hidden", JSON.stringify(next)).catch(() => {}); };
   const [cal, setCal] = useState<CalEvent | null>(null);
+  const [sharing, setSharing] = useState<Shareable | null>(null);
+  const [addPlace, setAddPlace] = useState(false);
+  const [place, setPlace] = useState("");
   const [rep, setRep] = useState<{ type: "event" | "task" | "post"; id: string } | null>(null);
   const list = useRef<FlatList>(null);
   const toTop = () => list.current?.scrollToOffset({ offset: 0, animated: true });
@@ -285,7 +289,7 @@ export default function Home() {
                 </Pressable>
               ))}
               <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 8, marginTop: 4 }} />
-              <Pressable onPress={() => { setSpaceOpen(false); toast("more schools are coming · we'll tell you when yours is live"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 50, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable onPress={() => { setSpaceOpen(false); setAddPlace(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 50, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ width: 38, alignItems: "center" }}><Icon name="plus" size={18} color={c.muted2} /></View>
                 <T size={14} weight="bold" color={c.muted}>add a school or place</T>
               </Pressable>
@@ -297,11 +301,18 @@ export default function Home() {
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
         {menu ? <ActionList items={[
           { label: "open", icon: "chevron", onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
-          { label: "send to a friend", icon: "send", onPress: () => { const m = menu; setMenu(null); Share.share({ message: `${m.title} · https://${process.env.EXPO_PUBLIC_DOMAIN}${m.link}` }).catch(() => {}); } },
+          { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
           { label: "not interested", icon: "eye", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
           { label: "report", icon: "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
         ]} /> : null}
+      </Sheet>
+      <ShareSheet item={sharing} onClose={() => setSharing(null)} />
+      <Sheet open={addPlace} onClose={() => setAddPlace(false)} title="add a school or place" sub="rally opens one campus at a time. tell us where you want it next and we'll let you know when it's live.">
+        <View style={{ height: 48, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
+          <TextInput value={place} onChangeText={setPlace} placeholder="school, town or neighborhood" placeholderTextColor={c.ph} maxLength={80} autoCapitalize="words" style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        </View>
+        <Pressable accessibilityLabel="Ask for it" disabled={place.trim().length < 2} onPress={async () => { try { await api.requestCommunity(place); setPlace(""); setAddPlace(false); toast("got it · we'll tell you when it opens"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 48, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: place.trim().length < 2 ? 0.4 : 1 }}><T size={15} weight="bold" color={c.bg}>ask for it</T></Pressable>
       </Sheet>
       <CalendarSheet event={cal} onClose={() => setCal(null)} />
       <ReportSheet target={rep} onClose={() => setRep(null)} />
