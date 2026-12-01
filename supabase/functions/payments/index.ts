@@ -3,9 +3,9 @@
 //   { action: "onboard" }              claimer sets up where payouts go (Stripe Express onboarding link)
 //   { action: "capture", task_id }     called by the database webhook when a task completes
 //   { action: "release", task_id }     cancel the hold (task cancelled before anyone finished it)
-import { admin, APP_URL, callerId, cors, fail, json, stripe } from "../_shared/clients.ts";
+import { admin, APP_URL, callerId, cors, fail, json, stripe, safe } from "../_shared/clients.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(safe(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let body = await req.json().catch(() => ({}));
   const db = admin();
@@ -89,4 +89,4 @@ Deno.serve(async (req) => {
   }
 
   return fail("unknown action");
-});
+}));

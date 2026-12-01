@@ -1,9 +1,9 @@
 // cash-out: move a user's Rally balance to their bank or debit card.
 // The database decides whether they may (verified, enough balance, $5 minimum)
 // by recording the payout as the caller; this function then sends the money.
-import { admin, asCaller, callerId, cors, fail, json, stripe } from "../_shared/clients.ts";
+import { admin, asCaller, callerId, cors, fail, json, stripe, safe } from "../_shared/clients.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(safe(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const uid = await callerId(req);
   if (!uid) return fail("sign in first", 401);
@@ -37,4 +37,4 @@ Deno.serve(async (req) => {
     await db.from("ledger_entries").insert({ user_id: uid, amount_cents: p!.amount_cents, kind: "adjustment", note: "cash out failed, returned" });
     return fail("the bank didn't accept it · your balance is unchanged", 502);
   }
-});
+}));

@@ -42,3 +42,19 @@ export const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
 });
 
 export const APP_URL = Deno.env.get("APP_URL") ?? "https://example.com";
+
+/**
+ * Wraps a handler so a thrown error (usually from Stripe) comes back as a readable message with the
+ * CORS headers on it. Without this the browser only sees "failed to send a request".
+ */
+export function safe(handler: (req: Request) => Promise<Response>): (req: Request) => Promise<Response> {
+  return async (req) => {
+    try {
+      return await handler(req);
+    } catch (e) {
+      console.error(e);
+      const raw = e instanceof Error ? e.message : String(e);
+      return fail(raw.replace(/sk_(test|live)_[A-Za-z0-9*]+/g, "the stripe key").slice(0, 300), 500);
+    }
+  };
+}
