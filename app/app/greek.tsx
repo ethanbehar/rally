@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
-import { useOrgs } from "@/hooks/data";
+import { useMe, useOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
@@ -24,6 +24,7 @@ export default function Greek() {
   const c = useColors();
   const toast = useToast();
   const orgs = useOrgs();
+  const me = useMe();
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>("all");
   const [favs, setFavs] = useState<Record<string, boolean>>({});
   const [remind, setRemind] = useState(false);
@@ -31,6 +32,7 @@ export default function Greek() {
   const [step, setStep] = useState(0);
   const [words, setWords] = useState("");
   useEffect(() => { AsyncStorage.multiGet(["rally.greek.favs", "rally.greek.remind"]).then(([f, r]) => { if (f[1]) setFavs(JSON.parse(f[1])); setRemind(r[1] === "1"); }).catch(() => {}); }, []);
+  useEffect(() => { const p = (me.data as any)?.privacy; if (p && typeof p.rush_remind === "boolean") setRemind(p.rush_remind); }, [me.data]);
   const chapters = ((orgs.data ?? []) as any[]).filter((o) => o.kind === "greek");
   const status = useQueries({ queries: chapters.map((o) => ({ queryKey: ["rush", o.id], queryFn: () => api.myRush(o.id) })) });
   const fav = (id: string) => { const n = { ...favs, [id]: !favs[id] }; setFavs(n); AsyncStorage.setItem("rally.greek.favs", JSON.stringify(n)).catch(() => {}); };
@@ -41,7 +43,7 @@ export default function Greek() {
     <Screen title="greek life">
       <Row gap={8}>
         <Pressable accessibilityLabel="Rush quiz" onPress={() => { setStep(0); setWords(""); setQuiz(true); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.pink, gap: 2 })}><T size={15} weight="black">rush quiz</T><T size={12.5} color={c.pinkInk}>three questions, then your matches</T></Pressable>
-        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={() => { const n = !remind; setRemind(n); AsyncStorage.setItem("rally.greek.remind", n ? "1" : "0").catch(() => {}); toast(n ? "we'll remind you when rush events go up" : "reminders off"); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : remind ? c.blue : c.soft, gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
+        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); AsyncStorage.setItem("rally.greek.remind", n ? "1" : "0").catch(() => {}); try { await api.updateMe({ privacy: { ...((me.data as any)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts an event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : remind ? c.blue : c.soft, gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
       </Row>
       <View accessibilityLabel="Kind of chapter" style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {KINDS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: kind === k ? c.ink : "transparent", borderWidth: 1, borderColor: kind === k ? c.ink : c.line }}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{label}</T></Pressable>)}

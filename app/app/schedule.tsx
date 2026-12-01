@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useClassBlocks } from "@/hooks/data";
@@ -20,6 +20,8 @@ export default function Schedule() {
   const qc = useQueryClient();
   const q = useClassBlocks();
   const [open, setOpen] = useState(false);
+  const [freeOpen, setFreeOpen] = useState(false);
+  const [freeDay, setFreeDay] = useState(0);
   const [title, setTitle] = useState("");
   const [where, setWhere] = useState("");
   const [days, setDays] = useState<number[]>([]);
@@ -47,6 +49,27 @@ export default function Schedule() {
           </Row>
         </Card>
       ))}
+      {(q.data ?? []).length ? <Button icon="share" label="share when i'm free" onPress={() => setFreeOpen(true)} /> : null}
+      <Sheet open={freeOpen} onClose={() => setFreeOpen(false)} title="share your openings" sub="sends the gaps between your classes and busy times, 8am to 10pm">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(Date.now() + i * 864e5); const on = freeDay === i; return <Pressable key={i} onPress={() => setFreeDay(i)} style={chip(on)}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{i === 0 ? "today" : i === 1 ? "tomorrow" : d.toLocaleDateString("en", { weekday: "short" }).toLowerCase()}</T></Pressable>; })}
+        </View>
+        {(() => {
+          const d = new Date(Date.now() + freeDay * 864e5), dow = d.getDay();
+          const busy = (q.data ?? []).filter((b) => b.days.includes(dow)).map((b) => [b.start_min, b.end_min] as [number, number]).sort((x, y) => x[0] - y[0]);
+          const free: [number, number][] = []; let at = 8 * 60;
+          for (const [s0, e0] of busy) { if (s0 - at >= 30) free.push([at, Math.min(s0, 22 * 60)]); at = Math.max(at, e0); }
+          if (22 * 60 - at >= 30) free.push([at, 22 * 60]);
+          const label = freeDay === 0 ? "today" : freeDay === 1 ? "tomorrow" : d.toLocaleDateString("en", { weekday: "long" }).toLowerCase();
+          const text = free.length ? `i'm free ${label}: ${free.map(([a, b]) => `${minLabel(a)}–${minLabel(b)}`).join(", ")}` : `i'm booked solid ${label}`;
+          return (
+            <>
+              <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.soft }}><T size={15} asis>{text}</T></View>
+              <Button label="send it" onPress={() => { setFreeOpen(false); Share.share({ message: text }).catch(() => {}); }} />
+            </>
+          );
+        })()}
+      </Sheet>
       <Button kind="soft" icon="plus" label="add a class" onPress={() => setOpen(true)} />
       <Button kind="outline" icon="clock" label="add a busy time" onPress={() => { setTitle("busy"); setOpen(true); }} />
       <T size={12.5} color={c.muted2}>busy times work like classes: work shifts, practice, anything that repeats</T>

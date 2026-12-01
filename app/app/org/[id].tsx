@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
 import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
-import { useFriends, useMe, useOrg } from "@/hooks/data";
+import { useFriends, useIsAdmin, useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -18,6 +18,7 @@ export default function OrgScreen() {
   const toast = useToast();
   const { id: orgId } = useLocalSearchParams<{ id: string }>();
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
+  const admin = useIsAdmin();
   const [boardOpen, setBoardOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [askBody, setAskBody] = useState("");
@@ -120,6 +121,7 @@ export default function OrgScreen() {
         <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.soft, gap: 8 }}>
           <T size={15} weight="black">do you run this org?</T>
           <T size={13} color={c.muted2}>the union listed it but nobody has claimed it yet. enter the code they gave you to take it over.</T>
+          {admin.data ? <Button small kind="outline" label="admin · set this as the claim code" disabled={claim.trim().length < 4} onPress={async () => { try { await api.setOrgClaimCode(o.id, claim); toast(`code set · give "${claim.trim()}" to the person who runs it`); setClaim(""); } catch (e) { toast(friendlyError(e)); } }} /> : null}
           <Row gap={8}><View style={{ flex: 1 }}><Field value={claim} onChangeText={setClaim} placeholder="claim code" autoCapitalize="none" maxLength={20} /></View><Button label="claim" disabled={claim.trim().length < 4} onPress={async () => { try { await api.claimOrg(o.id, claim); setClaim(""); toast("it's yours · set up the page next"); router.push(`/org/tools/${o.id}`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
         </View>
       ) : null}

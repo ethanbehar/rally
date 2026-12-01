@@ -782,3 +782,31 @@ export async function setHousingAlert(on: boolean, maxRentCents: number | null) 
 export async function openToMeet() { return ((await supabase.rpc("open_to_meet")).data ?? []) as { id: string; full_name: string; avatar_path: string | null; class_year: number | null; major: string | null }[]; }
 export type LinkCard = { ok: boolean; title?: string; description?: string | null; image?: string | null; site?: string };
 export const linkPreview = (url: string) => fn<LinkCard>("link-preview", { url }).catch(() => ({ ok: false }) as LinkCard);
+// ---------- class space, town visits ----------
+export async function spacePosts() {
+  const me_ = await uid();
+  const rows = ((await supabase.from("space_posts").select(`*, author:profiles(${card}), votes:space_post_votes(user_id)`).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(60)).data ?? []) as any[];
+  return rows.map((r) => ({ ...r, up: (r.votes ?? []).length, mine: (r.votes ?? []).some((v: any) => v.user_id === me_), own: r.author_id === me_ }));
+}
+export const postToSpace = async (body: string) => check(await supabase.rpc("post_to_space", { b: body }));
+export const setSpacePost = async (id: string, pin: boolean | null, hide: boolean | null) => check(await supabase.rpc("set_space_post", { p: id, pin, hide }));
+export const voteSpacePost = (id: string, on: boolean) => flip("space_post_votes", "post_id", id, on);
+export async function classmates() {
+  const me_ = check(await supabase.from("profiles").select("class_year").eq("id", await uid()).single()) as { class_year: number | null };
+  if (!me_.class_year) return { year: null as number | null, people: [] as any[] };
+  const people = ((await supabase.from("profile_cards").select(card + ", major").eq("class_year", me_.class_year).limit(60)).data ?? []) as any[];
+  return { year: me_.class_year, people };
+}
+export async function visits() {
+  const me_ = await uid();
+  const rows = ((await supabase.from("visits").select(`*, author:profiles(${card}), likes:visit_likes(user_id)`).order("created_at", { ascending: false }).limit(80)).data ?? []) as any[];
+  return rows.map((r) => ({ ...r, likeCount: (r.likes ?? []).length, liked: (r.likes ?? []).some((v: any) => v.user_id === me_), own: r.author_id === me_ }));
+}
+export async function postVisit(a: { place: string; category: string; caption?: string; image_path?: string | null }) { check(await supabase.from("visits").insert({ place: a.place.trim(), category: a.category, caption: a.caption?.trim() || null, image_path: a.image_path ?? null })); }
+export const likeVisit = (id: string, on: boolean) => flip("visit_likes", "visit_id", id, on);
+export async function deleteVisit(id: string) { check(await supabase.from("visits").delete().eq("id", id)); }
+export const setOrgClaimCode = async (orgId: string, code: string) => check(await supabase.rpc("set_org_claim_code", { o: orgId, code }));
+export async function recapPhotos(eventId: string) {
+  const rows = ((await supabase.from("posts").select(`id, title, image_paths, created_at, author:profiles(${card})`).eq("event_id", eventId).eq("kind", "recap").is("deleted_at", null).order("created_at")).data ?? []) as any[];
+  return rows.flatMap((p) => ((p.image_paths ?? []) as string[]).map((path) => ({ path, post_id: p.id as string, by: p.author?.full_name as string | undefined })));
+}

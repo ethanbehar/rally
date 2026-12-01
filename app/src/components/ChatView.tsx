@@ -92,6 +92,10 @@ function EventShare({ id }: { id: string }) {
 /** Chat in the regular Rally style: avatar + name + plain text rows, grouped by sender.
  *  System messages (task steps, payments) are centered lines with a small icon.
  *  Hold a message to react, reply, unsend or report. */
+// word stickers in the app's own colors. sent as [[word]] so older builds still show readable text.
+const STICKERS = [["on my way", "blue"], ["running late", "tan"], ["yes!", "pink"], ["nope", "lav"], ["where are you", "blue"], ["food?", "tan"], ["study?", "lav"], ["good game", "pink"], ["congrats", "tan"], ["thank you", "pink"], ["same", "blue"], ["free tonight?", "lav"]] as const;
+const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$/)?.[1] ?? null;
+
 export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true }: { threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
@@ -205,6 +209,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
+                  : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body ? <T size={15} asis>{m.body}</T> : null}
                 {counts.size ? (
                   <Row gap={6} style={{ flexWrap: "wrap" }}>
@@ -262,6 +267,14 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           { label: "photo", icon: "camera", onPress: photo },
           { label: "poll", icon: "poll", onPress: () => { setAdd(false); setPollOpen(true); } },
         ]} />
+        <T size={13} weight="black" color={c.muted2}>stickers</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {STICKERS.map(([word, tint]) => (
+            <Pressable key={word} accessibilityLabel={`Sticker ${word}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[${word}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ paddingHorizontal: 14, height: 40, borderRadius: 20, justifyContent: "center", backgroundColor: c[tint] as string, transform: [{ rotate: pressed ? "0deg" : "-2deg" }, { scale: pressed ? 0.94 : 1 }] })}>
+              <T size={15} weight="display">{word}</T>
+            </Pressable>
+          ))}
+        </View>
       </Sheet>
 
       <Sheet open={pollOpen} onClose={() => setPollOpen(false)} title="new poll">

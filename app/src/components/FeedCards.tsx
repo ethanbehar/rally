@@ -147,7 +147,7 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
   const isNewOrg = post.kind === "new_org";
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
+    <Card style={ART} onLongPress={onMenu} onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />

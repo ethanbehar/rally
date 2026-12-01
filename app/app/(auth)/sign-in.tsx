@@ -16,6 +16,7 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState(false);
+  const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
   const link = useLocalSearchParams<{ email?: string; code?: string }>();
   useEffect(() => {
@@ -23,10 +24,9 @@ export default function SignIn() {
     const k = (link.code ?? "").replace(/\D/g, "").slice(0, 6);
     if (!e) return;
     setEmail(e); setSent(true);
-    if (k.length === 6) {
-      setCode(k); setBusy(true);
-      api.verifyCode(e, k).catch(() => { toast("that code has expired · type the newest one, or send another"); setCode(""); }).finally(() => setBusy(false));
-    }
+    // fill the code in but wait for a tap. school mail filters open every link in an email to scan it,
+    // and signing in automatically would let the scanner use up the code before the student gets there.
+    if (k.length === 6) { setCode(k); setFromLink(true); }
   }, [link.email, link.code]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async () => {
@@ -66,6 +66,7 @@ export default function SignIn() {
               autoFocus
               style={{ height: 60, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, textAlign: "center", fontSize: 28, letterSpacing: 10, color: c.ink, fontFamily: fonts.display }}
             />
+            {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
             <Pressable onPress={() => { setSent(false); setCode(""); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
           </View>
         ) : (

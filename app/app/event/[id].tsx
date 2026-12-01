@@ -183,6 +183,7 @@ export default function EventScreen() {
             } catch (er) { toast(friendlyError(er)); }
           }} /> : null}
           <Button small kind="soft" icon="share" label="make a flyer" onPress={() => router.push(`/flyer/${e.id}`)} />
+          <Button small kind="soft" icon="camera" label="see the recap album" onPress={() => router.push(`/recap/${e.id}`)} />
           <Button small kind="soft" icon="poll" label="start a live vote" onPress={() => { setVq(""); setVopts(["", ""]); setVoteOpen(true); }} />
           <T size={12.5} color={c.muted2}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>
           {(checkedIn.data ?? []).slice(0, 30).map((p) => (

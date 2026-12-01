@@ -23,7 +23,9 @@ export default function OrgTools() {
   const me = useMe();
   const q = useOrg(id);
   const inbox = useQuery({ queryKey: ["orgInbox", id], queryFn: () => api.orgInbox(id), enabled: !!id });
-  const [tab, setTab] = useState<"page" | "inbox" | "announce">("page");
+  const [tab, setTab] = useState<"page" | "inbox" | "announce" | "insights">("page");
+  const follows = useQuery({ queryKey: ["orgFollow", id], queryFn: () => api.orgFollow(id), enabled: !!id });
+  const board = useQuery({ queryKey: ["orgPosts", id], queryFn: () => api.orgPosts(id), enabled: !!id });
   const [tagline, setTagline] = useState("");
   const [about, setAbout] = useState("");
   const [page, setPage] = useState<api.OrgPage>({});
@@ -52,7 +54,7 @@ export default function OrgTools() {
   const label = { marginTop: 6 } as const;
   return (
     <Screen title={o.name}>
-      <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
+      <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"], ["insights", "insights"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
       {tab === "page" ? (
         <>
           <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
@@ -103,6 +105,30 @@ export default function OrgTools() {
               : <Button small label={`reply as ${o.name}`} onPress={() => { setReply(""); setPick(m); }} />}
           </View>
         ))
+      ) : tab === "insights" ? (
+        (() => {
+          const members = (q.data?.members ?? []) as any[];
+          const events = ((q.data as any)?.events ?? []) as any[];
+          const upcoming = events.filter((e) => new Date(e.starts_at).getTime() > Date.now()).length;
+          const all = inbox.data ?? [];
+          const tiles: [string, string | number, string][] = [
+            ["members", members.length, `${members.filter((m) => m.role !== "member").length} officers`],
+            ["followers", follows.data?.count ?? 0, "get your posts without joining"],
+            ["events coming up", upcoming, `${events.length} on the calendar`],
+            ["board posts", (board.data ?? []).length, "last ten shown on your page"],
+            ["inbox", all.length, `${all.filter((m) => !m.reply).length} waiting for a reply`],
+            ["reply rate", all.length ? Math.round((all.filter((m) => m.reply).length / all.length) * 100) + "%" : "–", "of questions answered"],
+          ];
+          return (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              {tiles.map(([label, n, sub]) => (
+                <View key={label} style={{ width: "47.5%", flexGrow: 1, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 2 }}>
+                  <T size={28} weight="display">{n}</T><T size={13.5} weight="black">{label}</T><T size={12} color={c.muted2}>{sub}</T>
+                </View>
+              ))}
+            </View>
+          );
+        })()
       ) : (
         <>
           <T size={14} color={c.muted2}>goes on your board and the campus feed, and every member gets a notification.</T>
