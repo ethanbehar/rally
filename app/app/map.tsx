@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
@@ -10,6 +10,7 @@ import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { askForLocation, currentSpot, locationLevel, stopSharing, type LocLevel } from "@/lib/location";
 import { PIN_STOPS } from "@/lib/pins";
+import { fonts } from "@/lib/theme";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
@@ -26,6 +27,13 @@ export default function MapScreen() {
   const [layer, setLayer] = useState<"all" | "friends" | "pins">("all");
   const [who, setWho] = useState<any | null>(null);
   const map = useRef<any>(null);
+  const [mq, setMq] = useState("");
+  const fly = (lat: number, lng: number) => map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 400);
+  const hit = (s?: string | null) => !!mq.trim() && (s ?? "").toLowerCase().includes(mq.trim().toLowerCase());
+  const found = mq.trim() ? [
+    ...(locs.data ?? []).filter((l: any) => hit(l.user?.full_name) || hit(l.place_name)).map((l: any) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.place_name ?? "on campus", go: () => { fly(l.lat, l.lng); setWho(l); } })),
+    ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { fly(p.lat, p.lng); setSel(p.id); } })),
+  ].slice(0, 6) : [];
 
   useEffect(() => { locationLevel().then(setLevel); currentSpot().then(setSpot); }, []);
   const selected = (pins.data ?? []).find((p) => p.id === sel);
@@ -54,10 +62,17 @@ export default function MapScreen() {
           );
         })}
       </MapView>
+      <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={({ pressed }) => ({ position: "absolute", right: 14, bottom: 150, width: 46, height: 46, borderRadius: 23, backgroundColor: c.card, alignItems: "center", justifyContent: "center", zIndex: 3, shadowColor: "#28140a", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+        <Icon name="pin" size={19} color={c.ink} />
+      </Pressable>
       <SafeAreaView edges={["top"]} style={{ position: "absolute", left: 0, right: 0, top: 0 }}>
         <Row style={{ padding: 10 }}>
           <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} bg={c.card} />
-          <View style={{ flex: 1 }} />
+          <View style={{ flex: 1, height: 36, borderRadius: 18, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 11 }}>
+            <Icon name="search" size={15} color={c.muted2} />
+            <TextInput value={mq} onChangeText={setMq} placeholder="search the map" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+            {mq ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setMq("")}><Icon name="close" size={14} color={c.muted2} /></Pressable> : null}
+          </View>
           <Pressable onPress={async () => {
             try {
               const next = hidden ? "friends" : "off";
@@ -69,6 +84,15 @@ export default function MapScreen() {
             <Icon name="eye" size={15} color={hidden ? c.roseInk : c.ink} /><T size={13} weight="black" color={hidden ? c.roseInk : c.ink}>{hidden ? "you're hidden" : "visible to friends"}</T>
           </Pressable>
         </Row>
+        {mq.trim() ? (
+          <View style={{ marginHorizontal: 12, marginBottom: 8, borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
+            {found.length ? found.map((f, i) => (
+              <Pressable key={f.key} onPress={() => { setMq(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+                <T size={14.5} weight="bold" asis lines={1}>{f.title}</T><T size={12} color={c.muted2} asis lines={1}>{f.sub}</T>
+              </Pressable>
+            )) : <View style={{ padding: 14 }}><T size={13.5} color={c.muted2}>nothing on the map matches that</T></View>}
+          </View>
+        ) : null}
         <Row gap={6} style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
           {([["all", "everything"], ["friends", `friends${(locs.data ?? []).length ? " · " + (locs.data ?? []).length : ""}`], ["pins", `pins${(pins.data ?? []).length ? " · " + (pins.data ?? []).length : ""}`]] as const).map(([k, label]) => (
             <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: layer === k }} onPress={() => setLayer(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: layer === k ? c.ink : c.card }}>

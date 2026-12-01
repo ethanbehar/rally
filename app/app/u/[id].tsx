@@ -50,7 +50,7 @@ export default function ProfileScreen() {
       {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="bold" asis>{x}</T></View>)}</View> : null}
       {u.interests?.length ? <View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>into</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(u.interests as string[]).map((x) => <View key={x} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: c.soft }}><T size={12.5} weight="bold">{x}</T></View>)}</View></View> : null}
       {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
-      {orgs.data?.length ? (
+      {orgs.data?.length && !u.orgs_hidden ? (
         <View style={{ gap: 6 }}>
           <T size={13} weight="black" color={c.muted2}>orgs</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

@@ -63,6 +63,7 @@ function Gate() {
 }
 
 import { installWebAlert } from "@/lib/webAlert";
+import { Splash } from "@/components/Splash";
 installWebAlert();
 
 export default function Root() {
@@ -76,6 +77,7 @@ export default function Root() {
           <SessionProvider>
             <ToastProvider>
               <Gate />
+              <Splash />
             </ToastProvider>
           </SessionProvider>
         </QueryClientProvider>

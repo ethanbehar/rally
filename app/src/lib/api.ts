@@ -724,3 +724,25 @@ export async function orgPosts(orgId: string) {
 }
 export const postToOrg = async (orgId: string, title: string, body: string) => check(await supabase.rpc("post_to_org", { o: orgId, t: title, b: body })) as string;
 export const handOverOrg = async (orgId: string, to: string) => check(await supabase.rpc("hand_over_org", { o: orgId, to_user: to }));
+/** The last week of drops: each day's prompt, what you said, and how many friends answered. */
+export async function dropWeek() {
+  const me_ = await uid();
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (i + 1) * 864e5));
+  const r = await supabase.from("drop_answers").select("user_id, body, day").in("day", days.map((d) => fmt.format(d)));
+  const rows = (r.data ?? []) as { user_id: string; body: string; day: string }[];
+  return days.map((d) => {
+    const day = fmt.format(d);
+    const doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+    const of = rows.filter((x) => x.day === day);
+    return { day, date: d, prompt: DROP_PROMPTS[doy % DROP_PROMPTS.length], mine: of.find((x) => x.user_id === me_)?.body ?? null, others: of.filter((x) => x.user_id !== me_).length };
+  });
+}
+// ---------- campus guide: questions from visitors ----------
+export async function guestQuestions() {
+  const r = await supabase.from("guest_questions").select(`id, asker_name, body, answer, answered_at, created_at, answerer:profiles(${card})`).order("created_at", { ascending: false }).limit(40);
+  return (r.data ?? []) as any[];
+}
+export const answerGuest = async (id: string, reply: string) => check(await supabase.rpc("answer_guest_question", { q: id, reply }));
+export const hideGuest = async (id: string) => check(await supabase.rpc("hide_guest_question", { q: id }));
+export const submitPhoto = async (path: string, caption: string) => check(await supabase.rpc("submit_photo", { path, caption })) as string;

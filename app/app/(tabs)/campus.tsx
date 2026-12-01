@@ -7,10 +7,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn } from "@/components/ui";
+import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn, useToast } from "@/components/ui";
 import { useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
-import { publicUrl } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import * as ImagePicker from "expo-image-picker";
+import * as api from "@/lib/api";
 import { dollars } from "@/lib/taskFlow";
 import { onCampusSearch, onNavScroll } from "@/lib/nav";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
@@ -31,6 +33,15 @@ export default function Campus() {
   const deals = useDeals();
   const potw = usePhotoOfWeek();
   const searchRef = useRef<TextInput>(null);
+  const toast = useToast();
+  const [submitting, setSubmitting] = useState(false);
+  const submitPhoto = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
+    if (r.canceled) return;
+    setSubmitting(true);
+    try { const path = await uploadImage("media", r.assets[0].uri, "potw"); const id = await api.submitPhoto(path, ""); potw.refetch(); router.push(`/post/${id}`); }
+    catch (e) { toast(friendlyError(e)); } finally { setSubmitting(false); }
+  };
   // the last few things you searched, kept on this phone
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => { AsyncStorage.getItem("rally.searches").then((v) => v && setRecent(JSON.parse(v))).catch(() => {}); }, []);
@@ -169,6 +180,11 @@ export default function Campus() {
               </ScrollView>
             </View>
           ) : null}
+          <Pressable accessibilityLabel="Submit a photo of the week" onPress={submitPhoto} disabled={submitting} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, opacity: submitting ? 0.6 : 1 })}>
+            <Icon name="camera" size={18} color={c.ink} />
+            <T size={14} weight="bold" style={{ flex: 1 }}>{submitting ? "sending your photo…" : "enter a photo of the week"}</T>
+            <T size={12} color={c.muted2}>most upvotes wins</T>
+          </Pressable>
           {potw.data ? (
             <Pressable onPress={() => router.push(`/post/${potw.data!.post_id}`)} style={{ height: 210, borderRadius: 18, overflow: "hidden", backgroundColor: c.map }}>
               <Image source={{ uri: publicUrl("media", potw.data.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />

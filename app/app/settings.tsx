@@ -10,6 +10,7 @@ import { useIsAdmin, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
 import { friendlyError, uploadImage } from "@/lib/supabase";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setThemePref, useColors, useThemePref } from "@/lib/theme";
 
 const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
@@ -37,6 +38,8 @@ function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string;
 export default function Settings() {
   const c = useColors();
   const themePref = useThemePref();
+  const [mutedList, setMutedList] = useState<Record<string, string>>({});
+  useEffect(() => { AsyncStorage.getItem("rally.muted").then((v) => v && setMutedList(JSON.parse(v))).catch(() => {}); }, []);
   const toast = useToast();
   const qc = useQueryClient();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
@@ -50,6 +53,7 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [intOpen, setIntOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [privOpen, setPrivOpen] = useState(false);
   const [blocksOpen, setBlocksOpen] = useState(false);
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const admin = useIsAdmin();
@@ -90,6 +94,9 @@ export default function Settings() {
             ))}
           </Row>
         </View>
+        {Object.keys(mutedList).length ? <RowLink title="muted in your feed" sub={Object.values(mutedList).join(", ") + " · tap to unmute all"} onPress={() => { AsyncStorage.removeItem("rally.muted").catch(() => {}); setMutedList({}); toast("unmuted · they'll show in your feed again"); }} /> : null}
+        <RowLink title="what people see" sub="keep parts of your profile to friends" onPress={() => setPrivOpen(true)} />
+        <RowLink title="campus guide" sub="answer questions from visitors and admitted students" onPress={() => router.push("/guide")} />
         <RowLink title="blocked people" sub={(blocks.data ?? []).length ? `${blocks.data!.length} blocked` : "nobody"} onPress={() => setBlocksOpen(true)} />
         <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
         <RowLink title="terms" onPress={() => router.push("/terms")} />
@@ -119,6 +126,18 @@ export default function Settings() {
         <Button label="save" loading={busy} onPress={() => save(() => api.updateMe({ bio: draft.bio || null, major: draft.major || null, pronouns: draft.pronouns || null, hometown: draft.hometown || null, dorm: draft.dorm || null }), "profile saved", () => setEditOpen(false))} />
       </Sheet>
 
+      <Sheet open={privOpen} onClose={() => setPrivOpen(false)} title="what people see" sub="switched on means everyone at your school sees it. off keeps it to friends.">
+        {([["major", "major"], ["hometown", "where you're from"], ["interests", "interests"], ["orgs", "orgs you're in"]] as const).map(([k, label]) => {
+          const priv = ((p as any).privacy ?? {}) as Record<string, boolean>;
+          return (
+            <Row key={k} style={{ minHeight: 46 }}>
+              <T size={15} weight="bold" style={{ flex: 1 }}>{label}</T>
+              <Switch accessibilityLabel={label} value={!priv[k]} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={(v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")} />
+            </Row>
+          );
+        })}
+        <T size={12.5} color={c.muted2}>your name, photo, class year and verified check are always visible to students at your school.</T>
+      </Sheet>
       <Sheet open={notifOpen} onClose={() => setNotifOpen(false)} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
         {NOTIFY.map(([kind, label, sub]) => {
           const on = !(p.muted_kinds ?? []).includes(kind);

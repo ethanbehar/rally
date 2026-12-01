@@ -2,17 +2,22 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Pressable, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Avatar, Button, Loading, Row, T } from "@/components/ui";
 import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
-import { heroGradient, useColors } from "@/lib/theme";
+import { fonts, heroGradient, useColors } from "@/lib/theme";
 
 /** What's on at a school, for people without an account: prospective students, families, visitors.
  *  Shows only campus events and listed orgs. No people, no chats. */
 export default function Visit() {
   const c = useColors();
   const { school } = useLocalSearchParams<{ school: string }>();
+  const [ask, setAsk] = useState("");
+  const [askName, setAskName] = useState("");
+  const [asked, setAsked] = useState(false);
+  const [askErr, setAskErr] = useState("");
   const q = useQuery({
     queryKey: ["visit", school],
     queryFn: async () => {
@@ -21,7 +26,8 @@ export default function Visit() {
         supabase.rpc("public_events", { short: school }),
         supabase.rpc("public_orgs", { short: school }),
       ]);
-      return { school: ((s.data ?? []) as any[])[0] ?? null, events: (ev.data ?? []) as any[], orgs: (og.data ?? []) as any[] };
+      const qa = await supabase.rpc("public_answers", { short: school });
+      return { school: ((s.data ?? []) as any[])[0] ?? null, events: (ev.data ?? []) as any[], orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[] };
     },
   });
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -72,6 +78,28 @@ export default function Visit() {
             ))}
           </View>
         )}
+        <T size={20} weight="display" style={{ marginTop: 8 }}>ask a student</T>
+        <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+          {asked ? <T size={15} weight="bold">sent · a student will answer here, usually within a day. check back on this page.</T> : (
+            <>
+              <TextInput accessibilityLabel="Your first name" value={askName} onChangeText={setAskName} placeholder="your first name · optional" placeholderTextColor={c.ph} maxLength={40} style={{ height: 46, borderRadius: 12, paddingHorizontal: 12, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+              <TextInput accessibilityLabel="Your question" value={ask} onChangeText={setAsk} placeholder="what's the food like? is it easy to join clubs?" placeholderTextColor={c.ph} maxLength={300} multiline style={{ minHeight: 76, borderRadius: 12, padding: 12, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+              <Row><Button label="ask" disabled={ask.trim().length < 5} onPress={async () => { const r = await supabase.rpc("ask_school", { short: school, asker: askName, question: ask }); if (r.error) setAskErr(r.error.message.toLowerCase()); else { setAsked(true); setAsk(""); } }} /></Row>
+              {askErr ? <T size={13} color={c.roseInk}>{askErr}</T> : null}
+            </>
+          )}
+        </View>
+        {d.answers.map((a: any) => (
+          <View key={a.id} style={{ gap: 6 }}>
+            <T size={15.5} weight="black" asis>{a.body}</T>
+            <View style={{ padding: 12, borderRadius: 16, borderTopLeftRadius: 5, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2} asis>{a.answered_by_name ?? "a student"} · student</T><T size={14.5} asis>{a.answer}</T></View>
+          </View>
+        ))}
+        <View style={{ marginTop: 10, padding: 16, borderRadius: 18, backgroundColor: c.pink, gap: 8 }}>
+          <T size={16} weight="black">just got in?</T>
+          <T size={14} color={c.pinkInk}>your account opens the day your school email does. sign in with it then and your class is already there.</T>
+        </View>
+        <T size={14} weight="bold" color={c.muted2} onPress={() => router.push("/visit")}>looking at another school?</T>
         <View style={{ marginTop: 10, padding: 16, borderRadius: 18, backgroundColor: c.soft, gap: 8 }}>
           <T size={16} weight="black">a student here?</T>
           <T size={14} color={c.muted2}>sign in with your school email to see who's going, join org chats and find your friends.</T>

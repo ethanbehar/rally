@@ -41,11 +41,21 @@ export default function Home() {
 
   const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]), 96);
   const scrollY = useRef(new Animated.Value(0)).current;
-  const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent } | null>(null);
+  const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent; owner?: { key: string; name: string; userId?: string } } | null>(null);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   // things you hid stay hidden the next time you open the app
   useEffect(() => { AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {}); }, []);
   const hide = (key: string) => { const next = { ...hidden, [key]: true }; setHidden(next); AsyncStorage.setItem("rally.hidden", JSON.stringify(next)).catch(() => {}); };
+  // people and orgs you muted: their posts stay out of your feed on this phone
+  const [muted, setMuted] = useState<Record<string, string>>({});
+  useEffect(() => { AsyncStorage.getItem("rally.muted").then((v) => v && setMuted(JSON.parse(v))).catch(() => {}); }, []);
+  const mute = (key: string, name: string) => { const next = { ...muted, [key]: name }; setMuted(next); AsyncStorage.setItem("rally.muted", JSON.stringify(next)).catch(() => {}); };
+  const ownerOf = (i: api.FeedItem): { key: string; name: string; userId?: string } | undefined => {
+    if (i.type === "event") { const e = i.event as any; return e.org_id ? { key: "org:" + e.org_id, name: e.org?.name ?? "this org" } : e.host_user_id ? { key: "user:" + e.host_user_id, name: firstName(e.host?.full_name) || "this person", userId: e.host_user_id } : undefined; }
+    if (i.type === "task") { const t = i.task as any; return { key: "user:" + t.poster_id, name: firstName(t.poster?.full_name) || "this person", userId: t.poster_id }; }
+    if (i.type === "post") { const p = i.post; return p.org?.id ? { key: "org:" + p.org.id, name: p.org.name } : p.author?.id ? { key: "user:" + p.author.id, name: firstName(p.author.full_name), userId: p.author.id } : undefined; }
+    return undefined;
+  };
   const [cal, setCal] = useState<CalEvent | null>(null);
   const [sharing, setSharing] = useState<Shareable | null>(null);
   const [addPlace, setAddPlace] = useState(false);
@@ -59,7 +69,7 @@ export default function Home() {
   const [fresh, setFresh] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
   const [sort, setSort] = useState<"you" | "near">("you");
-  const items = (feed.data ?? []).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")]);
+  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")]);
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
     i.type === "event" && i.mine === "saved" && !answered[i.event.id] &&
@@ -100,7 +110,7 @@ export default function Home() {
 
   const dropCard = drop.data ? (
   <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.lav, gap: 8 }}>
-    <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>daily drop</T>
+    <Row><T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 1, flex: 1 }}>daily drop</T><Pressable accessibilityLabel="Open the daily drop" hitSlop={10} onPress={() => router.push("/drop")}><T size={12} weight="bold" color={c.muted2}>open</T></Pressable></Row>
     <T size={18} weight="display" asis>{drop.data.prompt}</T>
     {drop.data.mine ? (
       <>
@@ -246,9 +256,9 @@ export default function Home() {
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
-             item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
-             item.type === "task" ? <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}` })} /> :
-             item.type === "post" ? <PostCard post={item.post} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} /> :
+             item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
+             item.type === "task" ? <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item) })} /> :
+             item.type === "post" ? <PostCard post={item.post} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item) })} /> :
              <UpdateCard update={item.update} />}
           </Appear></View>
         )}
@@ -304,7 +314,9 @@ export default function Home() {
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
           { label: "not interested", icon: "eye", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
+          ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bell" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
           { label: "report", icon: "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
+          ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
         ]} /> : null}
       </Sheet>
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />

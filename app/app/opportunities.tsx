@@ -13,6 +13,7 @@ type Filter = "all" | "saved" | api.Opportunity["kind"];
 
 /** Campus jobs, research spots, internships and volunteering. Orgs' officers and admins post;
  *  students save and apply through the link or email on the posting. */
+import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 export default function Opportunities() {
   const c = useColors();
   const toast = useToast();
@@ -28,6 +29,9 @@ export default function Opportunities() {
   const canPost = !!admin.data || officerOrgs.length > 0;
   const [f, setF] = useState({ kind: "job" as api.Opportunity["kind"], title: "", who: "", pay: "", url: "", description: "", org: null as string | null });
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState<Shareable | null>(null);
+  const [suggest, setSuggest] = useState(false);
+  const [idea, setIdea] = useState("");
   const refresh = () => qc.invalidateQueries({ queryKey: ["opportunities"] });
   const list = (q.data ?? []).filter((o) => filter === "all" || (filter === "saved" ? o.saved : o.kind === filter));
 
@@ -44,6 +48,12 @@ export default function Opportunities() {
   return (
     <Screen title="opportunities">
       <Segmented look="tabs" options={[["all", "all"], ["job", "jobs"], ["research", "research"], ["volunteer", "volunteer"], ["saved", "saved"]]} value={(["all", "job", "research", "volunteer", "saved"] as Filter[]).includes(filter) ? filter : "all"} onChange={setFilter} />
+      <ShareSheet item={sharing} onClose={() => setSharing(null)} />
+      {!canPost ? <Button kind="soft" icon="plus" label="suggest an opportunity" onPress={() => setSuggest(true)} /> : null}
+      <Sheet open={suggest} onClose={() => setSuggest(false)} title="suggest an opportunity" sub="know a job, lab or volunteer spot students should see? tell us and we'll add it.">
+        <Field value={idea} onChangeText={setIdea} placeholder="what is it and who's offering it?" maxLength={70} />
+        <Button label="send it in" disabled={idea.trim().length < 4} onPress={async () => { try { await api.requestCommunity("opportunity: " + idea.trim()); setIdea(""); setSuggest(false); toast("thanks · we'll take a look"); } catch (e) { toast(friendlyError(e)); } }} />
+      </Sheet>
       {canPost ? <Button kind="soft" icon="plus" label="post an opportunity" onPress={() => { setF({ ...f, who: officerOrgs[0]?.name ?? "", org: admin.data ? null : officerOrgs[0]?.id ?? null }); setAdd(true); }} /> : null}
       {q.isLoading ? <Loading /> : !list.length ? <Empty title={filter === "saved" ? "nothing saved yet" : "nothing posted yet"} sub={filter === "saved" ? undefined : "campus jobs, research and volunteering will show up here"} /> : list.map((o) => (
         <Card key={o.id} onPress={() => setOpen(open === o.id ? null : o.id)}>
@@ -53,6 +63,7 @@ export default function Opportunities() {
               <T size={17} weight="display" asis>{o.title}</T>
               <T size={13} color={c.muted2} asis>{o.who}{o.closes_at ? ` · closes ${new Date(o.closes_at + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
             </View>
+            <Pressable accessibilityLabel="Send to friends" hitSlop={10} onPress={() => setSharing({ title: `${o.title} · ${o.who}`, link: "/opportunities" })} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, marginRight: 6 }}><Icon name="send" size={16} color={c.ink} /></Pressable>
             <Pressable accessibilityLabel={o.saved ? "Remove from saved" : "Save"} hitSlop={10} onPress={async () => { try { await api.saveOpportunity(o.id, !o.saved); refresh(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: o.saved ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}>
               <Icon name="save" size={17} color={o.saved ? c.bg : c.ink} />
             </Pressable>
