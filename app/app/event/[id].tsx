@@ -57,36 +57,45 @@ export default function EventScreen() {
   };
 
   return (
-    <Screen title="" right={<Row gap={0}><IconButton name="share" label="Share" onPress={() => setShareOpen(true)} /><IconButton name="flag" label="Report" onPress={() => setRep(true)} /></Row>}>
-      <View style={{ marginHorizontal: -16, marginTop: -16, minHeight: e.cover_path ? 380 : 250, backgroundColor: c.map, overflow: "hidden", borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}>
-        {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+    <Screen>
+      {/* laid out like the prototype's event sheet: host row, the photo as an inset card, then the details in ink */}
+      <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: -6, marginBottom: -4 }} />
+      <Row gap={10}>
+        <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={{ flex: 1 }}>
+          <Row gap={10}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color={c.muted2} /></Row>
+        </Pressable>
+        <IconButton name="share" label="Share" size={18} onPress={() => setShareOpen(true)} />
+        <IconButton name="flag" label="Report" size={18} onPress={() => setRep(true)} />
+        <IconButton name="close" label="Close" size={16} bg={c.soft} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+      </Row>
+      <View style={{ height: e.cover_path ? 268 : 150, borderRadius: 20, overflow: "hidden", backgroundColor: c.blue }}>
+        {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-        <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0.75)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View style={{ flex: 1, padding: 16, justifyContent: "space-between", gap: 20 }}>
-          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))}>
-            <Row><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="black" asis color="#FFFBF2" style={{ flexShrink: 1 }}>{host}</T><Icon name="chevron" size={13} color="#FFFBF2" /></Row>
-          </Pressable>
-          <View style={{ gap: 6 }}>
-            {e.free_note ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="black" color={c.butterInk}>{e.free_note}</T></View> : null}
-            <T size={30} weight="display" asis color="#FFFBF2">{e.title}</T>
-            <Row gap={6}><Icon name="cal" size={15} color="#FFFBF2" /><T size={14.5} weight="black" color="#FFFBF2">{when(e.starts_at)}</T></Row>
-            {e.location_name ? <Pressable onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}><Row gap={6}><Icon name="pin" size={15} color="#FFFBF2" /><T size={14.5} weight="bold" asis color="#FFFBF2">{e.location_name}</T></Row></Pressable> : null}
-            {e.is_online && e.link && mine === "going" ? <T size={14} weight="black" color="#FFFBF2" onPress={() => Linking.openURL(e.link!)} style={{ textDecorationLine: "underline" }}>join online</T> : null}
-          </View>
-        </View>
+        {e.free_note ? <View style={{ position: "absolute", left: 12, bottom: 12, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
       </View>
-      <Row>
-        <Button icon="save" kind={mine ? "soft" : "outline"} label={mine ? "saved" : "save"} onPress={() => set(mine ? null : "saved")} style={{ flex: 1 }} />
-        <Button icon="check" kind={mine === "going" ? "ink" : "outline"} label="i'm going" onPress={() => set(mine === "going" ? "saved" : "going")} style={{ flex: 1 }} />
+      <View style={{ gap: 3, marginTop: 6 }}>
+        <T size={26} weight="display" asis style={{ marginBottom: 6 }}>{e.title}</T>
+        <T size={14.5} weight="bold" color={c.roseInk}>{when(e.starts_at)}</T>
+        {e.location_name ? <T size={14.5} asis color={c.muted2} onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}>{e.location_name}</T> : null}
+        {e.is_online && e.link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.link!)} style={{ textDecorationLine: "underline" }}>join online</T> : null}
+        <T size={12.5} weight="bold" color={c.muted2} onPress={() => router.push("/schedule")} style={{ textDecorationLine: "underline", marginTop: 4 }}>see if this fits your week</T>
+      </View>
+      <Row gap={8}>
+        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
+          <Icon name="save" size={15} color={c.ink} fill={mine ? c.ink : undefined} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => set(mine === "going" ? "saved" : "going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine === "going" ? c.ink : "transparent", borderWidth: 1, borderColor: mine === "going" ? c.ink : c.line, opacity: pressed ? 0.9 : 1 })}>
+          <Icon name="check" size={15} color={mine === "going" ? c.bg : c.ink} stroke={2.4} /><T size={14} weight="bold" color={mine === "going" ? c.bg : c.ink}>i'm going</T>
+        </Pressable>
       </Row>
       {rows.length ? (
-        <Card onPress={() => setWhoOpen(true)}>
+        <Card style={{ borderRadius: 14 }} onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />
             <T size={14} weight="bold" asis style={{ flex: 1 }}>{proofLine(going.map((r) => r.user.full_name), going.length, "going") || `${rows.length} saved`}</T></Row>
           <T size={12.5} color={c.muted2}>{going.length} going · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
         </Card>
       ) : null}
-      {e.description ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{e.description}</T></View> : null}
+      {e.description ? <Card style={{ borderRadius: 14 }}><Row gap={7}><Icon name="megaphone" size={14} color={c.ink} /><T size={13.5} weight="bold">from the host</T></Row><T size={14.5} weight="regular" asis>{e.description}</T></Card> : null}
       {vote.data ? (() => {
         const v = vote.data!;
         const total = v.results ? v.results.reduce((a, b) => a + b, 0) : 0;

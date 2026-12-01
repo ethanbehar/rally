@@ -10,7 +10,7 @@ import { MapView, Marker } from "@/components/Map";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Button, Field, IconButton, Row, Segmented, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, IconButton, Row, Segmented, T, useToast, Logo } from "@/components/ui";
 import { useMe, useMyOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
@@ -32,16 +32,17 @@ export default function Compose() {
   return (
     <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <View style={{ flex: 1, marginTop: 10, marginHorizontal: 8, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, overflow: "hidden" }}>
-          <View style={{ alignSelf: "center", width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1, marginTop: 8 }} />
-          <Row style={{ padding: 12 }}>
-            <View style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: c.soft }}>
+        <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 20, height: 84, alignItems: "flex-start" }}><Logo height={42} /><T size={30} weight="display" color="#fffdf6">rally</T></Row>
+        <View style={{ flex: 1, marginHorizontal: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 } }}>
+          <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 9 }} />
+          <Row style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10 }}>
+            <View style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 14, backgroundColor: c.soft }}>
               {TABS.map(([k, label, icon]) => {
                 const on = kind === k;
                 return (
-                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setKind(k)} style={{ flex: 1, height: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent" }}>
+                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setKind(k)} style={{ flex: 1, height: 50, borderRadius: 11, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", shadowColor: "#4E4440", shadowOpacity: on ? 0.1 : 0, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
                     <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : "transparent" }}><Icon name={icon} size={15} color={on ? c.pinkInk : c.muted2} /></View>
-                    <T size={12.5} weight="black" color={on ? c.ink : c.muted2}>{label}</T>
+                    <T size={12} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted2}>{label}</T>
                   </Pressable>
                 );
               })}
@@ -96,32 +97,61 @@ function TaskForm() {
     } finally { setBusy(false); }
   };
 
+  const line = <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />;
+  const input = { flex: 1, minHeight: 52, fontSize: 16, fontFamily: fonts.body, color: c.ink } as const;
   return (
     <>
-      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-        <TextInput value={title} onChangeText={setTitle} placeholder="what do you need done?" placeholderTextColor={c.ph} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
-        <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
-        <TextInput value={details} onChangeText={setDetails} placeholder="add details · what to bring, anything tricky" placeholderTextColor={c.ph} multiline maxLength={1000} style={{ minHeight: 70, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
-      </View>
-      <Segmented options={[["service", "help with something"], ["pickup", "pick up & drop off"]]} value={tk} onChange={setTk} />
-      <T size={13} weight="bold" color={c.muted2} onPress={() => router.push("/services")}>offering a service instead? set up bookings  ›</T>
-      {tk === "pickup" ? (
-        <Row><View style={{ flex: 1 }}><Field value={from} onChangeText={setFrom} placeholder="from · e.g. mail center" /></View><View style={{ flex: 1 }}><Field value={to} onChangeText={setTo} placeholder="to · e.g. BARH" /></View></Row>
-      ) : <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121, DCC 308" />}
-      <Row style={{ justifyContent: "space-between" }}>
-        <T size={14} weight="bold">how long</T>
-        <Row gap={6}>{[15, 30, 60, 120].map((m) => <Pressable key={m} onPress={() => setMins(m)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 9, justifyContent: "center", backgroundColor: mins === m ? c.ink : c.soft }}><T size={13} weight="black" color={mins === m ? c.bg : c.ink}>{m < 60 ? m + "m" : m / 60 + "h"}</T></Pressable>)}</Row>
-      </Row>
-      <Row style={{ justifyContent: "space-between" }}>
-        <T size={14} weight="bold">you pay</T>
-        <Row>
-          <IconButton name="close" label="Less" onPress={() => setPay(Math.max(500, pay - 500))} bg={c.soft} />
-          <T size={30} weight="display" color={c.money}>{dollars(pay)}</T>
-          <IconButton name="plus" label="More" onPress={() => setPay(Math.min(50000, pay + 500))} bg={c.soft} />
+      <T size={13} weight="bold" color={c.ink} onPress={() => router.push("/services")} style={{ marginTop: -4 }}>offering a service instead? set up bookings  ›</T>
+      <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <Row style={{ backgroundColor: c.warm, borderTopLeftRadius: 13, borderTopRightRadius: 13, paddingRight: 16 }}>
+          <TextInput value={title} onChangeText={setTitle} placeholder="what do you need done?" placeholderTextColor={c.ph} maxLength={80} style={{ flex: 1, minHeight: 58, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }} />
+          {title.trim().length < 3 ? <T size={16} weight="bold" color={c.roseInk}>*</T> : null}
         </Row>
-      </Row>
-      <T size={12} color={c.muted2}>your card is held now and charged only when you confirm it's done · cancel anytime before someone claims it</T>
-      <Button label={`post · ${dollars(pay)}`} onPress={post} loading={busy} disabled={title.trim().length < 3} />
+        <TextInput value={details} onChangeText={setDetails} placeholder="add details · what to bring, anything tricky" placeholderTextColor={c.ph} multiline maxLength={1000} style={{ minHeight: 84, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+        {line}
+        <Row gap={8} style={{ paddingHorizontal: 16, height: 56 }}>
+          <T size={15} weight="semi" style={{ flex: 1 }}>what kind</T>
+          {([["service", "help"], ["pickup", "pick up & drop off"]] as const).map(([k, label]) => (
+            <Pressable key={k} onPress={() => setTk(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: tk === k ? c.ink : "transparent", borderWidth: 1, borderColor: tk === k ? c.ink : c.line }}><T size={13} weight="bold" color={tk === k ? c.bg : c.ink}>{label}</T></Pressable>
+          ))}
+        </Row>
+        {line}
+        {tk === "pickup" ? (
+          <>
+            <Row gap={10} style={{ paddingHorizontal: 16 }}><Icon name="pin" size={17} color={c.muted2} /><TextInput value={from} onChangeText={setFrom} placeholder="from · e.g. mail center" placeholderTextColor={c.ph} style={input} /></Row>
+            {line}
+            <Row gap={10} style={{ paddingHorizontal: 16 }}><Icon name="pin" size={17} color={c.muted2} /><TextInput value={to} onChangeText={setTo} placeholder="to · e.g. BARH" placeholderTextColor={c.ph} style={input} /></Row>
+          </>
+        ) : (
+          <Row gap={10} style={{ paddingHorizontal: 16 }}><Icon name="pin" size={17} color={c.muted2} /><TextInput value={where} onChangeText={setWhere} placeholder="where? · e.g. union 121, dcc 308" placeholderTextColor={c.ph} style={input} /></Row>
+        )}
+        {line}
+        <Row style={{ paddingHorizontal: 16, height: 56 }}>
+          <T size={15} weight="semi" style={{ flex: 1 }}>how long</T>
+          {[15, 30, 60, 120].map((m) => (
+            <Pressable key={m} onPress={() => setMins(m)} hitSlop={6} style={{ width: 52, alignItems: "center", gap: 5 }}>
+              <T size={15} weight={mins === m ? "bold" : "semi"} color={mins === m ? c.ink : c.muted2}>{m < 60 ? m + "m" : m / 60 + "h"}</T>
+              <View style={{ width: mins === m ? 16 : 3, height: 3, borderRadius: 2, backgroundColor: mins === m ? c.ink : c.grey1 }} />
+            </Pressable>
+          ))}
+        </Row>
+        {line}
+        <Row style={{ paddingHorizontal: 16, height: 76 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T size={15} weight="semi">you pay</T>
+            <T size={11.5} color={c.muted2}>held now · charged when it's done</T>
+          </View>
+          <T size={30} weight="display" color={c.money} style={{ marginRight: 12 }}>{dollars(pay)}</T>
+          <View style={{ gap: 4 }}>
+            <Pressable accessibilityLabel="More" onPress={() => setPay(Math.min(50000, pay + 500))} style={{ width: 28, height: 22, borderRadius: 7, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+            <Pressable accessibilityLabel="Less" onPress={() => setPay(Math.max(500, pay - 500))} style={{ width: 28, height: 22, borderRadius: 7, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+          </View>
+        </Row>
+      </View>
+      <T size={12} color={c.muted2}>cancel anytime before someone claims it</T>
+      <Pressable accessibilityRole="button" disabled={busy || title.trim().length < 3} onPress={post} style={({ pressed }) => ({ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: title.trim().length < 3 ? c.soft : c.ink, opacity: pressed || busy ? 0.9 : 1 })}>
+        <T size={15} weight="bold" color={title.trim().length < 3 ? c.faint : c.bg}>{busy ? "posting…" : title.trim().length < 3 ? "post" : `post · ${dollars(pay)}`}</T>
+      </Pressable>
     </>
   );
 }

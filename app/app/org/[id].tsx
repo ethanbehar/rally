@@ -46,11 +46,11 @@ export default function OrgScreen() {
           <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color="#FFFBF2" /></Pressable>
         </Row>
       </Hero>
-      <View style={{ paddingHorizontal: 16, marginTop: -52, gap: 14 }}>
+      <View style={{ paddingHorizontal: 16, marginTop: -42, gap: 14 }}>
       <Row style={{ alignItems: "flex-end" }}>
-        <View style={{ borderRadius: 22, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={84} square bg={o.color} /></View>
-        <View style={{ flex: 1, gap: 2, paddingBottom: 4 }}>
-          <Row gap={6}><T size={23} weight="display" asis style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={17} /> : null}</Row>
+        <View style={{ borderRadius: 22, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={76} square bg={o.color} /></View>
+        <View style={{ flex: 1, paddingBottom: 2 }}>
+          <Row gap={6}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={17} /> : null}</Row>
           <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · in review" : ""}</T>
         </View>
       </Row>
