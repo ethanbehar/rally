@@ -15,15 +15,15 @@ import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/t
 import { Icon, type IconName } from "./Icon";
 
 // ---------- text ----------
-type TProps = { children?: ReactNode; size?: number; weight?: "body" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
+type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
 export function T({ children, size = 15, weight = "body", color, asis, style, lines, center, onPress }: TProps) {
   const c = useColors();
-  const family = weight === "display" ? fonts.display : weight === "black" ? fonts.bodyBlack : weight === "bold" ? fonts.bodyBold : fonts.body;
+  const family = weight === "display" ? fonts.display : weight === "black" ? fonts.bodyBlack : weight === "bold" ? fonts.bodyBold : weight === "semi" ? fonts.bodySemi : weight === "regular" ? fonts.bodyRegular : fonts.body;
   return (
     <Text
       onPress={onPress}
       numberOfLines={lines}
-      style={[{ fontFamily: family, fontSize: size, color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign: center ? "center" : undefined, lineHeight: Math.round(size * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : size <= 14 && weight !== "body" ? -0.1 : 0 }, style]}
+      style={[{ fontFamily: family, fontSize: size, color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign: center ? "center" : undefined, lineHeight: Math.round(size * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : 0 }, style]}
     >
       {children}
     </Text>
@@ -121,7 +121,7 @@ export function Badge({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
   if (!n) return null;
   return (
     <Pop style={style}>
-      <View style={{ minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.rose, borderWidth: 1.5, borderColor: c.card, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+      <View style={{ minWidth: 20, height: 18, borderRadius: 9, backgroundColor: "#E11D48", borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
         <Text style={{ fontFamily: fonts.bodyBlack, fontSize: 10, lineHeight: 12, color: "#fffdf6" }}>{n > 9 ? "9+" : n}</Text>
       </View>
     </Pop>
@@ -291,7 +291,7 @@ export function Hero({ children, height = 150, photo, background }: { children?:
       {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
       {background ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{background}</View> : null}
       {photo || background ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.3)"]} locations={[0, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-      <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 34 }}>{children}</View>
+      <View style={{ minHeight: height + insets.top, paddingTop: insets.top + 20, paddingHorizontal: 16, paddingBottom: 34 }}>{children}</View>
     </View>
   );
 }
@@ -305,10 +305,10 @@ export function Logo({ height = 44 }: { height?: number }) {
 export function HeroTitle({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Logo />
+      <Logo height={42} />
       <View style={{ flex: 1 }}>
-        <T size={31} weight="display" color="#FFFBF2" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
-        {sub ? <T size={13} weight="bold" color="#FFFBF2" style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>{sub}</T> : null}
+        <T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
+        {sub ? <T size={13} weight="semi" color="#fffdf6" style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>{sub}</T> : null}
       </View>
       {right}
     </View>
@@ -317,7 +317,7 @@ export function HeroTitle({ title, sub, right }: { title: string; sub?: string; 
 /** The cream sheet that rides up over the hero. */
 export function HeroSheet({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
-  return <View style={[{ marginTop: -26, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, paddingTop: 14, gap: 12 }, style]}>{children}</View>;
+  return <View style={[{ marginTop: -28, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, paddingTop: 12, gap: 8, shadowColor: "#140e0a", shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -8 } }, style]}>{children}</View>;
 }
 
 // ---------- inputs ----------

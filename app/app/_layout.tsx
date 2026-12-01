@@ -1,5 +1,5 @@
-import { Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold } from "@expo-google-fonts/figtree";
-import { Outfit_700Bold, Outfit_800ExtraBold } from "@expo-google-fonts/outfit";
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
+import { Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { StripeProvider } from "@/lib/pay";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Constants from "expo-constants";
@@ -56,7 +56,7 @@ function Gate() {
 }
 
 export default function Root() {
-  const [loaded] = useFonts({ Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold, Outfit_700Bold, Outfit_800ExtraBold });
+  const [loaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Outfit_700Bold });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   if (!loaded) return null;
   return (

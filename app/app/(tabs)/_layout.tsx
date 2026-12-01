@@ -5,8 +5,9 @@ import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
-import { Appear, Avatar, Bounce, Pop, T } from "@/components/ui";
+import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
 import { useActiveTasks, useMe, useThreads } from "@/hooks/data";
+import { navHide, setNavHidden } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
@@ -18,27 +19,38 @@ const TABS: { name: string; label: string; icon: IconName }[] = [
 
 function Bar({ index, go, unread, me, bottom }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number }) {
   const c = useColors();
-  const [w, setW] = useState(0);
+  // measured, not read from the window, so it is right after the static page hydrates
+  const [W, setW] = useState(0);
   const x = useRef(new Animated.Value(index)).current;
   // the white pill glides to the chosen tab on the prototype's curve
-  useEffect(() => { Animated.timing(x, { toValue: index, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: Platform.OS !== "web" }).start(); }, [index, x]);
-  const cell = w ? (w - 14) / TABS.length : 0;
+  useEffect(() => { Animated.timing(x, { toValue: index, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); }, [index, x]);
+  // tucked: 74 in from each side, 40 tall buttons, no labels
+  const side = navHide.interpolate({ inputRange: [0, 1], outputRange: [14, 74] });
+  const cellH = navHide.interpolate({ inputRange: [0, 1], outputRange: [52, 40] });
+  const cell = navHide.interpolate({ inputRange: [0, 1], outputRange: [(W - 28 - 14) / TABS.length, (W - 148 - 14) / TABS.length] });
+  const labelH = navHide.interpolate({ inputRange: [0, 1], outputRange: [15, 0] });
+  const labelOp = navHide.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" });
+  if (!W) return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 0, right: 0, bottom, height: 1 }} />;
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 14, right: 14, bottom, flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
-      {cell ? <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: 52, borderRadius: 22, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: x.interpolate({ inputRange: [0, TABS.length - 1], outputRange: [0, cell * (TABS.length - 1)] }) }] }} /> : null}
+    <Animated.View style={{ position: "absolute", left: side, right: side, bottom, flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
+      <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: cellH, borderRadius: 22, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: Animated.multiply(x, cell) }] }} />
       {TABS.map((t, i) => {
         const on = index === i;
         return (
-          <Pressable key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => go(t.name)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 3, opacity: pressed ? 0.8 : 1 })}>
-            <View style={{ height: 22, justifyContent: "center" }}>
-              {t.name === "you" && me ? <View style={{ borderRadius: 13, borderWidth: on ? 1.5 : 0, borderColor: c.roseInk, padding: on ? 1 : 0 }}><Avatar name={me.full_name} path={me.avatar_path} size={on ? 19 : 22} /></View> : <Icon name={t.icon} size={22} color={on ? c.roseInk : c.muted} />}
-            </View>
-            <T size={12} weight="bold" color={on ? c.roseInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 14 }}>{t.label}</T>
-            {t.name === "social" && unread ? <Pop style={{ position: "absolute", top: 3, right: "24%" }}><View style={{ minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.rose, borderWidth: 1.5, borderColor: c.card, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T size={10} weight="black" color="#fffdf6" style={{ lineHeight: 12 }}>{unread > 9 ? "9+" : unread}</T></View></Pop> : null}
+          <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => { setNavHidden(false); go(t.name); }} style={{ flex: 1 }}>
+            <Animated.View style={{ height: cellH, alignItems: "center", justifyContent: "center", gap: 1 }}>
+              <View style={{ height: 24, justifyContent: "center" }}>
+                {t.name === "you" && me ? <View style={{ borderRadius: 13, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.roseInk : c.muted} />}
+              </View>
+              <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
+                <T size={12} weight="bold" color={on ? c.roseInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.label}</T>
+              </Animated.View>
+              {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: -1, left: "50%", marginLeft: 1 }} /> : null}
+            </Animated.View>
           </Pressable>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -49,14 +61,14 @@ const QUICK: { label: string; icon: IconName; tint: "butter" | "soft" | "tan" | 
   { label: "post an event", icon: "cal", tint: "tan", to: "/compose?kind=event" },
 ];
 
-function PostButton({ bottom }: { bottom: number }) {
+function PostButton({ bottom, barBottom }: { bottom: number; barBottom: number }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const turn = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(turn, { toValue: open ? 1 : 0, duration: 500, easing: Easing.bezier(...ease.settle), useNativeDriver: Platform.OS !== "web" }).start();
-    Animated.timing(fade, { toValue: open ? 1 : 0, duration: 200, useNativeDriver: Platform.OS !== "web" }).start();
+    Animated.timing(turn, { toValue: open ? 1 : 0, duration: 500, easing: Easing.bezier(...ease.settle), useNativeDriver: false }).start();
+    Animated.timing(fade, { toValue: open ? 1 : 0, duration: 200, useNativeDriver: false }).start();
   }, [open, turn, fade]);
   const pick = (to: string) => { setOpen(false); router.push(to as never); };
   return (
@@ -77,14 +89,14 @@ function PostButton({ bottom }: { bottom: number }) {
           <Appear delay={150} from={6}><View style={{ marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glass }}><T size={11} weight="bold" color={c.muted2}>tap + again to post a task</T></View></Appear>
         </View>
       ) : null}
-      <View style={{ position: "absolute", right: 18, bottom }}>
-        <Animated.View pointerEvents="none" style={{ position: "absolute", left: -10, top: -20, zIndex: 0, opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ rotate: "-12deg" }] }}>
+      <Animated.View style={{ position: "absolute", right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
+        <Animated.View pointerEvents="none" style={{ position: "absolute", left: -10, top: -20, zIndex: 0, opacity: Animated.multiply(fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" })), transform: [{ rotate: "-12deg" }] }}>
           <Image source={require("../../assets/goose.png")} style={{ width: 35, height: 34 }} contentFit="contain" />
         </Animated.View>
-        <Bounce label="Post something" scale={0.9} onPress={() => (open ? pick("/compose?kind=task") : setOpen(true))} onLongPress={() => pick("/compose?kind=task")} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
+        <Bounce label="Post something" scale={0.9} onPress={() => (open ? pick("/compose?kind=task") : (setNavHidden(false), setOpen(true)))} onLongPress={() => pick("/compose?kind=task")} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "135deg"] }) }] }}><Icon name="plus" size={24} color="#fffdf6" stroke={2.8} /></Animated.View>
         </Bounce>
-      </View>
+      </Animated.View>
     </>
   );
 }
@@ -113,7 +125,7 @@ export default function TabsLayout() {
         {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}
       </Tabs>
       <LiveTaskBar />
-      <PostButton bottom={Math.max(insets.bottom, 18) + (liveBar ? 158 : 86)} />
+      <PostButton barBottom={Math.max(insets.bottom, 18)} bottom={Math.max(insets.bottom, 18) + (liveBar ? 158 : 86)} />
     </View>
   );
 }

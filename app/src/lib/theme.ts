@@ -35,11 +35,14 @@ export function useColors(): Colors {
 }
 
 export const fonts = {
-  display: "Outfit_800ExtraBold",
+  // the prototype asks for 800 but only loads up to 700, so 700 is what it actually shows
+  display: "Outfit_700Bold",
   displayBold: "Outfit_700Bold",
   body: "Figtree_500Medium",
+  bodyRegular: "Figtree_400Regular",
+  bodySemi: "Figtree_600SemiBold",
   bodyBold: "Figtree_700Bold",
-  bodyBlack: "Figtree_800ExtraBold",
+  bodyBlack: "Figtree_700Bold",
 };
 
 /** Pastel used for a tile when there's no photo, stable per name. */

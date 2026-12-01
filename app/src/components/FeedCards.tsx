@@ -22,7 +22,7 @@ function Author({ name, path, square, verified, sub, onPress, right }: { name: s
           {verified ? <VerifiedBadge /> : null}
           {right}
         </Row>
-        {sub ? <T size={12} color={c.muted2}>{sub}</T> : null}
+        {sub ? <T size={12} weight="semi" color={c.muted2}>{sub}</T> : null}
       </View>
     </Row>
   );
@@ -32,7 +32,7 @@ function Cover({ path, h = 180, children }: { path?: string | null; h?: number; 
   const c = useColors();
   const uri = publicUrl("media", path);
   return (
-    <View style={{ height: h, marginHorizontal: -14, marginTop: -14, marginBottom: 2, borderTopLeftRadius: 17, borderTopRightRadius: 17, overflow: "hidden", backgroundColor: c.soft }}>
+    <View style={{ height: h, marginHorizontal: -14, marginTop: -14, marginBottom: 2, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
       {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       {children}
     </View>
@@ -55,38 +55,46 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
     ]).start();
     onSave(e, item.mine ? null : "saved");
   };
-  // a full-bleed poster: photo (or a soft wash) with the details laid over it, like the prototype
+  // the prototype's event card: a tall poster with the details and glass buttons laid over it, then the caption below
+  const glass = { height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   return (
-    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ borderRadius: 22, overflow: "hidden", backgroundColor: c.map, minHeight: uri ? 420 : 300 }}>
-      {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
-        : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-      <LinearGradient colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)", "rgba(30,20,15,0.72)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      <View style={{ flex: 1, padding: 16, justifyContent: "space-between", gap: 16 }}>
-        <Row>
-          <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} /></Pressable>
-          <T size={15} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
-          {e.org?.kind === "official" ? <VerifiedBadge /> : null}
-          <View style={{ flex: 1 }} />
-          <T size={12} weight="bold" color={cream} style={{ opacity: 0.85 }}>{ago(e.created_at)}</T>
-        </Row>
-        <View style={{ gap: 8 }}>
-          {e.free_note ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="black" color={c.butterInk}>{e.free_note}</T></View> : null}
-          <T size={27} weight="display" color={cream} asis lines={3}>{e.title}</T>
-          <Row gap={14} style={{ flexWrap: "wrap" }}>
-            <Row gap={5}><Icon name="cal" size={15} color={cream} /><T size={14} weight="bold" color={cream}>{when(e.starts_at)}</T></Row>
-            {e.location_name ? <Row gap={5} style={{ flexShrink: 1 }}><Icon name="pin" size={15} color={cream} /><T size={14} weight="bold" color={cream} asis lines={1}>{e.location_name}</T></Row> : null}
-          </Row>
-          {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row> : null}
+    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+      <View style={{ height: uri ? 470 : 300, backgroundColor: c.blue }}>
+        {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+          : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+        <LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={{ flex: 1, padding: 16, justifyContent: "space-between" }}>
           <Row>
-            <Animated.View style={{ flex: 1, transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={save} style={{ height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: item.mine ? cream : "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
-              <Icon name={item.mine === "going" ? "check" : "save"} size={16} color={item.mine ? "#4E4440" : cream} />
-              <T size={14} weight="black" color={item.mine ? "#4E4440" : cream}>{item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
-            </Pressable></Animated.View>
-            <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 44, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
-              <Icon name="chat" size={17} color={cream} />
-            </Pressable>
+            <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} /></Pressable>
+            <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
+            {e.org?.kind === "official" ? <VerifiedBadge /> : null}
+            <View style={{ flex: 1 }} />
+            <Icon name="more" size={18} color={cream} stroke={3} />
           </Row>
+          <View style={{ gap: 9 }}>
+            {e.free_note ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
+            <T size={20} weight="display" color={cream} asis lines={3} style={{ letterSpacing: 0.3 }}>{e.title}</T>
+            <Row gap={16} style={{ flexWrap: "wrap" }}>
+              <Row gap={6}><Icon name="cal" size={14} color={cream} /><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}</T></Row> : null}
+            </Row>
+            {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={12.5} weight="semi" color={cream} asis>{proof}</T></Row> : null}
+            <Row gap={6}>
+              <Animated.View style={{ transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
+                {item.mine ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name="save" size={14} color={cream} />}
+                <T size={13} weight="black" color={cream}>{item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
+              </Pressable></Animated.View>
+              <Pressable accessibilityRole="button" onPress={() => router.push(`/event/${e.id}?share=1`)} style={[glass, { minWidth: 84, paddingHorizontal: 14 }]}><T size={13} weight="bold" color={cream}>invite</T></Pressable>
+              <View style={{ flex: 1 }} />
+              <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
+              <Pressable accessibilityLabel="Send to friends" onPress={() => router.push(`/event/${e.id}?share=1`)} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
+            </Row>
+          </View>
         </View>
+      </View>
+      <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
+        {e.description ? <T size={14} weight="regular" lines={2} asis><Name>{hostName}</Name> {e.description}</T> : null}
+        <T size={12} color={c.muted}>{ago(e.created_at)} ago</T>
       </View>
     </Pressable>
   );
@@ -97,7 +105,7 @@ export function TaskCard({ task }: { task: Task }) {
   const name = task.poster?.full_name ?? "someone";
   const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
-    <Card onPress={() => router.push(`/task/${task.id}`)}>
+    <Card style={ART} onPress={() => router.push(`/task/${task.id}`)}>
       <Author name={name} path={task.poster?.avatar_path} sub={ago(task.created_at)} onPress={() => router.push(`/u/${task.poster_id}`)} />
       <Row style={{ alignItems: "flex-start" }}>
         <T size={19} weight="display" asis style={{ flex: 1 }}>{task.title}</T>
@@ -131,9 +139,9 @@ export function PostCard({ post }: { post: any }) {
   const isNewOrg = post.kind === "new_org";
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
   return (
-    <Card onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
+    <Card style={ART} onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
       {photos.length > 1 ? (
-        <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 17, borderTopRightRadius: 17, overflow: "hidden", backgroundColor: c.soft }}>
+        <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
           <View style={{ flex: 1, gap: 2 }}>
             {photos.slice(1, 3).map((ph, i) => (
@@ -170,7 +178,7 @@ export function UpdateCard({ update }: { update: any }) {
   const ev = update.event;
   const host = ev?.org?.name ?? "event update";
   return (
-    <Card onPress={() => router.push(`/event/${update.event_id}`)}>
+    <Card style={ART} onPress={() => router.push(`/event/${update.event_id}`)}>
       <Row>
         <Avatar name={host} path={ev?.org?.logo_path} size={34} square />
         <View style={{ flex: 1 }}>
@@ -193,22 +201,25 @@ export function UpdateCard({ update }: { update: any }) {
 }
 
 /** "still going?" check-in for something you saved that starts soon. */
+const ART = { borderRadius: 14, paddingVertical: 13, paddingHorizontal: 14 } as const;
+
 export function CheckInCard({ e, onAnswer }: { e: EventRow; onAnswer: (going: boolean) => void }) {
   const c = useColors();
+  const btn = { flex: 1, height: 36, borderRadius: 10, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   return (
-    <Card>
+    <View style={{ padding: 14, paddingTop: 12, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
       <Row>
         {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 50, height: 50, borderRadius: 12 }} /> : <View style={{ width: 50, height: 50, borderRadius: 12, backgroundColor: c.blue }} />}
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: 1 }}>
           <T size={15} weight="bold" lines={1}>still going to <Name>{e.title}</Name>?</T>
-          <T size={12.5} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
+          <T size={12.5} weight="regular" color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
         </View>
       </Row>
-      <Row>
-        <Button small icon="check" label="yes" onPress={() => onAnswer(true)} style={{ flex: 1 }} />
-        <Button small kind="outline" label="no" onPress={() => onAnswer(false)} style={{ flex: 1 }} />
+      <Row gap={8}>
+        <Pressable accessibilityRole="button" onPress={() => onAnswer(true)} style={({ pressed }) => [btn, { backgroundColor: c.ink, borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><Icon name="check" size={14} color={c.bg} stroke={2.6} /><T size={13} weight="bold" color={c.bg}>yes</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onAnswer(false)} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" }]}><T size={13} weight="bold">no</T></Pressable>
       </Row>
-    </Card>
+    </View>
   );
 }
 
