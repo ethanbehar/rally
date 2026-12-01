@@ -58,6 +58,9 @@ the project up (person or model).
   listings, **stories** (24 hours, friends only), the composer as a sheet with sign-ups and audience.
 - **Greek rush** (interested → invited → bid → accept, officers-only list) and **live votes** at events
   (secret ballots, tally shown to hosts live and to everyone once closed).
+- A real **map on the website** (OpenStreetMap via Leaflet) with layers and friend cards; **chat
+  folders**; **wrapped** (your year, from your own activity); motion (cards lift in, presses spring,
+  tab pill slides, save pops, loading shimmer).
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;

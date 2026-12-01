@@ -132,6 +132,11 @@ export default function You() {
           <View style={{ flex: 1 }}><T size={15} weight="black">invite friends</T><T size={12.5} color={c.muted2}>rally is better with your people on it</T></View>
           <Icon name="share" size={17} color={c.muted2} />
         </Pressable>
+        <Pressable onPress={() => router.push("/wrapped")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: c.pink }}>
+          <Icon name="star" size={20} color={c.pinkInk} />
+          <View style={{ flex: 1 }}><T size={15} weight="black" color={c.pinkInk}>your year on rally</T><T size={12.5} color={c.pinkInk}>events, tasks and people, wrapped up</T></View>
+          <Icon name="chevron" size={14} color={c.pinkInk} />
+        </Pressable>
         <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>your orgs</T>
         {(orgs.data ?? []).map((m: any) => (
           <Pressable key={m.org.id} onPress={() => router.push(`/org/${m.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

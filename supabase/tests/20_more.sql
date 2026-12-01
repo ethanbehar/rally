@@ -357,6 +357,21 @@ select pg_temp.expect_error($q$select public.cast_live_vote(current_setting('t.l
 do $$ begin if (select votes from public.live_vote_results(current_setting('t.lv')::uuid) where option_idx = 1) <> 2 then raise exception 'results should show after closing'; end if; end $$;
 reset role;
 
+-- ---------- folders + wrapped ----------
+select pg_temp.as_user(:'C');
+update public.thread_members set folder = 'projects' where user_id = auth.uid();
+do $$ declare w jsonb := public.my_wrapped(); begin
+  if (select count(*) from public.thread_members where folder = 'projects') < 1 then raise exception 'folder not saved'; end if;
+  if (w->>'events')::int < 1 or (w->>'checked_in')::int < 1 then raise exception 'wrapped missed an event: %', w; end if;
+  if w->>'top_org' is distinct from 'Climbing Club' then raise exception 'wrapped top org wrong: %', w; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'B');
+do $$ begin if (public.my_wrapped()->>'tasks_done')::int < 1 then raise exception 'wrapped missed a task'; end if; end $$;
+update public.thread_members set folder = 'x' where user_id <> auth.uid();
+reset role;
+do $$ begin if exists (select 1 from public.thread_members where folder = 'x') then raise exception 'someone set another person''s folder'; end if; end $$;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

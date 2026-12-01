@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
 import { StoryStrip } from "@/components/Stories";
 import { Avatar, Button, Empty, Hero, HeroTitle, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useActiveTasks, useFriendLocations, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
+import { useActiveTasks, useFriendLocations, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -22,7 +22,11 @@ export default function Social() {
   const [q, setQ] = useState("");
   const [picker, setPicker] = useState(false);
   const [space, setSpace] = useState<string | null>(null);
-  const [reqOpen, setReqOpen] = useState(false);   // null = messages, otherwise an org's channels
+  const [reqOpen, setReqOpen] = useState(false);
+  const folders = useChatFolders();
+  const [openFolder, setOpenFolder] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<api.ThreadRow | null>(null);
+  const [newFolder, setNewFolder] = useState("");   // null = messages, otherwise an org's channels
   const orgs = useMyOrgs();
   const cls = useClassSpace();
   const locs = useFriendLocations();
@@ -40,7 +44,9 @@ export default function Social() {
     return !!other && !friendIds.has(other) && !!t.last && t.last.sender_id !== myId && t.last.kind !== "system";
   };
   const requests = all.filter(isRequest);
-  const rows = all.filter((t) => t.id !== clsId && !isRequest(t)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
+  const folderNames = [...new Set(Object.values(folders.data ?? {}))].sort();
+  const rows = all.filter((t) => t.id !== clsId && !isRequest(t)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
@@ -114,6 +120,22 @@ export default function Social() {
               <T size={19} weight="display" asis style={{ flex: 1 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
               {spaceOrg ? <T size={13} weight="black" color={c.muted2} onPress={() => router.push(`/org/${spaceOrg.id}`)}>org page</T> : null}
             </Row>
+            {!space && !q.trim() && openFolder ? (
+              <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
+                <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
+              </Pressable>
+            ) : null}
+            {!space && !q.trim() && !openFolder ? folderNames.map((f) => {
+              const inside = all.filter((t) => folderOf(t) === f);
+              const n = inside.filter((t) => t.unread).length;
+              return (
+                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+                  <View style={{ width: 43, height: 43, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={19} color={c.muted2} /></View>
+                  <View style={{ flex: 1 }}><T size={14.5} weight="black" asis>{f}</T><T size={13} color={c.muted2} asis lines={1}>{inside.map((t) => titleOf(t)).join(", ") || "empty"}</T></View>
+                  {n ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11} weight="black" color="#fffdf6">{n}</T></View> : <T size={13} weight="bold" color={c.muted2}>{inside.length}</T>}
+                </Pressable>
+              );
+            }) : null}
             {!space && requests.length ? (
               <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
                 <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
@@ -153,7 +175,7 @@ export default function Social() {
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
           return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
               <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} square={t.kind === "org_channel"} />
               <View style={{ flex: 1 }}>
                 <Row gap={6}>
@@ -168,6 +190,25 @@ export default function Social() {
         }}
         />
       </View>
+      <Sheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? titleOf(menuFor) : ""} sub="move this chat into a folder · only you see your folders">
+        {menuFor ? (
+          <>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {folderNames.map((f) => {
+                const on = folderOf(menuFor) === f;
+                return <Pressable key={f} onPress={async () => { try { await api.setChatFolder(menuFor.id, on ? null : f); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13.5} weight="bold" color={on ? c.bg : c.ink} asis>{f}</T></Pressable>;
+              })}
+            </View>
+            <Row>
+              <View style={{ flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
+                <TextInput value={newFolder} onChangeText={setNewFolder} placeholder="new folder name" placeholderTextColor={c.faint} maxLength={24} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+              </View>
+              <Button small label="add" disabled={!newFolder.trim()} onPress={async () => { try { await api.setChatFolder(menuFor.id, newFolder.trim().toLowerCase()); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} />
+            </Row>
+            {folderOf(menuFor) ? <T size={13} weight="black" color={c.muted2} onPress={async () => { try { await api.setChatFolder(menuFor.id, null); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }}>take it out of {folderOf(menuFor)}</T> : null}
+          </>
+        ) : null}
+      </Sheet>
       <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title="message requests" sub="people you aren't friends with yet · replying moves the chat to messages">
         {requests.map((t) => {
           const u = t.members.find((m) => m.user.id !== myId)?.user;

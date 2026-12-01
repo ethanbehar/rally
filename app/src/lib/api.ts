@@ -549,3 +549,22 @@ export async function liveVote(eventId: string): Promise<LiveVote | null> {
 export const startLiveVote = async (eventId: string, question: string, options: string[]) => check(await supabase.rpc("start_live_vote", { e: eventId, question, options })) as string;
 export const closeLiveVote = async (voteId: string) => check(await supabase.rpc("close_live_vote", { v: voteId }));
 export const castLiveVote = async (voteId: string, idx: number) => check(await supabase.rpc("cast_live_vote", { v: voteId, idx }));
+
+// ---------- chat folders + wrapped (added in a later database update; quiet until it's applied) ----------
+/** My folder for each chat: thread id -> folder name. */
+export async function chatFolders(): Promise<Record<string, string>> {
+  const r = await supabase.from("thread_members").select("thread_id, folder").eq("user_id", await uid()).not("folder", "is", null);
+  if (r.error) return {};
+  return Object.fromEntries((r.data as { thread_id: string; folder: string }[]).map((x) => [x.thread_id, x.folder]));
+}
+export async function setChatFolder(threadId: string, folder: string | null) {
+  check(await supabase.from("thread_members").update({ folder }).eq("thread_id", threadId).eq("user_id", await uid()));
+}
+export async function setChatPinned(threadId: string, pinned: boolean) {
+  check(await supabase.from("thread_members").update({ pinned }).eq("thread_id", threadId).eq("user_id", await uid()));
+}
+export type Wrapped = { year: number; events: number; checked_in: number; hosted: number; tasks_done: number; tasks_posted: number; earned_cents: number; messages: number; friends: number; orgs: number; pins: number; top_org: string | null; top_org_events: number | null };
+export async function wrapped(): Promise<Wrapped | null> {
+  const r = await supabase.rpc("my_wrapped");
+  return r.error ? null : (r.data as Wrapped);
+}
