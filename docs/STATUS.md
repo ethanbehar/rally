@@ -109,3 +109,13 @@ the project up (person or model).
 - Reactions are five icons (like, love, funny, yes, no), not emoji, to match the rest of the app.
 - Nobody is told which location groups they're in.
 - Fonts: Outfit (headings) and Figtree (body) from Google Fonts, closest free match to the prototype.
+
+## Matching the prototype (Dec 1)
+
+The app is now checked against the prototype by rendering both side by side and measuring the prototype element by element.
+
+Compared and matched: the four tabs (home, social, campus, profile), the tab bar (including the tuck-on-scroll pill with the + docking beside it), the event page, and the task and event composers.
+
+Not yet compared this way: chat, org pages, task page, map, notifications, settings, the pin composer, and the smaller screens (deals, study, market, services, opportunities). They render correctly and share the same components, but nobody has laid them next to the prototype yet.
+
+Known differences kept on purpose: campus keeps the + (the prototype shows a search button there), social keeps the story strip, and the profile week starts from today.

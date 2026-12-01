@@ -190,6 +190,8 @@ function EventForm() {
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
 
+  const line = <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />;
+  const rowInput = { flex: 1, minWidth: 0, minHeight: 52, fontSize: 16, fontFamily: fonts.body, color: c.ink } as const;
   return (
     <>
       {officerOrgs.length ? (
@@ -205,38 +207,62 @@ function EventForm() {
         </View>
       ) : null}
       <Pressable onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setCover(r.assets[0].uri); }}
-        style={{ height: cover ? 180 : 70, borderRadius: 16, borderWidth: 1.5, borderStyle: cover ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
+        style={{ height: cover ? 180 : 62, borderRadius: 14, borderWidth: 1, borderStyle: cover ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
         {cover ? <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo or flyer</T></Row>}
       </Pressable>
-      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-        <TextInput value={title} onChangeText={setTitle} placeholder="what's happening?" placeholderTextColor={c.ph} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
-        <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
-        <TextInput value={desc} onChangeText={setDesc} placeholder="add details · what to expect, who it's for" placeholderTextColor={c.ph} multiline maxLength={2000} style={{ minHeight: 80, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
-      </View>
-      <Row style={{ justifyContent: "space-between" }}>
-        <T size={14} weight="bold">when</T>
-        <Row gap={8}>
-          <Pressable onPress={() => setStart(new Date())} style={{ height: 40, paddingHorizontal: 18, borderRadius: 12, justifyContent: "center", backgroundColor: Math.abs(start.getTime() - Date.now()) < 5 * 60000 ? c.ink : c.soft }}><T size={14} weight="black" color={Math.abs(start.getTime() - Date.now()) < 5 * 60000 ? c.bg : c.ink}>now</T></Pressable>
-          {Platform.OS === "android" ? <Button small kind="soft" icon="cal" label={start.toLocaleString()} onPress={() => setShowPicker(true)} /> : null}
+      {/* one card, rows split by hairlines, the way the prototype's composer reads */}
+      <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <Row style={{ backgroundColor: c.warm, borderTopLeftRadius: 13, borderTopRightRadius: 13, paddingRight: 16 }}>
+          <TextInput value={title} onChangeText={setTitle} placeholder="what's happening?" placeholderTextColor={c.ph} maxLength={80} style={{ flex: 1, minHeight: 58, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }} />
+          {title.trim().length < 2 ? <T size={16} weight="bold" color={c.roseInk}>*</T> : null}
         </Row>
-      </Row>
-      {showPicker ? <DatePick value={start} onChange={setStart} onClose={() => setShowPicker(false)} /> : null}
-      <Field value={where} onChangeText={setWhere} placeholder="where? · e.g. Union 121, DCC 308" />
-      <Row><View style={{ flex: 1 }}><Field value={cap} onChangeText={(v) => setCap(v.replace(/\D/g, ""))} placeholder="spots · optional" keyboardType="number-pad" /></View><View style={{ flex: 1 }}><Field value={free} onChangeText={setFree} placeholder="free food? · optional" /></View></Row>
-      <Row style={{ justifyContent: "space-between", minHeight: 44 }}>
-        <Row gap={8}><Icon name="check" size={16} color={c.muted2} /><T size={14} weight="bold">take sign-ups</T></Row>
-        <Switch accessibilityLabel="Take sign-ups" value={signups} onValueChange={setSignups} trackColor={{ true: c.money, false: c.grey1 }} />
-      </Row>
-      <Row style={{ justifyContent: "space-between", minHeight: 44 }}>
-        <Row gap={8}><Icon name="clock" size={16} color={c.muted2} /><T size={14} weight="bold">post it later</T></Row>
-        <Switch accessibilityLabel="Post it later" value={later} onValueChange={setLater} trackColor={{ true: c.money, false: c.grey1 }} />
-      </Row>
-      {later ? <View style={{ gap: 6 }}><T size={12.5} color={c.muted2}>only you and your officers see it until then</T><DatePick value={goLive} onChange={setGoLive} onClose={() => {}} /></View> : null}
-      <View style={{ gap: 8 }}>
-        <T size={14} weight="bold">who sees it</T>
-        <Segmented options={[["invite", "invite only"], ["org", "members"], ["campus", "campus"]]} value={sees} onChange={(v) => { if (v === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(v); }} />
+        <TextInput value={desc} onChangeText={setDesc} placeholder="add details · what to expect, who it's for" placeholderTextColor={c.ph} multiline maxLength={2000} style={{ minHeight: 84, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+        {line}
+        <Row gap={8} style={{ paddingHorizontal: 16, minHeight: 64 }}>
+          <T size={15} weight="semi" style={{ flex: 1 }}>when</T>
+          <Pressable onPress={() => setStart(new Date())} style={{ height: 44, paddingHorizontal: 26, borderRadius: 12, justifyContent: "center", backgroundColor: Math.abs(start.getTime() - Date.now()) < 5 * 60000 ? c.ink : c.soft }}><T size={14} weight="bold" color={Math.abs(start.getTime() - Date.now()) < 5 * 60000 ? c.bg : c.ink}>now</T></Pressable>
+          <Pressable accessibilityLabel="Pick a date and time" onPress={() => setShowPicker(!showPicker)} style={{ width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: showPicker ? c.soft : "transparent" }}><Icon name="cal" size={18} color={c.ink} /></Pressable>
+        </Row>
+        {showPicker || !(Math.abs(start.getTime() - Date.now()) < 5 * 60000) ? <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}><DatePick value={start} onChange={setStart} onClose={() => setShowPicker(false)} /></View> : null}
+        {line}
+        <Row gap={10} style={{ paddingHorizontal: 16 }}><Icon name="pin" size={17} color={c.muted2} /><TextInput value={where} onChangeText={setWhere} placeholder="where? · e.g. union 121, dcc 308" placeholderTextColor={c.ph} style={rowInput} /></Row>
+        {line}
+        <Row gap={10} style={{ paddingHorizontal: 16 }}>
+          <Icon name="people" size={17} color={c.muted2} /><TextInput value={cap} onChangeText={(v) => setCap(v.replace(/\D/g, ""))} placeholder="spots · optional" placeholderTextColor={c.ph} keyboardType="number-pad" style={rowInput} />
+          <View style={{ width: 1, height: 24, backgroundColor: c.div }} />
+          <TextInput value={free} onChangeText={setFree} placeholder="free food? · optional" placeholderTextColor={c.ph} style={rowInput} />
+        </Row>
+        {line}
+        <Row gap={10} style={{ paddingHorizontal: 16, minHeight: 54 }}>
+          <Icon name="check" size={16} color={c.muted2} /><T size={15} weight="semi" style={{ flex: 1 }}>take sign-ups</T>
+          <Switch accessibilityLabel="Take sign-ups" value={signups} onValueChange={setSignups} trackColor={{ true: c.rose, false: c.grey1 }} />
+        </Row>
+        {line}
+        <Row gap={10} style={{ paddingHorizontal: 16, minHeight: 54 }}>
+          <Icon name="clock" size={16} color={c.muted2} /><T size={15} weight="semi" style={{ flex: 1 }}>post it later</T>
+          <Switch accessibilityLabel="Post it later" value={later} onValueChange={setLater} trackColor={{ true: c.rose, false: c.grey1 }} />
+        </Row>
+        {later ? <View style={{ gap: 6, paddingHorizontal: 16, paddingBottom: 12 }}><T size={12.5} color={c.muted2}>only you and your officers see it until then</T><DatePick value={goLive} onChange={setGoLive} onClose={() => {}} /></View> : null}
+        {line}
+        <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 14 }}>
+          <T size={15} weight="semi">who sees it</T>
+          {/* three stops on a line; the chosen one is the ring */}
+          <View>
+            <View style={{ position: "absolute", left: "16.6%", right: "16.6%", top: 9, height: 2, backgroundColor: c.ink }} />
+            <Row gap={0}>
+              {([["invite", "invite only"], ["org", "members"], ["campus", "campus"]] as const).map(([k, label]) => (
+                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: sees === k }} onPress={() => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} style={{ flex: 1, alignItems: "center", gap: 8 }}>
+                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: sees === k ? c.card : c.ink, borderWidth: sees === k ? 5 : 0, borderColor: c.ink }} />
+                  <T size={12} weight={sees === k ? "bold" : "semi"} color={sees === k ? c.ink : c.muted2}>{label}</T>
+                </Pressable>
+              ))}
+            </Row>
+          </View>
+        </View>
       </View>
-      <Button label={later ? "schedule event" : "post event"} onPress={post} loading={busy} disabled={title.trim().length < 2} />
+      <Pressable accessibilityRole="button" disabled={busy || title.trim().length < 2} onPress={post} style={({ pressed }) => ({ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: title.trim().length < 2 ? c.soft : c.ink, opacity: pressed || busy ? 0.9 : 1 })}>
+        <T size={15} weight="bold" color={title.trim().length < 2 ? c.faint : c.bg}>{busy ? "posting…" : later ? "schedule event" : "post"}</T>
+      </Pressable>
     </>
   );
 }
