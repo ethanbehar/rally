@@ -17,6 +17,7 @@ import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
 import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
 import { registerForPush } from "@/lib/push";
+import { spotFor } from "@/lib/places";
 import { RichBar } from "@/components/Rich";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { friendlyError, uploadImage } from "@/lib/supabase";
@@ -147,7 +148,8 @@ function TaskForm() {
     setBusy(true);
     let created: api.Task | null = null;
     try {
-      created = await api.postTask({ title: title.trim(), details: ((ongoing ? "==ongoing · could become a regular thing==\n" : "") + details.trim()) || undefined, kind: tk, pay_cents: pay, est_minutes: mins, due_at: due ? due.toISOString() : undefined, location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
+      const here = await Promise.race([currentSpot().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+      created = await api.postTask({ title: title.trim(), details: ((ongoing ? "==ongoing · could become a regular thing==\n" : "") + details.trim()) || undefined, kind: tk, pay_cents: pay, est_minutes: mins, lat: here?.lat, lng: here?.lng, due_at: due ? due.toISOString() : undefined, ...(spotFor(tk === "service" ? where : from) ?? {}), location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
       // hold the money on the poster's card now; it's charged only when they confirm
       const hold = await api.holdTaskPayment(created.id);
       const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe", ...({ customerSessionClientSecret: hold.customer_session } as object) });

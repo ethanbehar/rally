@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { Avatar, Button, Sheet, T, useToast } from "@/components/ui";
+import { placed } from "@/lib/places";
 import { useFeed, useFriendLocations, useMe, usePins, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
@@ -27,7 +28,7 @@ export default function MapScreen() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
-  const { pin } = useLocalSearchParams<{ pin?: string }>();
+  const { pin, task: taskIn } = useLocalSearchParams<{ pin?: string; task?: string }>();
   const me = useMe();
   const pins = usePins();
   const locs = useFriendLocations();
@@ -40,6 +41,7 @@ export default function MapScreen() {
   const [who, setWho] = useState<any | null>(null);
   const [ev, setEv] = useState<any | null>(null);
   const [pinSel, setPinSel] = useState<string | null>(pin ?? null);
+  const [taskSel, setTaskSel] = useState<string | null>(taskIn ?? null);
   const [group, setGroup] = useState<string | null>(null);
   const [groupMenu, setGroupMenu] = useState(false);
   const [listAll, setListAll] = useState(false);
@@ -75,14 +77,19 @@ export default function MapScreen() {
   const fly = (lat: number, lng: number) => map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400);
   const openFriend = (l: any) => { setEv(null); setPinSel(null); setWho(l); fly(l.lat, l.lng); snap(true); };
   const openEvent = (e: any) => { setWho(null); setPinSel(null); setEv(e); if (e.lat && e.lng) fly(e.lat, e.lng); snap(true); };
-  const clear = () => { setWho(null); setEv(null); setPinSel(null); setListAll(false); };
+  const clear = () => { setWho(null); setEv(null); setPinSel(null); setTaskSel(null); setListAll(false); };
 
   const out = ((locs.data ?? []) as any[]).filter((l) => l.user_id !== me.data?.id);
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
   const shown = out.filter(inGroup);
-  const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => i.event);
-  const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task").map((i) => i.task);
+  const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
+  const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name));
   const selectedPin = (pins.data ?? []).find((p) => p.id === pinSel);
+  const selectedTask = tasks.find((t) => t.id === taskSel);
+  // opened from a task card: go to where the task is
+  const flew = useRef(false);
+  useEffect(() => { if (selectedTask?.lat && selectedTask?.lng && !flew.current) { flew.current = true; const t = setTimeout(() => fly(selectedTask.lat, selectedTask.lng), 600); return () => clearTimeout(t); } }, [selectedTask]);
+  useEffect(() => { if (taskIn) { const t = setTimeout(() => snap(true), 350); return () => clearTimeout(t); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const together = who?.place_name ? shown.filter((l) => l.place_name === who.place_name && l.user_id !== who.user_id) : [];
   const hit = (s?: string | null) => (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
   const found = q.trim() ? [
@@ -127,7 +134,7 @@ export default function MapScreen() {
           </Marker>
         ))}
         {tasks.filter((t) => t.lat && t.lng).map((t) => (
-          <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => router.push(`/task/${t.id}`)}>
+          <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); snap(true); }}>
             <View style={{ alignItems: "center" }}>
               <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={22} color="#6B4A1A" /></View>
               <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{dollars(t.pay_cents)}</T></View>
@@ -225,6 +232,21 @@ export default function MapScreen() {
                 <View style={{ flex: 1, alignItems: "center" }}><T size={12.5} color={c.muted2}>when</T><T size={18} weight="bold" color={c.roseInk}>{short(ev.starts_at)}</T></View>
                 <View style={{ width: 1, backgroundColor: c.div }} />
                 <View style={{ flex: 1, alignItems: "center" }}><T size={12.5} color={c.muted2}>where</T><T size={18} weight="bold" asis lines={1}>{ev.location_name ?? "on campus"}</T></View>
+              </View>
+            </>
+          ) : selectedTask ? (
+            <>
+              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <T size={12.5} weight="black" color={c.roseInk}>paid task{selectedTask.lat ? "" : " · no exact spot on the map"}</T>
+                  <T size={19} weight="display" asis>{selectedTask.title}</T>
+                  <T size={13} color={c.muted2} asis>{[selectedTask.kind === "pickup" && selectedTask.from_name ? `${selectedTask.from_name} → ${selectedTask.to_name ?? ""}` : selectedTask.location_name, selectedTask.est_minutes ? `~${selectedTask.est_minutes} min` : null, selectedTask.poster?.full_name ? "from " + firstName(selectedTask.poster.full_name) : null].filter(Boolean).join(" · ")}</T>
+                </View>
+                <T size={24} weight="display" color={c.money}>{dollars(selectedTask.pay_cents)}</T>
+              </View>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Button label="open task" style={{ flex: 1 }} onPress={() => router.push(`/task/${selectedTask.id}`)} />
+                <Button label="close" kind="outline" style={{ flex: 1 }} onPress={clear} />
               </View>
             </>
           ) : selectedPin ? (

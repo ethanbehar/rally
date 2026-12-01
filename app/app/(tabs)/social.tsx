@@ -4,13 +4,15 @@ import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, Sh
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
-import { StoryStrip } from "@/components/Stories";
 import { OrgPane } from "@/components/OrgPane";
 import { Avatar, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
-import { useActiveTasks, useFriendLocations, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
+import { useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, publicUrl } from "@/lib/supabase";
+import { placed } from "@/lib/places";
+import { PIN_STOPS } from "@/lib/pins";
+import { Image } from "expo-image";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
 import { onNavScroll } from "@/lib/nav";
 import { useDrop } from "@/components/gestures";
@@ -47,6 +49,12 @@ export default function Social() {
   const cls = useClassSpace();
   const locs = useFriendLocations();
   const out = (locs.data ?? []) as any[];
+  // what else is on the map behind the chats: today's events, open paid tasks and live pins
+  const pins = usePins();
+  const feedQ = useFeed();
+  const feedItems = (feedQ.data ?? []) as any[];
+  const mapEvents = feedItems.filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name)).filter((e) => e.lat && e.lng).slice(0, 8);
+  const mapTasks = feedItems.filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name)).filter((t) => t.lat && t.lng).slice(0, 8);
 
   const myId = me.data?.id;
   const live = (tasks.data ?? []).filter((t) => t.status !== "open");
@@ -108,6 +116,9 @@ export default function Social() {
         <View pointerEvents="none" style={{ flex: 1 }}>
           <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
             initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+            {mapEvents.map((e: any) => <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }}><View style={{ alignItems: "center" }}><View style={{ width: 36, height: 36, borderRadius: 11, borderWidth: 2.5, borderColor: "#f3ece0", overflow: "hidden", backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 36, height: 36 }} contentFit="cover" /> : <Icon name="star" size={15} color="#4E4440" />}</View></View></Marker>)}
+            {mapTasks.map((t: any) => <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: 12, borderWidth: 2, borderColor: "#f3ece0", backgroundColor: "#f6dcae", justifyContent: "center" }}><T size={11} weight="black" color="#6B4A1A">{dollars(t.pay_cents)}</T></View></Marker>)}
+            {((pins.data ?? []) as any[]).slice(0, 10).map((p) => { const st = PIN_STOPS.find((x) => x.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind)); return st ? <Marker key={"p" + p.id} coordinate={{ latitude: p.lat, longitude: p.lng }}><View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: "#f3ece0", backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={13} color="#4E4440" /></View></Marker> : null; })}
             {out.slice(0, 8).map((l) => <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}><View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View></Marker>)}
           </MapView>
         </View>
@@ -126,10 +137,9 @@ export default function Social() {
             <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
           </Pressable>
         </View>
-        {space ? null : <StoryStrip />}
       </View>
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + (space ? 78 : 180), bottom: 0, transform: [{ translateY: drop.y }] }}>
+      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + (space ? 78 : 164), bottom: 0, transform: [{ translateY: drop.y }] }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12, display: space ? "none" : "flex" }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
@@ -222,7 +232,7 @@ export default function Social() {
             </Pressable>
           );
           return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, height: 60, marginBottom: 1, paddingHorizontal: 8, borderRadius: 11, backgroundColor: pressed ? c.press : t.unread ? "rgba(255,253,246,0.75)" : "transparent" })}>
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, height: 60, marginBottom: 1, paddingHorizontal: 8, borderRadius: 11, backgroundColor: pressed ? c.press : "transparent" })}>
               <View style={{ borderRadius: 24, borderWidth: 2, borderColor: c.bg, opacity: t.unread ? 1 : 0.86 }}><Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} /></View>
               <View style={{ flex: 1 }}>
                 <Row gap={6}>

@@ -11,7 +11,7 @@ import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useMe } from "@/hooks/data";
+import { useFriendLocations, useMe } from "@/hooks/data";
 import { Avatar, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
 import { MapWindow } from "./MiniMap";
@@ -110,6 +110,9 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   const me = useMe();
   const mine = me.data?.id === task.poster_id;
   const name = task.poster?.full_name ?? "someone";
+  // friends sharing their spot within about a five minute walk of the task
+  const locs = useFriendLocations();
+  const near = task.lat && task.lng ? ((locs.data ?? []) as any[]).filter((l) => Math.hypot((l.lat - task.lat!) * 111000, (l.lng - task.lng!) * 82000) < 400).map((l) => ({ name: l.user?.full_name ?? "a friend", path: l.user?.avatar_path ?? null })) : [];
   // starting within a couple of hours: the map takes the card, like the prototype's "right now" tasks
   const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : 9999;
   const big = soon > -30 && soon <= 150;
@@ -118,8 +121,8 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   return (
     <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }]} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
       <View style={{ height: big ? 440 : undefined }}>
-      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} />
-      <Pressable accessibilityLabel="See where on the map" onPress={() => router.push("/map")} style={{ position: "absolute", top: 0, left: 0, right: 0, height: big ? 300 : 92 }} />
+      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} />
+      <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
         ? { position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: 8, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
         : { marginTop: 92, borderTopLeftRadius: 12, borderTopRightRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>

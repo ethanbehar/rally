@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { View } from "react-native";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { T } from "./ui";
+import { Avatar, T } from "./ui";
 
 const MAP = require("../../assets/campusmap.jpg");
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; };
@@ -10,7 +10,7 @@ const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = 
 /** The campus map behind a task card, as in the prototype: a window onto the campus map picture, a rose pin
  *  with the kind of task beside it, and a "map" chip. Which part of campus shows comes from the place name,
  *  so the same place always shows the same view. */
-export function MapWindow({ place, kind }: { place: string; kind?: "pickup" | "service" | string }) {
+export function MapWindow({ place, kind, label, to, near }: { place: string; kind?: "pickup" | "service" | string; label?: string | null; to?: string | null; near?: { name: string; path: string | null }[] }) {
   const c = useColors();
   const h = hash(place || "campus");
   const x = 60 + ((h * 37) % 360), y = 700 + ((h * 53) % 500);
@@ -25,6 +25,18 @@ export function MapWindow({ place, kind }: { place: string; kind?: "pickup" | "s
         <Icon name={kind === "pickup" ? "box" : "tool"} size={22} color="#4E4440" />
       </View>
       <View style={{ position: "absolute", left: `${pin}%`, top: 30, marginLeft: -15, width: 30, height: 30, borderTopLeftRadius: 15, borderTopRightRadius: 15, borderBottomRightRadius: 15, borderBottomLeftRadius: 0, backgroundColor: c.rose ?? "#c8878b", transform: [{ rotate: "-45deg" }], shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }} />
+      {/* what's there: the place by the pin, where a pickup is headed, and friends who are close by */}
+      {label ? (
+        <View style={{ position: "absolute", left: `${pin}%`, top: 34, marginLeft: 22, maxWidth: 170, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.62)", justifyContent: "center" }}>
+          <T size={12} weight="bold" color="#fffdf6" asis lines={1}>{label}{to ? "  →  " + to : ""}</T>
+        </View>
+      ) : null}
+      {near?.length ? (
+        <View style={{ position: "absolute", left: 10, top: 10, height: 26, paddingLeft: 3, paddingRight: 9, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.9)", flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <View style={{ flexDirection: "row" }}>{near.slice(0, 3).map((f, i) => <View key={i} style={{ marginLeft: i ? -7 : 0, borderRadius: 11, borderWidth: 1.5, borderColor: "#fffdf6" }}><Avatar name={f.name} path={f.path} size={19} /></View>)}</View>
+          <T size={11.5} weight="bold" color="#4E4440">{near.length === 1 ? near[0].name.split(" ")[0] + " is nearby" : `${near.length} friends nearby`}</T>
+        </View>
+      ) : null}
     </View>
   );
 }
