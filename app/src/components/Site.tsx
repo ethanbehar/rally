@@ -9,6 +9,8 @@ import { T } from "./ui";
 export const CONTACT = "hello@rallyu.app";
 /** The registered company that owns and operates Rally. Shown on every public page. */
 export const COMPANY = "Sidetask LLC";
+/** Mailing address as registered. Written "Box", never "PO Box". */
+export const ADDRESS = ["595 New Loudon Rd", "Box 114"];
 const NAV: [string, string][] = [["features", "/features"], ["for orgs", "/for-orgs"], ["safety", "/safety"], ["about", "/about"]];
 
 export function SiteNav({ onDark }: { onDark?: boolean }) {
@@ -45,6 +47,7 @@ export function SiteFooter() {
           <T size={24} weight="display">rally</T>
           <T size={14} color={c.muted2}>the campus app for events, orgs, friends and getting things done. built by students in Troy, New York.</T>
           <T size={14} weight="bold" asis>Rally is a product of {COMPANY}.</T>
+          <T size={13.5} color={c.muted2} asis>{COMPANY}{"\n"}{ADDRESS.join("\n")}</T>
           <T size={14} weight="bold" onPress={() => Linking.openURL(`mailto:${CONTACT}`)}>{CONTACT}</T>
         </View>
         {col("product", [["features", "/features"], ["for orgs", "/for-orgs"], ["what's on at RPI", "/visit/RPI"], ["sign in", "/sign-in"]])}

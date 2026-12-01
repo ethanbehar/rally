@@ -1,4 +1,4 @@
-import { Block, COMPANY, CONTACT, P, SitePage } from "@/components/Site";
+import { ADDRESS, Block, COMPANY, CONTACT, P, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
 
 export default function About() {
@@ -14,6 +14,7 @@ export default function About() {
       </Block>
       <Block title="the company">
         <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is built, owned and operated by {COMPANY}, a company founded by students at Rensselaer Polytechnic Institute. This website, rallyu.app, is {COMPANY}'s official site for the Rally app.</T>
+        <T size={15} asis style={{ lineHeight: 23 }}>{COMPANY}{"\n"}{ADDRESS.join("\n")}</T>
       </Block>
       <Block title="get in touch"><P>questions, ideas, or want rally at your school? write to {CONTACT}.</P></Block>
     </SitePage>

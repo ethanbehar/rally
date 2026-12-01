@@ -17,7 +17,7 @@ export default function Privacy() {
     <SitePage title="privacy policy" lead="what rally collects, who sees it, and how to delete it.">
       <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is operated by Sidetask LLC (&quot;Rally&quot;, &quot;we&quot;). This policy covers the Rally app and rallyu.app.</T>
       {S.map(([h, b]) => <Block key={h} title={h}>{b}</Block>)}
-      <T size={14} asis>Last updated November 2026 · Sidetask LLC · hello@rallyu.app</T>
+      <T size={14} asis>Last updated November 2026 · Sidetask LLC, 595 New Loudon Rd, Box 114 · hello@rallyu.app</T>
     </SitePage>
   );
 }

@@ -1,5 +1,5 @@
 import { Linking, Pressable, View } from "react-native";
-import { Block, COMPANY, CONTACT, P, SitePage } from "@/components/Site";
+import { ADDRESS, Block, COMPANY, CONTACT, P, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
 import { useColors } from "@/lib/theme";
 
@@ -20,7 +20,7 @@ export default function Contact() {
         {row("bring rally to your school", "students, student government and campus offices: we'd like to hear from you.", "rally at my school")}
         {row("press and partnerships", "local businesses with student deals, and anyone writing about campus life.", "press / partnership")}
       </View>
-      <Block title="who we are"><T size={16.5} asis style={{ lineHeight: 25 }}>{COMPANY} · maker of Rally · Troy, New York · {CONTACT}</T></Block>
+      <Block title="who we are"><T size={16.5} asis style={{ lineHeight: 25 }}>{COMPANY}, maker of Rally{"\n"}{ADDRESS.join("\n")}{"\n"}{CONTACT}</T></Block>
     </SitePage>
   );
 }
