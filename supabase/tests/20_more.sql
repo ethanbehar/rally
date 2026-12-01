@@ -166,7 +166,7 @@ reset role;
 select pg_temp.as_user(:'C');
 do $$ begin
   if (select count(*) from public.user_locations) <> 0 then raise exception 'location visible outside groups'; end if;
-  if (select count(*) from public.share_groups) <> 0 then raise exception 'someone else''s groups visible'; end if;
+  if (select count(*) from public.share_groups where owner_id <> auth.uid()) <> 0 then raise exception 'someone else''s groups visible'; end if;
 end $$;
 reset role;
 select pg_temp.as_user(:'B'); insert into public.share_group_members values ('77777777-0000-0000-0000-000000000001', :'C'); reset role;

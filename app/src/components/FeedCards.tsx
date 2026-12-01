@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 import type { EventRow, FeedItem, Task } from "@/lib/api";
 import * as api from "@/lib/api";
-import { ago, firstName, proofLine, when } from "@/lib/format";
+import { agoLabel, ago, firstName, proofLine, when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
@@ -100,7 +100,7 @@ export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { 
       </View>
       <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
         {e.description ? <T size={14} weight="regular" lines={2} asis><Name>{hostName}</Name> {e.description}</T> : null}
-        <T size={12} color={c.muted}>{ago(e.created_at)} ago</T>
+        <T size={12} color={c.muted}>{agoLabel(e.created_at)}</T>
       </View>
     </Pressable>
   );
@@ -162,7 +162,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       {task.details ? <T size={14.5} lines={3} asis><Name>{name}</Name> {task.details.replace(/==|\*\*/g, "")}</T> : null}
-      <T size={12.5} color={c.roseInk}>{ago(task.created_at)} ago</T>
+      <T size={12.5} color={c.roseInk}>{agoLabel(task.created_at)}</T>
       </View>
       </View>
     </Card>
@@ -195,7 +195,7 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
       <Row gap={10} style={{ paddingHorizontal: 4, paddingBottom: 2 }}>
         <View style={{ flex: 1 }}>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
-          <T size={12.5} color={c.muted2} asis lines={1}>{ago(post.created_at)} · {name}</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>{agoLabel(post.created_at)} · {name}</T>
         </View>
         {post.org ? (
           <Pressable accessibilityLabel={remind ? "Reminder on" : "Remind me about the next one"} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: remind ? c.ink : "transparent", justifyContent: "center" }}>
@@ -239,7 +239,7 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
         {isNewOrg ? null : <Upvote postId={post.id} />}
         {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => router.push(`/post/${post.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
         <View style={{ flex: 1 }} />
-        <T size={12} color={c.muted}>{ago(post.created_at)}</T>
+        <T size={12} color={c.muted}>{agoLabel(post.created_at)}</T>
       </Row>
     </Card>
   );
@@ -267,7 +267,7 @@ export function UpdateCard({ update }: { update: any }) {
         </View>
         <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 9, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="black" color={c.bg}>view</T></View>
       </Pressable>
-      <T size={12} color={c.muted}>{ago(update.created_at)}</T>
+      <T size={12} color={c.muted}>{agoLabel(update.created_at)}</T>
     </Card>
   );
 }

@@ -46,3 +46,9 @@ export function proofLine(friendNames: string[], total: number, verb: string): s
   if (!f.length) return `${total} ${verb}`;
   return `${f.join(", ")}${rest > 0 ? ` + ${rest} other${rest === 1 ? "" : "s"}` : ""} ${verb}`;
 }
+
+/** The same, as a phrase: "8h ago", "just now", or the date once it's older than a week. */
+export function agoLabel(iso: string, now = new Date()): string {
+  const a = ago(iso, now);
+  return a === "now" ? "just now" : /^\d+[mhd]$/.test(a) ? a + " ago" : a;
+}

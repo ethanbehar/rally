@@ -68,7 +68,7 @@ export default function You() {
   const weekStart = new Date(today.getTime() - ((today.getDay() + 6) % 7) * DAY);   // monday
   const itemsOn = (d: Date) => (week.data ?? []).filter((w) => startOfDay(new Date(w.at)).getTime() === d.getTime());
   const classesOn = (d: Date) => (classes.data ?? []).filter((b) => b.days.includes(d.getDay())).sort((x, y) => x.start_min - y.start_min);
-  const closeIds = new Set(((groups.data ?? []) as any[]).flatMap((g) => (g.members ?? []).map((m: any) => m.user_id)));
+  const closeIds = new Set(((groups.data ?? []) as any[]).filter((g) => g.name === "close friends").flatMap((g) => (g.members ?? []).map((m: any) => m.user_id)));
   const allFriends = friends.data ?? [];
   const people = (closeIds.size ? allFriends.filter((f) => closeIds.has(f.id)) : allFriends).slice(0, 8);
   const seeChips = [p.pronouns, p.hometown ? "from " + p.hometown : null].filter(Boolean) as string[];
