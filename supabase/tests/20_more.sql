@@ -478,6 +478,23 @@ select pg_temp.as_user(:'C');
 do $$ begin if not exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-00000000000a') then raise exception 'unblock did not restore visibility'; end if; end $$;
 reset role;
 
+-- ---------- opportunities ----------
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$insert into public.opportunities (school_id, title, who) values (public.my_school(), 'fake job', 'nobody')$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'B');
+insert into public.opportunities (id, school_id, org_id, title, who, pay, apply_url) values ('bbbbbbbb-0000-0000-0000-000000000001', public.my_school(), current_setting('t.club')::uuid, 'route setter', 'Climbing Club', '$16/hr', 'mailto:hello@rallyu.app');
+select pg_temp.expect_error($q$insert into public.opportunities (school_id, org_id, title, who, apply_url) values (public.my_school(), current_setting('t.club')::uuid, 'bad link', 'x co', 'javascript:alert(1)')$q$, 'check constraint');
+insert into public.opportunities (school_id, org_id, title, who, closes_at) values (public.my_school(), current_setting('t.club')::uuid, 'closed role', 'Climbing Club', current_date - 1);
+reset role;
+select pg_temp.as_user(:'C');
+insert into public.opportunity_saves (opportunity_id) values ('bbbbbbbb-0000-0000-0000-000000000001');
+do $$ begin if (select count(*) from public.opportunities) <> 1 then raise exception 'students should see open opportunities only'; end if; end $$;
+reset role;
+select pg_temp.as_user(:'D');
+do $$ begin if (select count(*) from public.opportunity_saves) <> 0 then raise exception 'someone else''s saves visible'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

@@ -647,3 +647,25 @@ export async function myBlocks(): Promise<{ user_id: string; full_name: string; 
   return r.error ? [] : (r.data as any[]);
 }
 export const unblockUser = async (id: string) => check(await supabase.rpc("unblock_user", { other: id }));
+
+// ---------- opportunities (added in a later database update; quiet until it's applied) ----------
+export const OPP_KINDS = ["job", "research", "internship", "volunteer", "other"] as const;
+export type Opportunity = { id: string; org_id: string | null; posted_by: string; kind: (typeof OPP_KINDS)[number]; title: string; who: string; description: string | null; pay: string | null; apply_url: string | null; closes_at: string | null; created_at: string; saved: boolean };
+export async function opportunities(): Promise<Opportunity[]> {
+  const [r, sv] = await Promise.all([
+    supabase.from("opportunities").select("*").order("created_at", { ascending: false }).limit(100),
+    supabase.from("opportunity_saves").select("opportunity_id"),
+  ]);
+  if (r.error) return [];
+  const saved = new Set(((sv.data ?? []) as { opportunity_id: string }[]).map((x) => x.opportunity_id));
+  return (r.data as any[]).map((o) => ({ ...o, saved: saved.has(o.id) }));
+}
+export async function createOpportunity(a: { org_id?: string | null; kind: Opportunity["kind"]; title: string; who: string; description?: string; pay?: string; apply_url?: string; closes_at?: string | null }) {
+  const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
+  check(await supabase.from("opportunities").insert({ ...a, school_id: me_.school_id }));
+}
+export async function saveOpportunity(id: string, on: boolean) {
+  if (on) check(await supabase.from("opportunity_saves").insert({ opportunity_id: id }));
+  else check(await supabase.from("opportunity_saves").delete().eq("opportunity_id", id).eq("user_id", await uid()));
+}
+export async function deleteOpportunity(id: string) { check(await supabase.from("opportunities").delete().eq("id", id)); }

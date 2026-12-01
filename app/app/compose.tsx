@@ -143,6 +143,8 @@ function EventForm() {
   const [cap, setCap] = useState("");
   const [free, setFree] = useState("");
   const [signups, setSignups] = useState(false);
+  const [later, setLater] = useState(false);
+  const [goLive, setGoLive] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; });
   const [sees, setSees] = useState<"invite" | "org" | "campus">("campus");
   const [busy, setBusy] = useState(false);
   const [showPicker, setShowPicker] = useState(Platform.OS !== "android");
@@ -151,9 +153,9 @@ function EventForm() {
     setBusy(true);
     try {
       const cover_path = cover ? await uploadImage("media", cover, "events") : null;
-      const e = await api.createEvent({ title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host, signup_required: signups, ...({ visibility: sees === "org" && !host ? "campus" : sees } as object) });
+      const e = await api.createEvent({ title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host, signup_required: signups, ...(later ? ({ publish_at: goLive.toISOString() } as object) : {}), ...({ visibility: sees === "org" && !host ? "campus" : sees } as object) });
       qc.invalidateQueries({ queryKey: ["feed"] });
-      toast("your event is up");
+      toast(later ? `scheduled · goes up ${goLive.toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase()}` : "your event is up");
       router.replace(`/event/${(e as any).id}`);
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
@@ -195,11 +197,16 @@ function EventForm() {
         <Row gap={8}><Icon name="check" size={16} color={c.muted2} /><T size={14} weight="bold">take sign-ups</T></Row>
         <Switch accessibilityLabel="Take sign-ups" value={signups} onValueChange={setSignups} trackColor={{ true: c.money, false: c.grey1 }} />
       </Row>
+      <Row style={{ justifyContent: "space-between", minHeight: 44 }}>
+        <Row gap={8}><Icon name="clock" size={16} color={c.muted2} /><T size={14} weight="bold">post it later</T></Row>
+        <Switch accessibilityLabel="Post it later" value={later} onValueChange={setLater} trackColor={{ true: c.money, false: c.grey1 }} />
+      </Row>
+      {later ? <View style={{ gap: 6 }}><T size={12.5} color={c.muted2}>only you and your officers see it until then</T><DatePick value={goLive} onChange={setGoLive} onClose={() => {}} /></View> : null}
       <View style={{ gap: 8 }}>
         <T size={14} weight="bold">who sees it</T>
         <Segmented options={[["invite", "invite only"], ["org", "members"], ["campus", "campus"]]} value={sees} onChange={(v) => { if (v === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(v); }} />
       </View>
-      <Button label="post event" onPress={post} loading={busy} disabled={title.trim().length < 2} />
+      <Button label={later ? "schedule event" : "post event"} onPress={post} loading={busy} disabled={title.trim().length < 2} />
     </>
   );
 }
