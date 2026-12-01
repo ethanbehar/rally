@@ -1,4 +1,5 @@
 import { Block, P, SitePage } from "@/components/Site";
+import { T } from "@/components/ui";
 
 // Starter terms. Have a lawyer review before launch (payments, tasks and liability especially).
 const S: [string, string][] = [
@@ -13,8 +14,9 @@ const S: [string, string][] = [
 export default function Terms() {
   return (
     <SitePage title="terms of use" lead="the short version of the rules for using rally.">
+      <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is a service of Sidetask LLC (&quot;Rally&quot;, &quot;we&quot;). By using the Rally app or rallyu.app you agree to these terms.</T>
       {S.map(([h, b]) => <Block key={h} title={h}>{b}</Block>)}
-      <P>last updated November 2026 · questions: hello@rallyu.app</P>
+      <T size={14} asis>Last updated November 2026 · Sidetask LLC · hello@rallyu.app</T>
     </SitePage>
   );
 }

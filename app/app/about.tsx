@@ -1,4 +1,5 @@
-import { Block, CONTACT, P, SitePage } from "@/components/Site";
+import { Block, COMPANY, CONTACT, P, SitePage } from "@/components/Site";
+import { T } from "@/components/ui";
 
 export default function About() {
   return (
@@ -10,6 +11,9 @@ export default function About() {
         <P>your data isn't the product: no ads, and we don't sell information about you.</P>
         <P>real names, real people: you use the name people know you by, and the verified check means an ID was matched.</P>
         <P>your school doesn't read your chats.</P>
+      </Block>
+      <Block title="the company">
+        <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is built, owned and operated by {COMPANY}, a company founded by students at Rensselaer Polytechnic Institute. This website, rallyu.app, is {COMPANY}'s official site for the Rally app.</T>
       </Block>
       <Block title="get in touch"><P>questions, ideas, or want rally at your school? write to {CONTACT}.</P></Block>
     </SitePage>

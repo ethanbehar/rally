@@ -7,6 +7,8 @@ import { heroGradient, useColors } from "@/lib/theme";
 import { T } from "./ui";
 
 export const CONTACT = "hello@rallyu.app";
+/** The registered company that owns and operates Rally. Shown on every public page. */
+export const COMPANY = "Sidetask LLC";
 const NAV: [string, string][] = [["features", "/features"], ["for orgs", "/for-orgs"], ["safety", "/safety"], ["about", "/about"]];
 
 export function SiteNav({ onDark }: { onDark?: boolean }) {
@@ -42,6 +44,7 @@ export function SiteFooter() {
         <View style={{ flex: 1, minWidth: 240, gap: 8 }}>
           <T size={24} weight="display">rally</T>
           <T size={14} color={c.muted2}>the campus app for events, orgs, friends and getting things done. built by students in Troy, New York.</T>
+          <T size={14} weight="bold" asis>Rally is a product of {COMPANY}.</T>
           <T size={14} weight="bold" onPress={() => Linking.openURL(`mailto:${CONTACT}`)}>{CONTACT}</T>
         </View>
         {col("product", [["features", "/features"], ["for orgs", "/for-orgs"], ["what's on at RPI", "/visit/RPI"], ["sign in", "/sign-in"]])}
@@ -49,7 +52,7 @@ export function SiteFooter() {
         {col("legal", [["privacy policy", "/privacy"], ["terms of use", "/terms"]])}
       </View>
       <View style={{ width: "100%", maxWidth: 1080, marginTop: 30, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.line }}>
-        <T size={12.5} color={c.muted2}>© {new Date().getFullYear()} Rally. made for students, by students.</T>
+        <T size={12.5} color={c.muted2} asis>© {new Date().getFullYear()} {COMPANY}. All rights reserved. Rally and rallyu.app are owned and operated by {COMPANY}.</T>
       </View>
     </View>
   );

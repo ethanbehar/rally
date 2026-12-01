@@ -36,6 +36,7 @@ export default function Welcome() {
             <Pressable accessibilityRole="link" onPress={() => router.push("/visit/RPI")} style={{ height: 54, paddingHorizontal: 26, borderRadius: 27, borderWidth: 2, borderColor: CREAM, justifyContent: "center" }}><T size={16} weight="black" color={CREAM}>see what's on at RPI</T></Pressable>
           </View>
           <T size={13.5} weight="bold" color={CREAM} style={{ opacity: 0.9 }}>live now at Rensselaer Polytechnic Institute · the iPhone app is on its way</T>
+          <T size={13} weight="bold" color={CREAM} asis style={{ opacity: 0.9 }}>Rally is a product of Sidetask LLC</T>
         </View>
       </LinearGradient>
 

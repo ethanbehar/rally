@@ -1,4 +1,5 @@
 import { Block, P, SitePage } from "@/components/Site";
+import { T } from "@/components/ui";
 
 // Plain-language privacy policy. Have a lawyer review before launch; App Store requires a URL to this page.
 const S: [string, string][] = [
@@ -14,8 +15,9 @@ const S: [string, string][] = [
 export default function Privacy() {
   return (
     <SitePage title="privacy policy" lead="what rally collects, who sees it, and how to delete it.">
+      <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is operated by Sidetask LLC (&quot;Rally&quot;, &quot;we&quot;). This policy covers the Rally app and rallyu.app.</T>
       {S.map(([h, b]) => <Block key={h} title={h}>{b}</Block>)}
-      <P>last updated November 2026 · questions: hello@rallyu.app</P>
+      <T size={14} asis>Last updated November 2026 · Sidetask LLC · hello@rallyu.app</T>
     </SitePage>
   );
 }
