@@ -273,6 +273,23 @@ select pg_temp.as_user(:'C'); select public.study_check_out();
 do $$ begin if (select count(*) from public.spot_counts()) <> 0 then raise exception 'check-out failed'; end if; end $$;
 reset role;
 
+-- ---------- move-out swap + housing ----------
+select pg_temp.as_user(:'C');
+insert into public.listings (id, school_id, kind, title, price_cents, category) values ('aaaaaaaa-0000-0000-0000-000000000001', public.my_school(), 'item', 'mini fridge', 4000, 'kitchen');
+reset role;
+select pg_temp.as_user(:'D');
+do $$ begin if (select count(*) from public.listings) <> 1 then raise exception 'listing not visible to the school'; end if; end $$;
+update public.listings set price_cents = 1 where id = 'aaaaaaaa-0000-0000-0000-000000000001';
+select pg_temp.expect_error($q$insert into public.listings (school_id, seller_id, kind, title, price_cents) values (public.my_school(), '00000000-0000-0000-0000-00000000000c', 'item', 'not mine', 0)$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select price_cents from public.listings where id = 'aaaaaaaa-0000-0000-0000-000000000001') <> 4000 then raise exception 'someone else changed a listing'; end if; end $$;
+update public.listings set status = 'gone' where id = 'aaaaaaaa-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.as_user(:'D');
+do $$ begin if (select count(*) from public.listings) <> 0 then raise exception 'sold listing still visible'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

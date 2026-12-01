@@ -117,6 +117,14 @@ export default function Campus() {
           <Pressable onPress={() => setSeg("tasks")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <Icon name="box" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>tasks</T><T size={13} color={c.muted2}>{tasks.length ? `${tasks.length} open · ${dollars(tasks[0].pay_cents)} and up` : "none open"}</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
+          <Row gap={12}>
+            <Pressable onPress={() => router.push("/market?kind=item")} style={{ flex: 1, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 2 }}>
+              <Icon name="box" size={20} color={c.ink} /><T size={15} weight="black">move-out swap</T><T size={12.5} color={c.muted2}>buy and sell with students</T>
+            </Pressable>
+            <Pressable onPress={() => router.push("/market?kind=sublet")} style={{ flex: 1, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 2 }}>
+              <Icon name="home" size={20} color={c.ink} /><T size={15} weight="black">housing</T><T size={12.5} color={c.muted2}>sublets and rooms</T>
+            </Pressable>
+          </Row>
           <Pressable onPress={() => router.push("/study")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <Icon name="cap" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>study spots</T><T size={13} color={c.muted2}>see where friends are working</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>

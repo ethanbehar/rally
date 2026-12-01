@@ -484,3 +484,21 @@ export async function addStudySpot(a: { name: string; building?: string; vibe: S
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
   check(await supabase.from("study_spots").insert({ ...a, school_id: me_.school_id, created_by: await uid() }));
 }
+
+// ---------- move-out swap + housing (added in a later database update; quiet until it's applied) ----------
+export const LISTING_CATEGORIES = { item: ["furniture", "electronics", "books", "kitchen", "clothes", "bike", "other"], sublet: ["room", "apartment"] } as const;
+export type Listing = {
+  id: string; seller_id: string; kind: "item" | "sublet"; title: string; description: string | null; price_cents: number; category: string;
+  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string;
+  seller?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean };
+};
+export async function listings(kind: Listing["kind"]): Promise<Listing[]> {
+  const r = await supabase.from("listings").select(`*, seller:profiles(${card}, verified)`).eq("kind", kind).order("created_at", { ascending: false }).limit(100);
+  return r.error ? [] : (r.data as Listing[]);
+}
+export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null }) {
+  const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
+  check(await supabase.from("listings").insert({ ...a, school_id: me_.school_id }));
+}
+export async function setListingStatus(id: string, status: Listing["status"]) { check(await supabase.from("listings").update({ status }).eq("id", id)); }
+export async function deleteListing(id: string) { check(await supabase.from("listings").delete().eq("id", id)); }
