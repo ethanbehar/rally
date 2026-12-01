@@ -1,7 +1,7 @@
 // verify: the checkmark. Uses Stripe Identity, which scans the student's ID and
 // matches a selfie to the ID photo. Stripe stores the images; Rally keeps only
 // the outcome. The webhook (stripe-webhook) approves the verification.
-import { admin, callerId, cors, fail, json, stripe } from "../_shared/clients.ts";
+import { admin, APP_URL, callerId, cors, fail, json, stripe } from "../_shared/clients.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -18,6 +18,7 @@ Deno.serve(async (req) => {
       document: { require_matching_selfie: true, allowed_types: ["id_card", "driving_license", "passport"] },
     },
     metadata: { rally_user: uid, rally_verification: v!.id },
+    return_url: `${APP_URL}/verify?done=1`,   // where the web check sends people back to
   });
   const key = await stripe.ephemeralKeys.create(
     { verification_session: session.id },

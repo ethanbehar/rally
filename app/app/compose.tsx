@@ -78,7 +78,7 @@ function TaskForm() {
 
   const post = async () => {
     if (RIDE_WORDS.test(title + " " + details)) { toast("ride posts aren't allowed on rally"); return; }
-    if (!paymentsAvailable) { toast("paid tasks are posted from the iPhone app · the card step needs your phone"); return; }
+    if (!paymentsAvailable) { toast("paid tasks aren't switched on yet"); return; }
     setBusy(true);
     let created: api.Task | null = null;
     try {

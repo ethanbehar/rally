@@ -2,7 +2,7 @@ import { paymentsAvailable, useStripeIdentity } from "@/lib/pay";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { Image, View } from "react-native";
+import { Image, Platform, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Button, Card, Row, Screen, T, useToast } from "@/components/ui";
 import { useMe } from "@/hooks/data";
@@ -21,10 +21,17 @@ export default function Verify() {
   const toast = useToast();
   const qc = useQueryClient();
   const me = useMe();
-  const { why } = useLocalSearchParams<{ why?: string }>();
+  const { why, done } = useLocalSearchParams<{ why?: string; done?: string }>();
+  // back from the web id check
+  useEffect(() => {
+    if (!done) return;
+    toast("submitted · your check shows up in a minute or two");
+    const t = setTimeout(() => qc.invalidateQueries({ queryKey: ["me"] }), 12_000);
+    return () => clearTimeout(t);
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const { status, present, loading } = useStripeIdentity(async () => {
     const s = await api.startVerification();
-    return { sessionId: s.session_id, ephemeralKeySecret: s.ephemeral_key, brandLogo: Image.resolveAssetSource(require("../assets/icon.png")) };
+    return { sessionId: s.session_id, ephemeralKeySecret: s.ephemeral_key, brandLogo: Platform.OS === "web" ? (undefined as never) : Image.resolveAssetSource(require("../assets/icon.png")), ...({ url: s.url } as object) };
   });
 
   useEffect(() => {
@@ -56,7 +63,7 @@ export default function Verify() {
           <Row key={t} gap={8}><Icon name="check" size={15} color="#8FC1E3" stroke={3} /><T size={13} color={c.muted2}>{t}</T></Row>
         ))}
       </View>
-      {paymentsAvailable ? <Button label="start" loading={loading} onPress={present} /> : <T size={14} weight="bold" center>the id scan uses your phone's camera · open rally on your iPhone to do this</T>}
+      {paymentsAvailable ? <Button label="start" loading={loading} onPress={present} /> : <T size={14} weight="bold" center>the id check isn't switched on yet</T>}
     </Screen>
   );
 }
