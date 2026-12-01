@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { StoryStrip } from "@/components/Stories";
+import { OrgPane } from "@/components/OrgPane";
 import { Avatar, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
 import { useActiveTasks, useFriendLocations, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -111,16 +112,16 @@ export default function Social() {
       <View pointerEvents="box-none" style={{ paddingTop: insets.top + 17, paddingHorizontal: 16 }}>
         <View pointerEvents="box-none">
           <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
-          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
+          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} style={{ display: space ? "none" : "flex", alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
             {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
             <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
           </Pressable>
         </View>
-        <StoryStrip />
+        {space ? null : <StoryStrip />}
       </View>
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + 180, bottom: 0, transform: [{ translateY: drop.y }] }}>
-        <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
+      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + (space ? 78 : 180), bottom: 0, transform: [{ translateY: drop.y }] }}>
+        <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12, display: space ? "none" : "flex" }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
             <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
@@ -133,8 +134,7 @@ export default function Social() {
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
-          <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", alignSelf: "center", marginTop: 4, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
-          <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
+          <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
         <FlatList
           style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }, { overscrollBehavior: "none" } as object]}
@@ -145,7 +145,8 @@ export default function Social() {
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 200 }}
           ListHeaderComponent={<View>
-            <Row style={{ paddingHorizontal: 6, height: 44 }}>
+            {space ? <OrgPane orgId={space} /> : null}
+            <Row style={{ paddingHorizontal: 6, height: 44, display: space ? "none" : "flex" }}>
               <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
               {spaceOrg ? <T size={13} weight="black" color={c.muted2} onPress={() => router.push(`/org/${spaceOrg.id}`)}>org page</T> : null}
             </Row>
@@ -203,6 +204,14 @@ export default function Social() {
           ListEmptyComponent={threads.isLoading ? <Loading /> : <Empty title={space ? "no channels yet" : "no chats yet"} sub={space ? undefined : "message a friend or join an org to get its chat"} />}
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
+          if (space) return (
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 42, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed || t.unread ? c.soft : "transparent" })}>
+              <T size={17} color={c.muted2} style={{ width: 16, textAlign: "center" }}>#</T>
+              <T size={15} weight={t.unread ? "bold" : "regular"} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
+              {(t as any).officers_only ? <T size={11} weight="bold" color={c.roseInk}>officers</T> : null}
+              {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+            </Pressable>
+          );
           return (
             <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, height: 60, marginBottom: 1, paddingHorizontal: 8, borderRadius: 11, backgroundColor: pressed ? c.press : t.unread ? "rgba(255,253,246,0.75)" : "transparent" })}>
               <View style={{ borderRadius: 24, borderWidth: 2, borderColor: c.bg, opacity: t.unread ? 1 : 0.86 }}><Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} /></View>
