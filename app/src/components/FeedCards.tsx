@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useRef } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 import type { EventRow, FeedItem, Task } from "@/lib/api";
+import * as api from "@/lib/api";
 import { ago, firstName, proofLine, when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
@@ -170,6 +171,34 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
   const isNews = post.kind === "news";
   const isNewOrg = post.kind === "new_org";
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
+  const [remind, setRemind] = useState(false);
+  // a recap with a few photos is the prototype's "went to" card: the collage, one line, and "remind me" for the next one
+  if (post.kind === "recap" && photos.length > 1) return (
+    <Card style={{ borderRadius: 14, padding: 10, gap: 10 }} onLongPress={onMenu} onPress={() => (post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
+      <View style={{ height: 190, flexDirection: "row", gap: 4, borderRadius: 12, overflow: "hidden", backgroundColor: c.soft }}>
+        <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
+        <View style={{ flex: 1, gap: 4 }}>
+          {photos.slice(1, 3).map((ph, i) => (
+            <View key={ph} style={{ flex: 1 }}>
+              <Image source={{ uri: publicUrl("media", ph)! }} style={{ flex: 1 }} contentFit="cover" />
+              {i === 1 && photos.length > 3 ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.5)", alignItems: "center", justifyContent: "center" }}><T size={20} weight="display" color="#FFFBF2">+{photos.length - 3}</T></View> : null}
+            </View>
+          ))}
+        </View>
+      </View>
+      <Row gap={10} style={{ paddingHorizontal: 4, paddingBottom: 2 }}>
+        <View style={{ flex: 1 }}>
+          <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>{ago(post.created_at)} · {name}</T>
+        </View>
+        {post.org ? (
+          <Pressable accessibilityLabel={remind ? "Reminder on" : "Remind me about the next one"} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: remind ? c.ink : "transparent", justifyContent: "center" }}>
+            <T size={13} weight="bold" color={remind ? c.bg : c.ink}>{remind ? "we'll remind you" : "remind me"}</T>
+          </Pressable>
+        ) : null}
+      </Row>
+    </Card>
+  );
   return (
     <Card style={ART} onLongPress={onMenu} onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
       {photos.length > 1 ? (

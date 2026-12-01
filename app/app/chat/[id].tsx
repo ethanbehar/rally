@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView, SharedPhotos } from "@/components/ChatView";
-import { ActionList, Avatar, Button, Field, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useFriends, useMe, useThread, useThreads } from "@/hooks/data";
+import { Icon } from "@/components/Icon";
+import { Avatar, Button, Field, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { useFriendLocations, useFriends, useMe, useThread, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
@@ -19,6 +20,7 @@ export default function Chat() {
   const me = useMe();
   const friends = useFriends();
   const all = useThreads();
+  const locs = useFriendLocations();
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const [rename, setRename] = useState(false);
@@ -34,20 +36,34 @@ export default function Chat() {
   const dm = t.kind === "dm" ? others[0] : null;
   const next = (all.data ?? []).find((x) => x.unread && x.id !== t.id && x.kind !== "task");
   const group = t.kind === "group" && !(t as any).class_year;
+  const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
+  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : setMenu(true));
+  const outNow = ((locs.data ?? []) as any[]).filter((l) => people.some((p) => p.id === l.user_id));
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
+  const tile = { flex: 1, height: 64, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 5 } as const;
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
   };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
       <Row gap={8} style={{ paddingLeft: 4, paddingRight: 12, paddingVertical: 8 }}>
-        <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} />
-        <Avatar name={title} path={dm?.avatar_path} size={40} square={t.kind === "org_channel"} />
-        <View style={{ flex: 1 }}>
-          <T size={15} weight="bold" asis lines={1} onPress={() => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : group ? setMenu(true) : undefined)}>{title}</T>
-          <T size={12} color={c.roseInk}>{t.kind === "dm" ? "direct message" : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
-        </View>
+        <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={{ height: 40, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 3 }}>
+          <Icon name="back" size={20} color={c.ink} />
+          {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}
+        </Pressable>
+        <Pressable onPress={openInfo} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 9 }}>
+          {group && others.length > 1 ? (
+            <View style={{ width: 44, height: 40 }}>
+              <View style={{ position: "absolute", left: 0, top: 0 }}><Avatar name={others[0].full_name} path={others[0].avatar_path} size={28} /></View>
+              <View style={{ position: "absolute", right: 0, bottom: 0, borderRadius: 17, borderWidth: 2, borderColor: c.bg }}><Avatar name={others[1].full_name} path={others[1].avatar_path} size={28} /></View>
+            </View>
+          ) : <Avatar name={title} path={dm?.avatar_path} size={40} square={t.kind === "org_channel"} />}
+          <View style={{ flex: 1 }}>
+            <T size={15} weight="bold" asis lines={1}>{title}</T>
+            <T size={12} color={group ? c.muted2 : c.roseInk} asis lines={1}>{t.kind === "dm" ? "direct message" : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
+          </View>
+        </Pressable>
         <IconButton name="cal" label="Make a plan" size={17} square bg={c.soft} onPress={() => router.push("/compose?kind=event")} />
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
@@ -60,21 +76,39 @@ export default function Chat() {
       ) : null}
       <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
 
-      <Sheet open={menu} onClose={() => setMenu(false)} title={title} sub={`${people.length} people`}>
-        {people.map((p) => (
-          <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Avatar name={p.full_name} path={p.avatar_path} size={34} /><T size={15} weight="bold" asis>{p.full_name}</T>
+      <Sheet open={menu} onClose={() => setMenu(false)}>
+        <View style={{ alignItems: "center", gap: 6, paddingTop: 2 }}>
+          <Row gap={0}>{(group ? people.slice(0, 3) : people.slice(0, 1)).map((p, i) => <View key={p.id} style={{ marginLeft: i ? -16 : 0, borderRadius: 34, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={60} /></View>)}</Row>
+          <T size={21} weight="display" asis center onPress={group ? () => { setName(t.name ?? ""); setMenu(false); setRename(true); } : undefined}>{title}</T>
+          <T size={13} color={c.muted2}>{group ? "group chat" : t.kind === "org_channel" ? "channel" : "chat"} · {people.length} people</T>
+        </View>
+        <Row gap={8}>
+          {group ? <Pressable onPress={() => { setMenu(false); setAdding(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={19} color={c.ink} /><T size={12.5} weight="bold">add people</T></Pressable> : null}
+          <Pressable onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="bell" size={19} color={c.ink} /><T size={12.5} weight="bold">{muted.data ? "muted" : "notifications"}</T></Pressable>
+          <Pressable onPress={() => { setMenu(false); setShared(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="camera" size={19} color={c.ink} /><T size={12.5} weight="bold">shared</T></Pressable>
+        </Row>
+        <Pressable onPress={() => { setMenu(false); router.push("/map"); }} style={{ height: 96, borderRadius: 16, overflow: "hidden", backgroundColor: c.map, padding: 12, justifyContent: "space-between" }}>
+          <Row gap={0}>{outNow.slice(0, 5).map((l: any, i: number) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 18, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View>)}</Row>
+          <Row style={{ justifyContent: "space-between" }}>
+            <T size={14} weight="bold" color="#fffdf6">{outNow.length ? `out now · ${outNow.map((l: any) => (l.user?.full_name ?? "").split(" ")[0]).slice(0, 3).join(", ")}` : "nobody here is out right now"}</T>
+            <T size={13} weight="bold" color="#fffdf6">open map ›</T>
+          </Row>
+        </Pressable>
+        {group ? (
+          <Pressable onPress={() => { setMenu(false); router.push("/org/new"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name="plus" size={18} color={c.ink} />
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold">add channels & a board</T><T size={12} color={c.muted2}>start an org for this group · channels, a board and events</T></View>
+            <Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
-        ))}
-        <ActionList items={[
-          { label: muted.data ? "turn notifications back on" : "mute this chat", icon: "bell" as const, onPress: async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
-          { label: "shared in this chat", icon: "camera" as const, onPress: () => { setMenu(false); setShared(true); } },
-          ...(group ? [
-            { label: "rename group", onPress: () => { setName(t.name ?? ""); setMenu(false); setRename(true); } },
-            { label: "add a friend", icon: "plus" as const, onPress: () => { setMenu(false); setAdding(true); } },
-            { label: "leave group", danger: true, onPress: () => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }]) },
-          ] : []),
-        ]} />
+        ) : null}
+        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+          {people.map((p, i) => (
+            <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Avatar name={p.full_name} path={p.avatar_path} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : null}
+            </Pressable>
+          ))}
+        </View>
+        {group ? <Pressable onPress={() => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }])} style={{ height: 46, borderRadius: 14, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.danger}>leave group</T></Pressable> : null}
       </Sheet>
       <Sheet open={shared} onClose={() => setShared(false)} title="shared in this chat">
         <SharedPhotos threadId={t.id} />

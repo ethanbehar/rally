@@ -359,6 +359,12 @@ export async function orgDues(orgId: string) {
 export async function createDues(orgId: string, title: string, amount_cents: number, due_at?: string | null) {
   check(await supabase.from("org_dues").insert({ org_id: orgId, title, amount_cents, due_at: due_at ?? null, created_by: await uid() }));
 }
+/** Dues from the orgs you're in, with whether you've been marked paid. */
+export async function myDues() {
+  const me_ = await uid();
+  const r = await supabase.from("org_dues").select("id, title, amount_cents, due_at, created_at, org:orgs(id, name, logo_path, color), payments:org_dues_payments(user_id, paid_at)").order("created_at", { ascending: false }).limit(40);
+  return ((r.data ?? []) as any[]).map((d) => ({ ...d, paid: (d.payments ?? []).find((p: any) => p.user_id === me_)?.paid_at ?? null }));
+}
 export const markDues = async (duesId: string, userId: string, paid: boolean) => check(await supabase.rpc("mark_dues", { d: duesId, uid: userId, paid }));
 export type Attendance = { event_id: string; title: string; starts_at: string; going: number; checked_in: number };
 export const orgAttendance = async (orgId: string) => check(await supabase.rpc("org_attendance", { o: orgId })) as Attendance[];
@@ -440,6 +446,16 @@ export const modReviewOrg = async (orgId: string, approve: boolean) => check(awa
 
 // ---------- deals, class space, class schedule ----------
 // These read tables added in a later database update; until it's applied they quietly return nothing.
+export type CampusHours = { id: string; name: string; kind: "food" | "study" | "gym" | "other"; days: number[]; open_min: number; close_min: number };
+export async function campusHours(): Promise<CampusHours[]> {
+  const r = await supabase.from("campus_hours").select("id, name, kind, days, open_min, close_min").order("name");
+  return r.error ? [] : (r.data as CampusHours[]);
+}
+export async function addCampusHours(h: Omit<CampusHours, "id">) {
+  const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
+  check(await supabase.from("campus_hours").insert({ ...h, school_id: me_.school_id, created_by: await uid() }));
+}
+export async function removeCampusHours(id: string) { check(await supabase.from("campus_hours").delete().eq("id", id)); }
 export type Deal = { id: string; business: string; title: string; detail: string | null; redeem: string; location_name: string | null; ends_at: string | null; created_at: string; category?: DealCat; uses?: number };
 export const DEAL_CATS = ["food", "coffee", "shopping", "services", "fun"] as const;
 export type DealCat = (typeof DEAL_CATS)[number];

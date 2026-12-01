@@ -11,7 +11,7 @@ import { DragNumber, StopSlider, useDragDown } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Button, Field, IconButton, Row, Segmented, T, useToast, Logo } from "@/components/ui";
+import { Avatar, Button, Field, IconButton, Row, Segmented, Sheet, T, useToast, Logo } from "@/components/ui";
 import { useMe, useMyOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
@@ -60,6 +60,50 @@ export default function Compose() {
         </Animated.View>
       </SafeAreaView>
     </View>
+  );
+}
+
+// ---------- the bar under every form: drafts, post, schedule ----------
+type Draft = { id: string; kind: Kind; title: string; body: string; at: number };
+const DRAFTS = "rally.drafts";
+function PostBar({ kind, label, disabled, busy, onPost, text, onRestore, onSchedule, scheduled }: { kind: Kind; label: string; disabled: boolean; busy: boolean; onPost: () => void; text: { title: string; body: string }; onRestore: (d: Draft) => void; onSchedule?: () => void; scheduled?: boolean }) {
+  const c = useColors();
+  const toast = useToast();
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { AsyncStorage.getItem(DRAFTS).then((v) => { try { setDrafts(v ? JSON.parse(v) : []); } catch { /* a bad save is dropped */ } }).catch(() => {}); }, []);
+  const keep = (next: Draft[]) => { setDrafts(next); AsyncStorage.setItem(DRAFTS, JSON.stringify(next)).catch(() => {}); };
+  const has = !!(text.title.trim() || text.body.trim());
+  const side = { width: 50, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" } as const;
+  return (
+    <>
+      <Row gap={8}>
+        <Pressable accessibilityLabel={`Drafts${drafts.length ? `, ${drafts.length} saved` : ""}`} onPress={() => setOpen(true)} style={({ pressed }) => [side, { backgroundColor: c.soft, opacity: pressed ? 0.7 : 1 }]}>
+          <Icon name="folder" size={19} color={c.ink} />
+          {drafts.length ? <View style={{ position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fffdf6" style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
+        </Pressable>
+        <Pressable accessibilityRole="button" disabled={busy || disabled} onPress={onPost} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: disabled ? c.soft : c.ink, opacity: pressed || busy ? 0.9 : 1 })}>
+          <T size={15} weight="bold" color={disabled ? c.faint : c.bg}>{busy ? "posting…" : label}</T>
+        </Pressable>
+        {onSchedule ? (
+          <Pressable accessibilityLabel={kind === "event" ? "Post it later" : "Pick a time"} accessibilityState={{ selected: !!scheduled }} onPress={onSchedule} style={({ pressed }) => [side, { backgroundColor: scheduled ? c.ink : c.soft, opacity: pressed ? 0.7 : 1 }]}>
+            <Icon name="clock" size={19} color={scheduled ? c.bg : c.ink} />
+          </Pressable>
+        ) : null}
+      </Row>
+      <Sheet open={open} onClose={() => setOpen(false)} title="drafts" sub="saved on this phone until you post or delete them">
+        {has ? <Button kind="soft" icon="plus" label="save what i've written as a draft" onPress={() => { keep([{ id: String(Date.now()), kind, title: text.title.trim(), body: text.body.trim(), at: Date.now() }, ...drafts].slice(0, 12)); toast("saved to drafts"); }} /> : null}
+        {!drafts.length ? <T size={13.5} color={c.muted2} center style={{ paddingVertical: 18 }}>no drafts yet</T> : drafts.map((d) => (
+          <Row key={d.id} gap={10} style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+            <Pressable style={{ flex: 1 }} onPress={() => { if (d.kind !== kind) { toast(`that one is a ${d.kind} · switch to ${d.kind} to pick it up`); return; } onRestore(d); keep(drafts.filter((x) => x.id !== d.id)); setOpen(false); }}>
+              <T size={14.5} weight="bold" asis lines={1}>{d.title || d.body}</T>
+              <T size={12} color={c.muted2}>{d.kind} · {new Date(d.at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T>
+            </Pressable>
+            <Pressable accessibilityLabel="Delete draft" hitSlop={10} onPress={() => keep(drafts.filter((x) => x.id !== d.id))}><Icon name="trash" size={17} color={c.muted2} /></Pressable>
+          </Row>
+        ))}
+      </Sheet>
+    </>
   );
 }
 
@@ -184,9 +228,9 @@ function TaskForm() {
         </Row>
       </View>
       <T size={12} color={c.muted2}>cancel anytime before someone claims it</T>
-      <Pressable accessibilityRole="button" disabled={busy || title.trim().length < 3} onPress={post} style={({ pressed }) => ({ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: title.trim().length < 3 ? c.soft : c.ink, opacity: pressed || busy ? 0.9 : 1 })}>
-        <T size={15} weight="bold" color={title.trim().length < 3 ? c.faint : c.bg}>{busy ? "posting…" : title.trim().length < 3 ? "post" : `post · ${dollars(pay)}`}</T>
-      </Pressable>
+      <PostBar kind="task" busy={busy} disabled={title.trim().length < 3} label={title.trim().length < 3 ? "post" : `post · ${dollars(pay)}`} onPost={post}
+        text={{ title, body: details }} onRestore={(d) => { setTitle(d.title); setDetails(d.body); }}
+        scheduled={!!due} onSchedule={() => setDue(due ? null : new Date(Math.ceil((Date.now() + 36e5) / 18e5) * 18e5))} />
     </>
   );
 }
@@ -285,9 +329,9 @@ function EventForm() {
           <StopSlider stops={[["invite", "invite only"], ["org", "members"], ["campus", "campus"]] as const} value={sees} onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} />
         </View>
       </View>
-      <Pressable accessibilityRole="button" disabled={busy || title.trim().length < 2} onPress={post} style={({ pressed }) => ({ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: title.trim().length < 2 ? c.soft : c.ink, opacity: pressed || busy ? 0.9 : 1 })}>
-        <T size={15} weight="bold" color={title.trim().length < 2 ? c.faint : c.bg}>{busy ? "posting…" : later ? "schedule event" : "post"}</T>
-      </Pressable>
+      <PostBar kind="event" busy={busy} disabled={title.trim().length < 2} label={later ? "schedule event" : "post"} onPost={post}
+        text={{ title, body: desc }} onRestore={(d) => { setTitle(d.title); setDesc(d.body); }}
+        scheduled={later} onSchedule={() => setLater(!later)} />
     </>
   );
 }
@@ -327,10 +371,11 @@ function PinForm() {
     <>
       <View style={{ height: 150, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
         {spot ? (
-          <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} region={{ latitude: spot.lat, longitude: spot.lng, latitudeDelta: 0.004, longitudeDelta: 0.004 }}>
+          <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} region={{ latitude: spot.lat, longitude: spot.lng, latitudeDelta: 0.004, longitudeDelta: 0.004 }}>
             <Marker coordinate={{ latitude: spot.lat, longitude: spot.lng }} />
           </MapView>
         ) : <T size={13} color="#fffdf6" center style={{ marginTop: 64 }}>finding you…</T>}
+        {spot ? <View pointerEvents="none" style={{ position: "absolute", left: 10, bottom: 10, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="pin" size={12} color="#4E4440" /><T size={12} weight="bold" color="#4E4440" asis>{place.trim() || "where you are now"}</T></View> : null}
       </View>
       <PinSelector value={stop} onChange={setStop} />
       {stop === "lf" ? <Segmented options={[["lost", "i lost something"], ["found", "i found something"]]} value={lf} onChange={setLf} /> : null}
@@ -348,7 +393,7 @@ function PinForm() {
         <Row><T size={13} weight="black">up for</T><View style={{ flex: 1 }}><Segmented options={[["30", "30 min"], ["60", "1 hr"], ["120", "2 hrs"], ["180", "3 hrs"]]} value={String(mins)} onChange={(v) => setMins(Number(v))} /></View></Row>
       ) : null}
       <T size={12} color={c.muted2}>{pk === "lost" ? "stays up until it's found" : pk === "found" ? "stays up until it's claimed" : "people within a 10 min walk see it"}</T>
-      <Button label="post" onPress={post} loading={busy} disabled={body.trim().length < 2} />
+      <PostBar kind="pin" busy={busy} disabled={body.trim().length < 2} label="post" onPost={post} text={{ title: body, body: "" }} onRestore={(d) => setBody(d.title)} />
     </>
   );
 }

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { QR } from "@/components/QR";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, Share, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ActionList, Avatar, BANNERS, Card, Hero, Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
 import { DaySheet, WeekRows } from "@/components/ProfileWeek";
@@ -55,6 +55,7 @@ export default function You() {
   const classes = useClassBlocks();
   const [wkOff, setWkOff] = useState(0);   // how many weeks ahead the calendar is showing
   const [exp, setExp] = useState(false);
+  const [prev, setPrev] = useState(false);
   const [allOrgs, setAllOrgs] = useState(false);
   const friends = useFriends();
   const groups = useShareGroups();
@@ -108,7 +109,7 @@ export default function You() {
           <View style={{ flex: 1, paddingBottom: 2 }}>
             <Row gap={5}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
           </View>
-          <Pressable onPress={() => router.push(`/u/${p.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginBottom: 4 }}>
+          <Pressable onPress={() => setPrev(true)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginBottom: 4 }}>
             <Icon name="eye" size={14} color={c.ink} /><T size={13} weight="bold">preview</T>
           </Pressable>
         </Row>
@@ -199,6 +200,33 @@ export default function You() {
           { label: "share when i'm free", icon: "share", onPress: () => { setExp(false); router.push("/schedule"); } },
           { label: "edit classes and busy times", icon: "cap", onPress: () => { setExp(false); router.push("/schedule"); } },
         ]} />
+      </Sheet>
+      <Sheet open={prev} onClose={() => setPrev(false)}>
+        <View style={{ height: 120, marginHorizontal: -16, marginTop: -12, overflow: "hidden" }}>
+          <Image source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} resizeMode="cover" />
+          <View style={{ position: "absolute", top: 10, left: 12, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: "rgba(30,20,15,0.5)", flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color="#fffdf6" /><T size={12} weight="bold" color="#fffdf6">this is what others see</T></View>
+        </View>
+        <Row style={{ alignItems: "flex-end", marginTop: -46 }}>
+          <View style={{ borderRadius: 42, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={74} /></View>
+          <Row gap={5} style={{ flex: 1, paddingBottom: 4 }}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
+        </Row>
+        {p.bio ? <T size={14.5} asis style={{ lineHeight: 20 }}>{p.bio}</T> : null}
+        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}</View> : null}
+        {myOrgs.length && !orgsHidden ? (
+          <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+            {[...officerOrgs, ...myOrgs.filter((m) => !officerOrgs.includes(m))].slice(0, 6).map((m: any, i: number) => (
+              <Row key={m.org.id} gap={12} style={{ minHeight: 52, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+                <Avatar name={m.org.name} path={m.org.logo_path} size={34} square bg={m.org.color} />
+                <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{m.org.name}</T><T size={12} asis weight={isOfficer(m) ? "bold" : "body"} color={isOfficer(m) ? c.roseInk : c.muted2}>{m.title ?? m.role}</T></View>
+              </Row>
+            ))}
+          </View>
+        ) : orgsHidden && myOrgs.length ? <T size={12.5} color={c.muted2}>your orgs are hidden from people who aren't your friends</T> : null}
+        <Row gap={8}>
+          <SoftButton flex label="edit profile" onPress={() => { setPrev(false); router.push("/settings?edit=1"); }} />
+          <SoftButton flex label="share profile" onPress={() => { setPrev(false); router.push(`/u/${p.id}?share=1`); }} />
+        </Row>
+        <Pressable onPress={() => { setPrev(false); router.push(`/u/${p.id}`); }}><T size={12.5} weight="bold" color={c.muted2} center>open the full page</T></Pressable>
       </Sheet>
     <Sheet open={pass} onClose={() => setPass(false)} title="my pass">
         <View style={{ alignItems: "center", gap: 12, paddingVertical: 6 }}>

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
+import { useEffect, useState } from "react";
+import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
@@ -39,6 +39,8 @@ export default function Social() {
   const folders = useChatFolders();
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<api.ThreadRow | null>(null);
+  const [menuMuted, setMenuMuted] = useState(false);
+  useEffect(() => { setMenuMuted(false); if (menuFor) api.chatMuted(menuFor.id).then(setMenuMuted).catch(() => {}); }, [menuFor]);
   const [newFolder, setNewFolder] = useState("");   // null = messages, otherwise an org's channels
   const orgs = useMyOrgs();
   const run = ((orgs.data ?? []) as any[]).filter((m) => !!m.title || (m.role && m.role !== "member"));
@@ -236,9 +238,16 @@ export default function Social() {
       </View>
         {drop.down ? <Pressable accessibilityLabel="Bring the chats back up" onPress={drop.raise} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       </Animated.View>
-      <Sheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? titleOf(menuFor) : ""} sub="move this chat into a folder · only you see your folders">
+      <Sheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? titleOf(menuFor) : ""} sub={menuFor?.kind === "org_channel" ? "channel" : "only you see your folders"}>
         {menuFor ? (
           <>
+            <ActionList items={[
+              ...(menuFor.unread ? [{ label: "mark as read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }] : []),
+              { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: "bell" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
+              { label: "notification settings", icon: "gear" as const, onPress: () => { setMenuFor(null); router.push("/settings"); } },
+              { label: "copy link", icon: "share" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },
+            ]} />
+            <T size={13} weight="black" color={c.muted2}>folder</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {folderNames.map((f) => {
                 const on = folderOf(menuFor) === f;

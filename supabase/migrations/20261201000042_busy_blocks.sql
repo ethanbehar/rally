@@ -28,3 +28,22 @@ begin
 end $$;
 revoke all on function public.use_deal(uuid) from public, anon;
 grant execute on function public.use_deal(uuid) to authenticated;
+
+-- Hours on campus: when dining halls, libraries and gyms are open. Admins keep it up to date.
+create table if not exists public.campus_hours (
+  id         uuid primary key default gen_random_uuid(),
+  school_id  uuid not null references public.schools (id),
+  name       text not null check (char_length(name) between 2 and 60),
+  kind       text not null default 'food' check (kind in ('food', 'study', 'gym', 'other')),
+  days       smallint[] not null default '{0,1,2,3,4,5,6}',      -- 0 = sunday
+  open_min   smallint not null check (open_min between 0 and 1439),
+  close_min  smallint not null check (close_min between 1 and 1800),  -- past 1440 means it closes after midnight
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.campus_hours enable row level security;
+create policy campus_hours_read on public.campus_hours for select to authenticated using (school_id = public.my_school());
+create policy campus_hours_insert on public.campus_hours for insert to authenticated
+  with check (public.is_admin() and school_id = public.my_school() and created_by = auth.uid());
+create policy campus_hours_delete on public.campus_hours for delete to authenticated using (public.is_admin() and school_id = public.my_school());
+grant select, insert, delete on public.campus_hours to authenticated;

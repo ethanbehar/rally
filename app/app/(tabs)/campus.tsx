@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,6 +26,8 @@ export default function Campus() {
   const params = useLocalSearchParams<{ seg?: Seg }>();
   const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
   const [q, setQ] = useState("");
+  const [freshAt, setFreshAt] = useState<number | null>(null);
+  const [hoursOpen, setHoursOpen] = useState(false);
   const feed = useFeed();
   const orgs = useOrgs();
   const people = useSuggestions();
@@ -170,7 +173,7 @@ export default function Campus() {
               <View style={{ flexDirection: "row", alignItems: "center" }}><T size={14} weight="black" style={{ flexShrink: 0 }}>new this week</T><T size={12.5} weight="semi" color={c.muted2} style={{ marginLeft: 8, flexShrink: 0 }}>{fresh.length} new</T></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 14, paddingBottom: 10 }}>
                 {fresh.map((f, i) => (
-                  <Bounce key={f.key} onPress={() => router.push(f.go as never)} scale={0.96} style={{ width: 96, height: 120, borderRadius: 14, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
+                  <Bounce key={f.key} onPress={() => setFreshAt(i)} scale={0.96} style={{ width: 96, height: 120, borderRadius: 14, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
                     <LinearGradient colors={WASH[i % WASH.length]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={FILL} />
                     {f.photo ? <Image source={{ uri: f.photo }} style={FILL} contentFit="cover" /> : null}
                     <LinearGradient colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.55)"]} locations={[0.35, 1]} style={FILL} />
@@ -279,6 +282,9 @@ export default function Campus() {
             <T size={14} weight="bold" style={{ flex: 1 }}>{submitting ? "sending your photo…" : "enter a photo of the week"}</T>
             <T size={12} color={c.muted2}>most upvotes wins</T>
           </Pressable>
+          <Pressable onPress={() => setHoursOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Icon name="clock" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>hours on campus</T><T size={13} color={c.muted2}>what's open now</T><Icon name="chevron" size={14} color={c.muted} />
+          </Pressable>
           <Pressable onPress={() => router.push("/greek")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Icon name="star" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>greek life</T><T size={13} color={c.muted2}>chapters and rush</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
@@ -348,6 +354,8 @@ export default function Campus() {
       </View>
       </View>
       )}
+      <FreshSheet items={fresh} at={freshAt} onClose={() => setFreshAt(null)} />
+      <HoursSheet open={hoursOpen} onClose={() => setHoursOpen(false)} />
     </TabIn>
   );
 }

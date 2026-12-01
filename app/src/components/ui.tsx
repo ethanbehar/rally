@@ -13,6 +13,8 @@ import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
+import { tap, thump } from "@/lib/haptics";
+const web = Platform.OS === "web";
 import { useDragDown, useEdgeBack } from "./gestures";
 
 // ---------- text ----------
@@ -206,7 +208,7 @@ export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, di
   const v = useRef(new Animated.Value(1)).current;
   const to = (n: number) => Animated.spring(v, { toValue: n, useNativeDriver: native, speed: 40, bounciness: n === 1 ? 10 : 0 }).start();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} onLongPress={onLongPress} onPressIn={() => to(scale)} onPressOut={() => to(1)}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} onLongPress={onLongPress ? () => { thump(); onLongPress(); } : undefined} onPressIn={() => to(scale)} onPressOut={() => to(1)}>
       <Animated.View style={[style, { transform: [{ scale: v }] }]}>{children}</Animated.View>
     </Pressable>
   );
@@ -262,7 +264,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={disabled || loading ? undefined : onPress}
+      onPress={disabled || loading ? undefined : () => { if (!web) tap(); onPress?.(); }}
       style={({ pressed }) => [{
         minHeight: small ? 36 : 48, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12,
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
@@ -281,7 +283,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
 export function IconButton({ name, onPress, label, size = 20, bg, square }: { name: IconName; onPress?: () => void; label: string; size?: number; bg?: string; square?: boolean }) {
   const c = useColors();
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: square ? 12 : 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !bg ? c.press : bg ?? "transparent", opacity: pressed ? 0.94 : 1 })}>
+    <Pressable accessibilityLabel={label} onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: square ? 12 : 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !bg ? c.press : bg ?? "transparent", opacity: pressed ? 0.94 : 1 })}>
       <Icon name={name} size={size} color={c.ink} />
     </Pressable>
   );

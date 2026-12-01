@@ -64,8 +64,10 @@ function Gate() {
 }
 
 import { installWebAlert } from "@/lib/webAlert";
+import { installWebHaptics } from "@/lib/haptics";
 import { Splash } from "@/components/Splash";
 installWebAlert();
+installWebHaptics();
 
 export default function Root() {
   const [loaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Outfit_700Bold, Caveat_700Bold });

@@ -1,5 +1,7 @@
 // "your money": the balance, what moved in and out, and the ways to use it (the prototype's money page).
 import { router } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+import * as api from "@/lib/api";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -9,7 +11,7 @@ import { ago } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 
-type Filter = "all" | "earned" | "spent";
+type Filter = "all" | "earned" | "spent" | "clubs";
 
 export default function Money() {
   const c = useColors();
@@ -17,6 +19,7 @@ export default function Money() {
   const bal = useBalance();
   const ledger = useLedger();
   const [filter, setFilter] = useState<Filter>("all");
+  const dues = useQuery({ queryKey: ["myDues"], queryFn: api.myDues });
   const held = (useActiveTasks().data ?? []).filter((t) => t.poster_id === me.data?.id);
   const rows = ((ledger.data ?? []) as any[]).filter((l) => (filter === "earned" ? l.amount_cents > 0 : filter === "spent" ? l.amount_cents < 0 : true));
   const label = (l: any) => (l.note ?? l.memo ?? String(l.kind ?? "").replace(/_/g, " ")) as string;
@@ -53,7 +56,25 @@ export default function Money() {
           ))}
         </View>
       ) : null}
-      <Segmented look="tabs" options={[["all", "all"], ["earned", "earned"], ["spent", "spent"]]} value={filter} onChange={setFilter} />
+      <Segmented look="tabs" options={[["all", "all"], ["earned", "earned"], ["spent", "spent"], ["clubs", "clubs"]]} value={filter} onChange={setFilter} />
+      {filter === "clubs" ? (
+        <View>
+          {((dues.data ?? []) as any[]).map((d, i) => (
+            <Pressable key={d.id} onPress={() => d.org && router.push(`/org/${d.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+              <Avatar name={d.org?.name ?? "org"} path={d.org?.logo_path} size={42} square bg={d.org?.color} />
+              <View style={{ flex: 1 }}>
+                <T size={14.5} weight="bold" asis lines={1}>{d.org?.name}</T>
+                <T size={12.5} color={c.muted2} asis lines={1}>{d.title}</T>
+              </View>
+              <View style={{ alignItems: "flex-end" }}>
+                <T size={15} weight="bold">{dollars(d.amount_cents)}</T>
+                <T size={11.5} weight={d.paid ? "body" : "bold"} color={d.paid ? c.money : c.roseInk}>{d.paid ? "paid" : d.due_at ? "due " + new Date(d.due_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() : "not paid yet"}</T>
+              </View>
+            </Pressable>
+          ))}
+          {!dues.data?.length ? <View style={{ padding: 24, alignItems: "center", gap: 4 }}><T size={15} weight="bold">no club dues</T><T size={13} color={c.muted2} center>dues from your orgs show up here</T></View> : null}
+        </View>
+      ) : (
       <View>
         {rows.map((l, i) => (
           <Row key={l.id ?? i} gap={12} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
@@ -70,6 +91,7 @@ export default function Money() {
         ))}
         {!rows.length ? <View style={{ padding: 24, alignItems: "center", gap: 4 }}><T size={15} weight="bold">nothing here yet</T><T size={13} color={c.muted2} center>do a task and what you earn shows up here</T></View> : null}
       </View>
+      )}
     </Screen>
   );
 }
