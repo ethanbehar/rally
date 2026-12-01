@@ -52,7 +52,11 @@ export default function Onboarding() {
         router.replace("/");
         return;
       }
-      setStep(step + 1);
+      // nobody to add or nothing to join yet (a brand-new campus): don't show an empty page
+      let n = step + 1;
+      if (n === 1 && !sugg.data?.length) n = 2;
+      if (n === 2 && !orgs.data?.length) n = 3;
+      setStep(n);
     } catch (e) {
       toast(friendlyError(e));
     } finally {
@@ -124,7 +128,7 @@ export default function Onboarding() {
       {step === 2 && (
         <View style={{ gap: 12 }}>
           <T size={28} weight="display">what are you into?</T>
-          <T size={14} color={c.muted2}>join a few orgs to start · you can leave anytime</T>
+          <T size={14} color={c.muted2}>{orgs.data?.length ? "join a few orgs to start · you can leave anytime" : "no orgs here yet · you can start the first one from campus"}</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {(orgs.data ?? []).slice(0, 24).map((o) => (
               <Pressable key={o.id} onPress={() => setJoined({ ...joined, [o.id]: !joined[o.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: 12, borderWidth: 1, borderColor: joined[o.id] ? c.ink : c.line, backgroundColor: joined[o.id] ? c.ink : c.card }}>

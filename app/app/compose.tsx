@@ -1,5 +1,5 @@
 import { DatePick } from "@/components/DatePick";
-import { useStripe } from "@/lib/pay";
+import { paymentsAvailable, useStripe } from "@/lib/pay";
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -59,6 +59,7 @@ function TaskForm() {
 
   const post = async () => {
     if (RIDE_WORDS.test(title + " " + details)) { toast("ride posts aren't allowed on rally"); return; }
+    if (!paymentsAvailable) { toast("paid tasks are posted from the iPhone app · the card step needs your phone"); return; }
     setBusy(true);
     let created: api.Task | null = null;
     try {
