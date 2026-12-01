@@ -1,7 +1,7 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
@@ -11,7 +11,7 @@ import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context"
 import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
-import { fonts, heroGradient, pastelFor, useColors } from "@/lib/theme";
+import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 
 // ---------- text ----------
@@ -23,7 +23,7 @@ export function T({ children, size = 15, weight = "body", color, asis, style, li
     <Text
       onPress={onPress}
       numberOfLines={lines}
-      style={[{ fontFamily: family, fontSize: size, color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign: center ? "center" : undefined, lineHeight: Math.round(size * 1.35) }, style]}
+      style={[{ fontFamily: family, fontSize: size, color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign: center ? "center" : undefined, lineHeight: Math.round(size * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : size <= 14 && weight !== "body" ? -0.1 : 0 }, style]}
     >
       {children}
     </Text>
@@ -40,14 +40,16 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
   const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 120 }}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
+      <PushIn>
       {title !== undefined && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 6 }}>
           {back ? <IconButton name="back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} label="Back" /> : <View style={{ width: 8 }} />}
-          <T size={20} weight="display" style={{ flex: 1 }}>{title}</T>
+          <T size={22} weight="display" style={{ flex: 1 }}>{title}</T>
           {right}
         </View>
       )}
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
+      </PushIn>
     </SafeAreaView>
   );
 }
@@ -62,6 +64,76 @@ export function Appear({ children, delay = 0, from = 14, style }: { children: Re
     Animated.timing(v, { toValue: 1, duration: 360, delay, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
   }, [v, delay]);
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]}>{children}</Animated.View>;
+}
+
+const bez = (p: readonly [number, number, number, number]) => Easing.bezier(p[0], p[1], p[2], p[3]);
+
+/** A pushed screen slides in from the right on the web (the native stack already does this). */
+function PushIn({ children }: { children: ReactNode }) {
+  const v = useRef(new Animated.Value(Platform.OS === "web" ? 0 : 1)).current;
+  useEffect(() => {
+    if (Platform.OS === "web") Animated.timing(v, { toValue: 1, duration: 380, easing: bez(ease.sheet), useNativeDriver: false }).start();
+  }, [v]);
+  if (Platform.OS !== "web") return <View style={{ flex: 1 }}>{children}</View>;
+  return <Animated.View style={{ flex: 1, opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [26, 0] }) }] }}>{children}</Animated.View>;
+}
+
+/** A tab's content fades up a few points each time the tab is opened. */
+export function TabIn({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useFocusEffect(useCallback(() => {
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+  }, [v]));
+  return <Animated.View style={[{ flex: 1 }, style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}>{children}</Animated.View>;
+}
+
+/** Pops in from small, the way menu items and badges arrive. */
+export function Pop({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 220, delay, easing: Easing.out(Easing.back(1.4)), useNativeDriver: native }).start();
+  }, [v, delay]);
+  return <Animated.View style={[style, { opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>{children}</Animated.View>;
+}
+
+/** A live dot: the dot breathes while a ring spreads out from it. */
+export function LiveDot({ size = 8, color }: { size?: number; color?: string }) {
+  const c = useColors();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(v, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: native }));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  const col = color ?? c.rose;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Animated.View style={{ position: "absolute", width: size, height: size, borderRadius: size, backgroundColor: col, opacity: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.55, 0, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 3.2, 3.2] }) }] }} />
+      <Animated.View style={{ width: size, height: size, borderRadius: size, backgroundColor: col, opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.6, 1] }) }} />
+    </View>
+  );
+}
+
+/** A row that tints under the finger, like the prototype's list rows. */
+export function PressRow({ children, onPress, onLongPress, style, label }: { children: ReactNode; onPress?: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; label?: string }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : "transparent" }, style]}>
+      {children}
+    </Pressable>
+  );
+}
+
+/** A pill you can toggle (34 tall; ink when on). */
+export function Chip({ label, on, onPress, icon, asis }: { label: string; on?: boolean; onPress?: () => void; icon?: IconName; asis?: boolean }) {
+  const c = useColors();
+  return (
+    <Bounce onPress={onPress} scale={0.96} style={{ height: 34, paddingHorizontal: 14, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.ink : c.soft }}>
+      {icon ? <Icon name={icon} size={14} color={on ? c.bg : c.ink} /> : null}
+      <T size={13} weight="bold" asis={asis} color={on ? c.bg : c.ink}>{label}</T>
+    </Bounce>
+  );
 }
 
 /** A pressable that sinks slightly under the finger and springs back. */
@@ -92,7 +164,7 @@ export function Skeleton({ height = 120, radius = 16, style }: { height?: number
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const c = useColors();
-  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 16, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
+  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
   return onPress ? <Bounce onPress={onPress} style={s} scale={0.975}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
@@ -119,22 +191,23 @@ export function SectionHead({ title, action, onAction }: { title: string; action
 type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "outline" | "blue" | "danger"; icon?: IconName; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
 export function Button({ label, onPress, kind = "ink", icon, loading, disabled, style, small }: BtnProps) {
   const c = useColors();
-  const bg = { ink: c.ink, soft: c.soft, outline: "transparent", blue: c.blue, danger: "transparent" }[kind];
-  const fg = { ink: c.bg, soft: c.ink, outline: c.ink, blue: c.ink, danger: c.danger }[kind];
+  // the prototype's filled secondary button is the warm gray, not a pastel
+  const bg = { ink: c.ink, soft: c.soft, outline: "transparent", blue: c.btnGray, danger: "transparent" }[kind];
+  const fg = { ink: c.bg, soft: c.ink, outline: c.ink, blue: c.btnGrayFg, danger: c.danger }[kind];
   return (
     <Pressable
       accessibilityRole="button"
       onPress={disabled || loading ? undefined : onPress}
       style={({ pressed }) => [{
-        minHeight: small ? 36 : 50, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 14,
-        backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: c.line,
-        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.85 : 1,
-        transform: [{ scale: pressed ? 0.97 : 1 }],
+        minHeight: small ? 36 : 48, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12,
+        backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
+        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.9 : 1,
+        transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
       }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : <>
         {icon ? <Icon name={icon} size={16} color={disabled ? c.muted2 : fg} /> : null}
-        <T size={small ? 13 : 15} weight="black" color={disabled ? c.muted2 : fg}>{label}</T>
+        <T size={small ? 13 : 15} weight={small ? "bold" : "black"} color={disabled ? c.muted2 : fg}>{label}</T>
       </>}
     </Pressable>
   );
@@ -143,23 +216,36 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
 export function IconButton({ name, onPress, label, size = 20, bg }: { name: IconName; onPress?: () => void; label: string; size?: number; bg?: string }) {
   const c = useColors();
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: bg ?? "transparent", opacity: pressed ? 0.6 : 1 })}>
+    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !bg ? c.press : bg ?? "transparent", opacity: pressed ? 0.94 : 1 })}>
       <Icon name={name} size={size} color={c.ink} />
     </Pressable>
   );
 }
 
-/** Segmented control (soft track, white selected pill). */
-export function Segmented<K extends string>({ options, value, onChange }: { options: [K, string][]; value: K; onChange: (k: K) => void }) {
+/** One choice out of a few. As `tabs` it is the prototype's underline row (quiet labels on a hairline, the chosen
+ *  one bold with an ink bar that grows in) for switching what a page shows; otherwise it is a row of pills for forms. */
+export function Segmented<K extends string>({ options, value, onChange, look = "chips" }: { options: [K, string][]; value: K; onChange: (k: K) => void; look?: "tabs" | "chips" }) {
   const c = useColors();
+  if (look === "chips") {
+    return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{options.map(([k, label]) => <Chip key={k} label={label} on={value === k} onPress={() => onChange(k)} />)}</View>;
+  }
   return (
-    <View style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: 11, backgroundColor: c.soft }}>
-      {options.map(([k, label]) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={{ flex: 1, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: value === k ? c.card : "transparent", shadowColor: "#4E4440", shadowOpacity: value === k ? 0.12 : 0, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }}>
-          <T size={13} weight={value === k ? "black" : "bold"}>{label}</T>
-        </Pressable>
-      ))}
+    <View style={{ borderBottomWidth: 1, borderBottomColor: c.div }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingRight: 8 }}>
+        {options.map(([k, label]) => <SegTab key={k} label={label} on={value === k} onPress={() => onChange(k)} />)}
+      </ScrollView>
     </View>
+  );
+}
+function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const c = useColors();
+  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: on ? 1 : 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: native }).start(); }, [on, v]);
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} style={({ pressed }) => ({ height: 38, justifyContent: "center", paddingHorizontal: 2, opacity: pressed ? 0.7 : 1 })}>
+      <T size={14} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{label}</T>
+      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 3, height: 2, borderRadius: 2, backgroundColor: c.ink, transform: [{ scaleX: v }] }} />
+    </Pressable>
   );
 }
 
@@ -210,9 +296,9 @@ export function Field(props: TextInputProps & { label?: string }) {
     <View style={{ gap: 6 }}>
       {props.label ? <T size={13} weight="bold" color={c.muted2}>{props.label}</T> : null}
       <TextInput
-        placeholderTextColor={c.faint}
+        placeholderTextColor={c.ph}
         {...props}
-        style={[{ minHeight: 50, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.style]}
+        style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.style]}
       />
     </View>
   );
@@ -227,7 +313,8 @@ export function Avatar({ name, path, size = 38, square = false, uri, bg }: { nam
   if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: r, backgroundColor: c.soft }} contentFit="cover" transition={150} />;
   return (
     <View style={{ width: size, height: size, borderRadius: r, backgroundColor: bg ?? pastelFor(name, c), alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 1, borderColor: "rgba(78,68,64,0.06)" }}>
-      <View style={{ position: "absolute", left: 0, right: 0, top: 0, height: size * 0.55, backgroundColor: "rgba(255,255,255,0.28)" }} />
+      <LinearGradient colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} locations={[0, 0.58]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+      <LinearGradient colors={["rgba(78,68,64,0)", "rgba(78,68,64,0.07)"]} locations={[0.45, 1]} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
       <Text style={{ fontFamily: fonts.display, fontSize: Math.round(size * 0.34), color: "#4E4440", textShadowColor: "rgba(30,22,18,0.24)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
         {initialsOf(name)}
       </Text>
@@ -258,15 +345,15 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
   // the backdrop fades while the sheet itself springs up from the bottom
   const up = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (open) { up.setValue(0); Animated.spring(up, { toValue: 1, useNativeDriver: native, speed: 14, bounciness: 6 }).start(); }
+    if (open) { up.setValue(0); Animated.timing(up, { toValue: 1, duration: 420, easing: bez(ease.sheet), useNativeDriver: native }).start(); }
   }, [open, up]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.28)" }} />
-        <Animated.View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 34, gap: 14, maxHeight: "92%", transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }}>
-          <View style={{ alignSelf: "center", width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} />
-          {title ? <View style={{ gap: 2 }}><T size={21} weight="display">{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View> : null}
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim }} />
+        <Animated.View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 30, gap: 12, maxHeight: "92%", transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [640, 0] }) }] }}>
+          <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
+          {title ? <View style={{ gap: 2 }}><T size={22} weight="display">{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View> : null}
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>{children}</ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -278,9 +365,9 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
 export function ActionList({ items }: { items: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[] }) {
   const c = useColors();
   return (
-    <View style={{ borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
+    <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
       {items.map((it, i) => (
-        <Pressable key={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.soft : "transparent" })}>
+        <Pressable key={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
           <T size={15} weight="bold" color={it.danger ? c.danger : c.ink}>{it.label}</T>
           {it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.muted2} /> : null}
         </Pressable>
@@ -305,9 +392,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 110, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, maxWidth: "88%" }}>
-          <T size={13.5} weight="bold" color={c.bg} center>{msg}</T>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+        <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, maxWidth: "88%", ...shadow.toast }}>
+          <T size={13} weight="bold" color={c.bg} center>{msg}</T>
         </View>
       </Animated.View>
     </ToastCtx.Provider>

@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, RefreshControl, TextInput, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Appear, Avatar, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, useToast } from "@/components/ui";
+import { Appear, Avatar, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
 import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
@@ -142,7 +142,7 @@ export default function Home() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <TabIn style={{ backgroundColor: c.bg }}>
       <Animated.FlatList
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: Platform.OS !== "web" })}
         scrollEventThrottle={16}
@@ -168,7 +168,7 @@ export default function Home() {
           <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10}><Icon name="bell" size={22} color="#FFFBF2" /></Pressable>
         </LinearGradient>
       </Animated.View>
-    </View>
+    </TabIn>
   );
 }
 

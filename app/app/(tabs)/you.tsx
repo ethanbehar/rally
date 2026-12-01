@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, BANNERS, Card, Hero, Loading, Row, T, VerifiedBadge, useToast } from "@/components/ui";
+import { Avatar, BANNERS, Card, Hero, Loading, Row, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
 import { useBalance, useClassBlocks, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
 import { clock } from "@/lib/format";
 import * as api from "@/lib/api";
@@ -47,7 +47,8 @@ export default function You() {
   const itemsOn = (d: Date) => (week.data ?? []).filter((w) => startOfDay(new Date(w.at)).getTime() === d.getTime());
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 200 }}>
+    <TabIn style={{ backgroundColor: c.bg }}>
+    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 200 }}>
       <Hero height={150} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>
           <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
@@ -164,5 +165,6 @@ export default function You() {
         {!orgs.data?.length ? <T size={14} color={c.muted2}>join orgs from campus</T> : null}
       </View>
     </ScrollView>
+    </TabIn>
   );
 }

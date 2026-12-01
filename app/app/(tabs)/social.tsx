@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { StoryStrip } from "@/components/Stories";
-import { Avatar, Button, Empty, Hero, HeroTitle, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast } from "@/components/ui";
 import { useActiveTasks, useFriendLocations, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
@@ -81,7 +81,7 @@ export default function Social() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <TabIn style={{ backgroundColor: c.bg }}>
       <Hero height={236} background={
         <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
           initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
@@ -93,7 +93,7 @@ export default function Social() {
         } />
         <Pressable onPress={() => router.push("/map")} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: "#FFFBF2" }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: out.length ? c.rose : c.grey1 }} />
+            {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
             <T size={13} weight="black" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
           </View>
           {out.slice(0, 4).map((l) => <View key={l.user_id} style={{ borderRadius: 20, borderWidth: 2, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>)}
@@ -135,7 +135,7 @@ export default function Social() {
               const inside = all.filter((t) => folderOf(t) === f);
               const n = inside.filter((t) => t.unread).length;
               return (
-                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
                   <View style={{ width: 43, height: 43, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={19} color={c.muted2} /></View>
                   <View style={{ flex: 1 }}><T size={14.5} weight="black" asis>{f}</T><T size={13} color={c.muted2} asis lines={1}>{inside.map((t) => titleOf(t)).join(", ") || "empty"}</T></View>
                   {n ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11} weight="black" color="#fffdf6">{n}</T></View> : <T size={13} weight="bold" color={c.muted2}>{inside.length}</T>}
@@ -143,7 +143,7 @@ export default function Social() {
               );
             }) : null}
             {!space && requests.length ? (
-              <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+              <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
                 <View style={{ flex: 1 }}>
                   <T size={14.5} weight="black">message requests</T>
@@ -161,7 +161,7 @@ export default function Social() {
               const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), dollars(t.pay_cents)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), dollars(t.pay_cents));
               const needs = !doer && t.status === "review";
               return (
-                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
                   <View>
                     <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} size={43} />
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fffdf6">$</T></View>
@@ -181,7 +181,7 @@ export default function Social() {
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
           return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
               <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} square={t.kind === "org_channel"} />
               <View style={{ flex: 1 }}>
                 <Row gap={6}>
@@ -242,6 +242,6 @@ export default function Social() {
         {!friends.data?.length ? <T size={14} color={c.muted2}>add friends from their profile to message them</T> : null}
         <Button kind="soft" label="find people" onPress={() => { setPicker(false); router.push("/campus?seg=people"); }} />
       </Sheet>
-    </View>
+    </TabIn>
   );
 }

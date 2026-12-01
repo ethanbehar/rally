@@ -8,7 +8,7 @@ import { Pressable, Share, View } from "react-native";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -92,7 +92,7 @@ export default function EventScreen() {
         const total = v.results ? v.results.reduce((a, b) => a + b, 0) : 0;
         return (
           <Card>
-            <Row><T size={12.5} weight="black" color={v.open ? c.roseInk : c.muted2} style={{ flex: 1 }}>{v.open ? "live vote" : "vote closed"}</T>{v.results ? <T size={12.5} color={c.muted2}>{total} {total === 1 ? "vote" : "votes"}</T> : null}</Row>
+            <Row gap={7}>{v.open ? <LiveDot size={7} /> : null}<T size={12.5} weight="black" color={v.open ? c.roseInk : c.muted2} style={{ flex: 1 }}>{v.open ? "live vote" : "vote closed"}</T>{v.results ? <T size={12.5} color={c.muted2}>{total} {total === 1 ? "vote" : "votes"}</T> : null}</Row>
             <T size={18} weight="display" asis>{v.question}</T>
             {v.options.map((o, i) => {
               const n = v.results?.[i] ?? 0, mineHere = v.mine === i;

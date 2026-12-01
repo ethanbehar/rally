@@ -22,7 +22,7 @@ export function LiveTaskBar() {
   const needs = !doer && t.status === "review";
   return (
     <Pressable accessibilityLabel="Open task chat" onPress={() => router.push(`/task/${t.id}`)}
-      style={{ position: "absolute", left: 12, right: 12, bottom: 92, padding: 11, paddingRight: 14, borderRadius: 18, backgroundColor: needs ? "#5a3a3d" : c.ink, gap: 9, shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 10 } }}>
+      style={{ position: "absolute", left: 12, right: 12, bottom: 100, padding: 11, paddingRight: 14, borderRadius: 18, backgroundColor: needs ? "#5a3a3d" : c.ink, gap: 9, shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 10 } }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} size={36} />
         <View style={{ flex: 1 }}>

@@ -32,7 +32,7 @@ function Cover({ path, h = 180, children }: { path?: string | null; h?: number; 
   const c = useColors();
   const uri = publicUrl("media", path);
   return (
-    <View style={{ height: h, marginHorizontal: -14, marginTop: -14, marginBottom: 2, borderTopLeftRadius: 15, borderTopRightRadius: 15, overflow: "hidden", backgroundColor: c.soft }}>
+    <View style={{ height: h, marginHorizontal: -14, marginTop: -14, marginBottom: 2, borderTopLeftRadius: 17, borderTopRightRadius: 17, overflow: "hidden", backgroundColor: c.soft }}>
       {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       {children}
     </View>
@@ -78,11 +78,11 @@ export function EventCard({ item, onSave }: { item: Extract<FeedItem, { type: "e
           </Row>
           {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row> : null}
           <Row>
-            <Animated.View style={{ flex: 1, transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={save} style={{ height: 42, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: item.mine ? cream : "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
+            <Animated.View style={{ flex: 1, transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={save} style={{ height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: item.mine ? cream : "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
               <Icon name={item.mine === "going" ? "check" : "save"} size={16} color={item.mine ? "#4E4440" : cream} />
               <T size={14} weight="black" color={item.mine ? "#4E4440" : cream}>{item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
             </Pressable></Animated.View>
-            <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 48, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
+            <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 44, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,251,242,0.2)", borderWidth: 1, borderColor: "rgba(255,251,242,0.55)" }}>
               <Icon name="chat" size={17} color={cream} />
             </Pressable>
           </Row>
@@ -108,7 +108,16 @@ export function TaskCard({ task }: { task: Task }) {
       </Row>
       <T size={13} color={c.muted2} asis>{meta}</T>
       {task.details ? <T size={14} lines={2} asis><Name>{name}</Name> {task.details}</T> : null}
-      <Button label={`claim · ${dollars(task.pay_cents)}`} onPress={() => router.push(`/task/${task.id}?claim=1`)} />
+      {/* the prototype's action row: slim buttons, the main one filled, the rest outlined and pushed right */}
+      <Row gap={6}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+          <T size={13} weight="black" color={c.bg}>claim · {dollars(task.pay_cents)}</T>
+        </Pressable>
+        <View style={{ flex: 1 }} />
+        <Pressable accessibilityLabel="Details" onPress={() => router.push(`/task/${task.id}`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 11, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+          <Icon name="chat" size={16} color={c.ink} /><T size={13} weight="bold">ask</T>
+        </Pressable>
+      </Row>
     </Card>
   );
 }
@@ -124,7 +133,7 @@ export function PostCard({ post }: { post: any }) {
   return (
     <Card onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
       {photos.length > 1 ? (
-        <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 15, borderTopRightRadius: 15, overflow: "hidden", backgroundColor: c.soft }}>
+        <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 17, borderTopRightRadius: 17, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
           <View style={{ flex: 1, gap: 2 }}>
             {photos.slice(1, 3).map((ph, i) => (

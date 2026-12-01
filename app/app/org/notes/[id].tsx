@@ -34,7 +34,7 @@ export default function OrgNotes() {
   };
   return (
     <Screen title={org.data.org.name}>
-      {officer ? <Segmented options={[["meeting", "meeting notes"], ["handoff", "handoff binder"]]} value={kind} onChange={setKind} /> : null}
+      {officer ? <Segmented look="tabs" options={[["meeting", "meeting notes"], ["handoff", "handoff binder"]]} value={kind} onChange={setKind} /> : null}
       <T size={13} color={c.muted2}>{kind === "meeting" ? "every member can read these" : "officers only · how things get done, for whoever runs the org next. keep passwords out of here."}</T>
       {officer ? <Button kind="soft" icon="plus" label={kind === "meeting" ? "add meeting notes" : "add a page"} onPress={() => setEdit({ kind, title: kind === "meeting" ? `${new Date().toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} meeting` : "", body: "" })} /> : null}
       {notes.isLoading ? <Loading /> : !list.length ? <Empty title="nothing written down yet" /> : list.map((n) => (

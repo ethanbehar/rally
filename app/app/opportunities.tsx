@@ -43,7 +43,7 @@ export default function Opportunities() {
 
   return (
     <Screen title="opportunities">
-      <Segmented options={[["all", "all"], ["job", "jobs"], ["research", "research"], ["volunteer", "volunteer"], ["saved", "saved"]]} value={(["all", "job", "research", "volunteer", "saved"] as Filter[]).includes(filter) ? filter : "all"} onChange={setFilter} />
+      <Segmented look="tabs" options={[["all", "all"], ["job", "jobs"], ["research", "research"], ["volunteer", "volunteer"], ["saved", "saved"]]} value={(["all", "job", "research", "volunteer", "saved"] as Filter[]).includes(filter) ? filter : "all"} onChange={setFilter} />
       {canPost ? <Button kind="soft" icon="plus" label="post an opportunity" onPress={() => { setF({ ...f, who: officerOrgs[0]?.name ?? "", org: admin.data ? null : officerOrgs[0]?.id ?? null }); setAdd(true); }} /> : null}
       {q.isLoading ? <Loading /> : !list.length ? <Empty title={filter === "saved" ? "nothing saved yet" : "nothing posted yet"} sub={filter === "saved" ? undefined : "campus jobs, research and volunteering will show up here"} /> : list.map((o) => (
         <Card key={o.id} onPress={() => setOpen(open === o.id ? null : o.id)}>

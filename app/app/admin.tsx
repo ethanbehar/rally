@@ -43,7 +43,7 @@ export default function Admin() {
           qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
         } catch (e) { toast(friendlyError(e)); }
       }} />
-      <Segmented options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`]]} value={tab} onChange={setTab} />
+      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`]]} value={tab} onChange={setTab} />
       {tab === "reports" ? (
         queue.isLoading ? <Loading /> : !reports.length ? <Empty title="all clear" sub="no open reports" /> : reports.map((r) => (
           <Card key={r.id} onPress={() => setPicked(r)}>

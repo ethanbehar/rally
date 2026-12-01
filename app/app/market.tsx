@@ -48,7 +48,7 @@ export default function Market() {
 
   return (
     <Screen title={kind === "item" ? "move-out swap" : "housing"}>
-      <Segmented options={[["item", "things"], ["sublet", "housing"]]} value={kind} onChange={setKind} />
+      <Segmented look="tabs" options={[["item", "things"], ["sublet", "housing"]]} value={kind} onChange={setKind} />
       <Button kind="soft" icon="plus" label={kind === "item" ? "list something" : "list a place"} onPress={() => { setF({ ...f, category: kind === "item" ? "other" : "room" }); setAdd(true); }} />
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="nothing listed yet" sub={kind === "item" ? "moving out? list what you're not taking" : "subletting your place? list it here"} /> : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

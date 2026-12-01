@@ -27,7 +27,7 @@ const NOTIFY: [string, string, string][] = [
 function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string; onPress: () => void; danger?: boolean }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingHorizontal: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
       <View style={{ flex: 1 }}><T size={15} weight="bold" color={danger ? c.danger : c.ink}>{title}</T>{sub ? <T size={12.5} color={c.muted2} asis>{sub}</T> : null}</View>
       <Icon name="chevron" size={14} color={c.muted} />
     </Pressable>

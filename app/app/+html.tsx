@@ -1,6 +1,20 @@
 import { ScrollViewStyleReset } from "expo-router/html";
 import type { PropsWithChildren } from "react";
 
+// Small touches the prototype has everywhere: no grey tap flash, things dim a little under the finger,
+// round-ended icon strokes, no focus rings on fields, no scrollbars on touch screens.
+const CSS = [
+  "body{background:#faf6ee;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overscroll-behavior-y:none}",
+  "@media (prefers-color-scheme: dark){body{background:#211a16}}",
+  "*{-webkit-tap-highlight-color:transparent}",
+  "body{touch-action:manipulation}",
+  "[role=button]:not([aria-disabled=true]):active,[role=tab]:active,[role=link]:active{filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
+  "svg{stroke-linecap:round;stroke-linejoin:round}",
+  "input:focus,textarea:focus{outline:none}",
+  "img{-webkit-user-drag:none;-webkit-touch-callout:none}",
+  "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
+].join("");
+
 // Root HTML for the website (static export).
 export default function Root({ children }: PropsWithChildren) {
   return (
@@ -24,7 +38,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta property="og:url" content="https://rallyu.app" />
         <meta name="theme-color" content="#faf6ee" />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: "body{background:#faf6ee}@media (prefers-color-scheme: dark){body{background:#211a16}}" }} />
+        <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>{children}</body>
     </html>

@@ -34,7 +34,7 @@ export default function Services() {
   };
   return (
     <Screen title="services">
-      <Segmented options={[["all", "all"], ["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["other", "other"]]} value={["all", "tutoring", "hair", "photo"].includes(cat) ? (cat as "all") : ("other" as "all")} onChange={(v) => setCat(v as api.ServiceCategory | "all")} />
+      <Segmented look="tabs" options={[["all", "all"], ["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["other", "other"]]} value={["all", "tutoring", "hair", "photo"].includes(cat) ? (cat as "all") : ("other" as "all")} onChange={(v) => setCat(v as api.ServiceCategory | "all")} />
       <Button kind="soft" icon="plus" label="offer a service" onPress={() => setOpen(true)} />
       {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : list.map((s) => {
         const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;
