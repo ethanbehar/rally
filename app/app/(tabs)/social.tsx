@@ -11,6 +11,7 @@ import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { placed } from "@/lib/places";
+import { useLive, whereText } from "@/lib/live";
 import { PIN_STOPS } from "@/lib/pins";
 import { Image } from "expo-image";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
@@ -49,7 +50,7 @@ export default function Social() {
   const run = ((orgs.data ?? []) as any[]).filter((m) => !!m.title || (m.role && m.role !== "member"));
   const cls = useClassSpace();
   const locs = useFriendLocations();
-  const out = (locs.data ?? []) as any[];
+  const out = useLive(locs.data as any[] | undefined) as any[];
   // what else is on the map behind the chats: today's events, open paid tasks and live pins
   const pins = usePins();
   const feedQ = useFeed();
@@ -326,7 +327,7 @@ export default function Social() {
             <Pressable onPress={() => { setOutOpen(false); router.push(`/u/${l.user_id}`); }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} size={46} /></Pressable>
             <View style={{ flex: 1 }}>
               <T size={15} weight="bold" asis lines={1}>{l.user?.full_name}</T>
-              <T size={12.5} color={c.muted2} asis lines={1}>{l.place_name ?? "on campus"} · {ago(l.updated_at)} ago</T>
+              <T size={12.5} color={c.muted2} asis lines={1}>{whereText(l)} · {ago(l.updated_at)} ago</T>
             </View>
             <Pressable accessibilityLabel={`Wave at ${l.user?.full_name}`} disabled={!!waved[l.user_id]} onPress={async () => { setWaved({ ...waved, [l.user_id]: true }); try { await api.sendMessage(await api.startDm(l.user_id), "waved at you"); toast("waved"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: waved[l.user_id] ? c.soft : c.pink }}><T size={13} weight="bold" color={waved[l.user_id] ? c.muted2 : c.pinkInk}>{waved[l.user_id] ? "waved" : "wave"}</T></Pressable>
             <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="chat" size={16} color={c.ink} /></Pressable>

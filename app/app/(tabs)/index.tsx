@@ -98,7 +98,7 @@ export default function Home() {
 
   // "something to do": friends out + live pins nearby
   const todo = [
-    ...(locs.data ?? []).slice(0, 2).map((l: any) => ({ key: "f" + l.user_id, title: `${firstName(l.user?.full_name)} is at ${l.place_name ?? "campus"}`, sub: `${ago(l.updated_at)} ago`, avatar: l.user, onPress: () => router.push("/map") })),
+    ...(locs.data ?? []).slice(0, 2).map((l: any) => ({ key: "f" + l.user_id, title: l.to_name && l.arrive_at && new Date(l.arrive_at).getTime() > Date.now() ? `${firstName(l.user?.full_name)} is heading to ${l.to_name}` : `${firstName(l.user?.full_name)} is at ${l.place_name ?? l.to_name ?? "campus"}`, sub: `${ago(l.updated_at)} ago`, avatar: l.user, onPress: () => router.push("/map") })),
     ...(pins.data ?? []).slice(0, 3).map((p) => {
       const stop = PIN_STOPS.find((s) => s.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind))!;
       return { key: "p" + p.id, title: p.body, sub: `${stop.label}${p.location_name ? " · " + p.location_name : ""}${p.expires_at ? " · gone in ~" + Math.max(1, Math.round((new Date(p.expires_at).getTime() - Date.now()) / 60000)) + " min" : ""}`, icon: stop, onPress: () => router.push(`/map?pin=${p.id}`) };

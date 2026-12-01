@@ -117,6 +117,8 @@ export function Marker({ coordinate, onPress, children }: { coordinate: { latitu
   const [el] = useState(() => document.createElement("div"));
   const press = useRef<(() => void) | undefined>(onPress);
   press.current = onPress;
+  // the marker is made once; when the person moves it is slid to the new spot rather than rebuilt
+  const made = useRef<{ mk?: any; an?: any } | null>(null);
   useEffect(() => {
     if (!ctx) return;
     if (ctx.mk) {
@@ -126,13 +128,21 @@ export function Marker({ coordinate, onPress, children }: { coordinate: { latitu
       wrap.addEventListener("click", () => press.current?.());
       const an = new ctx.mk.Annotation(new ctx.mk.Coordinate(coordinate.latitude, coordinate.longitude), () => wrap, { anchorOffset: new DOMPoint(0, 0) });
       ctx.map.addAnnotation(an);
-      return () => { ctx.map.removeAnnotation(an); };
+      made.current = { an };
+      return () => { made.current = null; ctx.map.removeAnnotation(an); };
     }
     const icon = ctx.L.divIcon({ html: el, className: "", iconSize: [0, 0] });
     const mk = ctx.L.marker([coordinate.latitude, coordinate.longitude], { icon, keyboard: false }).addTo(ctx.map);
     mk.on("click", () => press.current?.());
-    return () => { mk.remove(); };
-  }, [ctx, el, coordinate.latitude, coordinate.longitude]);
+    made.current = { mk };
+    return () => { made.current = null; mk.remove(); };
+  }, [ctx, el]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const m = made.current;
+    if (!m || !ctx) return;
+    if (m.mk) m.mk.setLatLng([coordinate.latitude, coordinate.longitude]);
+    else if (m.an && ctx.mk) m.an.coordinate = new ctx.mk.Coordinate(coordinate.latitude, coordinate.longitude);
+  }, [ctx, coordinate.latitude, coordinate.longitude]);
   return createPortal(
     <div style={{ position: "absolute", transform: "translate(-50%, -50%)", cursor: onPress ? "pointer" : "default", display: "flex" }}>
       {children ?? <div style={{ width: 18, height: 18, borderRadius: 9, background: "#c8878b", border: "3px solid #fffdf6", boxShadow: "0 2px 6px rgba(40,20,10,.3)" }} />}

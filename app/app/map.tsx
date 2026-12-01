@@ -9,6 +9,7 @@ import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { Avatar, Button, Sheet, T, useToast } from "@/components/ui";
 import { placed } from "@/lib/places";
+import { useLive, whereText } from "@/lib/live";
 import { useFeed, useFriendLocations, useMe, usePins, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
@@ -38,7 +39,7 @@ export default function MapScreen() {
   const map = useRef<any>(null);
   const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
   const [q, setQ] = useState("");
-  const [who, setWho] = useState<any | null>(null);
+  const [whoSel, setWho] = useState<any | null>(null);
   const [ev, setEv] = useState<any | null>(null);
   const [pinSel, setPinSel] = useState<string | null>(pin ?? null);
   const [taskSel, setTaskSel] = useState<string | null>(taskIn ?? null);
@@ -79,7 +80,9 @@ export default function MapScreen() {
   const openEvent = (e: any) => { setWho(null); setPinSel(null); setEv(e); if (e.lat && e.lng) fly(e.lat, e.lng); snap(true); };
   const clear = () => { setWho(null); setEv(null); setPinSel(null); setTaskSel(null); setListAll(false); };
 
-  const out = ((locs.data ?? []) as any[]).filter((l) => l.user_id !== me.data?.id);
+  const live = useLive(locs.data as any[] | undefined);
+  const out = (live as any[]).filter((l) => l.user_id !== me.data?.id);
+  const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
   const shown = out.filter(inGroup);
   const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
@@ -93,7 +96,7 @@ export default function MapScreen() {
   const together = who?.place_name ? shown.filter((l) => l.place_name === who.place_name && l.user_id !== who.user_id) : [];
   const hit = (s?: string | null) => (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
   const found = q.trim() ? [
-    ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.place_name ?? "on campus", go: () => openFriend(l) })),
+    ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.heading ? "heading to " + l.heading : l.place_name ?? "on campus", go: () => openFriend(l) })),
     ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.id, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),
     ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${dollars(t.pay_cents)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
     ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { clear(); setPinSel(p.id); fly(p.lat, p.lng); snap(true); } })),
@@ -121,6 +124,8 @@ export default function MapScreen() {
             <View style={{ alignItems: "center" }}>
               <View style={{ borderRadius: 28, borderWidth: 3, borderColor: who?.user_id === l.user_id ? c.rose : "#f3ece0" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
               {label(firstName(l.user?.full_name))}
+              {l.heading && who?.user_id !== l.user_id ? <View style={{ marginTop: 2, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.78)" }}><T size={10} weight="bold" color="#fffdf6" asis>→ {l.heading}</T></View> : null}
+              {who?.user_id === l.user_id && l.heading ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>heading to {l.heading}</T></View> : null}
               {who?.user_id === l.user_id && l.place_name ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>at {l.place_name} · {ago(l.updated_at)}</T></View> : null}
             </View>
           </Marker>
@@ -182,7 +187,7 @@ export default function MapScreen() {
                 <View style={{ borderRadius: 40, borderWidth: 3, borderColor: c.rose }}><Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} size={66} /></View>
                 <Pressable style={{ flex: 1, gap: 3 }} onPress={() => router.push(`/u/${who.user_id}`)}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T size={21} weight="display" asis lines={1}>{who.user?.full_name}</T><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
-                  <T size={14} color={c.muted2} asis lines={1}>{who.place_name ? `at ${who.place_name}` : "on campus"} · {ago(who.updated_at)}</T>
+                  <T size={14} color={c.muted2} asis lines={1}>{whereText(who)} · {ago(who.updated_at)}</T>
                 </Pressable>
                 <Pressable accessibilityLabel="Close" onPress={clear} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={15} color={c.ink} /></Pressable>
               </View>
@@ -304,7 +309,7 @@ export default function MapScreen() {
                       <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ width: 70, alignItems: "center", gap: 2 }}>
                         <View style={{ borderRadius: 36, borderWidth: 3, borderColor: "#f3e6d6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={58} /></View>
                         <T size={13} weight="bold" asis lines={1}>{firstName(l.user?.full_name)}</T>
-                        <T size={11.5} color={c.muted2} asis lines={1}>{l.place_name ?? "on campus"}</T>
+                        <T size={11.5} color={c.muted2} asis lines={1}>{l.heading ? "→ " + l.heading : l.place_name ?? "on campus"}</T>
                       </Pressable>
                     ))}
                   </ScrollView>
