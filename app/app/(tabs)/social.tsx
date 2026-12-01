@@ -182,7 +182,7 @@ export default function Social() {
           showsVerticalScrollIndicator={false}
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e); const u = e.nativeEvent.contentOffset.y > 2; if (u !== under) setUnder(u); }}
           scrollEventThrottle={16}
-          contentContainerStyle={{ padding: 4, paddingBottom: 200, ...BOUNCE }}
+          contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
           ListHeaderComponent={<View>
             {space ? <OrgPane orgId={space} /> : null}
             {!space && !q.trim() && openFolder ? (
