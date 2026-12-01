@@ -65,6 +65,8 @@ the project up (person or model).
   **flyer maker** for event hosts (four styles, optional photo).
 - **Big-screen live vote** page for projecting (`/vote/<event id>`), **meeting notes** for members and an
   officers-only **handoff binder**.
+- **Officer elections** (run, one secret vote each, counts on close) and **recaps** (hosts post up to
+  ten photos after an event; the feed shows them as a grid).
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;

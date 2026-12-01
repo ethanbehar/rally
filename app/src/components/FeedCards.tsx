@@ -120,9 +120,22 @@ export function PostCard({ post }: { post: any }) {
   const img = post.image_paths?.[0];
   const isNews = post.kind === "news";
   const isNewOrg = post.kind === "new_org";
+  const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
   return (
     <Card onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : router.push(`/post/${post.id}`))}>
-      {img || isNews ? (
+      {photos.length > 1 ? (
+        <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 15, borderTopRightRadius: 15, overflow: "hidden", backgroundColor: c.soft }}>
+          <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
+          <View style={{ flex: 1, gap: 2 }}>
+            {photos.slice(1, 3).map((ph, i) => (
+              <View key={ph} style={{ flex: 1 }}>
+                <Image source={{ uri: publicUrl("media", ph)! }} style={{ flex: 1 }} contentFit="cover" />
+                {i === 1 && photos.length > 3 ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.5)", alignItems: "center", justifyContent: "center" }}><T size={20} weight="display" color="#FFFBF2">+{photos.length - 3}</T></View> : null}
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : img || isNews ? (
         <Cover path={img} h={img ? 180 : 70}>
           {isNews ? (
             <Row gap={6} style={{ position: "absolute", left: 12, top: 12 }}>
@@ -136,6 +149,7 @@ export function PostCard({ post }: { post: any }) {
         onPress={() => (post.org ? router.push(`/org/${post.org.id}`) : post.author && router.push(`/u/${post.author.id}`))} />
       {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
       {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
+      {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : null}
       <T size={12} color={c.muted}>{ago(post.created_at)}</T>
     </Card>

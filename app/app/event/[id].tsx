@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/h
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
-import { friendlyError, publicUrl } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 export default function EventScreen() {
@@ -143,6 +144,17 @@ export default function EventScreen() {
             }} />
             <Button small kind="soft" icon="megaphone" label="post an update" style={{ flex: 1 }} onPress={() => setUpd(true)} />
           </Row>
+          {started ? <Button small kind="soft" icon="camera" label="post a recap with photos" onPress={async () => {
+            try {
+              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: true, selectionLimit: 10 });
+              if (r.canceled) return;
+              toast("uploading photos");
+              const paths: string[] = [];
+              for (const a of r.assets.slice(0, 10)) paths.push(await uploadImage("media", a.uri, "recaps"));
+              await api.postRecap({ event_id: e.id, org_id: e.org_id, title: e.title, image_paths: paths });
+              toast("recap posted to the feed");
+            } catch (er) { toast(friendlyError(er)); }
+          }} /> : null}
           <Button small kind="soft" icon="share" label="make a flyer" onPress={() => router.push(`/flyer/${e.id}`)} />
           <Button small kind="soft" icon="poll" label="start a live vote" onPress={() => { setVq(""); setVopts(["", ""]); setVoteOpen(true); }} />
           <T size={12.5} color={c.muted2}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>

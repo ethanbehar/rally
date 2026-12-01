@@ -580,3 +580,36 @@ export async function saveOrgNote(n: { id?: string; org_id: string; kind: OrgNot
   else check(await supabase.from("org_notes").insert({ org_id: n.org_id, kind: n.kind, title: n.title, body: n.body, author_id: await uid() }));
 }
 export async function deleteOrgNote(id: string) { check(await supabase.from("org_notes").delete().eq("id", id)); }
+
+// ---------- elections (added in a later database update; quiet until it's applied) ----------
+export type Election = {
+  id: string; org_id: string; position: string; open: boolean; created_at: string;
+  candidates: { user_id: string; statement: string | null; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
+  mine: string | null; turnout: number; results: Record<string, number> | null;
+};
+export async function elections(orgId: string): Promise<Election[]> {
+  const r = await supabase.from("elections").select(`*, candidates:election_candidates(user_id, statement, user:profiles(${card}))`).eq("org_id", orgId).order("created_at", { ascending: false });
+  if (r.error) return [];
+  const me_ = await uid();
+  return Promise.all((r.data as any[]).map(async (e) => {
+    const [mine, turnout, res] = await Promise.all([
+      supabase.from("election_votes").select("candidate_id").eq("election_id", e.id).eq("voter_id", me_).maybeSingle(),
+      supabase.rpc("election_turnout", { e: e.id }),
+      e.open ? Promise.resolve({ data: [] as any[] }) : supabase.rpc("election_results", { e: e.id }),
+    ]);
+    const rows = ((res as any).data ?? []) as { candidate_id: string; votes: number }[];
+    return { ...e, mine: (mine.data as any)?.candidate_id ?? null, turnout: (turnout.data as number) ?? 0, results: e.open ? null : Object.fromEntries(rows.map((x) => [x.candidate_id, x.votes])) } as Election;
+  }));
+}
+export const startElection = async (orgId: string, position: string) => check(await supabase.rpc("start_election", { o: orgId, pos: position }));
+export const runFor = async (electionId: string, why?: string) => check(await supabase.rpc("run_for", { e: electionId, why: why ?? null }));
+export const withdrawFrom = async (electionId: string) => check(await supabase.rpc("withdraw_from", { e: electionId }));
+export const castBallot = async (electionId: string, candidateId: string) => check(await supabase.rpc("cast_ballot", { e: electionId, candidate: candidateId }));
+export const closeElection = async (electionId: string) => check(await supabase.rpc("close_election", { e: electionId }));
+
+// ---------- recaps: photos from an event, posted afterwards ----------
+export async function postRecap(a: { event_id?: string | null; org_id?: string | null; title: string; body?: string; image_paths: string[] }) {
+  const me_ = await uid();
+  const p = check(await supabase.from("profiles").select("school_id").eq("id", me_).single()) as { school_id: string };
+  check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, org_id: a.org_id ?? null, kind: "recap", title: a.title, body: a.body ?? null, image_paths: a.image_paths, event_id: a.event_id ?? null }));
+}

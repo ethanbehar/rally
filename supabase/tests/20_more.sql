@@ -399,6 +399,33 @@ select pg_temp.as_user(:'A');
 do $$ begin if (select count(*) from public.org_notes) <> 0 then raise exception 'outsiders see org notes'; end if; end $$;
 reset role;
 
+-- ---------- elections ----------
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$select public.start_election(current_setting('t.club')::uuid, 'treasurer')$q$, 'officers only');
+reset role;
+select pg_temp.as_user(:'B'); select set_config('t.el', public.start_election(current_setting('t.club')::uuid, 'treasurer')::text, false); reset role;
+select pg_temp.as_user(:'C'); select public.run_for(current_setting('t.el')::uuid, 'i like spreadsheets'); reset role;
+select pg_temp.as_user(:'D');
+select public.run_for(current_setting('t.el')::uuid);
+select public.cast_ballot(current_setting('t.el')::uuid, :'C');
+do $$ begin
+  if (select count(*) from public.election_results(current_setting('t.el')::uuid)) <> 0 then raise exception 'results visible before closing'; end if;
+  if public.election_turnout(current_setting('t.el')::uuid) <> 1 then raise exception 'turnout wrong'; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'B'); select public.cast_ballot(current_setting('t.el')::uuid, :'C');
+do $$ begin if (select count(*) from public.election_votes) <> 1 then raise exception 'ballots should be secret'; end if; end $$;
+select pg_temp.expect_error($q$select public.cast_ballot(current_setting('t.el')::uuid, '00000000-0000-0000-0000-00000000000b')$q$, 'running');
+select public.close_election(current_setting('t.el')::uuid);
+reset role;
+select pg_temp.as_user(:'A');
+select pg_temp.expect_error($q$select * from public.election_results(current_setting('t.el')::uuid)$q$, 'not found');
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select votes from public.election_results(current_setting('t.el')::uuid) where candidate_id = auth.uid()) <> 2 then raise exception 'election count wrong'; end if; end $$;
+select pg_temp.expect_error($q$select public.cast_ballot(current_setting('t.el')::uuid, auth.uid())$q$, 'closed');
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin
