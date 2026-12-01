@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
@@ -20,6 +20,8 @@ export default function OrgScreen() {
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
   const admin = useIsAdmin();
   const [boardOpen, setBoardOpen] = useState(false);
+  const [orgMuted, setOrgMuted] = useState(false);
+  useEffect(() => { if (orgId) api.orgChannels(orgId).then(async (chs) => { if (chs[0]) setOrgMuted(await api.chatMuted(chs[0].id)); }).catch(() => {}); }, [orgId]);
   const [askOpen, setAskOpen] = useState(false);
   const [askBody, setAskBody] = useState("");
   const [claim, setClaim] = useState("");
@@ -108,6 +110,9 @@ export default function OrgScreen() {
         </Card>
       ) : null}
       {mine ? <Button kind="outline" icon="poll" label="elections" onPress={() => router.push(`/org/elections/${o.id}`)} /> : null}
+      {mine ? <Button kind="outline" icon="bell" label={orgMuted ? "notifications off · turn back on" : "mute this org's chats"} onPress={async () => {
+        try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
+      }} /> : null}
       {mine && o.kind === "greek" ? <Button kind="outline" icon="cal" label="house calendar" onPress={() => router.push(`/org/house/${o.id}`)} /> : null}
       {mine && mine.role !== "member" ? <Button kind="outline" icon="edit" label="page, inbox and announcements" onPress={() => router.push(`/org/tools/${o.id}`)} /> : null}
       {mine ? <Button kind="outline" icon="box" label={mine.role === "member" ? "meeting notes" : "notes & handoff binder"} onPress={() => router.push(`/org/notes/${o.id}`)} /> : null}

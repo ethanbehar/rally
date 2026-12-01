@@ -31,6 +31,23 @@ export default function MapScreen() {
   const [mq, setMq] = useState("");
   const places = useQuery({ queryKey: ["savedPlaces"], queryFn: api.savedPlaces });
   const [placeOpen, setPlaceOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const until = Number(((me.data as any)?.privacy ?? {}).loc_until ?? 0);
+  // sharing for a set time: once it runs out, go hidden again the next time the map opens
+  useEffect(() => {
+    if (until && until < Date.now() && me.data?.location_mode !== "off") {
+      api.updateMe({ location_mode: "off", privacy: { ...((me.data as any)?.privacy ?? {}), loc_until: 0 } } as never).then(() => { stopSharing(); me.refetch(); toast("your sharing time ran out · you're hidden"); }).catch(() => {});
+    }
+  }, [until, me.data?.location_mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const share = async (mode: "friends" | "off", hours: number | null) => {
+    setShareOpen(false);
+    try {
+      await api.updateMe({ location_mode: mode, privacy: { ...((me.data as any)?.privacy ?? {}), loc_until: hours ? Date.now() + hours * 3600e3 : 0 } } as never);
+      if (mode === "off") await stopSharing(); else setLevel(await askForLocation());
+      me.refetch();
+      toast(mode === "off" ? "you're hidden · turn it on anytime" : hours ? `friends can see you for ${hours === 1 ? "an hour" : hours + " hours"}` : "friends can see you");
+    } catch (e) { toast(friendlyError(e)); }
+  };
   const [placeName, setPlaceName] = useState("");
   const fly = (lat: number, lng: number) => map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 400);
   const hit = (s?: string | null) => !!mq.trim() && (s ?? "").toLowerCase().includes(mq.trim().toLowerCase());
@@ -77,14 +94,7 @@ export default function MapScreen() {
             <TextInput value={mq} onChangeText={setMq} placeholder="search the map" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
             {mq ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setMq("")}><Icon name="close" size={14} color={c.muted2} /></Pressable> : null}
           </View>
-          <Pressable onPress={async () => {
-            try {
-              const next = hidden ? "friends" : "off";
-              await api.updateMe({ location_mode: next });
-              if (next === "off") await stopSharing(); else setLevel(await askForLocation());
-              me.refetch(); toast(next === "off" ? "you're hidden · turn it on anytime" : "friends can see you again");
-            } catch (e) { toast(friendlyError(e)); }
-          }} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: c.card }}>
+          <Pressable accessibilityLabel="Location sharing" onPress={() => setShareOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: c.card }}>
             <Icon name="eye" size={15} color={hidden ? c.roseInk : c.ink} /><T size={13} weight="black" color={hidden ? c.roseInk : c.ink}>{hidden ? "you're hidden" : "visible to friends"}</T>
           </Pressable>
         </Row>
@@ -135,7 +145,14 @@ export default function MapScreen() {
         {selected ? <Button label="thanks!" kind="soft" onPress={async () => { await api.thankPin(selected.id).catch(() => {}); toast("sent"); setSel(null); }} /> : null}
         {selected ? <Button label="report" kind="outline" onPress={async () => { await api.report("pin", selected.id, "other").catch(() => {}); toast("reported"); setSel(null); }} /> : null}
       </Sheet>
-    <Sheet open={placeOpen} onClose={() => setPlaceOpen(false)} title="save this spot" sub="a shortcut to where you are right now · only you see it. hold a saved place to remove it.">
+    <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title="who can see where you are" sub={hidden ? "you're hidden right now" : until > Date.now() ? `sharing until ${new Date(until).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase()}` : "friends can see you"}>
+        <Button kind={!hidden && !until ? "ink" : "soft"} label="friends, until i turn it off" onPress={() => share("friends", null)} />
+        <Button kind="soft" label="friends, for one hour" onPress={() => share("friends", 1)} />
+        <Button kind="soft" label="friends, for four hours" onPress={() => share("friends", 4)} />
+        <Button kind={hidden ? "ink" : "outline"} label="nobody · hide me" onPress={() => share("off", null)} />
+        <Button kind="outline" label="choose which friends" onPress={() => { setShareOpen(false); router.push("/location-groups"); }} />
+      </Sheet>
+      <Sheet open={placeOpen} onClose={() => setPlaceOpen(false)} title="save this spot" sub="a shortcut to where you are right now · only you see it. hold a saved place to remove it.">
         <View style={{ height: 48, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
           <TextInput value={placeName} onChangeText={setPlaceName} placeholder="name it · e.g. my dorm, the good study room" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         </View>

@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Linking, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Avatar, Button, Loading, Row, T } from "@/components/ui";
 import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
@@ -99,6 +99,7 @@ export default function Visit() {
           <T size={16} weight="black">just got in?</T>
           <T size={14} color={c.pinkInk}>your account opens the day your school email does. sign in with it then and your class is already there.</T>
         </View>
+        <Row><Button kind="outline" label="find a campus tour" onPress={() => Linking.openURL(`https://www.google.com/search?q=${encodeURIComponent(d.school.name + " campus tour")}`).catch(() => {})} /></Row>
         <T size={14} weight="bold" color={c.muted2} onPress={() => router.push("/visit")}>looking at another school?</T>
         <View style={{ marginTop: 10, padding: 16, borderRadius: 18, backgroundColor: c.soft, gap: 8 }}>
           <T size={16} weight="black">a student here?</T>
