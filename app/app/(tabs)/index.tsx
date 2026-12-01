@@ -174,7 +174,7 @@ export default function Home() {
   );
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, transform: [{ scale: pull.y.interpolate({ inputRange: [0, 84], outputRange: [1, 1.08] }) }] }}>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ scale: pull.y.interpolate({ inputRange: [0, 84], outputRange: [1, 1.08] }) }] }}>
       <Hero height={290} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
       </Hero>
     </Animated.View>
@@ -261,7 +261,7 @@ export default function Home() {
         scrollEventThrottle={16}
         data={rows}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
-        ListFooterComponent={<View style={{ height: 600, backgroundColor: c.bg }} />}
+        ListFooterComponent={<View style={{ height: 130, backgroundColor: c.bg }} />}
         ListHeaderComponent={header}
         ListEmptyComponent={feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
