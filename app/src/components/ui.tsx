@@ -14,11 +14,12 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { tap, thump } from "@/lib/haptics";
+import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
-import { useDragPick, useDragDown, useEdgeBack } from "./gestures";
+import { useDragPick, useSideSwipe, useDragDown, useEdgeBack } from "./gestures";
 
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
@@ -118,9 +119,10 @@ function PushIn({ children }: { children: ReactNode }) {
 }
 
 /** A tab's content fades up a few points each time the tab is opened. */
-export function TabIn({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  // tabs used to fade up from blank on every visit, which read as a flash; they simply stay put now
-  return <View style={[{ flex: 1 }, style]}>{children}</View>;
+export function TabIn({ children, style, next, prev, swipeOff }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean }) {
+  // swipe sideways to the page next door; at either end the page gives a little and springs back
+  const sw = useSideSwipe(next, prev, swipeOff);
+  return <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>{children}</Animated.View>;
 }
 
 /** Pops in from small, the way menu items and badges arrive. */
@@ -421,6 +423,8 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
   }, [open, up]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      {/* a popup's touches end here: they never reach the page underneath (its pull to refresh, its swipes) */}
+      <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim }} />
         <Animated.View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 30, gap: 12, maxHeight: "92%", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [640, 0] }), drag.y) }] }}>
@@ -432,6 +436,7 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
           <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}>{children}</View></ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

@@ -83,7 +83,7 @@ export default function You() {
   const bigCard = { padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }}>
+    <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} next={null}>
     <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
       <Hero height={112} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>

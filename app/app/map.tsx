@@ -1,8 +1,8 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Linking, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Easing, Linking, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
@@ -29,12 +29,19 @@ const CAMPUS = { latitude: 42.7302, longitude: -73.6788 };
 // as far as the map goes by default: campus plus the town around it
 const AREA = { ...CAMPUS, latitudeDelta: 0.07, longitudeDelta: 0.1 };
 
-export default function MapScreen() {
+export default function MapScreen() { return <MapPane />; }
+
+/** The friends map. On its own it is the /map page; the social tab also keeps one behind its chats (`embedded`)
+ *  and uncovers it in place when the chats card is pulled down, so nothing is reloaded and nothing jumps. */
+export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, onBackEnd }: { embedded?: boolean; open?: boolean; reveal?: Animated.AnimatedInterpolation<number> | Animated.Value; onClose?: () => void; onBackDrag?: (p: number) => void; onBackEnd?: (close: boolean) => void }) {
   const c = useColors();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const { pin, task: taskIn } = useLocalSearchParams<{ pin?: string; task?: string }>();
+  const embeddedRef = useRef(!!embedded); embeddedRef.current = !!embedded;
+  const dragRef = useRef<{ move?: (p: number) => void; end?: (close: boolean) => void }>({}); dragRef.current = { move: onBackDrag, end: onBackEnd };
+  const winRef = useRef(390);
   const me = useMe();
   const pins = usePins();
   const locs = useFriendLocations();
@@ -82,6 +89,14 @@ export default function MapScreen() {
     onTouchMove: (e: any) => { h.setValue(Math.max(PEEK, Math.min(OPEN + 40, drag.current.from + (drag.current.y - pageY(e))))); },
     onTouchEnd: (e: any) => { const d = drag.current.y - (e.nativeEvent?.changedTouches?.[0]?.pageY ?? drag.current.y); snap(Math.abs(d) < 6 ? !isOpen.current : d > 0); },
   };
+  const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace("/social")));
+  const { width: winW } = useWindowDimensions(); winRef.current = winW || 390;
+  const backPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => !!embeddedRef.current && g.dx > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderMove: (_, g) => dragRef.current.move?.(Math.max(0, g.dx) / (winRef.current * 0.6)),
+    onPanResponderRelease: (_, g) => dragRef.current.end?.(g.dx > winRef.current * 0.22 || g.vx > 0.6),
+    onPanResponderTerminate: () => dragRef.current.end?.(false),
+  }), []);
   const flying = useRef(0);   // when we last moved the map ourselves, so that move is not read as you looking around
   const fly = (lat: number, lng: number) => { flying.current = Date.now(); map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400); };
   const openFriend = (l: any) => { setEv(null); setPinSel(null); setWho(l); fly(l.lat, l.lng); snap(true); };
@@ -142,6 +157,7 @@ export default function MapScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
+      <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
       <MapView ref={map} style={{ flex: 1 }} showsUserLocation minZoomLevel={away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
         {shown.map((l) => (
           <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
@@ -179,9 +195,14 @@ export default function MapScreen() {
           );
         })}
       </MapView>
+      </View>
 
-      {/* top controls, floating on the map like the prototype */}
-      <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={[round, { position: "absolute", left: 14, top: insets.top + 12 }]}><Icon name="back" size={18} color="#3c3230" /></Pressable>
+      {/* everything drawn over the map. behind the social card it is see-through and can't be touched */}
+      <Animated.View pointerEvents={open ? "box-none" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: reveal ?? 1 }}>
+      {/* top controls, floating on the map like the prototype. the back button can be dragged right to bring the chats back */}
+      <View {...backPan.panHandlers} style={{ position: "absolute", left: 14, top: insets.top + 12 }}>
+        <Pressable accessibilityLabel="Back" onPress={close} style={round}><Icon name="back" size={18} color="#3c3230" /></Pressable>
+      </View>
       <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color="#3c3230" /></Pressable>
       <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>
         <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#9A565C" : "#3c3230"} /></Pressable>
@@ -190,7 +211,7 @@ export default function MapScreen() {
       </View>
 
       {/* while the map itself is still drawing */}
-      {!ready ? (
+      {!ready && open ? (
         <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#3f4a5c", alignItems: "center", justifyContent: "center", gap: 10, paddingBottom: 120 }}>
           <GooseBoat size={84} />
           <T size={14} weight="bold" color="#e9edf5">finding everyone…</T>
@@ -385,6 +406,7 @@ export default function MapScreen() {
             </>
           )}
         </ScrollView>
+      </Animated.View>
       </Animated.View>
 
       <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="you pick how much. you can change it anytime and nobody's told.">

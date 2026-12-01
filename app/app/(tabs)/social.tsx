@@ -15,7 +15,8 @@ import { useLive, whereText } from "@/lib/live";
 import { PIN_STOPS } from "@/lib/pins";
 import { Image } from "expo-image";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
-import { onNavScroll } from "@/lib/nav";
+import { navGone, onNavScroll } from "@/lib/nav";
+import { MapPane } from "../map";
 import { useDrop } from "@/components/gestures";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,7 +29,12 @@ export default function Social() {
   const threads = useThreads();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
-  const drop = useDrop(Math.max(240, (winH || 800) - (insets.top + 126) - 210), () => router.push("/map"));
+  // pulled down, the card leaves the screen and the map behind it takes over; the tab bar slides away with it
+  const [mapOpen, setMapOpen] = useState(false);
+  const FULL = (winH || 800) - (insets.top + 126) + 40;
+  const gone = (to: number) => Animated.timing(navGone, { toValue: to, duration: 320, useNativeDriver: false }).start();
+  const drop = useDrop(FULL, () => { setMapOpen(true); gone(1); }, () => { setMapOpen(false); gone(0); });
+  useEffect(() => () => navGone.setValue(0), []);
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
@@ -123,22 +129,20 @@ export default function Social() {
   const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}.` : a; };
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }}>
-      {/* the map is the whole background; tap it anywhere to open it */}
-      <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map, overflow: "hidden" }}>
-        {/* the map is hung so its centre sits in the strip you can see above the chats, zoomed to fit everything on it */}
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 2 * bandMid - (winH || 800), height: 2 * ((winH || 800) - bandMid) }}>
-          <MapView key={fit.key} {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
-            initialRegion={fit.region}>
-            {mapEvents.map((e: any) => <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }}><View style={{ alignItems: "center" }}><View style={{ width: 36, height: 36, borderRadius: 11, borderWidth: 2.5, borderColor: "#f3ece0", overflow: "hidden", backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 36, height: 36 }} contentFit="cover" /> : <Icon name="star" size={15} color="#4E4440" />}</View></View></Marker>)}
-            {mapTasks.map((t: any) => <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: 12, borderWidth: 2, borderColor: "#f3ece0", backgroundColor: "#f6dcae", justifyContent: "center" }}><T size={11} weight="black" color="#6B4A1A">{dollars(t.pay_cents)}</T></View></Marker>)}
-            {((pins.data ?? []) as any[]).slice(0, 10).map((p) => { const st = PIN_STOPS.find((x) => x.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind)); return st ? <Marker key={"p" + p.id} coordinate={{ latitude: p.lat, longitude: p.lng }}><View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: "#f3ece0", backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={13} color="#4E4440" /></View></Marker> : null; })}
-            {out.slice(0, 8).map((l) => <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}><View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View></Marker>)}
-          </MapView>
-        </View>
-        <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 190 }} />
-      </Pressable>
-      <View pointerEvents="box-none" style={{ paddingTop: insets.top + 4, paddingHorizontal: 16 }}>
+    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} next={() => { const first = rows[0]; if (first) router.push(`/chat/${first.id}`); }}>
+      {/* the real map is the whole background. at rest it is hung so its middle sits in the strip above the chats,
+          a little zoomed out; as the card is pulled down it settles into place and its controls fade in. it is the
+          same map all the way, so nothing reloads or jumps. */}
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map, overflow: "hidden" }}>
+        <Animated.View style={{ flex: 1, transform: [{ translateY: drop.y.interpolate({ inputRange: [0, FULL], outputRange: [bandMid - (winH || 800) / 2, 0] }) }] }}>
+          <MapPane embedded open={mapOpen} reveal={drop.y.interpolate({ inputRange: [0, FULL * 0.55, FULL], outputRange: [0, 0, 1] })} onClose={() => drop.raise()} onBackDrag={drop.drag} onBackEnd={(close) => drop.settle(close)} />
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 190, opacity: drop.y.interpolate({ inputRange: [0, FULL * 0.5], outputRange: [1, 0], extrapolate: "clamp" }) }}>
+          <LinearGradient colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)"]} style={{ flex: 1 }} />
+        </Animated.View>
+        {!mapOpen ? <Pressable accessibilityLabel="Open the map" onPress={() => drop.lower()} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+      </View>
+      <Animated.View pointerEvents={mapOpen ? "none" : "box-none"} style={{ paddingTop: insets.top + 4, paddingHorizontal: 16, opacity: drop.y.interpolate({ inputRange: [0, FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>
         <View pointerEvents="box-none">
           <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
           {run.length && !space ? (
@@ -151,7 +155,7 @@ export default function Social() {
             <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
       <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + 126, bottom: 0, transform: [{ translateY: drop.y }] }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
@@ -333,7 +337,7 @@ export default function Social() {
             <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="chat" size={16} color={c.ink} /></Pressable>
           </View>
         ))}
-        <Pressable onPress={() => { setOutOpen(false); router.push("/map"); }} style={{ height: 46, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>see them on the map</T></Pressable>
+        <Pressable onPress={() => { setOutOpen(false); drop.lower(); }} style={{ height: 46, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>see them on the map</T></Pressable>
       </Sheet>
       <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title="message requests" sub="people you aren't friends with yet · replying moves the chat to messages">
         {requests.map((t) => {

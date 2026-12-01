@@ -45,3 +45,10 @@ export const campusSearch = () => focusSearch?.();
 let topFn: (() => void) | null = null;
 export const onStatusTap = (fn: (() => void) | null) => { topFn = fn; };
 export const statusTap = () => topFn?.();
+
+/** 0 = the tab bar and + are there, 1 = slid away entirely (the map has the whole screen). */
+export const navGone = new Animated.Value(0);
+
+/** While you drag the pill along the tab bar: how far toward the next (+) or previous (-) tab, -1 to 1.
+ *  The page leans the same way a little, like the prototype's. */
+export const navPull = new Animated.Value(0);

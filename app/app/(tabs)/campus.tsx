@@ -19,6 +19,8 @@ import { navHide, onCampusSearch, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
 type Seg = "home" | "events" | "orgs" | "tasks" | "people";
+// swiping left inside a section walks through these and round again; swiping right closes the section
+const SUBS = ["events", "orgs", "tasks", "people"] as const;
 
 export default function Campus() {
   const c = useColors();
@@ -152,7 +154,9 @@ export default function Campus() {
   );
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }}>
+    <TabIn style={{ backgroundColor: c.bg }}
+      next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
+      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg("home")}>
       {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: insets.top + 4, left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>

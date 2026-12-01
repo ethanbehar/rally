@@ -192,38 +192,39 @@ export function DragNumber({ value, step, min, max, onChange, children }: { valu
  * A panel that drops out of the way when you pull it down (to see what is behind it) and comes back when you
  * push it up or tap it. Spread `touch` on the panel, move it by `y`, feed `onScroll` from the list inside.
  */
-export function useDrop(max: number, onDown?: () => void) {
+export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
   const y = useRef(new Animated.Value(0)).current;
   const at = useRef({ scroll: 0, start: null as number | null, d: 0 });
   const [down, setDown] = useState(false);
   const isDown = useRef(false);
+  const cb = useRef({ onDown, onUp }); cb.current = { onDown, onUp };
+  // pulled all the way down, the card stays down and whatever sits behind (the live map) has the screen;
+  // raising it brings the card back. both ends are announced as the move starts, so the two change together.
   const snap = (to: boolean) => {
+    if (to !== isDown.current) (to ? cb.current.onDown : cb.current.onUp)?.();
     isDown.current = to; setDown(to);
-    Animated.timing(y, { toValue: to ? max : 0, duration: 380, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(() => {
-      // pulled all the way down: hand over to whatever sits behind (the live map), then come back up quietly
-      if (to && onDown) { onDown(); setTimeout(() => { isDown.current = false; setDown(false); y.setValue(0); }, 500); }
-    });
+    Animated.timing(y, { toValue: to ? max : 0, duration: 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
   };
   const touch = {
-    onTouchStart: (e: GestureResponderEvent) => { at.current.start = isDown.current || at.current.scroll <= 0 ? pageY(e) : null; at.current.d = 0; },
+    onTouchStart: (e: GestureResponderEvent) => { at.current.start = !isDown.current && at.current.scroll <= 0 ? pageY(e) : null; at.current.d = 0; },
     onTouchMove: (e: GestureResponderEvent) => {
       const s = at.current;
       if (s.start == null) return;
       s.d = pageY(e) - s.start;
-      if (!isDown.current) { if (s.scroll <= 0 && s.d > 0) y.setValue(Math.min(max, s.d)); }
-      else if (s.d < 0) y.setValue(Math.max(0, max + s.d));
+      if (s.scroll <= 0 && s.d > 0) y.setValue(Math.min(max, s.d));
     },
     onTouchEnd: () => {
       const s = at.current;
       if (s.start == null) return;
       s.start = null;
-      if (!isDown.current) snap(s.scroll <= 0 && s.d > 70);
-      else snap(!(s.d < -40));
+      snap(s.scroll <= 0 && s.d > 90);
       s.d = 0;
     },
   };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current.scroll = e.nativeEvent.contentOffset.y; };
-  return { y, touch, onScroll, down, raise: () => snap(false) };
+  /** For a control that drags the card back up by hand: p is 0 (down) to 1 (back up). */
+  const drag = (p: number) => y.setValue(max * (1 - Math.max(0, Math.min(1, p))));
+  return { y, touch, onScroll, down, max, raise: () => snap(false), lower: () => snap(true), drag, settle: (up: boolean) => snap(!up) };
 }
 
 
@@ -248,4 +249,46 @@ export function useDragPick(onPick: (i: number) => void) {
   };
   const item = (i: number) => ({ onLayout: (e: { nativeEvent: { layout: { x: number; width: number } } }) => { boxes.current[i] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; } });
   return { row, item };
+}
+
+
+/** True when a touch began inside something that scrolls sideways (a row of cards, a week strip), so a sideways
+ *  swipe there belongs to that row and not to the page. Web only; elsewhere it answers no. */
+function inSideScroller(e: GestureResponderEvent) {
+  if (!web || typeof window === "undefined") return false;
+  let el = (e.nativeEvent as any).target as HTMLElement | null;
+  for (let i = 0; el && el !== document.body && i < 30; i++, el = el.parentElement) {
+    const st = window.getComputedStyle(el);
+    if ((st.overflowX === "auto" || st.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 4) return true;
+    if (el.classList?.contains("leaflet-container") || el.getAttribute?.("role") === "slider") return true;
+  }
+  return false;
+}
+
+/** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
+ *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */
+export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean) {
+  const x = useRef(new Animated.Value(0)).current;
+  const fn = useRef({ next, prev, off }); fn.current = { next, prev, off };
+  const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0 });
+  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
+  const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
+  const handlers = {
+    onTouchStart: (e: GestureResponderEvent) => { g.current = { x0: px(e), y0: pageY(e), ok: !fn.current.off && !inSideScroller(e), on: false, dx: 0 }; },
+    onTouchMove: (e: GestureResponderEvent) => {
+      const c = g.current; if (!c.ok) return;
+      const dx = px(e) - c.x0, dy = pageY(e) - c.y0;
+      if (!c.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; } if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return; c.on = true; }
+      c.dx = dx;
+      const has = dx < 0 ? fn.current.next : fn.current.prev;
+      x.setValue(Math.max(-44, Math.min(44, dx * (has ? 0.1 : 0.3))));
+    },
+    onTouchEnd: () => {
+      const c = g.current; if (!c.on) return; c.on = false;
+      back();
+      if (c.dx < -64) fn.current.next?.(); else if (c.dx > 64) fn.current.prev?.();
+    },
+    onTouchCancel: () => { g.current.on = false; back(); },
+  };
+  return { x, handlers };
 }

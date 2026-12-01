@@ -10,10 +10,13 @@ const DAY = 864e5;
 
 export function persistCache(qc: QueryClient) {
   if (typeof window === "undefined") return;   // not while the static pages are being built
-  AsyncStorage.getItem(KEY).then((raw) => {
-    if (!raw) return;
-    try { const saved = JSON.parse(raw); if (Date.now() - saved.at < DAY) hydrate(qc, saved.state); } catch { /* a bad save is ignored */ }
-  }).catch(() => {});
+  // once the first screen is up, not before: restoring earlier can disagree with the prebuilt page and make it redraw
+  setTimeout(() => {
+    AsyncStorage.getItem(KEY).then((raw) => {
+      if (!raw) return;
+      try { const saved = JSON.parse(raw); if (Date.now() - saved.at < DAY) hydrate(qc, saved.state); } catch { /* a bad save is ignored */ }
+    }).catch(() => {});
+  }, 50);
   let timer: ReturnType<typeof setTimeout> | null = null;
   qc.getQueryCache().subscribe(() => {
     if (timer) return;

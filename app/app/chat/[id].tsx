@@ -1,7 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Animated, Pressable, View } from "react-native";
+import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView, SharedPhotos } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
@@ -20,6 +21,10 @@ export default function Chat() {
   const me = useMe();
   const friends = useFriends();
   const all = useThreads();
+  // swipe left for the next chat, right to go back to the list (always the list, never the chat before)
+  const chats = (all.data ?? []).filter((x) => x.kind !== "task" && !x.org_id);
+  const here = chats.findIndex((x) => x.id === id);
+  const side = useSideSwipe(here >= 0 && chats.length > 1 ? () => router.replace(`/chat/${chats[(here + 1) % chats.length].id}`) : null, () => (router.canGoBack() ? router.back() : router.replace("/social")));
   const locs = useFriendLocations();
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
@@ -47,6 +52,7 @@ export default function Chat() {
   };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
+      <Animated.View {...side.handlers} style={{ flex: 1, transform: [{ translateX: side.x }] }}>
       <Row gap={8} style={{ paddingLeft: 4, paddingRight: 12, paddingVertical: 8 }}>
         <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={{ height: 40, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 3 }}>
           <Icon name="back" size={20} color={c.ink} />
@@ -75,6 +81,7 @@ export default function Chat() {
         </Pressable>
       ) : null}
       <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+      </Animated.View>
 
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <View style={{ alignItems: "center", gap: 6, paddingTop: 2 }}>

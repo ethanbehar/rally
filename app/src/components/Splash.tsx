@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Text, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { Animated, AppState, Easing, Text, View } from "react-native";
 import { fonts, useColors } from "@/lib/theme";
 import { Logo, T } from "./ui";
 
 const WORDS = ["events", "clubs", "side tasks", "campus"];
 const ROW = 40;
+const AWAY_MS = 4 * 60 * 1000;   // how long away before coming back counts as opening the app again
 
 /** The opening beat, timed like the prototype's: the goose pops in, the words under "rally" roll quickly through
  *  what it does (events, clubs, side tasks) and land on "campus", "all in one place" fades up, then the app shows. */
 export function Splash() {
   const c = useColors();
+  const qc = useQueryClient();
   const [gone, setGone] = useState(false);
+  const [run, setRun] = useState(0);
   const pop = useRef(new Animated.Value(0)).current;
   const name = useRef(new Animated.Value(0)).current;
   const roll = useRef(new Animated.Value(0)).current;
@@ -18,12 +22,24 @@ export function Splash() {
   const fade = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     const n = false;   // plain JS animation: the same on the phone and in the browser
+    [pop, name, roll, tag].forEach((v) => v.setValue(0)); fade.setValue(1);
     Animated.timing(pop, { toValue: 1, duration: 450, easing: Easing.bezier(0.2, 1.4, 0.4, 1), useNativeDriver: n }).start();
     Animated.timing(name, { toValue: 1, duration: 350, delay: 80, easing: Easing.out(Easing.quad), useNativeDriver: n }).start();
     Animated.timing(roll, { toValue: WORDS.length - 1, duration: 750, delay: 250, easing: Easing.bezier(0.3, 0.05, 0.15, 1), useNativeDriver: n }).start();
     Animated.timing(tag, { toValue: 1, duration: 300, delay: 1000, easing: Easing.out(Easing.quad), useNativeDriver: n }).start();
     Animated.timing(fade, { toValue: 0, duration: 350, delay: 1550, easing: Easing.out(Easing.quad), useNativeDriver: n }).start(() => setGone(true));
-  }, [pop, name, roll, tag, fade]);
+  }, [run, pop, name, roll, tag, fade]);
+  // coming back to the app: a short hop away changes nothing. after a few minutes away the opening plays again
+  // over the top while everything is quietly brought up to date underneath, the way other apps do it.
+  useEffect(() => {
+    let leftAt = 0;
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st !== "active") { if (!leftAt) leftAt = Date.now(); return; }
+      const away = leftAt ? Date.now() - leftAt : 0; leftAt = 0;
+      if (away > AWAY_MS) { setGone(false); setRun((r) => r + 1); qc.invalidateQueries(); }
+    });
+    return () => sub.remove();
+  }, [qc]);
   if (gone) return null;
   return (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: c.bg, alignItems: "center", justifyContent: "center", gap: 14, paddingBottom: 40, opacity: fade }}>

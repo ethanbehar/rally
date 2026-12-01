@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
 import { useActiveTasks, useMe, useThreads } from "@/hooks/data";
-import { campusSearch, navHide, setNavHidden } from "@/lib/nav";
+import { navGone, navPull, campusSearch, navHide, setNavHidden } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
@@ -44,18 +44,20 @@ function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: 
       if (!d.on) { if (Math.abs(px - d.x0) < 10) return; d.on = true; setNavHidden(false); }
       const f = Math.max(0, Math.min(TABS.length - 1, (px - 20) / cellNow - 0.5));
       x.setValue(f);
+      navPull.setValue(Math.max(-1, Math.min(1, f - index)));
       const i = Math.round(f);
       if (i !== d.at) { d.at = i; tap(); }
     },
     onTouchEnd: () => {
       const d = dragBar.current; if (!d.on) return; d.on = false;
+      Animated.timing(navPull, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
       if (d.at !== index) go(TABS[d.at].name);
       else Animated.timing(x, { toValue: index, duration: 220, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start();
     },
   };
   if (!W) return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 0, right: 0, bottom, height: 1 }} />;
   return (
-    <Animated.View {...barTouch} style={{ position: "absolute", left: side, right: side, bottom, flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: scheme === "dark" ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
+    <Animated.View {...barTouch} style={{ position: "absolute", left: side, right: side, bottom, transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 150] }) }], flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: scheme === "dark" ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
       <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: cellH, borderRadius: 22, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: Animated.multiply(x, cell) }] }} />
       {TABS.map((t, i) => {
         const on = index === i;
@@ -140,7 +142,6 @@ import { useIsDark } from "@/lib/theme";
 import { statusTap } from "@/lib/nav";
 export default function TabsLayout() {
   const c = useColors();
-  const { width: winW } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const me = useMe();
   const threads = useThreads();
@@ -164,8 +165,9 @@ export default function TabsLayout() {
           lazy: false,
           sceneStyle: { backgroundColor: c.bg },
           // switching tabs slides the pages across, in the direction of the tab you picked
-          transitionSpec: { animation: "timing", config: { duration: 300, easing: Easing.bezier(...ease.slide) } },
-          sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-winW, 0, winW] }) }] } }),
+          // a short, soft shift toward the tab you picked, not a full-width swoosh
+          transitionSpec: { animation: "timing", config: { duration: 220, easing: Easing.out(Easing.cubic) } },
+          sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }] } }),
         }}
         tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />}
       >
@@ -173,7 +175,9 @@ export default function TabsLayout() {
       </Tabs>
       <LiveTaskBar />
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
-      <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + (liveBar ? 158 : 86)} />
+      <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
+        <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + (liveBar ? 158 : 86)} />
+      </Animated.View>
     </View>
   );
 }

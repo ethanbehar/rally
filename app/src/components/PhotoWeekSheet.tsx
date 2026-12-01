@@ -10,38 +10,52 @@ import { useColors } from "@/lib/theme";
 
 const RATIO = 0.64;   // the home banner's height over its width
 
-/** Drag the photo around inside the banner-shaped frame, zoom with the buttons. `onChange` gets the part showing. */
+/** The whole photo, with a banner-shaped frame laid over it: drag the frame to choose the part, drag its corner
+ *  to make it bigger or smaller. Everything outside the frame is dimmed. `onChange` gets the chosen part in the
+ *  photo's own pixels. */
 function CropBox({ uri, width, onChange }: { uri: string; width: number; onChange: (r: { sx: number; sy: number; sw: number; sh: number }) => void }) {
-  const c = useColors();
-  const H = Math.round(width * RATIO);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [off, setOff] = useState({ x: 0, y: 0 });
-  const g = useRef({ x: 0, y: 0, ox: 0, oy: 0 });
-  useEffect(() => { Image.getSize(uri, (w, h) => setNat({ w, h }), () => setNat({ w: 4, h: 3 })); setZoom(1); setOff({ x: 0, y: 0 }); }, [uri]);
-  const s = nat ? Math.max(width / nat.w, H / nat.h) * zoom : 1;
-  const dw = (nat?.w ?? 0) * s, dh = (nat?.h ?? 0) * s;
-  const clamp = (o: { x: number; y: number }) => ({ x: Math.max(-(dw - width) / 2, Math.min((dw - width) / 2, o.x)), y: Math.max(-(dh - H) / 2, Math.min((dh - H) / 2, o.y)) });
-  const o = clamp(off);
-  const left = (width - dw) / 2 + o.x, top = (H - dh) / 2 + o.y;
-  useEffect(() => { if (nat) onChange({ sx: -left / s, sy: -top / s, sw: width / s, sh: H / s }); }, [nat, left, top, s]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const pt = (e: any) => { const t = e.nativeEvent.touches?.[0] ?? e.nativeEvent; return { x: t.pageX as number, y: t.pageY as number }; };
-  const zb = { width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" } as const;
+  const [box, setBox] = useState({ x: 0, y: 0, w: 0 });   // the frame, in screen points inside the photo
+  useEffect(() => { setNat(null); Image.getSize(uri, (w, h) => setNat({ w, h }), () => setNat({ w: 4, h: 3 })); }, [uri]);
+  // the photo is shown whole: as wide as the sheet, or shorter if it's a tall one
+  const fit = nat ? Math.min(width / nat.w, 400 / nat.h) : 1;
+  const dw = (nat?.w ?? 0) * fit, dh = (nat?.h ?? 0) * fit;
+  const maxW = Math.min(dw, dh / RATIO);
+  useEffect(() => { if (nat) setBox({ w: maxW, x: (dw - maxW) / 2, y: (dh - maxW * RATIO) / 2 }); }, [nat, dw, dh]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const bh = box.w * RATIO;
+  useEffect(() => { if (nat && box.w) onChange({ sx: box.x / fit, sy: box.y / fit, sw: box.w / fit, sh: bh / fit }); }, [nat, box.x, box.y, box.w]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const g = useRef({ x: 0, y: 0, bx: 0, by: 0, bw: 0, mode: "move" as "move" | "size" });
+  const pt = (e: any) => { const t = e.nativeEvent.touches?.[0] ?? e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent; return { x: t.pageX as number, y: t.pageY as number }; };
+  const clampBox = (b: { x: number; y: number; w: number }) => { const w = Math.max(maxW * 0.35, Math.min(maxW, b.w)); return { w, x: Math.max(0, Math.min(dw - w, b.x)), y: Math.max(0, Math.min(dh - w * RATIO, b.y)) }; };
+  // touches here are ours alone: they must not scroll the sheet, pull it down, or reach the page behind
+  const grab = (mode: "move" | "size") => ({
+    onTouchStart: (e: any) => { e.stopPropagation(); const p = pt(e); g.current = { x: p.x, y: p.y, bx: box.x, by: box.y, bw: box.w, mode }; },
+    onTouchMove: (e: any) => {
+      e.stopPropagation(); const p = pt(e), c = g.current, dx = p.x - c.x, dy = p.y - c.y;
+      if (c.mode === "move") setBox(clampBox({ w: c.bw, x: c.bx + dx, y: c.by + dy }));
+      else { const w = Math.max(maxW * 0.35, Math.min(maxW, dw - c.bx, (dh - c.by) / RATIO, c.bw + Math.max(dx, dy / RATIO))); setBox({ x: c.bx, y: c.by, w }); }
+    },
+    onTouchEnd: (e: any) => e.stopPropagation(),
+  });
+  const dim = "rgba(20,14,10,0.55)";
+  const still = Platform.OS === "web" ? ({ touchAction: "none" } as object) : null;
+  if (!nat) return <View style={{ height: 200, alignItems: "center", justifyContent: "center" }}><T size={13} color="#8f8986">loading your photo…</T></View>;
   return (
-    <View style={{ gap: 10 }}>
-      <View
-        onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
-        onResponderGrant={(e) => { const p = pt(e); g.current = { x: p.x, y: p.y, ox: o.x, oy: o.y }; }}
-        onResponderMove={(e) => { const p = pt(e); setOff(clamp({ x: g.current.ox + p.x - g.current.x, y: g.current.oy + p.y - g.current.y })); }}
-        style={{ width, height: H, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft }}>
-        {nat ? <Image source={{ uri }} style={{ position: "absolute", left, top, width: dw, height: dh }} /> : null}
-        <View pointerEvents="none" style={{ position: "absolute", left: 10, bottom: 10, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.5)", justifyContent: "center" }}><T size={11.5} weight="bold" color="#fffdf6">drag to move</T></View>
+    <View style={[{ width: dw, height: dh, alignSelf: "center", borderRadius: 14, overflow: "hidden" }, still]}>
+      <Image source={{ uri }} style={{ width: dw, height: dh }} />
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: box.y, backgroundColor: dim }} />
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: box.y + bh, bottom: 0, backgroundColor: dim }} />
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, width: box.x, top: box.y, height: bh, backgroundColor: dim }} />
+      <View pointerEvents="none" style={{ position: "absolute", left: box.x + box.w, right: 0, top: box.y, height: bh, backgroundColor: dim }} />
+      <View {...grab("move")} style={[{ position: "absolute", left: box.x, top: box.y, width: box.w, height: bh, borderWidth: 2, borderColor: "#fffdf6", borderRadius: 6 }, still]}>
+        <View pointerEvents="none" style={{ position: "absolute", left: "33.3%", top: 0, bottom: 0, width: 1, backgroundColor: "rgba(255,253,246,0.45)" }} />
+        <View pointerEvents="none" style={{ position: "absolute", left: "66.6%", top: 0, bottom: 0, width: 1, backgroundColor: "rgba(255,253,246,0.45)" }} />
+        <View pointerEvents="none" style={{ position: "absolute", top: "33.3%", left: 0, right: 0, height: 1, backgroundColor: "rgba(255,253,246,0.45)" }} />
+        <View pointerEvents="none" style={{ position: "absolute", top: "66.6%", left: 0, right: 0, height: 1, backgroundColor: "rgba(255,253,246,0.45)" }} />
+        <View {...grab("size")} accessibilityLabel="Resize the crop" style={[{ position: "absolute", right: -14, bottom: -14, width: 44, height: 44, alignItems: "center", justifyContent: "center" }, still]}>
+          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: "#fffdf6", borderWidth: 2, borderColor: "#4E4440" }} />
+        </View>
       </View>
-      <Row gap={10} style={{ justifyContent: "center" }}>
-        <Pressable accessibilityLabel="Zoom out" disabled={zoom <= 1} onPress={() => setZoom(Math.max(1, +(zoom - 0.25).toFixed(2)))} style={[zb, { opacity: zoom <= 1 ? 0.4 : 1 }]}><T size={20} weight="black">−</T></Pressable>
-        <T size={13} weight="bold" color={c.muted2} style={{ width: 96, textAlign: "center" }}>this is how it shows as the banner</T>
-        <Pressable accessibilityLabel="Zoom in" disabled={zoom >= 3} onPress={() => setZoom(Math.min(3, +(zoom + 0.25).toFixed(2)))} style={[zb, { opacity: zoom >= 3 ? 0.4 : 1 }]}><Icon name="plus" size={16} color={c.ink} /></Pressable>
-      </Row>
     </View>
   );
 }
@@ -85,6 +99,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
       {uri ? (
         <>
           {Platform.OS === "web" ? <CropBox uri={uri} width={W} onChange={(r) => { rect.current = r; }} /> : <Image source={{ uri }} style={{ width: W, height: Math.round(W * RATIO), borderRadius: 18 }} />}
+          <T size={12.5} color={c.muted2} center>drag the frame to choose the banner · drag its corner to resize</T>
           <Pressable onPress={pick} style={{ alignSelf: "center", paddingVertical: 4 }}><T size={13} weight="bold" color={c.muted2}>pick a different photo</T></Pressable>
         </>
       ) : (

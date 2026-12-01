@@ -211,6 +211,12 @@ export default function Home() {
         ) : null}
       </View>
       <HeroSheet style={{ paddingHorizontal: 8 }}>
+        {/* the little pink and blue bar that sits on the photo just above the card */}
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -20, alignItems: "center" }}>
+          <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", shadowColor: "#140e0a", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
+            <View style={{ flex: 1, backgroundColor: "#f6b3bc" }} /><View style={{ flex: 1, backgroundColor: "#8fdcec" }} />
+          </View>
+        </View>
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
           <Icon name="cap" size={24} color={c.ink} />
           <Pressable accessibilityLabel="Sort and communities" accessibilityState={{ expanded: spaceOpen }} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
@@ -246,7 +252,7 @@ export default function Home() {
   );
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }}>
+    <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} prev={null}>
       <View style={{ flex: 1 }} {...pull.touch}>
       {fixedHero}
       {pull.note}
