@@ -12,7 +12,7 @@ import { Icon } from "./Icon";
 import { useMe } from "@/hooks/data";
 import { Avatar, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
-import { MiniMap } from "./MiniMap";
+import { MapWindow } from "./MiniMap";
 
 function Author({ name, path, square, verified, sub, onPress, right }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
   const c = useColors();
@@ -108,14 +108,20 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   const me = useMe();
   const mine = me.data?.id === task.poster_id;
   const name = task.poster?.full_name ?? "someone";
+  // starting within a couple of hours: the map takes the card, like the prototype's "right now" tasks
+  const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : 9999;
+  const big = soon > -30 && soon <= 150;
   const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
+    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }]} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
+      <View style={{ height: big ? 440 : undefined }}>
+      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} />
+      <Pressable accessibilityLabel="See where on the map" onPress={() => router.push("/map")} style={{ position: "absolute", top: 0, left: 0, right: 0, height: big ? 300 : 92 }} />
+      <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
+        ? { position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: 8, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
+        : { marginTop: 92, borderTopLeftRadius: 12, borderTopRightRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>
+      {big ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 13, height: 30, borderRadius: 15, justifyContent: "center", backgroundColor: c.butter ?? "#FFF0C4" }}><T size={14} weight="bold" asis>{soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · nearby</T></View> : null}
       <Author name={name} path={task.poster?.avatar_path} sub={ago(task.created_at)} onPress={() => router.push(`/u/${task.poster_id}`)} />
-      <MiniMap
-        pins={task.kind === "pickup" && task.from_name ? [{ text: task.from_name, place: task.from_name }, { text: task.to_name ?? "drop off", place: task.to_name ?? "drop", tint: "ink" as const }] : [{ text: dollars(task.pay_cents), place: task.location_name ?? task.title }]}
-        label={task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name ?? "on campus"}
-      />
       <Row style={{ alignItems: "flex-start" }}>
         <T size={19} weight="display" asis style={{ flex: 1 }}>{task.title}</T>
         <View style={{ alignItems: "flex-end" }}>
@@ -139,6 +145,8 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           <Icon name="chat" size={16} color={c.ink} /><T size={13} weight="bold">ask</T>
         </Pressable>
       </Row>
+      </View>
+      </View>
     </Card>
   );
 }
