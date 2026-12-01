@@ -1,6 +1,7 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/lib/theme";
 
 const web = Platform.OS === "web";
@@ -12,8 +13,9 @@ const pageY = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; re
  * On the phone build the system pull-to-refresh does this; on the web there is none, so this is it.
  * Spread `touch` on a wrapper, move the content by `y`, call `onScroll` from the list, and render `note`.
  */
-export function usePull(onRefresh: () => unknown, top = 92) {
+export function usePull(onRefresh: () => unknown, _top?: number) {
   const c = useColors();
+  const top = useSafeAreaInsets().top + 6;
   const y = useRef(new Animated.Value(0)).current;
   const at = useRef({ scroll: 0, start: null as number | null, pulled: 0 });
   const [label, setLabel] = useState("pull for new stuff");
@@ -25,23 +27,23 @@ export function usePull(onRefresh: () => unknown, top = 92) {
       if (s.start == null || s.scroll > 0) return;
       const d = pageY(e) - s.start;
       if (d <= 0) { if (s.pulled) { s.pulled = 0; y.setValue(0); } return; }
-      s.pulled = Math.min(120, d * 0.45);       // it resists, like the real thing
+      s.pulled = Math.min(84, d * 0.38);       // it resists, like the real thing
       y.setValue(s.pulled);
-      setLabel(s.pulled > 58 ? "let go" : "pull for new stuff");
+      setLabel(s.pulled > 50 ? "let go" : "pull for new stuff");
     },
     onTouchEnd: () => {
       const s = at.current;
-      const go = s.pulled > 58;
+      const go = s.pulled > 50;
       s.start = null; s.pulled = 0;
       if (!go) { settle(); return; }
       setLabel("getting new stuff…");
-      settle(46);
+      settle(40);
       Promise.resolve(onRefresh()).catch(() => {}).finally(() => setTimeout(() => { settle(); setLabel("pull for new stuff"); }, 450));
     },
   }), [onRefresh]);   // eslint-disable-line react-hooks/exhaustive-deps
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current.scroll = e.nativeEvent.contentOffset.y; };
   const note: ReactNode = !web ? null : (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 14, 40], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 120], outputRange: [-10, 26] }) }, { scale: y.interpolate({ inputRange: [0, 58, 120], outputRange: [0.9, 1, 1.04] }) }] }}>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 12, 34], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 84], outputRange: [-8, 22] }) }, { scale: y.interpolate({ inputRange: [0, 50, 84], outputRange: [0.9, 1, 1.04] }) }] }}>
       <View style={{ paddingHorizontal: 14, height: 26, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)", shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
         <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 19, lineHeight: 22, color: c.ink }}>{label}</Text>
       </View>

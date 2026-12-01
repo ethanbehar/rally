@@ -7,11 +7,18 @@ const CSS = [
   "body{background:#faf6ee;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overscroll-behavior-y:none}",
   "@media (prefers-color-scheme: dark){body{background:#211a16}}",
   "*{-webkit-tap-highlight-color:transparent}",
+  // phones must not enlarge text on their own: it breaks every measured layout
+  "html,body,body *{-webkit-text-size-adjust:100%;text-size-adjust:100%}",
   "body{touch-action:manipulation}",
   "[role=button]:not([aria-disabled=true]):active,[role=tab]:active,[role=link]:active{filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
   "svg{stroke-linecap:round;stroke-linejoin:round}",
   "input:focus,textarea:focus{outline:none}",
   "img{-webkit-user-drag:none;-webkit-touch-callout:none}",
+  // holding a finger down should open our menus, not select text or pop the system callout
+  "body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
+  "input,textarea,[contenteditable],[data-selectable],[data-selectable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}",
+  // the page's own pull-down replaces the browser's bounce
+  "html,body,div{overscroll-behavior:none}",
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
 ].join("");
 

@@ -35,7 +35,7 @@ export default function Compose() {
     <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 20, height: 84, alignItems: "flex-start" }}><Logo height={42} /><T size={30} weight="display" color="#fffdf6">rally</T></Row>
-        <Animated.View style={{ flex: 1, marginHorizontal: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 }, transform: [{ translateY: drag.y }] }}>
+        <Animated.View style={{ flex: 1, marginHorizontal: 10, marginBottom: -60, paddingBottom: 60, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 }, transform: [{ translateY: drag.y }] }}>
           <View {...drag.handlers} style={{ height: 24, justifyContent: "center" }}><View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 4 }} /></View>
           <Row style={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 10 }}>
             <View style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 14, backgroundColor: c.soft }}>

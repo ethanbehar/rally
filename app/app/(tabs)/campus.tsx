@@ -140,7 +140,7 @@ export default function Campus() {
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
           {fresh.length ? (
             <View style={{ gap: 8, marginBottom: 12 }}>
-              <Row gap={6} style={{ alignItems: "baseline" }}><T size={14} weight="black">new this week</T><T size={12.5} weight="semi" color={c.muted2}>{fresh.length} new</T></Row>
+              <View style={{ flexDirection: "row", alignItems: "center" }}><T size={14} weight="black" style={{ flexShrink: 0 }}>new this week</T><T size={12.5} weight="semi" color={c.muted2} style={{ marginLeft: 8, flexShrink: 0 }}>{fresh.length} new</T></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 14, paddingBottom: 10 }}>
                 {fresh.map((f, i) => (
                   <Bounce key={f.key} onPress={() => router.push(f.go as never)} scale={0.96} style={{ width: 96, height: 120, borderRadius: 14, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
