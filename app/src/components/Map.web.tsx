@@ -44,7 +44,7 @@ function loadApple(): Promise<any> {
 const zoomFor = (r: Region) => Math.max(3, Math.min(19, Math.round(Math.log2(360 / (r.longitudeDelta || 0.012))) + 1));
 
 export const MapView = forwardRef(function MapView(
-  { style, children, initialRegion, region, scrollEnabled, zoomEnabled }: { style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; [k: string]: unknown },
+  { style, children, initialRegion, region, scrollEnabled, zoomEnabled, dark }: { style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; dark?: boolean; [k: string]: unknown },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -72,7 +72,22 @@ export const MapView = forwardRef(function MapView(
       map = L.map(host.current, { zoomControl: false, dragging: !still, touchZoom: zoomEnabled !== false, scrollWheelZoom: zoomEnabled !== false, doubleClickZoom: zoomEnabled !== false, boxZoom: false, keyboard: !still })
         .setView([start.latitude, start.longitude], zoomFor(start));
       // OpenStreetMap's own tiles: no key needed. Fine at launch size; a busy site should move to a paid tile host.
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+      const credit = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+      if (dark) {
+        // the friends map wears the prototype's night look. each tile is drawn as a background and multiplied
+        // with slate blue, which turns the ground slate, parks dark teal and water navy. (a plain colour blend
+        // is used because it behaves the same in every browser, including the iphone's.)
+        const Night = L.GridLayer.extend({
+          createTile(coords: { x: number; y: number; z: number }) {
+            const d = document.createElement("div");
+            d.style.cssText = `background-image:url(https://tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png);background-size:cover;background-color:#46506c;background-blend-mode:multiply`;
+            return d;
+          },
+        });
+        new Night({ maxZoom: 19, attribution: credit }).addTo(map);
+        const at = host.current?.querySelector(".leaflet-control-attribution") as HTMLElement | null;
+        if (at) { at.style.background = "rgba(40,46,60,0.6)"; at.style.color = "#cfd6e4"; at.style.fontSize = "9px"; }
+      } else L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: credit }).addTo(map);
       setCtx({ L, map });
     }).catch(() => {});
     return () => { dead = true; if (map) (map.__apple ? map.destroy() : map.remove()); };
@@ -90,7 +105,7 @@ export const MapView = forwardRef(function MapView(
   }), [ctx]);
 
   return (
-    <View style={[{ backgroundColor: "#e8e4dc", overflow: "hidden" }, style]}>
+    <View style={[{ backgroundColor: dark ? "#3f4a5c" : "#e8e4dc", overflow: "hidden" }, style]}>
       <div ref={host} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 }} />
       <MapCtx.Provider value={ctx}>{ctx ? children : null}</MapCtx.Provider>
     </View>

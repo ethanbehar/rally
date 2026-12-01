@@ -18,6 +18,7 @@ import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, useColors } from "@/lib/theme";
+import { dollars } from "@/lib/taskFlow";
 
 const NO_BOUNCE = { overscrollBehavior: "none" } as object;
 
@@ -110,6 +111,9 @@ export default function Home() {
     return { ...h, going: it?.total ?? 0 };
   });
   const openTasks = items.some((i) => i.type === "task");
+  const taskItems = items.filter((i): i is Extract<api.FeedItem, { type: "task" }> => i.type === "task" && i.task.poster_id !== me.data?.id);
+  const firstTaskId = (items.find((i) => i.type === "task") as any)?.task?.id as string | undefined;
+  const taskTotal = taskItems.reduce((a, i) => a + i.task.pay_cents, 0), taskCount = taskItems.length;
 
   const dropCard = drop.data ? (
   <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.lav, gap: 8 }}>
@@ -267,7 +271,16 @@ export default function Home() {
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
              item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
-             item.type === "task" ? <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item) })} /> :
+             item.type === "task" ? <View style={{ gap: 10 }}>
+               {item.task.id === firstTaskId && taskCount ? (
+                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingLeft: 14, paddingRight: 8, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+                   <T size={26} weight="display" color={c.money}>{dollars(taskTotal)}</T>
+                   <View style={{ flex: 1 }}><T size={14.5} weight="bold">in paid tasks near you</T><T size={12.5} color={c.muted2}>{taskCount} open</T></View>
+                   <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>
+                 </Pressable>
+               ) : null}
+               <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item) })} />
+             </View> :
              item.type === "post" ? <PostCard post={item.post} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item) })} /> :
              <UpdateCard update={item.update} />}
           </Appear></View>

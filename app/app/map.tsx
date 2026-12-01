@@ -1,178 +1,362 @@
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Linking, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
-import { Avatar, Button, IconButton, Row, Sheet, T, useToast } from "@/components/ui";
-import { useFriendLocations, useMe, usePins } from "@/hooks/data";
+import { ShareSheet, type Shareable } from "@/components/ShareSheet";
+import { Avatar, Button, Sheet, T, useToast } from "@/components/ui";
+import { useFeed, useFriendLocations, useMe, usePins, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { ago, firstName } from "@/lib/format";
-import { askForLocation, currentSpot, locationLevel, stopSharing, type LocLevel } from "@/lib/location";
+import { ago, firstName, when } from "@/lib/format";
+import { askForLocation, currentSpot, stopSharing } from "@/lib/location";
 import { PIN_STOPS } from "@/lib/pins";
-import { fonts } from "@/lib/theme";
-import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { friendlyError, publicUrl } from "@/lib/supabase";
+import { dollars } from "@/lib/taskFlow";
+import { fonts, useColors } from "@/lib/theme";
 
+const pageY = (e: any) => e.nativeEvent?.touches?.[0]?.pageY ?? e.nativeEvent?.pageY ?? 0;
+const short = (d: string) => new Date(d).toLocaleTimeString("en", { hour: "numeric", minute: new Date(d).getMinutes() ? "2-digit" : undefined }).toLowerCase();
+
+/** The friends map, as in the prototype: a dark campus map with friends, events and paid tasks on it,
+ *  and a sheet at the bottom you pull up to search, see who's out, and open whatever you tapped. */
 export default function MapScreen() {
   const c = useColors();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const { pin } = useLocalSearchParams<{ pin?: string }>();
   const me = useMe();
   const pins = usePins();
   const locs = useFriendLocations();
-  const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
-  const [level, setLevel] = useState<LocLevel>("off");
-  const [sel, setSel] = useState<string | null>(pin ?? null);
-  const [layer, setLayer] = useState<"all" | "friends" | "pins">("all");
-  const [who, setWho] = useState<any | null>(null);
-  const map = useRef<any>(null);
-  const [mq, setMq] = useState("");
+  const feed = useFeed();
+  const groups = useShareGroups();
   const places = useQuery({ queryKey: ["savedPlaces"], queryFn: api.savedPlaces });
+  const map = useRef<any>(null);
+  const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
+  const [q, setQ] = useState("");
+  const [who, setWho] = useState<any | null>(null);
+  const [ev, setEv] = useState<any | null>(null);
+  const [pinSel, setPinSel] = useState<string | null>(pin ?? null);
+  const [group, setGroup] = useState<string | null>(null);
+  const [groupMenu, setGroupMenu] = useState(false);
+  const [listAll, setListAll] = useState(false);
+  const [seeOpen, setSeeOpen] = useState(false);
+  const [plus, setPlus] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
+  const [placeName, setPlaceName] = useState("");
   const [atName, setAtName] = useState("");
-  const until = Number(((me.data as any)?.privacy ?? {}).loc_until ?? 0);
-  // sharing for a set time: once it runs out, go hidden again the next time the map opens
+  const [sharing, setSharing] = useState<Shareable | null>(null);
+  const [going, setGoing] = useState<Record<string, boolean>>({});
+
+  useEffect(() => { currentSpot().then(setSpot); }, []);
+  const hidden = me.data?.location_mode === "off";
+  const priv = ((me.data as any)?.privacy ?? {}) as Record<string, any>;
+  const until = Number(priv.loc_until ?? 0);
   useEffect(() => {
     if (until && until < Date.now() && me.data?.location_mode !== "off") {
-      api.updateMe({ location_mode: "off", privacy: { ...((me.data as any)?.privacy ?? {}), loc_until: 0 } } as never).then(() => { stopSharing(); me.refetch(); toast("your sharing time ran out · you're hidden"); }).catch(() => {});
+      api.updateMe({ location_mode: "off", privacy: { ...priv, loc_until: 0 } } as never).then(() => { stopSharing(); me.refetch(); toast("your sharing time ran out · you're hidden"); }).catch(() => {});
     }
   }, [until, me.data?.location_mode]); // eslint-disable-line react-hooks/exhaustive-deps
-  const share = async (mode: "friends" | "off", hours: number | null) => {
-    setShareOpen(false);
+
+  // ---- the sheet: a low "peek" and a half-screen "open", dragged by its handle ----
+  const PEEK = 118 + insets.bottom, OPEN = Math.round((winH || 800) * 0.62);
+  const h = useRef(new Animated.Value(PEEK)).current;
+  const isOpen = useRef(false);
+  const drag = useRef({ y: 0, from: PEEK });
+  const snap = (open: boolean) => { isOpen.current = open; Animated.timing(h, { toValue: open ? OPEN : PEEK, duration: 360, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); };
+  const handle = {
+    onTouchStart: (e: any) => { drag.current = { y: pageY(e), from: isOpen.current ? OPEN : PEEK }; },
+    onTouchMove: (e: any) => { h.setValue(Math.max(PEEK, Math.min(OPEN + 40, drag.current.from + (drag.current.y - pageY(e))))); },
+    onTouchEnd: (e: any) => { const d = drag.current.y - (e.nativeEvent?.changedTouches?.[0]?.pageY ?? drag.current.y); snap(Math.abs(d) < 6 ? !isOpen.current : d > 0); },
+  };
+  const fly = (lat: number, lng: number) => map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400);
+  const openFriend = (l: any) => { setEv(null); setPinSel(null); setWho(l); fly(l.lat, l.lng); snap(true); };
+  const openEvent = (e: any) => { setWho(null); setPinSel(null); setEv(e); if (e.lat && e.lng) fly(e.lat, e.lng); snap(true); };
+  const clear = () => { setWho(null); setEv(null); setPinSel(null); setListAll(false); };
+
+  const out = ((locs.data ?? []) as any[]).filter((l) => l.user_id !== me.data?.id);
+  const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
+  const shown = out.filter(inGroup);
+  const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => i.event);
+  const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task").map((i) => i.task);
+  const selectedPin = (pins.data ?? []).find((p) => p.id === pinSel);
+  const together = who?.place_name ? shown.filter((l) => l.place_name === who.place_name && l.user_id !== who.user_id) : [];
+  const hit = (s?: string | null) => (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
+  const found = q.trim() ? [
+    ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.place_name ?? "on campus", go: () => openFriend(l) })),
+    ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.id, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),
+    ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${dollars(t.pay_cents)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
+    ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { clear(); setPinSel(p.id); fly(p.lat, p.lng); snap(true); } })),
+  ].slice(0, 8) : [];
+
+  const say = async (l: any, text: string, ok: string) => { try { await api.sendMessage(await api.startDm(l.user_id), text); toast(ok); } catch (e) { toast(friendlyError(e)); } };
+  const share = async (mode: "friends" | "groups" | "off", hours: number | null) => {
     try {
-      await api.updateMe({ location_mode: mode, privacy: { ...((me.data as any)?.privacy ?? {}), loc_until: hours ? Date.now() + hours * 3600e3 : 0 } } as never);
-      if (mode === "off") await stopSharing(); else setLevel(await askForLocation());
+      await api.updateMe({ location_mode: mode, privacy: { ...priv, loc_until: hours ? Date.now() + hours * 3600e3 : 0 } } as never);
+      if (mode === "off") await stopSharing(); else await askForLocation();
       me.refetch();
-      toast(mode === "off" ? "you're hidden · turn it on anytime" : hours ? `friends can see you for ${hours === 1 ? "an hour" : hours + " hours"}` : "friends can see you");
+      toast(mode === "off" ? "ghost · nobody sees you" : hours ? `friends can see you for ${hours === 1 ? "an hour" : hours + " hours"}` : mode === "groups" ? "only your groups can see you" : "friends can see you");
     } catch (e) { toast(friendlyError(e)); }
   };
-  const [placeName, setPlaceName] = useState("");
-  const fly = (lat: number, lng: number) => map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 400);
-  const hit = (s?: string | null) => !!mq.trim() && (s ?? "").toLowerCase().includes(mq.trim().toLowerCase());
-  const found = mq.trim() ? [
-    ...(locs.data ?? []).filter((l: any) => hit(l.user?.full_name) || hit(l.place_name)).map((l: any) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.place_name ?? "on campus", go: () => { fly(l.lat, l.lng); setWho(l); } })),
-    ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { fly(p.lat, p.lng); setSel(p.id); } })),
-  ].slice(0, 6) : [];
-
-  useEffect(() => { locationLevel().then(setLevel); currentSpot().then(setSpot); }, []);
-  const selected = (pins.data ?? []).find((p) => p.id === sel);
-  const hidden = me.data?.location_mode === "off";
+  const glass = { backgroundColor: "rgba(210,220,224,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) };
+  const round = { width: 46, height: 46, borderRadius: 23, alignItems: "center" as const, justifyContent: "center" as const, ...glass };
+  const label = (text: string) => <T size={12} weight="bold" color="#fffdf6" asis lines={1} style={{ marginTop: 3, textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{text}</T>;
+  const tile = { height: 62, borderRadius: 18, alignItems: "center" as const, justifyContent: "center" as const, gap: 3, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.map }}>
-      <MapView ref={map} style={{ flex: 1 }} showsUserLocation
-        initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.012, longitudeDelta: 0.012 }}>
-        {(layer === "pins" ? [] : (locs.data ?? [])).filter((l: any) => l.user_id !== me.data?.id).map((l: any) => (
-          <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => setWho(l)}>
+    <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
+      <MapView ref={map} style={{ flex: 1 }} showsUserLocation {...({ dark: true } as object)} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+        {shown.map((l) => (
+          <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ borderRadius: 22, borderWidth: 3, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={38} /></View>
-              <View style={{ marginTop: 2, paddingHorizontal: 6, borderRadius: 6, backgroundColor: "rgba(255,253,246,0.92)" }}><T size={11} weight="black" asis>{firstName(l.user?.full_name)}</T></View>
+              <View style={{ borderRadius: 28, borderWidth: 3, borderColor: who?.user_id === l.user_id ? c.rose : "#f3ece0" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
+              {label(firstName(l.user?.full_name))}
+              {who?.user_id === l.user_id && l.place_name ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>at {l.place_name} · {ago(l.updated_at)}</T></View> : null}
             </View>
           </Marker>
         ))}
-        {(layer === "friends" ? [] : (pins.data ?? [])).map((p) => {
+        {today.filter((e) => e.lat && e.lng).map((e) => (
+          <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)}>
+            <View style={{ alignItems: "center" }}>
+              <View style={{ width: 52, height: 52, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+              <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
+            </View>
+          </Marker>
+        ))}
+        {tasks.filter((t) => t.lat && t.lng).map((t) => (
+          <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => router.push(`/task/${t.id}`)}>
+            <View style={{ alignItems: "center" }}>
+              <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={22} color="#6B4A1A" /></View>
+              <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{dollars(t.pay_cents)}</T></View>
+            </View>
+          </Marker>
+        ))}
+        {(pins.data ?? []).map((p) => {
           const st = PIN_STOPS.find((s) => s.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind))!;
           return (
-            <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onPress={() => setSel(p.id)}>
-              <View style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 2.5, borderColor: "#fffdf6", backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}>
-                <Icon d={st.icon} size={18} color="#4E4440" />
-              </View>
+            <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onPress={() => { clear(); setPinSel(p.id); snap(true); }}>
+              <View style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 2.5, borderColor: "#f3ece0", backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={18} color="#4E4440" /></View>
             </Marker>
           );
         })}
       </MapView>
-      <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={({ pressed }) => ({ position: "absolute", right: 14, bottom: 150, width: 46, height: 46, borderRadius: 23, backgroundColor: c.card, alignItems: "center", justifyContent: "center", zIndex: 3, shadowColor: "#28140a", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-        <Icon name="pin" size={19} color={c.ink} />
-      </Pressable>
-      <SafeAreaView edges={["top"]} style={{ position: "absolute", left: 0, right: 0, top: 0 }}>
-        <Row style={{ padding: 10 }}>
-          <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} bg={c.card} />
-          <View style={{ flex: 1, height: 36, borderRadius: 18, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 11 }}>
-            <Icon name="search" size={15} color={c.muted2} />
-            <TextInput value={mq} onChangeText={setMq} placeholder="search the map" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-            {mq ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setMq("")}><Icon name="close" size={14} color={c.muted2} /></Pressable> : null}
-          </View>
-          <Pressable accessibilityLabel="Location sharing" onPress={() => setShareOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: c.card }}>
-            <Icon name="eye" size={15} color={hidden ? c.roseInk : c.ink} /><T size={13} weight="black" color={hidden ? c.roseInk : c.ink}>{hidden ? "you're hidden" : "visible to friends"}</T>
-          </Pressable>
-        </Row>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingBottom: 8 }}>
-          {(places.data ?? []).map((pl) => (
-            <Pressable key={pl.id} accessibilityLabel={`Go to ${pl.name}`} onPress={() => fly(pl.lat, pl.lng)} onLongPress={async () => { try { await api.removePlace(pl.id); places.refetch(); toast(`${pl.name} removed`); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="save" size={13} color={c.roseInk} /><T size={12.5} weight="bold" asis>{pl.name}</T></Pressable>
-          ))}
-          <Pressable accessibilityLabel="Save this spot" onPress={() => { if (!spot) { toast("turn on location to save a spot"); return; } setPlaceName(""); setPlaceOpen(true); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} /><T size={12.5} weight="bold">save this spot</T></Pressable>
-        </ScrollView>
-        {mq.trim() ? (
-          <View style={{ marginHorizontal: 12, marginBottom: 8, borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
-            {found.length ? found.map((f, i) => (
-              <Pressable key={f.key} onPress={() => { setMq(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-                <T size={14.5} weight="bold" asis lines={1}>{f.title}</T><T size={12} color={c.muted2} asis lines={1}>{f.sub}</T>
-              </Pressable>
-            )) : <View style={{ padding: 14 }}><T size={13.5} color={c.muted2}>nothing on the map matches that</T></View>}
-          </View>
-        ) : null}
-        <Row gap={6} style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
-          {([["all", "everything"], ["friends", `friends${(locs.data ?? []).length ? " · " + (locs.data ?? []).length : ""}`], ["pins", `pins${(pins.data ?? []).length ? " · " + (pins.data ?? []).length : ""}`]] as const).map(([k, label]) => (
-            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: layer === k }} onPress={() => setLayer(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: layer === k ? c.ink : c.card }}>
-              <T size={13} weight="black" color={layer === k ? c.bg : c.ink}>{label}</T>
-            </Pressable>
-          ))}
-        </Row>
-        {Platform.OS === "web" && !hidden ? (
-          <View style={{ marginHorizontal: 12, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
-            <T size={13} weight="bold">you can see friends and pins here · sharing your own location works from the iPhone app</T>
-          </View>
-        ) : level !== "always" && !hidden ? (
-          <Pressable onPress={async () => setLevel(await askForLocation())} style={{ marginHorizontal: 12, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
-            <T size={13} weight="bold">friends only see you with location set to "always" · tap to fix</T>
-          </Pressable>
-        ) : null}
-      </SafeAreaView>
-      <View style={{ position: "absolute", right: 16, bottom: 40 }}>
-        <Button icon="pin" label="drop a pin" onPress={() => router.push("/compose?kind=pin")} />
+
+      {/* top controls, floating on the map like the prototype */}
+      <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={[round, { position: "absolute", left: 14, top: insets.top + 12 }]}><Icon name="back" size={18} color="#3c3230" /></Pressable>
+      <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color="#3c3230" /></Pressable>
+      <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>
+        <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#9A565C" : "#3c3230"} /></Pressable>
+        <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.3)" }} />
+        <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color="#3c3230" /></Pressable>
       </View>
-      <Sheet open={!!who} onClose={() => setWho(null)} title={who?.user?.full_name} sub={who ? `${who.place_name ?? "on campus"} · ${ago(who.updated_at)} ago` : ""}>
-        {who?.place_name && (locs.data ?? []).filter((l: any) => l.place_name === who.place_name && l.user_id !== who.user_id && l.user_id !== me.data?.id).length ? (
-          <View style={{ gap: 6 }}>
-            <T size={13} weight="black" color={c.muted2}>also at {who.place_name}</T>
-            {(locs.data ?? []).filter((l: any) => l.place_name === who.place_name && l.user_id !== who.user_id && l.user_id !== me.data?.id).map((l: any) => (
-              <Pressable key={l.user_id} onPress={() => setWho(l)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /><T size={14.5} weight="bold" asis>{l.user?.full_name}</T></Pressable>
-            ))}
-          </View>
-        ) : null}
-        {who ? (
-          <Row>
-            <Button kind="soft" label="profile" style={{ flex: 1 }} onPress={() => { const id = who.user_id; setWho(null); router.push(`/u/${id}`); }} />
-            <Button icon="chat" label="message" style={{ flex: 1 }} onPress={async () => { try { const t = await api.startDm(who.user_id); setWho(null); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
-          </Row>
-        ) : null}
-      </Sheet>
-      <Sheet open={!!selected} onClose={() => setSel(null)} title={selected?.body} sub={selected ? `${selected.location_name ?? "nearby"} · ${ago(selected.created_at)} ago` : ""}>
-        {selected ? <Button label="thanks!" kind="soft" onPress={async () => { await api.thankPin(selected.id).catch(() => {}); toast("sent"); setSel(null); }} /> : null}
-        {selected ? <Button label="report" kind="outline" onPress={async () => { await api.report("pin", selected.id, "other").catch(() => {}); toast("reported"); setSel(null); }} /> : null}
-      </Sheet>
-    <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title="who can see where you are" sub={hidden ? "you're hidden right now" : until > Date.now() ? `sharing until ${new Date(until).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase()}` : "friends can see you"}>
-        <Button kind={!hidden && !until ? "ink" : "soft"} label="friends, until i turn it off" onPress={() => share("friends", null)} />
-        <Button kind="soft" label="friends, for one hour" onPress={() => share("friends", 1)} />
-        <Button kind="soft" label="friends, for four hours" onPress={() => share("friends", 4)} />
-        <Button kind={hidden ? "ink" : "outline"} label="nobody · hide me" onPress={() => share("off", null)} />
+
+      {/* the sheet */}
+      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden" }}>
+        <View {...handle} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.line }} /></View>
+        <View style={{ marginHorizontal: 14, height: 48, borderRadius: 14, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, shadowColor: "#4E4440", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
+          <Icon name="search" size={18} color={c.muted2} />
+          <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
+            : <Pressable accessibilityLabel="Filter the map" hitSlop={8} onPress={() => { clear(); setListAll(true); snap(true); }}><Icon name="menu" size={17} color={c.muted2} /></Pressable>}
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 60 + insets.bottom, gap: 12 }}>
+          {q.trim() ? (
+            found.length ? found.map((f) => (
+              <Pressable key={f.key} onPress={() => { setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card })}>
+                <T size={15} weight="bold" asis lines={1}>{f.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{f.sub}</T>
+              </Pressable>
+            )) : <T size={14} color={c.muted2}>nothing on the map matches that</T>
+          ) : who ? (
+            <>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                <View style={{ borderRadius: 40, borderWidth: 3, borderColor: c.rose }}><Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} size={66} /></View>
+                <Pressable style={{ flex: 1, gap: 3 }} onPress={() => router.push(`/u/${who.user_id}`)}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T size={21} weight="display" asis lines={1}>{who.user?.full_name}</T><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
+                  <T size={14} color={c.muted2} asis lines={1}>{who.place_name ? `at ${who.place_name}` : "on campus"} · {ago(who.updated_at)}</T>
+                </Pressable>
+                <Pressable accessibilityLabel="Close" onPress={clear} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={15} color={c.ink} /></Pressable>
+              </View>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ flex: 1.45, flexDirection: "row", height: 62, borderRadius: 18, overflow: "hidden", backgroundColor: c.ink }}>
+                  <Pressable accessibilityLabel="I'm coming" onPress={() => say(who, "i'm coming to you", "told them you're on your way")} style={{ flex: 1.3, alignItems: "center", justifyContent: "center", gap: 3 }}><Icon name="pin" size={17} color={c.bg} /><T size={13} weight="bold" color={c.bg}>i'm coming</T></Pressable>
+                  <View style={{ width: 1, backgroundColor: "rgba(255,255,255,0.18)" }} />
+                  <View style={{ flex: 1 }}>
+                    <Pressable accessibilityLabel="In 30 minutes" onPress={() => say(who, "be there in 30", "told them 30 minutes")} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>in 30</T></Pressable>
+                    <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.18)" }} />
+                    <Pressable accessibilityLabel="Later" onPress={() => say(who, "i'll come by later", "told them later")} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>later</T></Pressable>
+                  </View>
+                </View>
+                <Pressable accessibilityLabel="Message" onPress={async () => { try { router.push(`/chat/${await api.startDm(who.user_id)}`); } catch (e) { toast(friendlyError(e)); } }} style={[tile, { flex: 1 }]}><Icon name="chat" size={18} color={c.ink} /><T size={13} weight="bold">message</T></Pressable>
+                <Pressable accessibilityLabel="Invite" onPress={() => router.push("/compose?kind=event")} style={[tile, { flex: 1 }]}><Icon name="cal" size={18} color={c.ink} /><T size={13} weight="bold">invite</T></Pressable>
+              </View>
+              {together.length ? (
+                <View style={{ gap: 4 }}>
+                  <T size={17} weight="display">here together</T>
+                  {together.map((l) => (
+                    <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58 }}>
+                      <Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={46} />
+                      <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis>{l.user?.full_name}</T><T size={13} color={c.muted2} asis>at {l.place_name} · {ago(l.updated_at)}</T></View>
+                      <Icon name="chevron" size={14} color={c.muted} />
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          ) : ev ? (
+            <>
+              <View style={{ height: 210, borderRadius: 22, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end" }}>
+                {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+                <Pressable accessibilityLabel="Share" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={{ position: "absolute", left: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="share" size={17} color="#4E4440" /></Pressable>
+                <Pressable accessibilityLabel="Close" onPress={clear} style={{ position: "absolute", right: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={16} color="#4E4440" /></Pressable>
+              </View>
+              <Pressable onPress={() => router.push(`/event/${ev.id}`)} style={{ alignItems: "center", marginTop: -4 }}>
+                <T size={23} weight="display" asis center>{ev.title}</T>
+                <T size={14} color={c.muted2} asis center>{ev.org?.name ?? ev.host?.full_name ?? "on campus"}</T>
+              </Pressable>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Pressable accessibilityLabel="I'm going" onPress={async () => { setGoing({ ...going, [ev.id]: true }); try { await api.rsvp(ev.id, "going"); toast("you're going"); feed.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={[tile, { flex: 1, backgroundColor: c.ink, borderColor: c.ink }]}><Icon name="check" size={18} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{going[ev.id] ? "going" : "i'm going"}</T></Pressable>
+                <Pressable accessibilityLabel="Directions" onPress={() => ev.lat ? Linking.openURL(`https://maps.apple.com/?daddr=${ev.lat},${ev.lng}&dirflg=w`).catch(() => {}) : toast("no location on this one")} style={[tile, { flex: 1 }]}><Icon name="pin" size={18} color={c.ink} /><T size={13} weight="bold">walk there</T></Pressable>
+                <Pressable accessibilityLabel="Send" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={[tile, { flex: 1 }]}><Icon name="send" size={18} color={c.ink} /><T size={13} weight="bold">send</T></Pressable>
+              </View>
+              <View style={{ flexDirection: "row" }}>
+                <View style={{ flex: 1, alignItems: "center" }}><T size={12.5} color={c.muted2}>when</T><T size={18} weight="bold" color={c.roseInk}>{short(ev.starts_at)}</T></View>
+                <View style={{ width: 1, backgroundColor: c.div }} />
+                <View style={{ flex: 1, alignItems: "center" }}><T size={12.5} color={c.muted2}>where</T><T size={18} weight="bold" asis lines={1}>{ev.location_name ?? "on campus"}</T></View>
+              </View>
+            </>
+          ) : selectedPin ? (
+            <>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T size={19} weight="display" asis>{selectedPin.body}</T><T size={13} color={c.muted2} asis>{selectedPin.location_name ?? "nearby"} · {ago(selectedPin.created_at)} ago</T></View><Pressable accessibilityLabel="Close" onPress={clear} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={15} color={c.ink} /></Pressable></View>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Button label="thanks!" kind="soft" style={{ flex: 1 }} onPress={async () => { await api.thankPin(selectedPin.id).catch(() => {}); toast("sent"); clear(); }} />
+                <Button label="report" kind="outline" style={{ flex: 1 }} onPress={async () => { await api.report("pin", selectedPin.id, "other").catch(() => {}); toast("reported"); clear(); }} />
+              </View>
+            </>
+          ) : listAll ? (
+            <>
+              <Pressable onPress={() => setListAll(false)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="back" size={13} color={c.muted2} /><T size={14} color={c.muted2}>everything nearby</T></Pressable>
+              <T size={19} weight="display">{today.length} thing{today.length === 1 ? "" : "s"} happening today</T>
+              {today.map((e) => (
+                <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 20, backgroundColor: pressed ? c.warm : c.card })}>
+                  <View style={{ width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+                  <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={2}>{short(e.starts_at)} · {e.location_name ?? "on campus"}{e.org?.name ? " · " + e.org.name : ""}</T></View>
+                  <Pressable accessibilityLabel="I'm going" onPress={async () => { setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); toast("you're going"); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
+                </Pressable>
+              ))}
+              {!today.length ? <T size={14} color={c.muted2}>nothing on the calendar today yet</T> : null}
+            </>
+          ) : (
+            <>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Pressable accessibilityLabel="Choose a group" onPress={() => setGroupMenu(!groupMenu)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
+                  <T size={19} weight="display" asis>{group ? ((groups.data ?? []) as any[]).find((g) => g.id === group)?.name ?? "group" : "all friends"}</T>
+                  <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View>
+                </Pressable>
+                <T size={13} weight="bold" color={c.muted2}>{shown.length} out</T>
+              </View>
+              {groupMenu ? (
+                <View style={{ borderRadius: 18, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
+                  {[{ id: null as string | null, name: "all friends" }, ...((groups.data ?? []) as any[])].map((g) => (
+                    <Pressable key={g.id ?? "all"} onPress={() => { setGroup(g.id); setGroupMenu(false); }} style={{ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16 }}>
+                      <T size={15.5} weight={group === g.id ? "bold" : "regular"} asis style={{ flex: 1 }}>{g.name}</T>
+                      {group === g.id ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : g.id ? <Pressable hitSlop={10} onPress={() => router.push("/location-groups")}><Icon name="edit" size={14} color={c.muted2} /></Pressable> : null}
+                    </Pressable>
+                  ))}
+                  <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 14 }} />
+                  <Pressable onPress={() => { setGroupMenu(false); router.push("/location-groups"); }} style={{ height: 44, paddingHorizontal: 16, justifyContent: "center" }}><T size={14} weight="bold" color={c.muted2}>+ new group</T></Pressable>
+                </View>
+              ) : null}
+              {shown.length ? (
+                group ? shown.map((l) => (
+                  <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }}>
+                    <Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={48} />
+                    <View style={{ flex: 1 }}><T size={16} weight="bold" asis>{l.user?.full_name}</T><T size={13.5} color={c.muted2} asis lines={1}>{l.place_name ? `at ${l.place_name}` : "on campus"}</T></View>
+                    <T size={13} weight="bold" color={c.muted2}>{ago(l.updated_at)}</T>
+                  </Pressable>
+                )) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 14 }}>
+                    {shown.map((l) => (
+                      <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ width: 70, alignItems: "center", gap: 2 }}>
+                        <View style={{ borderRadius: 36, borderWidth: 3, borderColor: "#f3e6d6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={58} /></View>
+                        <T size={13} weight="bold" asis lines={1}>{firstName(l.user?.full_name)}</T>
+                        <T size={11.5} color={c.muted2} asis lines={1}>{l.place_name ?? "on campus"}</T>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                )
+              ) : <T size={14} color={c.muted2}>{hidden ? "you're in ghost mode · friends who share will still show here" : "nobody's sharing right now"}</T>}
+              <Pressable onPress={() => { setListAll(true); snap(true); }}><T size={19} weight="display">happening near you</T></Pressable>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
+                {today.slice(0, 6).map((e) => (
+                  <Pressable key={e.id} onPress={() => openEvent(e)} style={{ width: 150, height: 150, borderRadius: 20, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end", padding: 10 }}>
+                    {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+                    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.22)" }} />
+                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
+                    <T size={15} weight="bold" color="#fffdf6" asis lines={2}>{e.title}</T>
+                  </Pressable>
+                ))}
+                {tasks.slice(0, 4).map((t) => (
+                  <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={{ width: 150, height: 150, borderRadius: 20, overflow: "hidden", backgroundColor: "#d9bd92", justifyContent: "flex-end", padding: 10 }}>
+                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color="#fffdf6">{dollars(t.pay_cents)}</T></View>
+                    <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "#fffdf6" }}><T size={11} weight="bold" color="#6B4A1A">paid task</T></View>
+                    <T size={15} weight="bold" color="#fffdf6" asis lines={3}>{t.title}</T>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              {!today.length && !tasks.length ? <T size={14} color={c.muted2}>nothing nearby yet · post something and it lands here</T> : null}
+            </>
+          )}
+        </ScrollView>
+      </Animated.View>
+
+      <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="you pick how much. you can change it anytime and nobody's told.">
+        {([
+          { key: "friends", icon: "pin" as const, title: "everywhere", sub: "your real spot while rally is open. best for friends you'd share with anyway.", on: !hidden && me.data?.location_mode !== "groups", go: () => share("friends", null) },
+          { key: "hour", icon: "clock" as const, title: "just for a bit", sub: "friends see you for an hour, then you go back to ghost.", on: !hidden && until > Date.now(), go: () => share("friends", 1) },
+          { key: "off", icon: "eye" as const, title: "ghost", sub: "nobody sees you. friends see “location off”.", on: hidden, go: () => share("off", null) },
+        ]).map((o) => (
+          <Pressable key={o.key} accessibilityState={{ selected: o.on }} onPress={o.go} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: o.on ? 1.5 : 1, borderColor: o.on ? c.ink : c.div }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={o.icon} size={18} color={c.ink} /></View>
+            <View style={{ flex: 1 }}><T size={15.5} weight="bold">{o.title}</T><T size={12.5} color={c.muted2}>{o.sub}</T></View>
+            {o.on ? <Icon name="check" size={17} color={c.ink} stroke={2.6} /> : null}
+          </Pressable>
+        ))}
+        <T size={14} weight="bold">who sees it</T>
+        <View style={{ flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: c.soft }}>
+          {([["friends", "all friends"], ["groups", "close friends"]] as const).map(([k, name]) => {
+            const on = (me.data?.location_mode === "groups") === (k === "groups") && !hidden;
+            return <Pressable key={k} accessibilityState={{ selected: on }} onPress={() => (k === "groups" && !(groups.data ?? []).length ? (setSeeOpen(false), router.push("/location-groups")) : share(k, null))} style={{ flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : "transparent" }}><T size={14.5} weight="bold" color={on ? c.ink : c.muted2}>{name}</T></Pressable>;
+          })}
+        </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
-            <TextInput accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union, folsom" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+            <TextInput accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           </View>
-          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setShareOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: c.ink, justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
+          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: c.ink, justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
         </View>
-        <Button kind="outline" label="choose which friends" onPress={() => { setShareOpen(false); router.push("/location-groups"); }} />
+        <T size={12.5} color={c.muted2}>only people you've added as friends ever see this. blocked people never do.</T>
       </Sheet>
-      <Sheet open={placeOpen} onClose={() => setPlaceOpen(false)} title="save this spot" sub="a shortcut to where you are right now · only you see it. hold a saved place to remove it.">
+      <Sheet open={plus} onClose={() => setPlus(false)} title="add to the map">
+        <Button icon="pin" label="drop a pin · free food, lost and found" onPress={() => { setPlus(false); router.push("/compose?kind=pin"); }} />
+        <Button kind="soft" label="save this spot" onPress={() => { setPlus(false); if (!spot) { toast("turn on location to save a spot"); return; } setPlaceName(""); setPlaceOpen(true); }} />
+        {(places.data ?? []).map((pl) => (
+          <View key={pl.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Pressable style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }} onPress={() => { setPlus(false); fly(pl.lat, pl.lng); }}><Icon name="save" size={15} color={c.roseInk} /><T size={15} weight="bold" asis>{pl.name}</T></Pressable>
+            <Pressable accessibilityLabel={`Remove ${pl.name}`} hitSlop={10} onPress={async () => { try { await api.removePlace(pl.id); places.refetch(); } catch (e) { toast(friendlyError(e)); } }}><Icon name="trash" size={16} color={c.muted2} /></Pressable>
+          </View>
+        ))}
+        <Button kind="outline" label="new friend group" onPress={() => { setPlus(false); router.push("/location-groups"); }} />
+      </Sheet>
+      <Sheet open={placeOpen} onClose={() => setPlaceOpen(false)} title="save this spot" sub="a shortcut to where you are right now · only you see it">
         <View style={{ height: 48, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
-          <TextInput value={placeName} onChangeText={setPlaceName} placeholder="name it · e.g. my dorm, the good study room" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          <TextInput value={placeName} onChangeText={setPlaceName} placeholder="name it · e.g. my dorm" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         </View>
         <Button label="save" disabled={!placeName.trim()} onPress={async () => { try { await api.savePlace(placeName, spot!.lat, spot!.lng); setPlaceOpen(false); places.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
-      </View>
+      <ShareSheet item={sharing} onClose={() => setSharing(null)} />
+    </View>
   );
 }
