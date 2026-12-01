@@ -1,0 +1,90 @@
+// The public website's frame: top navigation and footer shared by every signed-out page.
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import type { ReactNode } from "react";
+import { Linking, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { heroGradient, useColors } from "@/lib/theme";
+import { T } from "./ui";
+
+export const CONTACT = "hello@rallyu.app";
+const NAV: [string, string][] = [["features", "/features"], ["for orgs", "/for-orgs"], ["safety", "/safety"], ["about", "/about"]];
+
+export function SiteNav({ onDark }: { onDark?: boolean }) {
+  const c = useColors();
+  const { width } = useWindowDimensions();
+  const ink = onDark ? "#FFFBF2" : c.ink;
+  const small = width < 720;
+  return (
+    <View style={{ width: "100%", maxWidth: 1080, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: small ? 12 : 22, paddingVertical: 18, flexWrap: "wrap" }}>
+      <Pressable accessibilityRole="link" onPress={() => router.push("/welcome")} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginRight: "auto" }}>
+        <LinearGradient colors={["#8FD0C4", "#C9C58F", "#E6A5B4"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 26, borderRadius: 3 }} />
+        <T size={26} weight="display" color={ink}>rally</T>
+      </Pressable>
+      {NAV.map(([label, href]) => <T key={href} size={15} weight="bold" color={ink} onPress={() => router.push(href as never)}>{label}</T>)}
+      <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={{ height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: "center", backgroundColor: onDark ? "#FFFBF2" : c.ink }}>
+        <T size={14} weight="black" color={onDark ? "#4E4440" : c.bg}>sign in</T>
+      </Pressable>
+    </View>
+  );
+}
+
+export function SiteFooter() {
+  const c = useColors();
+  const col = (title: string, links: [string, string][]) => (
+    <View style={{ gap: 8, minWidth: 150 }}>
+      <T size={13} weight="black" color={c.muted2}>{title}</T>
+      {links.map(([label, href]) => <T key={label} size={14.5} weight="bold" onPress={() => (href.startsWith("mailto:") ? Linking.openURL(href) : router.push(href as never))}>{label}</T>)}
+    </View>
+  );
+  return (
+    <View style={{ width: "100%", backgroundColor: c.soft, paddingHorizontal: 24, paddingVertical: 40, alignItems: "center" }}>
+      <View style={{ width: "100%", maxWidth: 1080, flexDirection: "row", flexWrap: "wrap", gap: 36 }}>
+        <View style={{ flex: 1, minWidth: 240, gap: 8 }}>
+          <T size={24} weight="display">rally</T>
+          <T size={14} color={c.muted2}>the campus app for events, orgs, friends and getting things done. built by students in Troy, New York.</T>
+          <T size={14} weight="bold" onPress={() => Linking.openURL(`mailto:${CONTACT}`)}>{CONTACT}</T>
+        </View>
+        {col("product", [["features", "/features"], ["for orgs", "/for-orgs"], ["what's on at RPI", "/visit/RPI"], ["sign in", "/sign-in"]])}
+        {col("company", [["about", "/about"], ["safety", "/safety"], ["contact", "/contact"], ["help & support", "/support"]])}
+        {col("legal", [["privacy policy", "/privacy"], ["terms of use", "/terms"]])}
+      </View>
+      <View style={{ width: "100%", maxWidth: 1080, marginTop: 30, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.line }}>
+        <T size={12.5} color={c.muted2}>© {new Date().getFullYear()} Rally. made for students, by students.</T>
+      </View>
+    </View>
+  );
+}
+
+/** A full public page: gradient header with the nav and a title, content, footer. */
+export function SitePage({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1 }}>
+      <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ paddingHorizontal: 24, paddingBottom: 54 }}>
+        <SiteNav onDark />
+        <View style={{ width: "100%", maxWidth: 820, alignSelf: "center", gap: 10, paddingTop: 34 }}>
+          <T size={46} weight="display" color="#FFFBF2" style={{ lineHeight: 52 }}>{title}</T>
+          {lead ? <T size={18} weight="bold" color="#FFFBF2" style={{ opacity: 0.95 }}>{lead}</T> : null}
+        </View>
+      </LinearGradient>
+      <View style={{ flex: 1, marginTop: -26, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, paddingHorizontal: 24, paddingTop: 34, paddingBottom: 60 }}>
+        <View style={{ width: "100%", maxWidth: 820, alignSelf: "center", gap: 26 }}>{children}</View>
+      </View>
+      <SiteFooter />
+    </ScrollView>
+  );
+}
+
+export function Block({ title, children }: { title: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 8 }}>
+      <T size={24} weight="display">{title}</T>
+      {typeof children === "string" ? <T size={16.5} color={c.muted2} style={{ lineHeight: 25 }}>{children}</T> : children}
+    </View>
+  );
+}
+export function P({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return <T size={16.5} color={c.muted2} style={{ lineHeight: 25 }}>{children}</T>;
+}

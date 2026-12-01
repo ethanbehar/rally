@@ -1,5 +1,4 @@
-import { View } from "react-native";
-import { Screen, T } from "@/components/ui";
+import { Block, P, SitePage } from "@/components/Site";
 
 // Plain-language privacy policy. Have a lawyer review before launch; App Store requires a URL to this page.
 const S: [string, string][] = [
@@ -9,14 +8,14 @@ const S: [string, string][] = [
   ["who sees what", "your profile is visible to students at your school. chats are visible only to the people in them. task details are visible to the school while open and only to the two people involved once claimed. anyone you block can't see your profile or message you."],
   ["what we don't do", "we don't sell your data. we don't show ads. your school does not get access to your chats."],
   ["deleting your account", "settings → delete account removes your profile, posts, chats and location right away. records of payments are kept as required by law."],
-  ["contact", "questions: support@YOUR_DOMAIN"],
+  ["contact", "questions: hello@rallyu.app"],
 ];
 
 export default function Privacy() {
   return (
-    <Screen title="privacy">
-      {S.map(([h, b]) => (<View key={h} style={{ gap: 4 }}><T size={17} weight="display">{h}</T><T size={15}>{b}</T></View>))}
-      <T size={12}>last updated {new Date().getFullYear()}</T>
-    </Screen>
+    <SitePage title="privacy policy" lead="what rally collects, who sees it, and how to delete it.">
+      {S.map(([h, b]) => <Block key={h} title={h}>{b}</Block>)}
+      <P>last updated November 2026 · questions: hello@rallyu.app</P>
+    </SitePage>
   );
 }

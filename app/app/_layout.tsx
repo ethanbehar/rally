@@ -20,7 +20,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1 } } });
 
 // pages anyone can open on the website without an account
-const PUBLIC = new Set(["e", "privacy", "terms", "welcome", "support", "stripe", "visit"]);
+const PUBLIC = new Set(["e", "privacy", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);
 
 function Gate() {
   const { session, ready } = useSession();

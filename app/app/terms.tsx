@@ -1,5 +1,4 @@
-import { View } from "react-native";
-import { Screen, T } from "@/components/ui";
+import { Block, P, SitePage } from "@/components/Site";
 
 // Starter terms. Have a lawyer review before launch (payments, tasks and liability especially).
 const S: [string, string][] = [
@@ -13,8 +12,9 @@ const S: [string, string][] = [
 
 export default function Terms() {
   return (
-    <Screen title="terms">
-      {S.map(([h, b]) => (<View key={h} style={{ gap: 4 }}><T size={17} weight="display">{h}</T><T size={15}>{b}</T></View>))}
-    </Screen>
+    <SitePage title="terms of use" lead="the short version of the rules for using rally.">
+      {S.map(([h, b]) => <Block key={h} title={h}>{b}</Block>)}
+      <P>last updated November 2026 · questions: hello@rallyu.app</P>
+    </SitePage>
   );
 }
