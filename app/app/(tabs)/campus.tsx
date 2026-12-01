@@ -165,18 +165,6 @@ export default function Campus() {
             {searchBar}
           </View>
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
-          {trending.length ? (
-            <View style={{ gap: 6, marginBottom: 12 }}>
-              <Row><T size={14} weight="black" style={{ flex: 1 }}>trending</T><Pressable accessibilityLabel="See all events" hitSlop={8} onPress={() => setSeg("events")}><T size={12.5} weight="bold" color={c.muted2}>see all</T></Pressable></Row>
-              {trending.map((t: any, n: number) => (
-                <Pressable key={t.event.id} onPress={() => router.push(`/event/${t.event.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div })}>
-                  <T size={20} weight="display" color={c.roseInk} style={{ width: 22, textAlign: "center" }}>{n + 1}</T>
-                  <View style={{ flex: 1 }}><T size={14.5} weight="black" asis lines={1}>{t.event.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{when(t.event.starts_at)}{t.event.location_name ? " · " + t.event.location_name : ""}</T></View>
-                  <T size={12.5} weight="bold" color={c.muted2}>{t.total} going</T>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
           {fresh.length ? (
             <View style={{ gap: 8, marginBottom: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}><T size={14} weight="black" style={{ flexShrink: 0 }}>new this week</T><T size={12.5} weight="semi" color={c.muted2} style={{ marginLeft: 8, flexShrink: 0 }}>{fresh.length} new</T></View>
@@ -195,11 +183,6 @@ export default function Campus() {
               </ScrollView>
             </View>
           ) : null}
-          <Pressable accessibilityLabel="Submit a photo of the week" onPress={submitPhoto} disabled={submitting} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, opacity: submitting ? 0.6 : 1 })}>
-            <Icon name="camera" size={18} color={c.ink} />
-            <T size={14} weight="bold" style={{ flex: 1 }}>{submitting ? "sending your photo…" : "enter a photo of the week"}</T>
-            <T size={12} color={c.muted2}>most upvotes wins</T>
-          </Pressable>
           {potw.data ? (
             <Pressable onPress={() => router.push(`/post/${potw.data!.post_id}`)} style={{ height: 210, borderRadius: 18, overflow: "hidden", backgroundColor: c.map }}>
               <Image source={{ uri: publicUrl("media", potw.data.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
@@ -278,6 +261,23 @@ export default function Campus() {
           </Pressable>
           <Pressable onPress={() => router.push("/study")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Icon name="cap" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>study spots</T><T size={13} color={c.muted2}>see where friends are working</T><Icon name="chevron" size={14} color={c.muted} />
+          </Pressable>
+          {trending.length ? (
+            <View style={{ gap: 6, marginBottom: 12 }}>
+              <Row><T size={14} weight="black" style={{ flex: 1 }}>trending</T><Pressable accessibilityLabel="See all events" hitSlop={8} onPress={() => setSeg("events")}><T size={12.5} weight="bold" color={c.muted2}>see all</T></Pressable></Row>
+              {trending.map((t: any, n: number) => (
+                <Pressable key={t.event.id} onPress={() => router.push(`/event/${t.event.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div })}>
+                  <T size={20} weight="display" color={c.roseInk} style={{ width: 22, textAlign: "center" }}>{n + 1}</T>
+                  <View style={{ flex: 1 }}><T size={14.5} weight="black" asis lines={1}>{t.event.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{when(t.event.starts_at)}{t.event.location_name ? " · " + t.event.location_name : ""}</T></View>
+                  <T size={12.5} weight="bold" color={c.muted2}>{t.total} going</T>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <Pressable accessibilityLabel="Submit a photo of the week" onPress={submitPhoto} disabled={submitting} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, opacity: submitting ? 0.6 : 1 })}>
+            <Icon name="camera" size={18} color={c.ink} />
+            <T size={14} weight="bold" style={{ flex: 1 }}>{submitting ? "sending your photo…" : "enter a photo of the week"}</T>
+            <T size={12} color={c.muted2}>most upvotes wins</T>
           </Pressable>
           <Pressable onPress={() => router.push("/greek")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Icon name="star" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>greek life</T><T size={13} color={c.muted2}>chapters and rush</T><Icon name="chevron" size={14} color={c.muted} />

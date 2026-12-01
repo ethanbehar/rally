@@ -15,7 +15,8 @@ import { useAction, useDailyDrop, useFeed, useFriendLocations, useListings, useM
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
-import { friendlyError, publicUrl } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import * as ImagePicker from "expo-image-picker";
 import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, useColors } from "@/lib/theme";
 import { dollars } from "@/lib/taskFlow";
@@ -58,6 +59,12 @@ export default function Home() {
     if (i.type === "task") { const t = i.task as any; return { key: "user:" + t.poster_id, name: firstName(t.poster?.full_name) || "this person", userId: t.poster_id }; }
     if (i.type === "post") { const p = i.post; return p.org?.id ? { key: "org:" + p.org.id, name: p.org.name } : p.author?.id ? { key: "user:" + p.author.id, name: firstName(p.author.full_name), userId: p.author.id } : undefined; }
     return undefined;
+  };
+  const submitPhoto = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
+    if (r.canceled) return;
+    toast("sending your photo…");
+    try { const path = await uploadImage("media", r.assets[0].uri, "potw"); const pid = await api.submitPhoto(path, ""); router.push(`/post/${pid}`); } catch (e) { toast(friendlyError(e)); }
   };
   const [cal, setCal] = useState<CalEvent | null>(null);
   const [sharing, setSharing] = useState<Shareable | null>(null);
@@ -213,10 +220,8 @@ export default function Home() {
             <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
-          {run?.org ? <Pressable accessibilityLabel="Orgs you run" onPress={() => router.push(`/organize/${run.org.id}`)} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="tool" size={18} color={c.ink} /></Pressable> : null}
-          <Pressable accessibilityLabel="Campus map" onPress={() => router.push("/map")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="map" size={18} color={c.ink} /></Pressable>
-          <Pressable accessibilityLabel="Open tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{openTasks ? dot : null}</Pressable>
-          <Pressable accessibilityLabel="Post what's happening now" onPress={() => router.push("/compose?kind=pin")} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{(pins.data ?? []).length ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Move-out swap" onPress={() => router.push("/market")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{swapOpen.length ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Submit a photo of the week" onPress={submitPhoto} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{(pins.data ?? []).length ? dot : null}</Pressable>
         </Row>
         <View />
         {hosting.map((h) => (
@@ -237,13 +242,6 @@ export default function Home() {
             try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? "you're going" : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
           }} />
         ))}
-        {swapOpen.length >= 3 && !hidden.swapBanner ? (
-          <Pressable accessibilityLabel="Move-out swap" onPress={() => router.push("/market")} style={({ pressed }) => ({ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 12, borderRadius: 18, backgroundColor: pressed ? c.warm : c.tan })}>
-            <Icon name="box" size={20} color={c.ink} />
-            <View style={{ flex: 1 }}><T size={15} weight="black" style={{ lineHeight: 18 }}>move-out swap</T><T size={12} color={c.muted2} style={{ lineHeight: 15 }}>{swapOpen.length} things from students{swapOpen.some((l) => l.price_cents === 0) ? " · some free" : ""}</T></View>
-            <Pressable accessibilityLabel="Dismiss" hitSlop={12} onPress={() => hide("swapBanner")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
-          </Pressable>
-        ) : null}
         <View style={{ height: 2 }} />
       </HeroSheet>
     </View>

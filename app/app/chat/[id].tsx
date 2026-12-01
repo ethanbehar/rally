@@ -46,11 +46,10 @@ export default function Chat() {
         <Avatar name={title} path={dm?.avatar_path} size={40} square={t.kind === "org_channel"} />
         <View style={{ flex: 1 }}>
           <T size={15} weight="bold" asis lines={1} onPress={() => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : group ? setMenu(true) : undefined)}>{title}</T>
-          <T size={12} color={c.muted2}>{t.kind === "dm" ? "message" : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
+          <T size={12} color={c.roseInk}>{t.kind === "dm" ? "direct message" : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
         </View>
-        <IconButton name="bell" label={muted.data ? "Unmute this chat" : "Mute this chat"} size={17} square bg={muted.data ? c.pink : c.soft} onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} />
-        <IconButton name="camera" label="Shared in this chat" size={17} square bg={c.soft} onPress={() => setShared(true)} />
-        {group ? <IconButton name="more" label="Group options" square bg={c.soft} onPress={() => setMenu(true)} /> : null}
+        <IconButton name="cal" label="Make a plan" size={17} square bg={c.soft} onPress={() => router.push("/compose?kind=event")} />
+        <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
       {next ? (
         <Pressable accessibilityLabel="Next unread chat" onPress={() => router.replace(`/chat/${next.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 12, marginBottom: 4, height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.warm : c.soft })}>
@@ -68,9 +67,13 @@ export default function Chat() {
           </Pressable>
         ))}
         <ActionList items={[
-          { label: "rename group", onPress: () => { setName(t.name ?? ""); setMenu(false); setRename(true); } },
-          { label: "add a friend", icon: "plus", onPress: () => { setMenu(false); setAdding(true); } },
-          { label: "leave group", danger: true, onPress: () => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" }, { text: "leave", style: "destructive", onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }]) },
+          { label: muted.data ? "turn notifications back on" : "mute this chat", icon: "bell" as const, onPress: async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
+          { label: "shared in this chat", icon: "camera" as const, onPress: () => { setMenu(false); setShared(true); } },
+          ...(group ? [
+            { label: "rename group", onPress: () => { setName(t.name ?? ""); setMenu(false); setRename(true); } },
+            { label: "add a friend", icon: "plus" as const, onPress: () => { setMenu(false); setAdding(true); } },
+            { label: "leave group", danger: true, onPress: () => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }]) },
+          ] : []),
         ]} />
       </Sheet>
       <Sheet open={shared} onClose={() => setShared(false)} title="shared in this chat">

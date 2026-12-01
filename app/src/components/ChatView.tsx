@@ -166,7 +166,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         contentContainerStyle={{ padding: 14, gap: 2 }}
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
           <View {...rest}>
-            {item?.day ? <View style={{ alignItems: "center", paddingTop: 14, paddingBottom: 8 }}><View style={{ paddingHorizontal: 10, height: 22, borderRadius: 11, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>{item.day}</T></View></View> : null}
+            {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 14, paddingBottom: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="bold" color={c.muted2}>{item.day}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
             {children}
           </View>
         )}
@@ -236,10 +236,11 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
             <IconButton name="close" label="Cancel reply" size={14} onPress={() => setReplyTo(null)} />
           </Row>
         ) : null}
-        <Row gap={2} style={{ minHeight: 52, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div, alignItems: "flex-end" }}>
-          {canPhoto ? <IconButton name="plus" label="Add a photo or poll" onPress={() => (canPoll ? setAdd(true) : photo())} size={20} /> : null}
+        <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: c.line, marginBottom: 8 }} />
+        <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.8, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /></View></Pressable> : null}
           <TextInput value={draft} onChangeText={setDraft} placeholder={placeholder} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-          <IconButton name="send" label="Send message" onPress={send} size={18} bg={draft.trim() ? c.blue : "transparent"} />
+          <Pressable accessibilityLabel="Send message" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
         </Row>
       </View>
 
