@@ -9,7 +9,7 @@ import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNot
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, publicUrl } from "@/lib/supabase";
 import { fonts, heroGradient, useColors } from "@/lib/theme";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -45,11 +45,12 @@ export default function Home() {
     }),
   ].slice(0, 4);
 
+  const heroCover = (items.find((i) => i.type === "event" && i.event.cover_path) as Extract<api.FeedItem, { type: "event" }> | undefined)?.event.cover_path;
   const hosting = (week.data ?? []).filter((w) => w.kind === "hosting").slice(0, 2);
 
   const header = (
     <View>
-      <Hero height={132}>
+      <Hero height={heroCover ? 230 : 132} photo={publicUrl("media", heroCover)}>
         <HeroTitle title="rally" right={
           <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6 }}>
             <Icon name="bell" size={25} color="#FFFBF2" />
@@ -60,7 +61,8 @@ export default function Home() {
       <HeroSheet style={{ paddingHorizontal: 10 }}>
         <Row style={{ paddingHorizontal: 6 }}>
           <Icon name="cap" size={22} color={c.ink} />
-          <T size={26} weight="display" asis style={{ flex: 1 }}>{school.data?.short_name ?? "campus"}</T>
+          <T size={26} weight="display" asis>{school.data?.short_name ?? "campus"}</T>
+          <View style={{ flex: 1 }} />
           <Pressable accessibilityLabel="Open tasks" onPress={() => router.push("/campus?seg=tasks")} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={18} color={c.ink} /></Pressable>
           <Pressable accessibilityLabel="Post what's happening now" onPress={() => router.push("/compose?kind=pin")} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={18} color={c.ink} /></Pressable>
         </Row>

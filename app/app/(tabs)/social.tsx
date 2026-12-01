@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { StoryStrip } from "@/components/Stories";
 import { Avatar, Button, Empty, Hero, HeroTitle, Loading, Row, Sheet, T, useToast } from "@/components/ui";
@@ -81,7 +82,12 @@ export default function Social() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Hero height={236}>
+      <Hero height={236} background={
+        <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
+          initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+          {out.slice(0, 8).map((l) => <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}><View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View></Marker>)}
+        </MapView>
+      }>
         <HeroTitle title="social" sub="friends, chats and orgs" right={
           <Pressable accessibilityLabel="Open the friends map" onPress={() => router.push("/map")} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="map" size={20} color="#FFFBF2" /></Pressable>
         } />
@@ -98,7 +104,7 @@ export default function Social() {
             <Icon name="search" size={17} color="#FFFBF2" />
             <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor="rgba(255,251,242,0.85)" autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: "#FFFBF2", fontFamily: fonts.body }} />
           </View>
-          <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: "rgba(255,251,242,0.3)", borderWidth: 1, borderColor: "rgba(255,251,242,0.6)", alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color="#FFFBF2" /></Pressable>
+          <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: "rgba(255,251,242,0.3)", borderWidth: 1, borderColor: "rgba(255,251,242,0.6)", alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={19} color="#FFFBF2" /></Pressable>
         </Row>
       </Hero>
       <View style={{ flex: 1, flexDirection: "row", marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, overflow: "hidden" }}>
@@ -130,7 +136,7 @@ export default function Social() {
               const n = inside.filter((t) => t.unread).length;
               return (
                 <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
-                  <View style={{ width: 43, height: 43, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={19} color={c.muted2} /></View>
+                  <View style={{ width: 43, height: 43, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={19} color={c.muted2} /></View>
                   <View style={{ flex: 1 }}><T size={14.5} weight="black" asis>{f}</T><T size={13} color={c.muted2} asis lines={1}>{inside.map((t) => titleOf(t)).join(", ") || "empty"}</T></View>
                   {n ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11} weight="black" color="#fffdf6">{n}</T></View> : <T size={13} weight="bold" color={c.muted2}>{inside.length}</T>}
                 </Pressable>

@@ -43,7 +43,7 @@ export default function You() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 200 }}>
-      <Hero height={96}>
+      <Hero height={118}>
         <Row style={{ justifyContent: "flex-end" }}>
           <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} hitSlop={10} style={{ padding: 6 }}><Icon name="menu" size={24} color="#FFFBF2" /></Pressable>
         </Row>
@@ -54,10 +54,10 @@ export default function You() {
             <View style={{ borderRadius: 46, borderWidth: 4, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={84} /></View>
             <View style={{ position: "absolute", right: 0, bottom: 2, width: 28, height: 28, borderRadius: 14, backgroundColor: c.ink, borderWidth: 2.5, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={12} color={c.bg} /></View>
           </Pressable>
-          <View style={{ flex: 1, paddingBottom: 8 }}>
+          <View style={{ flex: 1, paddingBottom: 2 }}>
             <Row gap={5}><T size={23} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={17} /> : null}</Row>
           </View>
-          <Pressable onPress={() => router.push(`/u/${p.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: c.soft, marginBottom: 8 }}>
+          <Pressable onPress={() => router.push(`/u/${p.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: c.soft, marginBottom: 2 }}>
             <Icon name="eye" size={15} color={c.ink} /><T size={13.5} weight="black">preview</T>
           </Pressable>
         </Row>
@@ -89,6 +89,7 @@ export default function You() {
             <Pressable accessibilityLabel="Later" disabled={offset >= 9} onPress={() => setOffset(Math.min(9, offset + 3))} style={{ width: 34, height: 34, borderRadius: 9, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", opacity: offset >= 9 ? 0.35 : 1 }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
           </Row>
         </Row>
+        <Row gap={8}><T size={12.5} weight="black" color={c.muted2}>{offset === 0 ? "this week" : offset < 7 ? "coming up" : "next week"}</T><View style={{ flex: 1, height: 1, backgroundColor: c.line }} /></Row>
         <Row gap={8} style={{ alignItems: "flex-start" }}>
           {days.map((d) => {
             const isToday = d.getTime() === today.getTime();
@@ -101,7 +102,7 @@ export default function You() {
                   <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={17} weight="display">{d.getDate()}</T></View>
                 </View>
                 {cls.map((b) => (
-                  <Pressable key={b.id} onPress={() => router.push("/schedule")} style={{ borderRadius: 12, backgroundColor: c.blue, padding: 8, gap: 1 }}>
+                  <Pressable key={b.id} onPress={() => router.push("/schedule")} style={{ borderRadius: 10, backgroundColor: c.blue, padding: 8, gap: 1, borderLeftWidth: 3, borderLeftColor: c.blueInk }}>
                     <Row gap={4}><Icon name="cap" size={11} color={c.blueInk} /><T size={11} weight="black" color={c.blueInk}>{minLabel(b.start_min)}</T></Row>
                     <T size={13.5} weight="black" asis lines={2}>{b.title}</T>
                   </Pressable>

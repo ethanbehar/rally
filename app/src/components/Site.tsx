@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { heroGradient, useColors } from "@/lib/theme";
-import { T } from "./ui";
+import { Logo, T } from "./ui";
 
 export const CONTACT = "hello@rallyu.app";
 /** The registered company that owns and operates Rally. Shown on every public page. */
@@ -21,7 +21,7 @@ export function SiteNav({ onDark }: { onDark?: boolean }) {
   return (
     <View style={{ width: "100%", maxWidth: 1080, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: small ? 12 : 22, paddingVertical: 18, flexWrap: "wrap" }}>
       <Pressable accessibilityRole="link" onPress={() => router.push("/welcome")} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginRight: "auto" }}>
-        <LinearGradient colors={["#8FD0C4", "#C9C58F", "#E6A5B4"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 26, borderRadius: 3 }} />
+        <Logo height={34} />
         <T size={26} weight="display" color={ink}>rally</T>
       </Pressable>
       {NAV.map(([label, href]) => <T key={href} size={15} weight="bold" color={ink} onPress={() => router.push(href as never)}>{label}</T>)}

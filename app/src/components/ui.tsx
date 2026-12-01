@@ -166,21 +166,29 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
 // ---------- tab header ----------
 /** The gradient header every tab opens with. Content sits on the wash in cream text; the page
  *  below starts as a rounded sheet that overlaps it (use <HeroSheet>). */
-export function Hero({ children, height = 150 }: { children?: ReactNode; height?: number }) {
+export function Hero({ children, height = 150, photo, background }: { children?: ReactNode; height?: number; photo?: string | null; background?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ minHeight: height + insets.top, paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 34 }}>
-      {children}
-    </LinearGradient>
+    <View style={{ minHeight: height + insets.top, overflow: "hidden" }}>
+      <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+      {background ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{background}</View> : null}
+      {photo || background ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.3)"]} locations={[0, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+      <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 34 }}>{children}</View>
+    </View>
   );
+}
+/** The goose. */
+export function Logo({ height = 44 }: { height?: number }) {
+  return <Image source={require("../../assets/goose.png")} style={{ height, width: height * (400 / 388) }} contentFit="contain" />;
 }
 export function HeroTitle({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <LinearGradient colors={["#8FD0C4", "#C9C58F", "#E6A5B4"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 54, height: 42, borderRadius: 4 }} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <Logo />
       <View style={{ flex: 1 }}>
-        <T size={31} weight="display" color="#FFFBF2" style={{ textShadowColor: "rgba(60,40,30,0.25)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
-        {sub ? <T size={13} weight="bold" color="#FFFBF2" style={{ opacity: 0.92 }}>{sub}</T> : null}
+        <T size={31} weight="display" color="#FFFBF2" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
+        {sub ? <T size={13} weight="bold" color="#FFFBF2" style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>{sub}</T> : null}
       </View>
       {right}
     </View>

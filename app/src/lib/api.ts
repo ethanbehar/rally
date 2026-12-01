@@ -307,7 +307,7 @@ export async function thankPin(id: string) {
 // ---------- location ----------
 export const setMyLocation = async (lat: number, lng: number, place?: string) => check(await supabase.rpc("set_my_location", { lat, lng, place: place ?? null }));
 export async function friendLocations() {
-  return check(await supabase.from("user_locations").select(`*, user:profiles(${card})`)) as any[];
+  return check(await supabase.from("user_locations").select(`*, user:profiles(${card})`).neq("user_id", await uid())) as any[];
 }
 
 // ---------- safety ----------
