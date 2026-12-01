@@ -33,6 +33,7 @@ export default function Social() {
   const [space, setSpace] = useState<string | null>(null);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState(false);
   const [railAdd, setRailAdd] = useState(false);
   const [waved, setWaved] = useState<Record<string, boolean>>({});
   const folders = useChatFolders();
@@ -40,6 +41,7 @@ export default function Social() {
   const [menuFor, setMenuFor] = useState<api.ThreadRow | null>(null);
   const [newFolder, setNewFolder] = useState("");   // null = messages, otherwise an org's channels
   const orgs = useMyOrgs();
+  const run = ((orgs.data ?? []) as any[]).filter((m) => !!m.title || (m.role && m.role !== "member"));
   const cls = useClassSpace();
   const locs = useFriendLocations();
   const out = (locs.data ?? []) as any[];
@@ -102,7 +104,7 @@ export default function Social() {
       {/* the map is the whole background; tap it anywhere to open it */}
       <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map }}>
         <View pointerEvents="none" style={{ flex: 1 }}>
-          <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
+          <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
             initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
             {out.slice(0, 8).map((l) => <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}><View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View></Marker>)}
           </MapView>
@@ -112,6 +114,11 @@ export default function Social() {
       <View pointerEvents="box-none" style={{ paddingTop: insets.top + 17, paddingHorizontal: 16 }}>
         <View pointerEvents="box-none">
           <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
+          {run.length && !space ? (
+            <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} style={({ pressed }) => ({ position: "absolute", right: 0, top: 2, height: 40, paddingHorizontal: 6, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.9)", flexDirection: "row", alignItems: "center", transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -9 : 0, borderRadius: 10, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /></View>)}
+            </Pressable>
+          ) : null}
           <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} style={{ display: space ? "none" : "flex", alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
             {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
             <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
@@ -255,6 +262,27 @@ export default function Social() {
           { label: "your class space", icon: "cap", onPress: () => { setRailAdd(false); router.push("/class"); } },
           { label: "friends and requests", icon: "addfriend", onPress: () => { setRailAdd(false); router.push("/friends"); } },
         ]} />
+      </Sheet>
+      <Sheet open={runOpen} onClose={() => setRunOpen(false)} title="orgs you run">
+        {run.map((m: any) => {
+          const go = (path: string) => { setRunOpen(false); router.push(path as never); };
+          const tile = { flex: 1, alignItems: "center", gap: 4, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: c.div } as const;
+          return (
+            <View key={m.org.id} style={{ gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+              <Pressable onPress={() => go(`/org/${m.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Avatar name={m.org.name} path={m.org.logo_path} size={44} square bg={m.org.color} />
+                <View style={{ flex: 1 }}><T size={15} weight="black" asis lines={1}>{m.org.name}</T><T size={12} color={c.roseInk} asis>{m.title ?? m.role}</T></View>
+                <Icon name="chevron" size={14} color={c.muted} />
+              </Pressable>
+              <Row gap={6}>
+                <Pressable onPress={() => go(`/org/tools/${m.org.id}?tab=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
+                <Pressable onPress={() => go(`/org/manage/${m.org.id}?tab=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
+                <Pressable onPress={() => go(`/org/tools/${m.org.id}`)} style={tile}><Icon name="gear" size={17} color={c.ink} /><T size={11} weight="bold">settings</T></Pressable>
+                <Pressable onPress={() => go(`/org/manage/${m.org.id}`)} style={tile}><Icon name="people" size={17} color={c.ink} /><T size={11} weight="bold">people</T></Pressable>
+              </Row>
+            </View>
+          );
+        })}
       </Sheet>
       <Sheet open={outOpen} onClose={() => setOutOpen(false)} title="out now" sub="friends sharing where they are">
         {out.map((l) => (

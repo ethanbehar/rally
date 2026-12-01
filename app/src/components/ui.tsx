@@ -421,7 +421,7 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -16, paddingHorizontal: 16 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
-            {title ? <View style={{ gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View> : null}
+            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><Pressable accessibilityLabel="Close" hitSlop={8} onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={c.ink} /></Pressable></View> : null}
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>{children}</ScrollView>
         </Animated.View>

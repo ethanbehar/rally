@@ -115,16 +115,18 @@ export async function mySchool() {
   return p.school as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null };
 }
 /** Everything on my calendar: events I'm going to or saved, events I host, tasks I'm doing. */
+export type WeekItem = { key: string; kind: "event" | "hosting" | "task"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
 export async function myWeek() {
   const me_ = await uid();
   const from = new Date(); from.setHours(0, 0, 0, 0);
-  const to = new Date(from.getTime() + 14 * 864e5);
+  const to = new Date(from.getTime() + 42 * 864e5);
   const [rs, hosted, tasks] = await Promise.all([
     supabase.from("event_rsvps").select(`status, event:events(id, title, starts_at, location_name, cover_path, created_by, org:orgs(${orgCard}))`).eq("user_id", me_).neq("status", "not_going"),
     supabase.from("events").select(`id, title, starts_at, location_name, cover_path, created_by, org:orgs(${orgCard})`).eq("created_by", me_).gte("starts_at", from.toISOString()),
     supabase.from("tasks").select("id, title, pay_cents, due_at, location_name, status, poster_id, claimer_id").or(`poster_id.eq.${me_},claimer_id.eq.${me_}`).in("status", ["open", "claimed", "proof", "review"]),
   ]);
-  type Item = { key: string; kind: "event" | "hosting" | "task"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
+  type Item = WeekItem;
+  type _I = { key: string; kind: "event" | "hosting" | "task"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
   const out = new Map<string, Item>();
   for (const e of (hosted.data ?? []) as any[]) out.set(e.id, { key: "e" + e.id, kind: "hosting", id: e.id, title: e.title, at: e.starts_at, where: e.location_name, cover: e.cover_path });
   for (const r of (rs.data ?? []) as any[]) if (r.event && !out.has(r.event.id)) out.set(r.event.id, { key: "e" + r.event.id, kind: r.event.created_by === me_ ? "hosting" : "event", id: r.event.id, title: r.event.title, at: r.event.starts_at, where: r.event.location_name, cover: r.event.cover_path });
@@ -438,12 +440,15 @@ export const modReviewOrg = async (orgId: string, approve: boolean) => check(awa
 
 // ---------- deals, class space, class schedule ----------
 // These read tables added in a later database update; until it's applied they quietly return nothing.
-export type Deal = { id: string; business: string; title: string; detail: string | null; redeem: string; location_name: string | null; ends_at: string | null; created_at: string };
+export type Deal = { id: string; business: string; title: string; detail: string | null; redeem: string; location_name: string | null; ends_at: string | null; created_at: string; category?: DealCat; uses?: number };
+export const DEAL_CATS = ["food", "coffee", "shopping", "services", "fun"] as const;
+export type DealCat = (typeof DEAL_CATS)[number];
+export const useDeal = async (id: string) => check(await supabase.rpc("use_deal", { d: id })) as number;
 export async function deals(): Promise<Deal[]> {
   const r = await supabase.from("deals").select("*").order("created_at", { ascending: false });
   return r.error ? [] : (r.data as Deal[]);
 }
-export async function createDeal(d: { business: string; title: string; detail?: string; redeem?: string; location_name?: string; ends_at?: string | null }) {
+export async function createDeal(d: { business: string; title: string; detail?: string; redeem?: string; location_name?: string; ends_at?: string | null; category?: DealCat }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
   check(await supabase.from("deals").insert({ ...d, school_id: me_.school_id, created_by: await uid() }));
 }
@@ -452,7 +457,7 @@ export async function classSpace(): Promise<string | null> {
   const r = await supabase.rpc("my_class_space");
   return r.error ? null : (r.data as string | null);
 }
-export type ClassBlock = { id: string; title: string; location: string | null; days: number[]; start_min: number; end_min: number };
+export type ClassBlock = { id: string; title: string; location: string | null; days: number[]; start_min: number; end_min: number; busy?: boolean };
 export async function classBlocks(userId?: string): Promise<ClassBlock[]> {
   const r = await supabase.from("class_blocks").select("*").eq("user_id", userId ?? (await uid())).order("start_min");
   return r.error ? [] : (r.data as ClassBlock[]);

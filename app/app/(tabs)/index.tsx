@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
@@ -8,7 +9,7 @@ import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
+import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
 import { useAction, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
@@ -41,6 +42,8 @@ export default function Home() {
   const [dropText, setDropText] = useState("");
   const insets = useSafeAreaInsets();
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
+  const [tasteDone, setTasteDone] = useState(false);
+  const qc = useQueryClient();
   const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
 
   const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]), 96);
@@ -162,12 +165,13 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" };
+  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   const rows: RowItem[] = sort === "near" ? [...items].filter(placed).sort((a, b) => at(a).localeCompare(at(b))).concat(items.filter((i) => !placed(i))) : [...items];
   if (todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
+  if (me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
   const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
   const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
   const heroSwipe = useSwipe({ left: () => covers.length > 1 && setSlide((n) => (n + 1) % covers.length), right: () => covers.length > 1 && setSlide((n) => (n - 1 + covers.length) % covers.length) });
@@ -268,6 +272,7 @@ export default function Home() {
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
+             item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount ? (

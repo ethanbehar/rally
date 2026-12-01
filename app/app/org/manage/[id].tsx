@@ -18,11 +18,11 @@ export default function ManageOrg() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: tabIn } = useLocalSearchParams<{ id: string; tab?: string }>();
   const q = useOrg(id);
   const me = useMe();
   const friends = useFriends();
-  const [tab, setTab] = useState<Tab>("people");
+  const [tab, setTab] = useState<Tab>(tabIn === "attendance" || tabIn === "dues" ? tabIn : "people");
   const [picked, setPicked] = useState<Member | null>(null);
   const [titleOpen, setTitleOpen] = useState(false);
   const [pointsOpen, setPointsOpen] = useState(false);

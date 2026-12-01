@@ -19,11 +19,11 @@ export default function OrgTools() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: tabIn } = useLocalSearchParams<{ id: string; tab?: string }>();
   const me = useMe();
   const q = useOrg(id);
   const inbox = useQuery({ queryKey: ["orgInbox", id], queryFn: () => api.orgInbox(id), enabled: !!id });
-  const [tab, setTab] = useState<"page" | "inbox" | "announce" | "insights" | "channels">("page");
+  const [tab, setTab] = useState<"page" | "inbox" | "announce" | "insights" | "channels">(tabIn === "announce" || tabIn === "inbox" ? tabIn : "page");
   const chans = useQuery({ queryKey: ["orgChannels", id], queryFn: () => api.orgChannels(id), enabled: !!id });
   const [chName, setChName] = useState("");
   const [chOfficers, setChOfficers] = useState(false);

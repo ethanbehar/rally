@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Pressable, View } from "react-native";
 import { useColors } from "@/lib/theme";
 import { T } from "./ui";
@@ -25,12 +26,11 @@ export function RichBar({ value, onChange }: { value: string; onChange: (v: stri
     const nl = value && !value.endsWith("\n") ? "\n" : "";
     onChange(kind === "bold" ? value + (value && !/\s$/.test(value) ? " " : "") + "**bold text**" : kind === "mark" ? value + (value && !/\s$/.test(value) ? " " : "") + "==key detail==" : value + nl + "- ");
   };
-  const btn = { height: 30, paddingHorizontal: 11, borderRadius: 9, justifyContent: "center" as const, backgroundColor: c.soft };
+  const btn = { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: c.line, alignItems: "center" as const, justifyContent: "center" as const };
   return (
     <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingBottom: 10 }}>
-      <Pressable accessibilityLabel="Bold" onPress={() => add("bold")} style={btn}><T size={13} weight="bold">bold</T></Pressable>
-      <Pressable accessibilityLabel="Bulleted list" onPress={() => add("list")} style={btn}><T size={13} weight="bold">• list</T></Pressable>
-      <Pressable accessibilityLabel="Add a highlight" onPress={() => add("mark")} style={btn}><T size={13} weight="bold" style={{ backgroundColor: c.tan }}>highlight</T></Pressable>
+      <Pressable accessibilityLabel="Bold" onPress={() => add("bold")} style={btn}><T size={14} weight="black" asis>B</T></Pressable>
+      <Pressable accessibilityLabel="Bulleted list" onPress={() => add("list")} style={btn}><Icon name="list" size={15} color={c.ink} /></Pressable>
     </View>
   );
 }

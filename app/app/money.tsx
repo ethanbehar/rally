@@ -24,7 +24,7 @@ export default function Money() {
   return (
     <Screen title="your money">
       <View style={{ alignItems: "center", gap: 2, marginTop: 4 }}>
-        <Row gap={6}><Icon name="eye" size={13} color={c.muted2} /><T size={12.5} color={c.muted2}>rally balance</T></Row>
+        <Row gap={6}><Icon name="eyeoff" size={13} color={c.muted2} /><T size={12.5} color={c.muted2}>rally balance</T></Row>
         <T size={44} weight="display" style={{ letterSpacing: -1 }}>{dollars(bal.data ?? 0)}</T>
       </View>
       <Row gap={8}>
@@ -32,9 +32,9 @@ export default function Money() {
         <Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : c.card }]}><T size={14} weight="bold">view tasks</T></Pressable>
       </Row>
       <Pressable onPress={() => router.push("/cash-out")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
-        <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={17} color={c.ink} /></View>
-        <View style={{ flex: 1 }}><T size={14.5} weight="bold">{me.data?.verified ? "your bank" : "get verified to cash out"}</T><T size={12} color={c.muted2}>{me.data?.verified ? "standard transfers are free · instant is 1.5%" : "a quick id check, once"}</T></View>
-        <T size={13} weight="bold">{me.data?.verified ? "transfer" : "start"}</T>
+        <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="bank" size={17} color={c.ink} /></View>
+        <View style={{ flex: 1 }}><T size={14.5} weight="bold">{me.data?.verified ? "your bank" : "get verified to cash out"}</T><T size={12} color={c.muted2}>{me.data?.verified ? "standard transfers" : "a quick id check, once"}</T></View>
+        <T size={13} weight="bold" color={c.muted2}>{me.data?.verified ? "change" : "start"}</T>
       </Pressable>
       <Pressable onPress={() => router.push("/services")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
         <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={17} color={c.ink} /></View>
@@ -57,7 +57,7 @@ export default function Money() {
       <View>
         {rows.map((l, i) => (
           <Row key={l.id ?? i} gap={12} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <Avatar name={label(l)} size={42} />
+            {l.kind === "cash_out" ? <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="bank" size={18} color={c.ink} /></View> : <Avatar name={label(l)} size={42} />}
             <View style={{ flex: 1 }}>
               <T size={14.5} weight="bold" lines={1}>{l.amount_cents > 0 ? "you were paid" : l.kind === "cash_out" ? "you cashed out" : "you paid"}</T>
               <T size={12.5} color={c.muted2} asis lines={1}>{label(l)}</T>

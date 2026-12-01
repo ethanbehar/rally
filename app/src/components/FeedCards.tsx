@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -254,6 +255,29 @@ export function CheckInCard({ e, onAnswer }: { e: EventRow; onAnswer: (going: bo
       <Row gap={8}>
         <Pressable accessibilityRole="button" onPress={() => onAnswer(true)} style={({ pressed }) => [btn, { backgroundColor: c.ink, borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><Icon name="check" size={14} color={c.bg} stroke={2.6} /><T size={13} weight="bold" color={c.bg}>yes</T></Pressable>
         <Pressable accessibilityRole="button" onPress={() => onAnswer(false)} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" }]}><T size={13} weight="bold">no</T></Pressable>
+      </Row>
+    </View>
+  );
+}
+
+/** "quick question": pick what you actually go to, so the feed can lean that way. */
+export const TASTES = ["free food", "outdoors", "sports & fitness", "music & shows", "arts & making", "games", "tech & hackathons", "career & startups", "talks & workshops", "volunteering", "culture", "greek life"];
+export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
+  const c = useColors();
+  const [on, setOn] = useState<string[]>([]);
+  return (
+    <View style={{ padding: 14, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+      <T size={15} weight="display">quick question</T>
+      <T size={18} weight="black" style={{ lineHeight: 23, letterSpacing: -0.2 }}>what do you actually go to?</T>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {TASTES.map((t) => { const sel = on.includes(t); return (
+          <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => setOn(sel ? on.filter((x) => x !== t) : [...on, t])} style={{ height: 34, paddingHorizontal: 11, borderRadius: 9, borderWidth: 1, borderColor: sel ? c.ink : c.line, backgroundColor: sel ? c.ink : "transparent", flexDirection: "row", alignItems: "center", gap: 5 }}>
+            {sel ? <Icon name="check" size={12} color={c.bg} stroke={2.6} /> : null}<T size={13.5} weight="bold" color={sel ? c.bg : c.ink}>{t}</T>
+          </Pressable>); })}
+      </View>
+      <Row style={{ justifyContent: "space-between" }}>
+        <T size={12.5} color={c.muted2} style={{ flex: 1 }}>pick a few, you can change it later</T>
+        <Pressable accessibilityRole="button" disabled={!on.length} onPress={() => onDone(on)} style={{ height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: on.length ? c.ink : c.grey1, justifyContent: "center" }}><T size={13} weight="black" color={c.bg}>{on.length ? "done" : "pick a few"}</T></Pressable>
       </Row>
     </View>
   );

@@ -2,7 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Switch, View } from "react-native";
+import { Alert, Pressable, Share, Switch, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Card, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
@@ -96,6 +96,8 @@ export default function Settings() {
         </View>
         {Object.keys(mutedList).length ? <RowLink title="muted in your feed" sub={Object.values(mutedList).join(", ") + " · tap to unmute all"} onPress={() => { AsyncStorage.removeItem("rally.muted").catch(() => {}); setMutedList({}); toast("unmuted · they'll show in your feed again"); }} /> : null}
         <RowLink title="what people see" sub="keep parts of your profile to friends" onPress={() => setPrivOpen(true)} />
+        <RowLink title="invite friends" sub="rally is better with your people on it" onPress={() => Share.share({ message: `join me on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}` }).catch(() => {})} />
+        <RowLink title="your year on rally" sub="events, tasks and people, wrapped up" onPress={() => router.push("/wrapped")} />
         <RowLink title="campus guide" sub="answer questions from visitors and admitted students" onPress={() => router.push("/guide")} />
         <RowLink title="blocked people" sub={(blocks.data ?? []).length ? `${blocks.data!.length} blocked` : "nobody"} onPress={() => setBlocksOpen(true)} />
         <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />

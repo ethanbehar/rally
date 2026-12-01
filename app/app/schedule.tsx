@@ -23,6 +23,7 @@ export default function Schedule() {
   const [freeOpen, setFreeOpen] = useState(false);
   const [freeDay, setFreeDay] = useState(0);
   const [title, setTitle] = useState("");
+  const [busyKind, setBusyKind] = useState(false);
   const [where, setWhere] = useState("");
   const [days, setDays] = useState<number[]>([]);
   const [start, setStart] = useState(10 * 60);
@@ -30,7 +31,7 @@ export default function Schedule() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["classBlocks"] });
   const add = async () => {
     try {
-      await api.addClassBlock({ title: title.trim(), location: where.trim() || null, days: [...days].sort(), start_min: start, end_min: Math.min(1440, start + len) });
+      await api.addClassBlock({ title: title.trim(), location: where.trim() || null, days: [...days].sort(), start_min: start, end_min: Math.min(1440, start + len), busy: busyKind });
       await refresh(); setOpen(false); setTitle(""); setWhere(""); setDays([]);
     } catch (e) { toast(friendlyError(e)); }
   };
@@ -70,8 +71,8 @@ export default function Schedule() {
           );
         })()}
       </Sheet>
-      <Button kind="soft" icon="plus" label="add a class" onPress={() => setOpen(true)} />
-      <Button kind="outline" icon="clock" label="add a busy time" onPress={() => { setTitle("busy"); setOpen(true); }} />
+      <Button kind="soft" icon="plus" label="add a class" onPress={() => { setBusyKind(false); setOpen(true); }} />
+      <Button kind="outline" icon="clock" label="add a busy time" onPress={() => { setBusyKind(true); setTitle("busy"); setOpen(true); }} />
       <T size={12.5} color={c.muted2}>busy times work like classes: work shifts, practice, anything that repeats</T>
       <Sheet open={open} onClose={() => setOpen(false)} title="add a class">
         <Field value={title} onChangeText={setTitle} placeholder="e.g. Data Structures" autoCapitalize="words" maxLength={40} />

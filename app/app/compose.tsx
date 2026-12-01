@@ -78,6 +78,8 @@ function TaskForm() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [mins, setMins] = useState(30);
+  const [due, setDue] = useState<Date | null>(null);   // null means "now"
+  const me = useMe();
   // what you typed is kept as a draft until you post it or clear it
   const [restored, setRestored] = useState(false);
   const loaded = useRef(false);
@@ -101,7 +103,7 @@ function TaskForm() {
     setBusy(true);
     let created: api.Task | null = null;
     try {
-      created = await api.postTask({ title: title.trim(), details: ((ongoing ? "==ongoing · could become a regular thing==\n" : "") + details.trim()) || undefined, kind: tk, pay_cents: pay, est_minutes: mins, location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
+      created = await api.postTask({ title: title.trim(), details: ((ongoing ? "==ongoing · could become a regular thing==\n" : "") + details.trim()) || undefined, kind: tk, pay_cents: pay, est_minutes: mins, due_at: due ? due.toISOString() : undefined, location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
       // hold the money on the poster's card now; it's charged only when they confirm
       const hold = await api.holdTaskPayment(created.id);
       const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe", ...({ customerSessionClientSecret: hold.customer_session } as object) });
@@ -124,6 +126,10 @@ function TaskForm() {
   return (
     <>
       <T size={13} weight="bold" color={c.ink} onPress={() => router.push("/services")} style={{ marginTop: -4 }}>offering a service instead? set up bookings  ›</T>
+      <Row gap={8} style={{ height: 40, paddingHorizontal: 6, paddingRight: 12, alignSelf: "flex-start", borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <Avatar name={me.data?.full_name ?? ""} path={me.data?.avatar_path} size={28} />
+        <T size={13} color={c.muted2}>posting as <T size={13} weight="bold" asis>{me.data?.full_name ?? "you"}</T></T>
+      </Row>
       {restored ? <Row gap={8} style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft }}><T size={13} weight="bold" style={{ flex: 1 }}>picked up your draft</T><Pressable accessibilityLabel="Delete draft" hitSlop={8} onPress={clearDraft}><T size={13} weight="bold" color={c.roseInk}>start fresh</T></Pressable></Row> : null}
       <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
         <Row style={{ backgroundColor: c.warm, borderTopLeftRadius: 13, borderTopRightRadius: 13, paddingRight: 16 }}>
@@ -135,6 +141,13 @@ function TaskForm() {
         <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingBottom: 12 }}>
           {([[false, "just once"], [true, "ongoing"]] as const).map(([v, label]) => <Pressable key={label} accessibilityState={{ selected: ongoing === v }} onPress={() => setOngoing(v)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: ongoing === v ? c.ink : "transparent", borderWidth: 1, borderColor: ongoing === v ? c.ink : c.line }}><T size={12.5} weight="bold" color={ongoing === v ? c.bg : c.ink}>{label}</T></Pressable>)}
         </View>
+        {line}
+        <Row gap={8} style={{ paddingHorizontal: 16, height: 56 }}>
+          <T size={15} weight="semi" style={{ flex: 1 }}>when</T>
+          {([[true, "now"], [false, due ? due.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase() + " · " + due.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase() : "pick a time"]] as const).map(([isNow, label]) => { const on = isNow ? !due : !!due; return (
+            <Pressable key={String(isNow)} accessibilityState={{ selected: on }} onPress={() => setDue(isNow ? null : due ?? new Date(Math.ceil((Date.now() + 36e5) / 18e5) * 18e5))} style={{ height: 36, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}><T size={13.5} weight="bold" color={on ? c.bg : c.ink}>{label}</T></Pressable>); })}
+        </Row>
+        {due ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><DatePick value={due} onChange={setDue} onClose={() => {}} /></View> : null}
         {line}
         <Row gap={8} style={{ paddingHorizontal: 16, height: 56 }}>
           <T size={15} weight="semi" style={{ flex: 1 }}>what kind</T>
