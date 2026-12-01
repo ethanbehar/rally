@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,6 +19,7 @@ export default function Chat() {
   const me = useMe();
   const friends = useFriends();
   const [menu, setMenu] = useState(false);
+  const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const [rename, setRename] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -42,8 +43,9 @@ export default function Chat() {
         <Avatar name={title} path={dm?.avatar_path} size={36} square={t.kind === "org_channel"} />
         <View style={{ flex: 1 }}>
           <T size={16} weight="black" asis lines={1} onPress={() => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : group ? setMenu(true) : undefined)}>{title}</T>
-          <T size={12} color={c.muted2}>{t.kind === "dm" ? "message" : `${people.length} people`}</T>
+          <T size={12} color={c.muted2}>{t.kind === "dm" ? "message" : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
         </View>
+        <IconButton name="bell" label={muted.data ? "Unmute this chat" : "Mute this chat"} size={18} bg={muted.data ? c.soft : undefined} onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} />
         {group ? <IconButton name="more" label="Group options" onPress={() => setMenu(true)} /> : null}
       </Row>
       <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />

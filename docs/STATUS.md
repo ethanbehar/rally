@@ -70,6 +70,8 @@ the project up (person or model).
 - **Daily drop** (a prompt a day; friends' answers unlock when you answer), **photo of the week**, a
   recap **album viewer**, and the home header tucking into a slim bar on scroll.
 - **Organizer dashboard** at `/organize/<org id>`: a wide page for officers on a laptop.
+- **Notifications** for new messages (one per chat until opened), friend requests, event updates and
+  comments; per-kind switches in settings; mute a chat from its bell; see and undo blocks.
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;

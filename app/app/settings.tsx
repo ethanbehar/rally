@@ -2,7 +2,8 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Pressable, Switch, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Card, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useMe } from "@/hooks/data";
@@ -12,6 +13,16 @@ import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
+
+const NOTIFY: [string, string, string][] = [
+  ["message", "messages", "new chats and replies"],
+  ["friend", "friends", "requests and when someone accepts"],
+  ["event_update", "event updates", "changes to events you saved"],
+  ["comment", "comments", "on your events and posts"],
+  ["org_invite", "org invites", "when an org invites you"],
+  ["election", "elections", "when your org opens a vote"],
+  ["rush", "rush", "invitations and bids"],
+];
 
 function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string; onPress: () => void; danger?: boolean }) {
   const c = useColors();
@@ -37,6 +48,9 @@ export default function Settings() {
   const [alt, setAlt] = useState("");
   const [busy, setBusy] = useState(false);
   const [intOpen, setIntOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [blocksOpen, setBlocksOpen] = useState(false);
+  const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const admin = useIsAdmin();
   useEffect(() => { if (me.data) { setDraft({ bio: me.data.bio ?? "", major: me.data.major ?? "", pronouns: me.data.pronouns ?? "", hometown: me.data.hometown ?? "", dorm: me.data.dorm ?? "" }); setNameDraft(me.data.full_name); setAlt(me.data.personal_email ?? ""); } }, [me.data]);
   if (!me.data) return <Screen title="settings"><Loading /></Screen>;
@@ -66,7 +80,8 @@ export default function Settings() {
 
       <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
         {admin.data ? <RowLink title="moderation" sub="reports and new orgs" onPress={() => router.push("/admin")} /> : null}
-        <RowLink title="notifications" onPress={() => router.push("/notifications")} />
+        <RowLink title="notifications" sub="choose what you hear about" onPress={() => setNotifOpen(true)} />
+        <RowLink title="blocked people" sub={(blocks.data ?? []).length ? `${blocks.data!.length} blocked` : "nobody"} onPress={() => setBlocksOpen(true)} />
         <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
         <RowLink title="terms" onPress={() => router.push("/terms")} />
         <RowLink title="help & support" onPress={() => router.push("/support")} />
@@ -95,6 +110,29 @@ export default function Settings() {
         <Button label="save" loading={busy} onPress={() => save(() => api.updateMe({ bio: draft.bio || null, major: draft.major || null, pronouns: draft.pronouns || null, hometown: draft.hometown || null, dorm: draft.dorm || null }), "profile saved", () => setEditOpen(false))} />
       </Sheet>
 
+      <Sheet open={notifOpen} onClose={() => setNotifOpen(false)} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
+        {NOTIFY.map(([kind, label, sub]) => {
+          const on = !(p.muted_kinds ?? []).includes(kind);
+          return (
+            <Row key={kind} style={{ minHeight: 52 }}>
+              <View style={{ flex: 1 }}><T size={15} weight="bold">{label}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
+              <Switch accessibilityLabel={label} value={on} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={(v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : "off")} />
+            </Row>
+          );
+        })}
+        <T size={12} color={c.muted2}>tasks, payments and safety notices always come through</T>
+        <Button kind="soft" label="see your notifications" onPress={() => { setNotifOpen(false); router.push("/notifications"); }} />
+      </Sheet>
+      <Sheet open={blocksOpen} onClose={() => setBlocksOpen(false)} title="blocked people" sub="they can't see you or message you">
+        {(blocks.data ?? []).map((b) => (
+          <Row key={b.user_id}>
+            <Avatar name={b.full_name} path={b.avatar_path} size={36} />
+            <T size={15} weight="bold" asis style={{ flex: 1 }}>{b.full_name}</T>
+            <Button small kind="outline" label="unblock" onPress={async () => { try { await api.unblockUser(b.user_id); blocks.refetch(); toast("unblocked"); } catch (e) { toast(friendlyError(e)); } }} />
+          </Row>
+        ))}
+        {!(blocks.data ?? []).length ? <T size={14} color={c.muted2}>you haven't blocked anyone</T> : null}
+      </Sheet>
       <Sheet open={intOpen} onClose={() => setIntOpen(false)} title="interests" sub="up to 8 · shown on your profile">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {INTERESTS.map((x) => {

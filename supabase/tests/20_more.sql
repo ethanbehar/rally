@@ -441,6 +441,43 @@ insert into public.posts (school_id, author_id, org_id, kind, title, image_paths
 do $$ begin if (select image_path from public.photo_of_week()) <> 'b/one.jpg' then raise exception 'photo of the week missing'; end if; end $$;
 reset role;
 
+-- ---------- notifications, mute, unblock ----------
+delete from public.notifications;
+select pg_temp.as_user(:'C');
+select set_config('t.g2', public.create_group('lab', array[:'D']::uuid[])::text, false);
+insert into public.messages (thread_id, sender_id, body) values (current_setting('t.g2')::uuid, auth.uid(), 'one');
+insert into public.messages (thread_id, sender_id, body) values (current_setting('t.g2')::uuid, auth.uid(), 'two');
+reset role;
+select pg_temp.as_user(:'D');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'message') <> 1 then raise exception 'expected one message notification, not a pile'; end if;
+end $$;
+select public.mark_read(current_setting('t.g2')::uuid);
+do $$ begin if (select count(*) from public.notifications where kind = 'message' and read_at is null) <> 0 then raise exception 'opening the chat should clear it'; end if; end $$;
+update public.thread_members set muted = true where thread_id = current_setting('t.g2')::uuid and user_id = auth.uid();
+update public.profiles set muted_kinds = array['comment'] where id = auth.uid();
+insert into public.posts (id, school_id, author_id, body) values ('44444444-0000-0000-0000-000000000009', public.my_school(), auth.uid(), 'anyone have a calc book');
+reset role;
+select pg_temp.as_user(:'C');
+insert into public.messages (thread_id, sender_id, body) values (current_setting('t.g2')::uuid, auth.uid(), 'three');
+insert into public.comments (target_type, target_id, author_id, body) values ('post', '44444444-0000-0000-0000-000000000009', auth.uid(), 'i do');
+reset role;
+select pg_temp.as_user(:'B'); select public.request_friend(:'D'); reset role;
+select pg_temp.as_user(:'D');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'message' and read_at is null) <> 0 then raise exception 'muted chat still notifies'; end if;
+  if (select count(*) from public.notifications where kind = 'comment') <> 0 then raise exception 'switched-off kind still notifies'; end if;
+  if (select count(*) from public.notifications where kind = 'friend') <> 1 then raise exception 'friend request should notify'; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'A');
+do $$ begin if (select count(*) from public.my_blocks()) <> 1 then raise exception 'blocked list wrong'; end if; end $$;
+select public.unblock_user(:'C');
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if not exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-00000000000a') then raise exception 'unblock did not restore visibility'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

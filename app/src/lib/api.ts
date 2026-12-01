@@ -8,7 +8,7 @@ export type Profile = {
   pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
-  interests: string[]; suspended_at: string | null;
+  interests: string[]; suspended_at: string | null; muted_kinds?: string[];
 };
 export type Org = {
   id: string; name: string; slug: string; initials: string; tagline: string | null; about: string | null;
@@ -76,7 +76,7 @@ export async function me(): Promise<Profile> {
 export async function profile(id: string) {
   return check(await supabase.from("profile_cards").select("*").eq("id", id).single());
 }
-export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests">>) {
+export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
 export async function setName(name: string) {
@@ -633,3 +633,17 @@ export async function photoOfWeek() {
   const r = await supabase.rpc("photo_of_week");
   return r.error ? null : (((r.data ?? []) as { post_id: string; image_path: string; title: string | null; org_name: string | null; author_name: string | null; comments: number }[])[0] ?? null);
 }
+
+// ---------- mute a chat, blocked people ----------
+export async function chatMuted(threadId: string): Promise<boolean> {
+  const r = await supabase.from("thread_members").select("muted").eq("thread_id", threadId).eq("user_id", await uid()).maybeSingle();
+  return !!(r.data as { muted?: boolean } | null)?.muted;
+}
+export async function setChatMuted(threadId: string, muted: boolean) {
+  check(await supabase.from("thread_members").update({ muted }).eq("thread_id", threadId).eq("user_id", await uid()));
+}
+export async function myBlocks(): Promise<{ user_id: string; full_name: string; avatar_path: string | null }[]> {
+  const r = await supabase.rpc("my_blocks");
+  return r.error ? [] : (r.data as any[]);
+}
+export const unblockUser = async (id: string) => check(await supabase.rpc("unblock_user", { other: id }));
