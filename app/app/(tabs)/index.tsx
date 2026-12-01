@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
 import { usePull, useSwipe } from "@/components/gestures";
 import { Image } from "expo-image";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
+import { ReportSheet } from "@/components/ReportSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
@@ -34,8 +37,19 @@ export default function Home() {
 
   const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]), 96);
   const scrollY = useRef(new Animated.Value(0)).current;
-  const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string } | null>(null);
+  const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent } | null>(null);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  // things you hid stay hidden the next time you open the app
+  useEffect(() => { AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {}); }, []);
+  const hide = (key: string) => { const next = { ...hidden, [key]: true }; setHidden(next); AsyncStorage.setItem("rally.hidden", JSON.stringify(next)).catch(() => {}); };
+  const [cal, setCal] = useState<CalEvent | null>(null);
+  const [rep, setRep] = useState<{ type: "event" | "task" | "post"; id: string } | null>(null);
+  const list = useRef<FlatList>(null);
+  const toTop = () => list.current?.scrollToOffset({ offset: 0, animated: true });
+  // "new posts" pill: something landed at the top while you were reading further down
+  const topKey = useRef<string | null>(null);
+  const depth = useRef(0);
+  const [fresh, setFresh] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
   const [sort, setSort] = useState<"you" | "near">("you");
   const items = (feed.data ?? []).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")]);
@@ -43,6 +57,12 @@ export default function Home() {
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
     i.type === "event" && i.mine === "saved" && !answered[i.event.id] &&
     new Date(i.event.starts_at).getTime() - Date.now() < 12 * 3600e3 && new Date(i.event.starts_at).getTime() > Date.now()), [items, answered]);
+  const firstKey = items[0] ? items[0].type + ("event" in items[0] ? items[0].event.id : "task" in items[0] ? items[0].task.id : "post" in items[0] ? items[0].post.id : "") : null;
+  useEffect(() => {
+    if (!firstKey) return;
+    if (topKey.current && topKey.current !== firstKey && depth.current > 400) setFresh(true);
+    topKey.current = firstKey;
+  }, [firstKey]);
   const unreadNotes = (notes.data ?? []).filter((n: any) => !n.read_at).length;
 
   // "something to do": friends out + live pins nearby
@@ -139,11 +159,11 @@ export default function Home() {
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: frost, backgroundColor: "rgba(250,246,238,0.9)", borderBottomWidth: 1, borderBottomColor: c.div, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" } as object) : {}) }} />
       <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: insets.top + 20, paddingHorizontal: 16, paddingBottom: 14 }}>
-        <Logo height={42} />
-        <View style={{ flex: 1 }}>
+        <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
+        <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
           <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display">rally</T></Animated.View>
-        </View>
+        </Pressable>
         <View>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
           <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: frost }}>{bell(true)}</Animated.View>
@@ -204,8 +224,9 @@ export default function Home() {
       {pull.note}
       <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
       <FlatList
+        ref={list}
         style={NO_BOUNCE}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); } })}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         data={rows}
@@ -217,7 +238,7 @@ export default function Home() {
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
-             item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}` })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
+             item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
              item.type === "task" ? <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}` })} /> :
              item.type === "post" ? <PostCard post={item.post} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} /> :
              <UpdateCard update={item.update} />}
@@ -226,6 +247,14 @@ export default function Home() {
       />
       </Animated.View>
       {titleBar}
+      {fresh ? (
+        <Pop style={{ position: "absolute", top: insets.top + 86, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
+          <Pressable accessibilityLabel="Show new posts" onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } })}>
+            <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.bg} stroke={2.6} /></View>
+            <T size={13} weight="bold" color={c.bg}>new posts</T>
+          </Pressable>
+        </Pop>
+      ) : null}
       </View>
       {/* sort + communities, dropping from the school name like the prototype */}
       {spaceOpen ? (
@@ -265,10 +294,13 @@ export default function Home() {
         {menu ? <ActionList items={[
           { label: "open", icon: "chevron", onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
           { label: "send to a friend", icon: "send", onPress: () => { const m = menu; setMenu(null); Share.share({ message: `${m.title} · https://${process.env.EXPO_PUBLIC_DOMAIN}${m.link}` }).catch(() => {}); } },
-          { label: "hide this", icon: "eye", onPress: () => { setHidden({ ...hidden, [menu.kind + menu.id]: true }); setMenu(null); toast("hidden for now"); } },
-          { label: "report", icon: "flag", danger: true, onPress: async () => { const m = menu; setMenu(null); try { await api.report(m.kind, m.id, "other"); toast("reported · thanks, we'll take a look"); } catch (e) { toast(friendlyError(e)); } } },
+          ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
+          { label: "not interested", icon: "eye", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
+          { label: "report", icon: "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
         ]} /> : null}
       </Sheet>
+      <CalendarSheet event={cal} onClose={() => setCal(null)} />
+      <ReportSheet target={rep} onClose={() => setRep(null)} />
     </TabIn>
   );
 }

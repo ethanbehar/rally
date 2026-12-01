@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 type Err = { code: string; message: string } | undefined;
 let PK = "";
 let clientSecret: string | null = null;
+let customerSession: string | null = null;
 let stripeJs: Promise<any> | null = null;
 
 export function StripeProvider({ children, publishableKey }: { children: ReactNode; publishableKey?: string; merchantIdentifier?: string; urlScheme?: string }) {
@@ -73,6 +74,7 @@ function present(): Promise<{ error: Err }> {
       const stripe = await loadStripe();
       const elements = stripe.elements({
         clientSecret,
+        ...(customerSession ? { customerSessionClientSecret: customerSession } : {}),
         appearance: { theme: dark ? "night" : "stripe", variables: { colorPrimary: col.ink, colorBackground: col.card, colorText: col.ink, colorDanger: col.rose, borderRadius: "12px", fontFamily: "system-ui, sans-serif" } },
       });
       const el = elements.create("payment", { layout: "tabs" });
@@ -93,10 +95,11 @@ function present(): Promise<{ error: Err }> {
 
 export function useStripe() {
   return {
-    initPaymentSheet: async (o: { paymentIntentClientSecret?: string }): Promise<{ error: Err }> => {
+    initPaymentSheet: async (o: { paymentIntentClientSecret?: string; customerSessionClientSecret?: string | null }): Promise<{ error: Err }> => {
       if (!PK) return { error: { code: "Failed", message: "payments aren't switched on yet" } };
       if (!o?.paymentIntentClientSecret) return { error: { code: "Failed", message: "couldn't start the payment" } };
       clientSecret = o.paymentIntentClientSecret;
+      customerSession = o.customerSessionClientSecret ?? null;
       return { error: undefined };
     },
     presentPaymentSheet: present,

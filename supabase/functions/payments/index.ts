@@ -76,12 +76,27 @@ Deno.serve(safe(async (req) => {
     return saved!;
   }
 
+  // lets the web card form offer "save this card" and show cards already saved to this Rally account
+  async function cardSession(customer: string): Promise<string | null> {
+    try {
+      const cs = await stripe.customerSessions.create({
+        customer,
+        components: { payment_element: { enabled: true, features: {
+          payment_method_save: "enabled", payment_method_save_usage: "on_session",
+          payment_method_redisplay: "enabled", payment_method_remove: "enabled",
+          payment_method_allow_redisplay_filters: ["always", "limited"],
+        } } },
+      } as never);
+      return cs.client_secret;
+    } catch (_) { return null; }   // the card form still works without it
+  }
+
   if (body.action === "hold") {
     const { data: task } = await db.from("tasks").select("*").eq("id", body.task_id).single();
     if (!task || task.poster_id !== uid) return fail("not your task", 403);
     if (task.payment_intent_id) {
       const pi = await stripe.paymentIntents.retrieve(task.payment_intent_id);
-      return json({ client_secret: pi.client_secret });
+      return json({ client_secret: pi.client_secret, customer_session: typeof pi.customer === "string" ? await cardSession(pi.customer) : null });
     }
     const acct = await ensureCustomer();
     const ephemeral = await stripe.ephemeralKeys.create({ customer: acct.customer_id }, { apiVersion: "2024-12-18.acacia" });
@@ -95,7 +110,7 @@ Deno.serve(safe(async (req) => {
       automatic_payment_methods: { enabled: true },
     });
     await db.from("tasks").update({ payment_intent_id: pi.id }).eq("id", task.id);
-    return json({ client_secret: pi.client_secret, customer: acct.customer_id, ephemeral_key: ephemeral.secret });
+    return json({ client_secret: pi.client_secret, customer: acct.customer_id, ephemeral_key: ephemeral.secret, customer_session: await cardSession(acct.customer_id) });
   }
 
   if (body.action === "onboard") {

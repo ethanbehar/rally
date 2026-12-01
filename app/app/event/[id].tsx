@@ -8,6 +8,7 @@ import { Pressable, Share, View } from "react-native";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
+import { CalendarSheet } from "@/components/CalendarSheet";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
 import { useQuery } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ export default function EventScreen() {
   const isHost = useIsEventHost(id);
   const threads = useThreads();
   const [shareOpen, setShareOpen] = useState(false);
+  const [cal, setCal] = useState(false);
   const [whoOpen, setWhoOpen] = useState(false);
   const vote = useQuery({ queryKey: ["event", id, "vote"], queryFn: () => api.liveVote(id), refetchInterval: 8000 });
   const [voteOpen, setVoteOpen] = useState(false);
@@ -173,6 +175,7 @@ export default function EventScreen() {
       ) : null}
       <Comments type="event" id={e.id} />
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
+      <CalendarSheet event={cal ? e : null} onClose={() => setCal(false)} />
       <Sheet open={voteOpen} onClose={() => setVoteOpen(false)} title="live vote" sub="everyone at the event votes from this page · ballots are secret">
         <Field value={vq} onChangeText={setVq} placeholder="e.g. best pitch?" maxLength={120} />
         {vopts.map((o, i) => <Field key={i} value={o} onChangeText={(t) => setVopts(vopts.map((x, j) => (j === i ? t : x)))} placeholder={`option ${i + 1}`} maxLength={60} />)}
@@ -197,12 +200,7 @@ export default function EventScreen() {
         <Button label="check in" disabled={entry.length !== 4} onPress={async () => { try { await api.checkIn(e.id, entry); setCheckOpen(false); setEntry(""); people.refetch(); toast("you're checked in"); } catch (er) { toast(friendlyError(er)); } }} />
       </Sheet>
       <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title="share">
-        <ActionList items={[{ label: "add to my calendar", icon: "cal", onPress: () => {
-          setShareOpen(false);
-          const fmt = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
-          const st = new Date(e.starts_at), en = e.ends_at ? new Date(e.ends_at) : new Date(st.getTime() + 3600e3);
-          Linking.openURL(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${fmt(st)}/${fmt(en)}&location=${encodeURIComponent(e.location_name ?? "")}&details=${encodeURIComponent(`https://${domain}/e/${e.id}`)}`);
-        } }, { label: "share a link", icon: "share", onPress: () => { setShareOpen(false); Share.share({ message: `${e.title} · ${when(e.starts_at)}\nhttps://${domain}/e/${e.id}` }); } }]} />
+        <ActionList items={[{ label: "add to my calendar", icon: "cal", onPress: () => { setShareOpen(false); setCal(true); } }, { label: "share a link", icon: "share", onPress: () => { setShareOpen(false); Share.share({ message: `${e.title} · ${when(e.starts_at)}\nhttps://${domain}/e/${e.id}` }); } }]} />
         <T size={13} weight="black" color={c.muted2}>send to a chat</T>
         {(threads.data ?? []).filter((t) => t.kind !== "task").slice(0, 12).map((t) => {
           const label = t.name ?? t.members.map((m) => m.user).filter((u) => u.id !== me.data?.id).map((u) => u.full_name).join(", ");

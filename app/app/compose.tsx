@@ -85,7 +85,7 @@ function TaskForm() {
       created = await api.postTask({ title: title.trim(), details: details.trim() || undefined, kind: tk, pay_cents: pay, est_minutes: mins, location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
       // hold the money on the poster's card now; it's charged only when they confirm
       const hold = await api.holdTaskPayment(created.id);
-      const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe" });
+      const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe", ...({ customerSessionClientSecret: hold.customer_session } as object) });
       if (init.error) { await api.cancelTask(created.id).catch(() => {}); toast(init.error.message); return; }
       const res = await presentPaymentSheet();
       if (res.error) { await api.cancelTask(created.id).catch(() => {}); toast(res.error.code === "Canceled" ? "not posted" : res.error.message); return; }

@@ -288,7 +288,7 @@ async function fn<T>(name: string, body: unknown): Promise<T> {
   }
   return data as T;
 }
-export const holdTaskPayment = (taskId: string) => fn<{ client_secret: string; customer: string; ephemeral_key: string }>("payments", { action: "hold", task_id: taskId });
+export const holdTaskPayment = (taskId: string) => fn<{ client_secret: string; customer: string; ephemeral_key: string; customer_session?: string | null }>("payments", { action: "hold", task_id: taskId });
 export const payoutOnboarding = () => fn<{ url: string }>("payments", { action: "onboard" });
 export const cashOut = (amount_cents: number, instant: boolean) => fn<{ ok?: boolean; needs_onboarding?: boolean }>("cash-out", { amount_cents, instant });
 export const startVerification = () => fn<{ session_id: string; ephemeral_key: string; url: string }>("verify", {});
