@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
-import { Avatar, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
+import { Avatar, BOUNCE, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
 import { useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
@@ -156,13 +156,13 @@ export default function Social() {
           <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
         <FlatList
-          style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }, { overscrollBehavior: "none" } as object]}
+          style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }, {} as object]}
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e); }}
           scrollEventThrottle={16}
-          contentContainerStyle={{ padding: 4, paddingBottom: 200 }}
+          contentContainerStyle={{ padding: 4, paddingBottom: 200, ...BOUNCE }}
           ListHeaderComponent={<View>
             {space ? <OrgPane orgId={space} /> : null}
             <Row style={{ paddingHorizontal: 6, height: 44, display: space ? "none" : "flex" }}>

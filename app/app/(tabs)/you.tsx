@@ -84,7 +84,7 @@ export default function You() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
-    <ScrollView ref={pageTop} style={[{ flex: 1 }, { overscrollBehavior: "none" } as object]} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
+    <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
       <Hero height={112} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>
           <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
@@ -202,7 +202,7 @@ export default function You() {
         ]} />
       </Sheet>
       <Sheet open={prev} onClose={() => setPrev(false)}>
-        <View style={{ height: 120, marginHorizontal: -16, marginTop: -12, overflow: "hidden" }}>
+        <View style={{ height: 120, borderRadius: 16, overflow: "hidden" }}>
           <Image source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} resizeMode="cover" />
           <View style={{ position: "absolute", top: 10, left: 12, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: "rgba(30,20,15,0.5)", flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color="#fffdf6" /><T size={12} weight="bold" color="#fffdf6">this is what others see</T></View>
         </View>

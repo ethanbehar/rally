@@ -11,7 +11,7 @@ import { DragNumber, StopSlider, useDragDown } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Button, Field, IconButton, Row, Segmented, Sheet, T, useToast, Logo } from "@/components/ui";
+import { Avatar, BOUNCE, Button, Field, IconButton, Row, Segmented, Sheet, T, useToast, Logo } from "@/components/ui";
 import { useMe, useMyOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
@@ -55,7 +55,7 @@ export default function Compose() {
             </View>
             <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} bg={c.soft} />
           </Row>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, gap: 12, paddingBottom: 80 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, gap: 12, paddingBottom: 80, ...BOUNCE }}>
             {kind === "task" ? <TaskForm /> : kind === "event" ? <EventForm /> : <PinForm />}
           </ScrollView>
         </Animated.View>

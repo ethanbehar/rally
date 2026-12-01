@@ -15,6 +15,8 @@ import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/t
 import { Icon, type IconName } from "./Icon";
 import { tap, thump } from "@/lib/haptics";
 const web = Platform.OS === "web";
+/** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
+export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
 import { useDragDown, useEdgeBack } from "./gestures";
 
 // ---------- text ----------
@@ -53,7 +55,7 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
           {right}
         </View>
       )}
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
       </PushIn>
       </Animated.View>
       {edge.strip}
@@ -78,7 +80,7 @@ export function SheetScreen({ children, pad = true }: { children: ReactNode; pad
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: insets.top + 34, backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: 120 }}>{children}</View>
         </ScrollView>
         {/* the grab strip sits over the top of the content */}
@@ -412,6 +414,7 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
   // the backdrop fades while the sheet itself springs up from the bottom
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(onClose);
+  const [tall, setTall] = useState(0);   // the content's own height, so even a short sheet rubber-bands
   useEffect(() => {
     if (open) { up.setValue(0); Animated.timing(up, { toValue: 1, duration: 420, easing: bez(ease.sheet), useNativeDriver: false }).start(); }
   }, [open, up]);
@@ -425,7 +428,7 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
             {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><Pressable accessibilityLabel="Close" hitSlop={8} onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={c.ink} /></Pressable></View> : null}
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>{children}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }}>{children}</View></ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>

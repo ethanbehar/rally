@@ -155,7 +155,7 @@ export default function Campus() {
     <TabIn style={{ backgroundColor: c.bg }}>
       {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: insets.top + 17, left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
-        <ScrollView ref={pageRef} style={{ overscrollBehavior: "none" } as object} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
+        <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
           {/* the campus photo washes down into the page; there is no sheet on this tab */}
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 250 + insets.top }}>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
