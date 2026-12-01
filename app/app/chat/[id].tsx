@@ -38,15 +38,15 @@ export default function Chat() {
   };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
-      <Row style={{ paddingHorizontal: 6, paddingVertical: 8 }}>
+      <Row gap={8} style={{ paddingLeft: 4, paddingRight: 12, paddingVertical: 8 }}>
         <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} />
-        <Avatar name={title} path={dm?.avatar_path} size={36} square={t.kind === "org_channel"} />
+        <Avatar name={title} path={dm?.avatar_path} size={40} square={t.kind === "org_channel"} />
         <View style={{ flex: 1 }}>
-          <T size={16} weight="black" asis lines={1} onPress={() => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : group ? setMenu(true) : undefined)}>{title}</T>
+          <T size={15} weight="bold" asis lines={1} onPress={() => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : group ? setMenu(true) : undefined)}>{title}</T>
           <T size={12} color={c.muted2}>{t.kind === "dm" ? "message" : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
         </View>
-        <IconButton name="bell" label={muted.data ? "Unmute this chat" : "Mute this chat"} size={18} bg={muted.data ? c.soft : undefined} onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} />
-        {group ? <IconButton name="more" label="Group options" onPress={() => setMenu(true)} /> : null}
+        <IconButton name="bell" label={muted.data ? "Unmute this chat" : "Mute this chat"} size={17} square bg={muted.data ? c.pink : c.soft} onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} />
+        {group ? <IconButton name="more" label="Group options" square bg={c.soft} onPress={() => setMenu(true)} /> : null}
       </Row>
       <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
 

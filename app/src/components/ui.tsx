@@ -278,10 +278,10 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
   );
 }
 
-export function IconButton({ name, onPress, label, size = 20, bg }: { name: IconName; onPress?: () => void; label: string; size?: number; bg?: string }) {
+export function IconButton({ name, onPress, label, size = 20, bg, square }: { name: IconName; onPress?: () => void; label: string; size?: number; bg?: string; square?: boolean }) {
   const c = useColors();
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !bg ? c.press : bg ?? "transparent", opacity: pressed ? 0.94 : 1 })}>
+    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: square ? 12 : 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !bg ? c.press : bg ?? "transparent", opacity: pressed ? 0.94 : 1 })}>
       <Icon name={name} size={size} color={c.ink} />
     </Pressable>
   );
@@ -462,8 +462,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, maxWidth: "88%", ...shadow.toast }}>
-          <T size={13} weight="bold" color={c.bg} center>{msg}</T>
+        <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, maxWidth: "88%", ...shadow.toast }}>
+          <T size={13} weight="bold" color={c.bg} center lines={3}>{msg}</T>
         </View>
       </Animated.View>
     </ToastCtx.Provider>
