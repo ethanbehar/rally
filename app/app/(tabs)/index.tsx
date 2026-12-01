@@ -192,7 +192,7 @@ export default function Home() {
   const frost = scrollY.interpolate({ inputRange: [96, 140], outputRange: [0, 1], extrapolate: "clamp" });
   const titleBar = (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
-      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: insets.top + 20, paddingHorizontal: 16, paddingBottom: 14 }}>
+      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: insets.top + 4, paddingHorizontal: 16, paddingBottom: 14 }}>
         <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
@@ -292,7 +292,7 @@ export default function Home() {
       </Animated.View>
       {titleBar}
       {fresh ? (
-        <Pop style={{ position: "absolute", top: insets.top + 86, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
+        <Pop style={{ position: "absolute", top: insets.top + 70, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           <Pressable accessibilityLabel="Show new posts" onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } })}>
             <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.bg} stroke={2.6} /></View>
             <T size={13} weight="bold" color={c.bg}>new posts</T>
@@ -304,7 +304,7 @@ export default function Home() {
       {spaceOpen ? (
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 8 }}>
           <Pressable accessibilityLabel="Close" onPress={() => setSpaceOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.25)" }} />
-          <Pop style={{ position: "absolute", top: insets.top + 74, left: 12, width: 306 }}>
+          <Pop style={{ position: "absolute", top: insets.top + 58, left: 12, width: 306 }}>
             <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
               <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 8 }}>sort</T>
               <Row gap={6} style={{ paddingHorizontal: 8 }}>

@@ -27,7 +27,7 @@ export default function Social() {
   const threads = useThreads();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
-  const drop = useDrop(Math.max(240, (winH || 800) - (insets.top + 180) - 210), () => router.push("/map"));
+  const drop = useDrop(Math.max(240, (winH || 800) - (insets.top + 126) - 210), () => router.push("/map"));
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
@@ -56,7 +56,7 @@ export default function Social() {
   const feedItems = (feedQ.data ?? []) as any[];
   const mapEvents = feedItems.filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name)).filter((e) => e.lat && e.lng).slice(0, 8);
   const mapTasks = feedItems.filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name)).filter((t) => t.lat && t.lng).slice(0, 8);
-  const bandMid = Math.round((insets.top + 164) / 2) + 14;
+  const bandMid = Math.round((insets.top + 126) / 2) + 14;
   const fit = (() => {
     const pts = [...out.slice(0, 8), ...mapEvents, ...mapTasks, ...((pins.data ?? []) as any[]).slice(0, 10)].filter((p) => p.lat && p.lng).map((p) => [p.lat as number, p.lng as number]);
     if (!pts.length) return { key: "none", region: { latitude: 42.7302, longitude: -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 } };
@@ -137,7 +137,7 @@ export default function Social() {
         </View>
         <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 190 }} />
       </Pressable>
-      <View pointerEvents="box-none" style={{ paddingTop: insets.top + 17, paddingHorizontal: 16 }}>
+      <View pointerEvents="box-none" style={{ paddingTop: insets.top + 4, paddingHorizontal: 16 }}>
         <View pointerEvents="box-none">
           <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
           {run.length && !space ? (
@@ -145,15 +145,15 @@ export default function Social() {
               {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -9 : 0, borderRadius: 10, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /></View>)}
             </Pressable>
           ) : null}
-          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} style={{ display: space ? "none" : "flex", alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
+          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} style={{ display: "flex", alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
             {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
             <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
           </Pressable>
         </View>
       </View>
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + (space ? 78 : 164), bottom: 0, transform: [{ translateY: drop.y }] }}>
-        <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12, display: space ? "none" : "flex" }}>
+      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: insets.top + 126, bottom: 0, transform: [{ translateY: drop.y }] }}>
+        <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
             <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />

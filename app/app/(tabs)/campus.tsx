@@ -153,7 +153,7 @@ export default function Campus() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
-      {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: insets.top + 17, left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
+      {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: insets.top + 4, left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
           {/* the campus photo washes down into the page; there is no sheet on this tab */}
@@ -162,7 +162,7 @@ export default function Campus() {
             <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 1]} style={FILL} />
           </View>
-          <View style={{ paddingTop: insets.top + 17, paddingHorizontal: 16 }}>
+          <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 16 }}>
             <View style={{ height: 42 }} />
             <View style={{ height: 31 }} />
             {searchBar}
