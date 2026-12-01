@@ -11,6 +11,9 @@ export const useMe = () => {
 };
 export const useSchool = () => useQuery({ queryKey: ["school"], queryFn: api.mySchool, staleTime: 3600_000 });
 export const useMyWeek = () => useQuery({ queryKey: ["myWeek"], queryFn: api.myWeek });
+export const useDeals = () => useQuery({ queryKey: ["deals"], queryFn: api.deals });
+export const useClassSpace = () => useQuery({ queryKey: ["classSpace"], queryFn: api.classSpace, staleTime: 600_000 });
+export const useClassBlocks = (userId?: string) => useQuery({ queryKey: ["classBlocks", userId ?? "me"], queryFn: () => api.classBlocks(userId) });
 export const useFeed = () => useQuery({ queryKey: ["feed"], queryFn: api.feed });
 export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
 export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });

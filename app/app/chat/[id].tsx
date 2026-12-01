@@ -29,7 +29,7 @@ export default function Chat() {
   if (t.kind === "task" && t.task_id) return <Redirect href={`/task/${t.task_id}`} />;
   const title = t.name ? (t.kind === "org_channel" ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");
   const dm = t.kind === "dm" ? others[0] : null;
-  const group = t.kind === "group";
+  const group = t.kind === "group" && !(t as any).class_year;
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
   const run = async (fn: () => Promise<unknown>, ok?: string) => {

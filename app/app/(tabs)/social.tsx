@@ -4,7 +4,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from
 import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
 import { Avatar, Button, Empty, Hero, HeroTitle, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useActiveTasks, useFriendLocations, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
+import { useActiveTasks, useFriendLocations, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -22,14 +22,16 @@ export default function Social() {
   const [picker, setPicker] = useState(false);
   const [space, setSpace] = useState<string | null>(null);   // null = messages, otherwise an org's channels
   const orgs = useMyOrgs();
+  const cls = useClassSpace();
   const locs = useFriendLocations();
   const out = (locs.data ?? []) as any[];
 
   const myId = me.data?.id;
   const live = (tasks.data ?? []).filter((t) => t.status !== "open");
   const all = (threads.data ?? []).filter((t) => t.kind !== "task");
-  const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && (orgId ? t.org_id === orgId : !t.org_id)).length;
-  const rows = all.filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const clsId = cls.data ?? null;
+  const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && t.id !== clsId && (orgId ? t.org_id === orgId : !t.org_id)).length;
+  const rows = all.filter((t) => t.id !== clsId).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
@@ -86,6 +88,8 @@ export default function Social() {
       <View style={{ flex: 1, flexDirection: "row", marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, overflow: "hidden" }}>
         <ScrollView style={{ width: 66, flexGrow: 0, borderRightWidth: 1, borderRightColor: c.div }} contentContainerStyle={{ alignItems: "center", gap: 10, paddingTop: 14, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
+          {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push(`/chat/${cls.data}`),
+            <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="display" color={c.bg}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={42} square bg={m.org.color} />, m.org.name))}
           <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 42, height: 42, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>

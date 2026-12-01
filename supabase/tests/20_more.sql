@@ -218,6 +218,43 @@ do $$ begin
   if (select role from public.profiles where id = '00000000-0000-0000-0000-00000000000b') <> 'student' then raise exception 'current student graduated early'; end if;
 end $$;
 
+-- ---------- deals ----------
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$insert into public.deals (school_id, business, title, created_by) values (public.my_school(), 'Collar City Bagels', '15% off', auth.uid())$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'A');
+insert into public.deals (school_id, business, title, created_by) values (public.my_school(), 'Collar City Bagels', '15% off', auth.uid());
+insert into public.deals (school_id, business, title, created_by, ends_at) values (public.my_school(), 'Old Deal', 'expired', auth.uid(), now() - interval '1 day');
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select count(*) from public.deals) <> 1 then raise exception 'students should see only live deals'; end if; end $$;
+reset role;
+
+-- ---------- class spaces + schedule ----------
+select pg_temp.as_user(:'C');
+update public.profiles set class_year = 2028 where id = auth.uid();
+do $$ begin
+  if (select count(*) from public.threads where class_year = 2028) <> 1 then raise exception 'class space not joined'; end if;
+end $$;
+select set_config('t.cls', public.my_class_space()::text, false);
+select pg_temp.expect_error($q$select public.leave_group(current_setting('t.cls')::uuid)$q$, 'class space');
+select pg_temp.expect_error($q$select public.rename_group(current_setting('t.cls')::uuid, 'mine now')$q$, 'class space');
+insert into public.messages (thread_id, sender_id, body) values (current_setting('t.cls')::uuid, auth.uid(), 'hi 28');
+insert into public.class_blocks (title, days, start_min, end_min) values ('Data Structures', array[1,4]::smallint[], 600, 710);
+select pg_temp.expect_error($q$insert into public.class_blocks (title, days, start_min, end_min) values ('bad', array[9]::smallint[], 600, 710)$q$, 'check constraint');
+reset role;
+select pg_temp.as_user(:'D');
+update public.profiles set class_year = 2028 where id = auth.uid();
+do $$ begin
+  if (select count(*) from public.messages m join public.threads t on t.id = m.thread_id where t.class_year = 2028) <> 1 then raise exception 'classmate can''t see the class space'; end if;
+  if (select count(*) from public.class_blocks) <> 0 then raise exception 'non-friend sees a schedule'; end if;
+end $$;
+update public.profiles set class_year = 2029 where id = auth.uid();
+do $$ begin
+  if (select count(*) from public.threads where class_year is not null) <> 1 or (select class_year from public.threads where class_year is not null) <> 2029 then raise exception 'changing year should move spaces'; end if;
+end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin
@@ -230,3 +267,4 @@ do $$ declare r record; begin
   end loop;
 end $$;
 reset role;
+

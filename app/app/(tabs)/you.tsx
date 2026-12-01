@@ -1,14 +1,15 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Card, Hero, Loading, Row, T, VerifiedBadge } from "@/components/ui";
-import { useBalance, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
+import { useBalance, useClassBlocks, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
 import { clock } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
+import { minLabel } from "../schedule";
 
 const DAY = 864e5;
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -30,6 +31,7 @@ export default function You() {
   const ledger = useLedger();
   const orgs = useMyOrgs();
   const week = useMyWeek();
+  const classes = useClassBlocks();
   const [offset, setOffset] = useState(0);            // which 3-day window of the two weeks is showing
   const today = useMemo(() => startOfDay(new Date()), []);
   if (!me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -91,12 +93,19 @@ export default function You() {
           {days.map((d) => {
             const isToday = d.getTime() === today.getTime();
             const list = itemsOn(d);
+            const cls = (classes.data ?? []).filter((b) => b.days.includes(d.getDay()));
             return (
               <View key={d.getTime()} style={{ flex: 1, gap: 8 }}>
                 <View style={{ alignItems: "center", gap: 2 }}>
                   <T size={11.5} weight="black" color={isToday ? c.roseInk : c.muted2}>{d.toLocaleDateString("en", { weekday: "short" })}</T>
                   <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={17} weight="display">{d.getDate()}</T></View>
                 </View>
+                {cls.map((b) => (
+                  <Pressable key={b.id} onPress={() => router.push("/schedule")} style={{ borderRadius: 12, backgroundColor: c.blue, padding: 8, gap: 1 }}>
+                    <Row gap={4}><Icon name="cap" size={11} color={c.blueInk} /><T size={11} weight="black" color={c.blueInk}>{minLabel(b.start_min)}</T></Row>
+                    <T size={13.5} weight="black" asis lines={2}>{b.title}</T>
+                  </Pressable>
+                ))}
                 {list.map((w) => {
                   const cover = publicUrl("media", w.cover);
                   return (
@@ -111,13 +120,18 @@ export default function You() {
                     </Pressable>
                   );
                 })}
-                {!list.length ? <View style={{ height: 44, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: c.line }} /> : null}
+                {!list.length && !cls.length ? <View style={{ height: 44, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: c.line }} /> : null}
               </View>
             );
           })}
         </Row>
-        {!week.data?.length && !week.isLoading ? <T size={13} color={c.muted2}>save events and they show up here</T> : null}
+        <Pressable onPress={() => router.push("/schedule")}><Row gap={6}><Icon name="cap" size={15} color={c.muted2} /><T size={13} weight="black" color={c.muted2}>{(classes.data ?? []).length ? "edit your classes" : "add your classes"}</T></Row></Pressable>
 
+        <Pressable onPress={() => Share.share({ message: `join me on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}` }).catch(() => {})} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, marginTop: 6 }}>
+          <Icon name="addfriend" size={20} color={c.ink} />
+          <View style={{ flex: 1 }}><T size={15} weight="black">invite friends</T><T size={12.5} color={c.muted2}>rally is better with your people on it</T></View>
+          <Icon name="share" size={17} color={c.muted2} />
+        </Pressable>
         <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>your orgs</T>
         {(orgs.data ?? []).map((m: any) => (
           <Pressable key={m.org.id} onPress={() => router.push(`/org/${m.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

@@ -435,3 +435,27 @@ export const modQueue = async () => check(await supabase.rpc("mod_queue")) as Mo
 export const modResolve = async (reportId: string, action: "dismiss" | "hide" | "suspend", note?: string) => check(await supabase.rpc("mod_resolve", { report_id: reportId, action, note: note ?? null }));
 export const modPendingOrgs = async () => check(await supabase.rpc("mod_pending_orgs")) as Org[];
 export const modReviewOrg = async (orgId: string, approve: boolean) => check(await supabase.rpc("mod_review_org", { o: orgId, approve }));
+
+// ---------- deals, class space, class schedule ----------
+// These read tables added in a later database update; until it's applied they quietly return nothing.
+export type Deal = { id: string; business: string; title: string; detail: string | null; redeem: string; location_name: string | null; ends_at: string | null; created_at: string };
+export async function deals(): Promise<Deal[]> {
+  const r = await supabase.from("deals").select("*").order("created_at", { ascending: false });
+  return r.error ? [] : (r.data as Deal[]);
+}
+export async function createDeal(d: { business: string; title: string; detail?: string; redeem?: string; location_name?: string; ends_at?: string | null }) {
+  const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
+  check(await supabase.from("deals").insert({ ...d, school_id: me_.school_id, created_by: await uid() }));
+}
+export async function deleteDeal(id: string) { check(await supabase.from("deals").delete().eq("id", id)); }
+export async function classSpace(): Promise<string | null> {
+  const r = await supabase.rpc("my_class_space");
+  return r.error ? null : (r.data as string | null);
+}
+export type ClassBlock = { id: string; title: string; location: string | null; days: number[]; start_min: number; end_min: number };
+export async function classBlocks(userId?: string): Promise<ClassBlock[]> {
+  const r = await supabase.from("class_blocks").select("*").eq("user_id", userId ?? (await uid())).order("start_min");
+  return r.error ? [] : (r.data as ClassBlock[]);
+}
+export async function addClassBlock(b: Omit<ClassBlock, "id">) { check(await supabase.from("class_blocks").insert(b)); }
+export async function removeClassBlock(id: string) { check(await supabase.from("class_blocks").delete().eq("id", id)); }

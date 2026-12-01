@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -27,6 +28,7 @@ export default function EventScreen() {
   const isHost = useIsEventHost(id);
   const threads = useThreads();
   const [shareOpen, setShareOpen] = useState(false);
+  const [whoOpen, setWhoOpen] = useState(false);
   const [code, setCode] = useState<string | null>(null);     // host: the code to show the room
   const [entry, setEntry] = useState("");                    // guest: the code they type
   const [checkOpen, setCheckOpen] = useState(false);
@@ -51,22 +53,29 @@ export default function EventScreen() {
 
   return (
     <Screen title="" right={<Row gap={0}><IconButton name="share" label="Share" onPress={() => setShareOpen(true)} /><IconButton name="flag" label="Report" onPress={() => setRep(true)} /></Row>}>
-      <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))}>
-        <Row><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="black" asis style={{ flex: 1 }}>{host}</T><Icon name="chevron" size={14} color={c.muted} /></Row>
-      </Pressable>
-      {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: 16 }} contentFit="cover" /> : null}
-      <T size={27} weight="display" asis>{e.title}</T>
-      <View style={{ gap: 2 }}>
-        <T size={14} weight="black" color={c.roseInk}>{when(e.starts_at)}</T>
-        {e.location_name ? <T size={14} color={c.muted2} asis onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}>{e.location_name}</T> : null}
-        {e.is_online && e.link && mine === "going" ? <T size={14} weight="bold" color={c.blueInk} onPress={() => Linking.openURL(e.link!)}>join online</T> : null}
+      <View style={{ marginHorizontal: -16, marginTop: -16, minHeight: e.cover_path ? 380 : 250, backgroundColor: c.map, overflow: "hidden", borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}>
+        {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+          : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+        <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0.75)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={{ flex: 1, padding: 16, justifyContent: "space-between", gap: 20 }}>
+          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))}>
+            <Row><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="black" asis color="#FFFBF2" style={{ flexShrink: 1 }}>{host}</T><Icon name="chevron" size={13} color="#FFFBF2" /></Row>
+          </Pressable>
+          <View style={{ gap: 6 }}>
+            {e.free_note ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="black" color={c.butterInk}>{e.free_note}</T></View> : null}
+            <T size={30} weight="display" asis color="#FFFBF2">{e.title}</T>
+            <Row gap={6}><Icon name="cal" size={15} color="#FFFBF2" /><T size={14.5} weight="black" color="#FFFBF2">{when(e.starts_at)}</T></Row>
+            {e.location_name ? <Pressable onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}><Row gap={6}><Icon name="pin" size={15} color="#FFFBF2" /><T size={14.5} weight="bold" asis color="#FFFBF2">{e.location_name}</T></Row></Pressable> : null}
+            {e.is_online && e.link && mine === "going" ? <T size={14} weight="black" color="#FFFBF2" onPress={() => Linking.openURL(e.link!)} style={{ textDecorationLine: "underline" }}>join online</T> : null}
+          </View>
+        </View>
       </View>
       <Row>
         <Button icon="save" kind={mine ? "soft" : "outline"} label={mine ? "saved" : "save"} onPress={() => set(mine ? null : "saved")} style={{ flex: 1 }} />
         <Button icon="check" kind={mine === "going" ? "ink" : "outline"} label="i'm going" onPress={() => set(mine === "going" ? "saved" : "going")} style={{ flex: 1 }} />
       </Row>
       {rows.length ? (
-        <Card>
+        <Card onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />
             <T size={14} weight="bold" asis style={{ flex: 1 }}>{proofLine(going.map((r) => r.user.full_name), going.length, "going") || `${rows.length} saved`}</T></Row>
           <T size={12.5} color={c.muted2}>{going.length} going · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
@@ -116,12 +125,26 @@ export default function EventScreen() {
       ) : null}
       <Comments type="event" id={e.id} />
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
+      <Sheet open={whoOpen} onClose={() => setWhoOpen(false)} title="who's in" sub={`${going.length} going · ${rows.length} saved`}>
+        {[...going, ...rows.filter((r) => r.status !== "going")].map((r) => (
+          <Pressable key={r.user.id} onPress={() => { setWhoOpen(false); router.push(`/u/${r.user.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+            <Avatar name={r.user.full_name} path={r.user.avatar_path} size={36} />
+            <T size={15} weight="bold" asis style={{ flex: 1 }}>{r.user.full_name}</T>
+            <T size={12.5} weight="black" color={r.status === "going" ? c.roseInk : c.muted2}>{r.status === "going" ? "going" : "saved"}</T>
+          </Pressable>
+        ))}
+      </Sheet>
       <Sheet open={checkOpen} onClose={() => setCheckOpen(false)} title="check in" sub="type the 4-digit code the host is showing">
         <Field value={entry} onChangeText={(v) => setEntry(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" placeholder="0000" style={{ fontSize: 28, letterSpacing: 8, textAlign: "center" }} />
         <Button label="check in" disabled={entry.length !== 4} onPress={async () => { try { await api.checkIn(e.id, entry); setCheckOpen(false); setEntry(""); people.refetch(); toast("you're checked in"); } catch (er) { toast(friendlyError(er)); } }} />
       </Sheet>
       <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title="share">
-        <ActionList items={[{ label: "share a link", icon: "share", onPress: () => { setShareOpen(false); Share.share({ message: `${e.title} · ${when(e.starts_at)}\nhttps://${domain}/e/${e.id}` }); } }]} />
+        <ActionList items={[{ label: "add to my calendar", icon: "cal", onPress: () => {
+          setShareOpen(false);
+          const fmt = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
+          const st = new Date(e.starts_at), en = e.ends_at ? new Date(e.ends_at) : new Date(st.getTime() + 3600e3);
+          Linking.openURL(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${fmt(st)}/${fmt(en)}&location=${encodeURIComponent(e.location_name ?? "")}&details=${encodeURIComponent(`https://${domain}/e/${e.id}`)}`);
+        } }, { label: "share a link", icon: "share", onPress: () => { setShareOpen(false); Share.share({ message: `${e.title} · ${when(e.starts_at)}\nhttps://${domain}/e/${e.id}` }); } }]} />
         <T size={13} weight="black" color={c.muted2}>send to a chat</T>
         {(threads.data ?? []).filter((t) => t.kind !== "task").slice(0, 12).map((t) => {
           const label = t.name ?? t.members.map((m) => m.user).filter((u) => u.id !== me.data?.id).map((u) => u.full_name).join(", ");

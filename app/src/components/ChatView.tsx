@@ -3,7 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from "react-native";
 import { useEvent, useMe, useMessages, usePoll } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { clock, when } from "@/lib/format";
@@ -21,13 +21,19 @@ const reactionIcon = (r: api.Reaction): IconName => REACTIONS.find((x) => x[0] =
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   const c = useColors();
   const [uri, setUri] = useState<string | null>(null);
+  const [full, setFull] = useState(false);
   useEffect(() => { signedUrl(path).then(setUri); }, [path]);
   return (
     <View style={{ gap: 4 }}>
-      <View style={{ width: 220, height: 160, borderRadius: 14, overflow: "hidden", backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
+      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 220, height: 160, borderRadius: 14, overflow: "hidden", backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
         {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
-      </View>
+      </Pressable>
       {caption ? <T size={11} weight="bold" color={c.faint}>{caption}</T> : null}
+      <Modal visible={full} transparent animationType="fade" onRequestClose={() => setFull(false)}>
+        <Pressable accessibilityLabel="Close photo" onPress={() => setFull(false)} style={{ flex: 1, backgroundColor: "rgba(20,12,8,0.94)", justifyContent: "center" }}>
+          {uri ? <Image source={{ uri }} style={{ width: "100%", height: "80%" }} contentFit="contain" /> : null}
+        </Pressable>
+      </Modal>
     </View>
   );
 }

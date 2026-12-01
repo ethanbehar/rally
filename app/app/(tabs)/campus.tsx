@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Hero, HeroTitle, Row, Segmented, T } from "@/components/ui";
-import { useFeed, useOrgs, useSchool, useServices, useSuggestions } from "@/hooks/data";
+import { useDeals, useFeed, useOrgs, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
 import { fonts, useColors } from "@/lib/theme";
@@ -22,6 +22,7 @@ export default function Campus() {
   const people = useSuggestions();
   const school = useSchool();
   const services = useServices();
+  const deals = useDeals();
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
 
   const data = useMemo(() => {
@@ -98,12 +99,24 @@ export default function Campus() {
           ) : null}
           <Row gap={12} style={{ alignItems: "stretch" }}>
             {tile("events", "events", events.length, events[0]?.title, events[0] ? when(events[0].starts_at) + (events[0].location_name ? " · " + events[0].location_name : "") : undefined, 0)}
-            {tile("tasks", "tasks", tasks.length, tasks[0]?.title, tasks[0] ? dollars(tasks[0].pay_cents) : undefined, 0, c.butter)}
+            <Pressable accessibilityRole="button" accessibilityLabel="Deals" onPress={() => router.push("/deals")} style={{ flex: 1, minHeight: 176, borderRadius: 18, backgroundColor: c.butter, padding: 12, justifyContent: "space-between" }}>
+              <Row gap={6}><T size={15} weight="black" color={c.butterInk}>deals</T><T size={14} weight="bold" color={c.butterInk} style={{ flex: 1 }}>{(deals.data ?? []).length || ""}</T><Icon name="chevron" size={14} color={c.butterInk} /></Row>
+              {(deals.data ?? [])[0] ? (
+                <View style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: c.butterInk, borderRadius: 10, padding: 10, gap: 2 }}>
+                  <T size={10.5} weight="black" color={c.butterInk} style={{ letterSpacing: 1 }}>student deal</T>
+                  <T size={24} weight="display" asis>{deals.data![0].title}</T>
+                  <T size={13} weight="bold" asis lines={1}>at {deals.data![0].business}</T>
+                </View>
+              ) : <T size={14} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
+            </Pressable>
           </Row>
           <Row gap={12} style={{ alignItems: "stretch" }}>
             {tile("orgs", "orgs", (orgs.data ?? []).length, (orgs.data ?? [])[0]?.name, (orgs.data ?? [])[0]?.tagline ?? (orgs.data ?? [])[0]?.category, 1)}
             {tile("services", "services", (services.data ?? []).length, (services.data ?? [])[0]?.title, (services.data ?? [])[0]?.provider?.full_name, 2)}
           </Row>
+          <Pressable onPress={() => setSeg("tasks")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <Icon name="box" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>tasks</T><T size={13} color={c.muted2}>{tasks.length ? `${tasks.length} open · ${dollars(tasks[0].pay_cents)} and up` : "none open"}</T><Icon name="chevron" size={14} color={c.muted} />
+          </Pressable>
           <Pressable onPress={() => setSeg("people")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <Icon name="people" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>people</T><T size={13} color={c.muted2}>find classmates</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>

@@ -57,14 +57,15 @@ Every command in this guide is typed in PowerShell, from inside the `rally` fold
    ```powershell
    npx supabase login
    npx supabase link --project-ref SUPABASE_REF      # asks for the database password
-   npx supabase db push                              # creates every table and rule
+   npx supabase db push --remote                     # creates every table and rule (older versions: --linked)
    ```
 4. Add RPI as the first school: Supabase → **SQL Editor** → paste the contents of
    `supabase/seed.sql` → **Run**.
 5. **Only school emails can sign up:** Authentication → **Hooks** → *Before User Created* → enable →
    type *Postgres* → schema `public` → function `hook_before_user_created` → save.
+   **Not** the *Send Email* hook: that one replaces email sending, and no codes go out.
 6. **Sign-in by 6-digit code:** Authentication → **Sign In / Providers → Email**: turn **on** "Email
-   OTP", length **6**, and turn **off** "Confirm email". Then Authentication → **Emails → Templates →
+   OTP", set **Email OTP Length to 6** (it may default to 8), and turn **off** "Confirm email". Then Authentication → **Emails → Templates →
    Magic Link** and replace the body with:
    ```html
    <h2>Your Rally code</h2><p style="font-size:28px;letter-spacing:4px"><b>{{ .Token }}</b></p>
@@ -239,7 +240,7 @@ the whole app for signed-in students on a laptop.
   `profiles.suspended_at`.
 - **New orgs** wait for you in the same screen; approving one announces it in the feed.
 - **Another school:** `insert into schools (name, short_name, email_domains) values ('…', '…', '{school.edu}');`
-- **After any database change:** `supabase db push`, then
+- **After any database change:** `npx supabase db push --remote`, then
   `npx supabase gen types typescript --linked > app/src/lib/database.types.ts`.
 - **After any database change, regenerate types with `npx supabase` as above.** The rule tests in
   `supabase/tests/` need a local Postgres; Claude runs them for you.

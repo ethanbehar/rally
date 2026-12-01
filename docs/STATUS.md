@@ -45,6 +45,19 @@ the project up (person or model).
 | Website | landing, public event pages, privacy, terms, support, universal links, Vercel config |
 | Push | every notification row is pushed; taps deep-link |
 
+## Since going live (rallyu.app)
+
+- Sign-up, onboarding, posting events and the four tabs have been run for real in the browser.
+- The four tabs, the event page and event cards follow the prototype's layout (gradient header,
+  poster cards, spaces rail, campus tiles, week view). Built from the prototype's source without
+  seeing the running app, so expect visual fixes.
+- Added: student **deals** (admins add them), **class-year spaces** (one chat per class year, joined
+  automatically), **class schedule** on your profile, who's-in list, add to calendar, photo viewer,
+  invite friends.
+- The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
+  message requests and chat folders; stories, study spots, housing, move-out swap, Greek rush and bid
+  day, live vote, flyer maker, wrapped, guest/prospective-student mode, organizer web dashboard.
+
 ## Not built yet
 
 1. **Paying for dues and bookings in the app.** Dues are tracked (officers mark who paid) and
