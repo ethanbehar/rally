@@ -3,7 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { Animated, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, BANNERS, Card, Hero, Loading, Row, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
 import { useBalance, useClassBlocks, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
@@ -11,7 +11,8 @@ import { clock } from "@/lib/format";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
-import { navScroll } from "@/lib/nav";
+import { onNavScroll } from "@/lib/nav";
+import { usePull } from "@/components/gestures";
 import { useColors } from "@/lib/theme";
 import { minLabel } from "../schedule";
 
@@ -38,6 +39,7 @@ export default function You() {
   const orgs = useMyOrgs();
   const week = useMyWeek();
   const classes = useClassBlocks();
+  const pull = usePull(() => Promise.all([me.refetch(), bal.refetch(), week.refetch()]), 60);
   const [offset, setOffset] = useState(0);            // which 3-day window of the two weeks is showing
   const today = useMemo(() => startOfDay(new Date()), []);
   if (!me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -49,7 +51,10 @@ export default function You() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} {...navScroll} contentContainerStyle={{ paddingBottom: 200 }}>
+    <View style={{ flex: 1 }} {...pull.touch}>
+    {pull.note}
+    <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
+    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
       <Hero height={112} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>
           <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
@@ -167,6 +172,8 @@ export default function You() {
         {!orgs.data?.length ? <T size={14} color={c.muted2}>join orgs from campus</T> : null}
       </View>
     </ScrollView>
+    </Animated.View>
+    </View>
     </TabIn>
   );
 }

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, TextInput, View } from "react-native";
+import { Animated, FlatList, Pressable, RefreshControl, TextInput, View } from "react-native";
+import { usePull } from "@/components/gestures";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
@@ -29,6 +30,7 @@ export default function Home() {
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
 
+  const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]));
   const items = feed.data ?? [];
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
@@ -163,8 +165,11 @@ export default function Home() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
+      <View style={{ flex: 1 }} {...pull.touch}>
+      {pull.note}
+      <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
       <FlatList
-        onScroll={onNavScroll}
+        onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         data={rows}
@@ -183,6 +188,8 @@ export default function Home() {
           </Appear>
         )}
       />
+      </Animated.View>
+      </View>
     </TabIn>
   );
 }

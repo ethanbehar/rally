@@ -5,8 +5,9 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { Animated, Platform, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import { MapView, Marker } from "@/components/Map";
+import { StopSlider, useDragDown } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
@@ -26,6 +27,7 @@ type Kind = "task" | "event" | "pin";
 export default function Compose() {
   const c = useColors();
   const params = useLocalSearchParams<{ kind?: Kind }>();
+  const drag = useDragDown(() => (router.canGoBack() ? router.back() : router.replace("/")));
   const [kind, setKind] = useState<Kind>(params.kind ?? "task");
   const TABS: [Kind, string, "dollar" | "star" | "pin"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"]];
   // a sheet riding over the gradient, with the three kinds as icon tabs (as in the prototype)
@@ -33,9 +35,9 @@ export default function Compose() {
     <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 20, height: 84, alignItems: "flex-start" }}><Logo height={42} /><T size={30} weight="display" color="#fffdf6">rally</T></Row>
-        <View style={{ flex: 1, marginHorizontal: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 } }}>
-          <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 9 }} />
-          <Row style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10 }}>
+        <Animated.View style={{ flex: 1, marginHorizontal: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 }, transform: [{ translateY: drag.y }] }}>
+          <View {...drag.handlers} style={{ height: 24, justifyContent: "center" }}><View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 4 }} /></View>
+          <Row style={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 10 }}>
             <View style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 14, backgroundColor: c.soft }}>
               {TABS.map(([k, label, icon]) => {
                 const on = kind === k;
@@ -52,7 +54,7 @@ export default function Compose() {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, gap: 12, paddingBottom: 80 }}>
             {kind === "task" ? <TaskForm /> : kind === "event" ? <EventForm /> : <PinForm />}
           </ScrollView>
-        </View>
+        </Animated.View>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -246,18 +248,7 @@ function EventForm() {
         {line}
         <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 14 }}>
           <T size={15} weight="semi">who sees it</T>
-          {/* three stops on a line; the chosen one is the ring */}
-          <View>
-            <View style={{ position: "absolute", left: "16.6%", right: "16.6%", top: 9, height: 2, backgroundColor: c.ink }} />
-            <Row gap={0}>
-              {([["invite", "invite only"], ["org", "members"], ["campus", "campus"]] as const).map(([k, label]) => (
-                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: sees === k }} onPress={() => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} style={{ flex: 1, alignItems: "center", gap: 8 }}>
-                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: sees === k ? c.card : c.ink, borderWidth: sees === k ? 5 : 0, borderColor: c.ink }} />
-                  <T size={12} weight={sees === k ? "bold" : "semi"} color={sees === k ? c.ink : c.muted2}>{label}</T>
-                </Pressable>
-              ))}
-            </Row>
-          </View>
+          <StopSlider stops={[["invite", "invite only"], ["org", "members"], ["campus", "campus"]] as const} value={sees} onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} />
         </View>
       </View>
       <Pressable accessibilityRole="button" disabled={busy || title.trim().length < 2} onPress={post} style={({ pressed }) => ({ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: title.trim().length < 2 ? c.soft : c.ink, opacity: pressed || busy ? 0.9 : 1 })}>

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
@@ -11,7 +11,8 @@ import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
-import { navScroll } from "@/lib/nav";
+import { onNavScroll } from "@/lib/nav";
+import { usePull } from "@/components/gestures";
 import { fonts, useColors } from "@/lib/theme";
 
 export default function Social() {
@@ -19,6 +20,7 @@ export default function Social() {
   const toast = useToast();
   const me = useMe();
   const threads = useThreads();
+  const pull = usePull(() => threads.refetch(), 240);
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
@@ -121,12 +123,14 @@ export default function Social() {
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
           <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
+        <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }} {...pull.touch}>
         <FlatList
           style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }}
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
-          {...navScroll}
+          onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }}
+          scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 200 }}
           refreshControl={<RefreshControl refreshing={threads.isRefetching} onRefresh={() => { threads.refetch(); tasks.refetch(); }} tintColor={c.rose} />}
           ListHeaderComponent={<View>
@@ -202,7 +206,9 @@ export default function Social() {
           );
         }}
         />
+        </Animated.View>
       </View>
+      {pull.note}
       <Sheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? titleOf(menuFor) : ""} sub="move this chat into a folder · only you see your folders">
         {menuFor ? (
           <>
