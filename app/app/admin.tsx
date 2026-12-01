@@ -1,8 +1,8 @@
 import { router } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
-import { ActionList, Avatar, Button, Card, Empty, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useModOrgs, useModQueue } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -17,6 +17,10 @@ const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "
 export default function Admin() {
   const c = useColors();
   const toast = useToast();
+  const [allowOpen, setAllowOpen] = useState(false);
+  const [allowAddr, setAllowAddr] = useState("");
+  const [allowWhy, setAllowWhy] = useState("");
+  const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
   const qc = useQueryClient();
   const admin = useIsAdmin();
   const [tab, setTab] = useState<"reports" | "orgs">("reports");
@@ -35,6 +39,18 @@ export default function Admin() {
 
   return (
     <Screen title="moderation">
+      <Button kind="soft" icon="addfriend" label="let someone in without a school email" onPress={() => setAllowOpen(true)} />
+      <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
+        <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
+        <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
+        <Button label="let them in" disabled={!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(allowAddr.trim())} onPress={async () => { try { await api.allowEmail(allowAddr, allowWhy); setAllowAddr(""); setAllowWhy(""); allowed.refetch(); toast("done · they can sign in now"); } catch (e) { toast(friendlyError(e)); } }} />
+        {(allowed.data ?? []).map((a) => (
+          <Row key={a.email}>
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.email}</T>{a.note ? <T size={12.5} color={c.muted2} asis lines={1}>{a.note}</T> : null}</View>
+            <Button small kind="outline" label="remove" onPress={async () => { try { await api.disallowEmail(a.email); allowed.refetch(); toast("removed · they can't make a new account"); } catch (e) { toast(friendlyError(e)); } }} />
+          </Row>
+        ))}
+      </Sheet>
       <Button kind="soft" icon="camera" label="set the school's banner photo" onPress={async () => {
         try {
           const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });

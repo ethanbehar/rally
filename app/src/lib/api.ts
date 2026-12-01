@@ -820,3 +820,7 @@ export async function savedPlaces() { return ((await supabase.from("saved_places
 export async function savePlace(name: string, lat: number, lng: number) { check(await supabase.from("saved_places").insert({ name: name.trim(), lat, lng })); }
 export async function removePlace(id: string) { check(await supabase.from("saved_places").delete().eq("id", id)); }
 export async function updateServiceDetails(id: string, patch: { tags?: string[]; link?: string | null; photo_paths?: string[] }) { check(await supabase.from("services").update(patch).eq("id", id)); }
+// ---------- admins: let one person in without a school email ----------
+export const allowEmail = async (address: string, why: string) => check(await supabase.rpc("allow_email", { address, why }));
+export const disallowEmail = async (address: string) => check(await supabase.rpc("disallow_email", { address }));
+export async function allowedEmails() { return ((await supabase.rpc("allowed_emails")).data ?? []) as { email: string; note: string | null }[]; }
