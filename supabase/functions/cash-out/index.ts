@@ -11,7 +11,7 @@ Deno.serve(safe(async (req) => {
   const db = admin();
 
   const { data: acct } = await db.from("stripe_accounts").select("*").eq("user_id", uid).maybeSingle();
-  if (!acct?.payouts_enabled) return json({ needs_onboarding: true }, 409);
+  if (!acct?.account_id || !acct.payouts_enabled) return json({ needs_onboarding: true });
 
   // runs as the caller so request_payout's checks (verified, balance) apply to them
   const { data: payoutId, error } = await asCaller(req).rpc("request_payout", { amount_cents, instant: !!instant });

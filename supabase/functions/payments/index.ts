@@ -37,22 +37,43 @@ Deno.serve(safe(async (req) => {
   const { data: me } = await db.from("profiles").select("id, full_name, school_email").eq("id", uid).single();
   if (!me) return fail("no profile", 404);
 
-  // make sure the user has a Stripe customer (to pay) and a Connect account (to get paid)
-  async function ensureStripe() {
+  // Stripe's v2 API (connected accounts are created there now); the SDK in use only speaks v1
+  async function v2(path: string, payload: unknown) {
+    const r = await fetch(`https://api.stripe.com${path}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${Deno.env.get("STRIPE_SECRET_KEY")}`, "Stripe-Version": "2026-11-18.endive", "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out?.error?.message ?? `stripe said ${r.status}`);
+    return out;
+  }
+
+  // paying for a task needs a customer; nothing else
+  async function ensureCustomer() {
     const { data: row } = await db.from("stripe_accounts").select("*").eq("user_id", uid).maybeSingle();
-    if (row) return row;
+    if (row?.customer_id) return row;
     const customer = await stripe.customers.create({ email: me!.school_email, name: me!.full_name, metadata: { rally_user: uid! } });
-    const account = await stripe.accounts.create({
-      type: "express",
-      country: "US",
-      email: me!.school_email,
-      capabilities: { transfers: { requested: true } },
-      business_type: "individual",
+    const { data: saved } = await db.from("stripe_accounts")
+      .upsert({ user_id: uid, customer_id: customer.id }, { onConflict: "user_id" }).select().single();
+    return saved!;
+  }
+
+  // getting paid needs a connected account that can receive transfers; made the first time they set up payouts
+  async function ensureAccount() {
+    const row = await ensureCustomer();
+    if (row.account_id) return row;
+    const account = await v2("/v2/core/accounts", {
+      contact_email: me!.school_email,
+      display_name: me!.full_name,
+      identity: { country: "us", entity_type: "individual" },
+      configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
+      defaults: { responsibilities: { fees_collector: "application", losses_collector: "application" } },
+      dashboard: "express",
       metadata: { rally_user: uid! },
     });
-    const { data: created } = await db.from("stripe_accounts")
-      .insert({ user_id: uid, account_id: account.id, customer_id: customer.id }).select().single();
-    return created!;
+    const { data: saved } = await db.from("stripe_accounts").update({ account_id: account.id }).eq("user_id", uid).select().single();
+    return saved!;
   }
 
   if (body.action === "hold") {
@@ -62,7 +83,7 @@ Deno.serve(safe(async (req) => {
       const pi = await stripe.paymentIntents.retrieve(task.payment_intent_id);
       return json({ client_secret: pi.client_secret });
     }
-    const acct = await ensureStripe();
+    const acct = await ensureCustomer();
     const ephemeral = await stripe.ephemeralKeys.create({ customer: acct.customer_id }, { apiVersion: "2024-12-18.acacia" });
     const pi = await stripe.paymentIntents.create({
       amount: task.pay_cents,
@@ -78,12 +99,10 @@ Deno.serve(safe(async (req) => {
   }
 
   if (body.action === "onboard") {
-    const acct = await ensureStripe();
-    const link = await stripe.accountLinks.create({
+    const acct = await ensureAccount();
+    const link = await v2("/v2/core/account_links", {
       account: acct.account_id,
-      refresh_url: `${APP_URL}/stripe/refresh`,
-      return_url: `${APP_URL}/stripe/done`,
-      type: "account_onboarding",
+      use_case: { type: "account_onboarding", account_onboarding: { configurations: ["recipient"], refresh_url: `${APP_URL}/stripe/refresh`, return_url: `${APP_URL}/stripe/done` } },
     });
     return json({ url: link.url });
   }
