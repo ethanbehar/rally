@@ -137,13 +137,13 @@ export default function TabsLayout() {
       ) : null}
       <Tabs
         screenOptions={{ headerShown: false }}
-        tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom, 18)} />}
+        tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />}
       >
         {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}
       </Tabs>
       <LiveTaskBar />
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
-      <PostButton tab={tabName} barBottom={Math.max(insets.bottom, 18)} bottom={Math.max(insets.bottom, 18) + (liveBar ? 158 : 86)} />
+      <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + (liveBar ? 158 : 86)} />
     </View>
   );
 }
