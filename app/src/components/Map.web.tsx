@@ -1,11 +1,12 @@
-// The map on the website: OpenStreetMap tiles drawn with Leaflet (loaded on demand), with the same
+// The map on the website. With an Apple Maps token (EXPO_PUBLIC_MAPKIT_TOKEN) it's Apple's map via
+// MapKit JS; without one it falls back to OpenStreetMap tiles drawn with Leaflet. Either way it has the same
 // MapView / Marker shape the phone app gets from Apple Maps, so screens don't care which they're on.
 import { createContext, forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { View } from "react-native";
 
 type Region = { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number };
-type Ctx = { L: any; map: any } | null;
+type Ctx = { L?: any; mk?: any; map: any } | null;
 const MapCtx = createContext<Ctx>(null);
 
 let loading: Promise<any> | null = null;
@@ -24,6 +25,22 @@ function loadLeaflet(): Promise<any> {
   });
   return loading;
 }
+const APPLE_TOKEN = process.env.EXPO_PUBLIC_MAPKIT_TOKEN;
+let appleLoading: Promise<any> | null = null;
+/** Apple Maps in the browser (MapKit JS). Only used when EXPO_PUBLIC_MAPKIT_TOKEN is set. */
+function loadApple(): Promise<any> {
+  const w = window as any;
+  if (w.mapkit?.Map) return Promise.resolve(w.mapkit);
+  if (appleLoading) return appleLoading;
+  appleLoading = new Promise((resolve, reject) => {
+    const js = document.createElement("script");
+    js.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js"; js.crossOrigin = "anonymous";
+    js.onload = () => { try { w.mapkit.init({ authorizationCallback: (done: (t: string) => void) => done(APPLE_TOKEN!) }); resolve(w.mapkit); } catch (e) { reject(e); } };
+    js.onerror = reject;
+    document.head.appendChild(js);
+  });
+  return appleLoading;
+}
 const zoomFor = (r: Region) => Math.max(3, Math.min(19, Math.round(Math.log2(360 / (r.longitudeDelta || 0.012))) + 1));
 
 export const MapView = forwardRef(function MapView(
@@ -36,7 +53,20 @@ export const MapView = forwardRef(function MapView(
 
   useEffect(() => {
     let dead = false, map: any = null;
-    loadLeaflet().then((L) => {
+    const apple = APPLE_TOKEN ? loadApple().then((mk) => {
+      if (dead || !host.current) return true;
+      const span = start.longitudeDelta || 0.012;
+      map = new mk.Map(host.current, {
+        region: new mk.CoordinateRegion(new mk.Coordinate(start.latitude, start.longitude), new mk.CoordinateSpan(start.latitudeDelta || span, span)),
+        showsCompass: mk.FeatureVisibility.Hidden, showsZoomControl: false, showsMapTypeControl: false,
+        isScrollEnabled: scrollEnabled !== false, isZoomEnabled: zoomEnabled !== false, isRotationEnabled: false,
+      });
+      map.__apple = true;
+      setCtx({ mk, map });
+      return true;
+    }).catch(() => false) : Promise.resolve(false);
+    apple.then((ok) => ok ? null : loadLeaflet()).then((L) => {
+      if (!L) return;
       if (dead || !host.current) return;
       const still = scrollEnabled === false;
       map = L.map(host.current, { zoomControl: false, dragging: !still, touchZoom: zoomEnabled !== false, scrollWheelZoom: zoomEnabled !== false, doubleClickZoom: zoomEnabled !== false, boxZoom: false, keyboard: !still })
@@ -45,14 +75,18 @@ export const MapView = forwardRef(function MapView(
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
       setCtx({ L, map });
     }).catch(() => {});
-    return () => { dead = true; if (map) map.remove(); };
+    return () => { dead = true; if (map) (map.__apple ? map.destroy() : map.remove()); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // follow a controlled region (the pin composer recenters on your spot)
-  useEffect(() => { if (ctx && region) ctx.map.setView([region.latitude, region.longitude], zoomFor(region)); }, [ctx, region?.latitude, region?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!ctx || !region) return;
+    if (ctx.mk) ctx.map.setCenterAnimated(new ctx.mk.Coordinate(region.latitude, region.longitude), true);
+    else ctx.map.setView([region.latitude, region.longitude], zoomFor(region));
+  }, [ctx, region?.latitude, region?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useImperativeHandle(ref, () => ({
-    animateToRegion: (r: Region) => ctx?.map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 }),
+    animateToRegion: (r: Region) => (ctx?.mk ? ctx.map.setCenterAnimated(new ctx.mk.Coordinate(r.latitude, r.longitude), true) : ctx?.map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 })),
   }), [ctx]);
 
   return (
@@ -70,6 +104,15 @@ export function Marker({ coordinate, onPress, children }: { coordinate: { latitu
   press.current = onPress;
   useEffect(() => {
     if (!ctx) return;
+    if (ctx.mk) {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "width:0;height:0;position:relative";
+      wrap.appendChild(el);
+      wrap.addEventListener("click", () => press.current?.());
+      const an = new ctx.mk.Annotation(new ctx.mk.Coordinate(coordinate.latitude, coordinate.longitude), () => wrap, { anchorOffset: new DOMPoint(0, 0) });
+      ctx.map.addAnnotation(an);
+      return () => { ctx.map.removeAnnotation(an); };
+    }
     const icon = ctx.L.divIcon({ html: el, className: "", iconSize: [0, 0] });
     const mk = ctx.L.marker([coordinate.latitude, coordinate.longitude], { icon, keyboard: false }).addTo(ctx.map);
     mk.on("click", () => press.current?.());
