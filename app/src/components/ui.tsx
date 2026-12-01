@@ -244,15 +244,20 @@ export function VerifiedBadge({ size = 15 }: { size?: number }) {
 // ---------- sheets ----------
 export function Sheet({ open, onClose, children, title, sub }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string }) {
   const c = useColors();
+  // the backdrop fades while the sheet itself springs up from the bottom
+  const up = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (open) { up.setValue(0); Animated.spring(up, { toValue: 1, useNativeDriver: native, speed: 14, bounciness: 6 }).start(); }
+  }, [open, up]);
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", inset: 0, backgroundColor: "rgba(40,20,10,0.28)" }} />
-        <View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 34, gap: 14, maxHeight: "92%" }}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.28)" }} />
+        <Animated.View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 34, gap: 14, maxHeight: "92%", transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }] }}>
           <View style={{ alignSelf: "center", width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} />
           {title ? <View style={{ gap: 2 }}><T size={21} weight="display">{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View> : null}
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>{children}</ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

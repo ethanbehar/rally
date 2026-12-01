@@ -73,7 +73,7 @@ the project up (person or model).
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
-  chat folders; Greek rush and bid day, live vote, flyer maker, wrapped, guest/prospective-student mode, schedule import from a SIS screenshot; springy sheets.
+  chat folders; Greek rush and bid day, live vote, flyer maker, wrapped, guest/prospective-student mode, schedule import from a SIS screenshot.
 
 ## Not built yet
 
