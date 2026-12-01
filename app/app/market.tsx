@@ -25,12 +25,12 @@ export default function Market() {
   const toast = useToast();
   const qc = useQueryClient();
   const me = useMe();
-  const params = useLocalSearchParams<{ kind?: api.Listing["kind"] }>();
+  const params = useLocalSearchParams<{ kind?: api.Listing["kind"]; add?: string }>();
   const [kind, setKind] = useState<api.Listing["kind"]>(params.kind === "sublet" ? "sublet" : "item");
   const q = useListings(kind);
   const [open, setOpen] = useState<api.Listing | null>(null);
   const [rep, setRep] = useState<api.Listing | null>(null);
-  const [add, setAdd] = useState(false);
+  const [add, setAdd] = useState(params.add === "1");
   const [f, setF] = useState({ title: "", price: "", category: "other", description: "", where: "", from: "", to: "", video: "", landlord: "" });
   const lords = useQuery({ queryKey: ["landlords"], queryFn: api.landlords });
   const alert = useQuery({ queryKey: ["housingAlert"], queryFn: api.housingAlert });

@@ -2,17 +2,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
-import { usePull, useSwipe } from "@/components/gestures";
+import { usePull } from "@/components/gestures";
 import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PhotoWeekSheet } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
-import { useAction, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
+import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
@@ -43,6 +44,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
   const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
@@ -106,17 +108,10 @@ export default function Home() {
     }),
   ].slice(0, 4);
 
-  const covers = useMemo(() => {
-    const fromEvents = items.filter((i): i is Extract<api.FeedItem, { type: "event" }> => i.type === "event" && !!i.event.cover_path).slice(0, 5).map((i) => i.event.cover_path as string);
-    return fromEvents.length ? fromEvents : school.data?.banner_path ? [school.data.banner_path] : [];
-  }, [items, school.data?.banner_path]);
-  const [slide, setSlide] = useState(0);
-  useEffect(() => {
-    if (covers.length < 2) return;
-    const t = setInterval(() => setSlide((n) => (n + 1) % covers.length), 5000);
-    return () => clearInterval(t);
-  }, [covers.length]);
-  const heroCover = covers[slide % Math.max(1, covers.length)];
+  // the banner is the photo of the week, with whoever took it credited; until there is one, the school's own banner
+  const potw = usePhotoOfWeek();
+  const covers = potw.data?.image_path ? [potw.data.image_path] : school.data?.banner_path ? [school.data.banner_path] : [];
+  const heroCover = covers[0];
   const hosting = (week.data ?? []).filter((w) => w.kind === "hosting").slice(0, 2).map((h) => {
     const it = items.find((i) => i.type === "event" && i.event.id === h.id) as Extract<api.FeedItem, { type: "event" }> | undefined;
     return { ...h, going: it?.total ?? 0 };
@@ -175,7 +170,6 @@ export default function Home() {
   if (me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
   const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
   const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
-  const heroSwipe = useSwipe({ left: () => covers.length > 1 && setSlide((n) => (n + 1) % covers.length), right: () => covers.length > 1 && setSlide((n) => (n - 1 + covers.length) % covers.length) });
   const bell = (ink: boolean) => (
     <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
       <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : "#fffdf6"} /></Nudge>
@@ -208,16 +202,15 @@ export default function Home() {
   );
   const header = (
     <View>
-      {/* a window onto the photo behind; swipe it to change the photo */}
-      <View {...heroSwipe} style={{ height: 200 + insets.top }} />
-      <HeroSheet style={{ paddingHorizontal: 8 }}>
-        {covers.length > 1 ? (
-          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -20, alignItems: "center" }}>
-            <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", backgroundColor: "#8fdcec", shadowColor: "#140e0a", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
-              {covers.map((_, n) => <View key={n} style={{ flex: 1, backgroundColor: n === slide % covers.length ? "#f6b3bc" : "#8fdcec" }} />)}
-            </View>
-          </View>
+      {/* a window onto the photo of the week behind, with whose it is */}
+      <View style={{ height: 200 + insets.top }}>
+        {potw.data?.image_path ? (
+          <Pressable accessibilityLabel="Open the photo of the week" onPress={() => router.push(`/post/${potw.data!.post_id}`)} style={{ position: "absolute", right: 12, bottom: 34, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.45)", flexDirection: "row", alignItems: "center", gap: 5 }}>
+            <Icon name="camera" size={11} color="#fffdf6" /><T size={11.5} weight="bold" color="#fffdf6" asis lines={1}>photo of the week · {potw.data.org_name ?? potw.data.author_name ?? "a student"}</T>
+          </Pressable>
         ) : null}
+      </View>
+      <HeroSheet style={{ paddingHorizontal: 8 }}>
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
           <Icon name="cap" size={24} color={c.ink} />
           <Pressable accessibilityLabel="Sort and communities" accessibilityState={{ expanded: spaceOpen }} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
@@ -225,8 +218,8 @@ export default function Home() {
             <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
-          <Pressable accessibilityLabel="Move-out swap" onPress={() => router.push("/market")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{swapOpen.length ? dot : null}</Pressable>
-          <Pressable accessibilityLabel="Submit a photo of the week" onPress={submitPhoto} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{(pins.data ?? []).length ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Move-out swap" onPress={() => router.push("/swap")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{swapOpen.length ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{(pins.data ?? []).length ? dot : null}</Pressable>
         </Row>
         <View />
         {hosting.map((h) => (
@@ -268,7 +261,7 @@ export default function Home() {
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
         ListFooterComponent={<View style={{ height: 600, backgroundColor: c.bg }} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
+        ListEmptyComponent={feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
@@ -292,6 +285,7 @@ export default function Home() {
       />
       </Animated.View>
       {titleBar}
+      <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={(school.data as any)?.potw_theme} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 70, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           <Pressable accessibilityLabel="Show new posts" onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } })}>

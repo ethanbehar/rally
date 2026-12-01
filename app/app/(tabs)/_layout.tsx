@@ -1,7 +1,7 @@
 import { tap } from "@/lib/haptics";
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
@@ -140,6 +140,7 @@ import { useIsDark } from "@/lib/theme";
 import { statusTap } from "@/lib/nav";
 export default function TabsLayout() {
   const c = useColors();
+  const { width: winW } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const me = useMe();
   const threads = useThreads();
@@ -157,7 +158,15 @@ export default function TabsLayout() {
         </View>
       ) : null}
       <Tabs
-        screenOptions={{ headerShown: false }}
+        screenOptions={{
+          headerShown: false,
+          // every tab is drawn up front on the page colour, so the first visit doesn't flash white
+          lazy: false,
+          sceneStyle: { backgroundColor: c.bg },
+          // switching tabs slides the pages across, in the direction of the tab you picked
+          transitionSpec: { animation: "timing", config: { duration: 300, easing: Easing.bezier(...ease.slide) } },
+          sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-winW, 0, winW] }) }] } }),
+        }}
         tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />}
       >
         {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}

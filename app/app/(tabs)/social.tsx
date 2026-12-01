@@ -237,7 +237,7 @@ export default function Social() {
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading /> : <Empty title={space ? "no channels yet" : "no chats yet"} sub={space ? undefined : "message a friend or join an org to get its chat"} />}
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : <Empty title={space ? "no channels yet" : "no chats yet"} sub={space ? undefined : "message a friend or join an org to get its chat"} />}
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
           if (space) return (

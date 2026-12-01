@@ -476,8 +476,32 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 export const useToast = () => useContext(ToastCtx);
 
-export function Loading() {
-  return <View style={{ padding: 12, gap: 12 }}><Skeleton height={150} /><Skeleton height={84} /><Skeleton height={84} /></View>;
+/** What's on its way, drawn in outline: post cards for a feed, rows for chats, a bit of both for other pages. */
+export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }) {
+  const c = useColors();
+  const bar = (w: number | `${number}%`, h = 11) => <Skeleton height={h} radius={h / 2} style={{ width: w }} />;
+  const post = (photo: boolean, k: number) => (
+    <View key={"p" + k} style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+      {photo ? <Skeleton height={170} radius={0} /> : null}
+      <View style={{ padding: 14, gap: 11 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Skeleton height={34} radius={17} style={{ width: 34 }} />{bar(120, 12)}</View>
+        {bar("78%", 17)}
+        {bar("92%")}
+        {bar("60%")}
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 2 }}><Skeleton height={34} radius={10} style={{ width: 92 }} /><View style={{ flex: 1 }} /><Skeleton height={34} radius={10} style={{ width: 44 }} /><Skeleton height={34} radius={10} style={{ width: 44 }} /></View>
+      </View>
+    </View>
+  );
+  const row = (k: number) => (
+    <View key={"r" + k} style={{ flexDirection: "row", alignItems: "center", gap: 11, height: 60, paddingHorizontal: 8 }}>
+      <Skeleton height={44} radius={22} style={{ width: 44 }} />
+      <View style={{ flex: 1, gap: 8 }}>{bar(k % 2 ? 130 : 96, 12)}{bar(k % 3 ? "82%" : "64%")}</View>
+      {bar(24, 9)}
+    </View>
+  );
+  if (kind === "chats") return <View style={{ paddingVertical: 4 }}>{[0, 1, 2, 3, 4, 5, 6].map(row)}</View>;
+  if (kind === "posts") return <View style={{ padding: 12, gap: 12 }}>{post(true, 0)}{post(false, 1)}</View>;
+  return <View style={{ padding: 12, gap: 12 }}>{post(false, 0)}<View>{[0, 1, 2].map(row)}</View></View>;
 }
 export function Empty({ title, sub }: { title: string; sub?: string }) {
   const c = useColors();
