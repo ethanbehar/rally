@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["APPLE_TEAM_ID.com.yourdomain.rally"],
+        "appIDs": ["APPLE_TEAM_ID.app.rallyu.rally"],
         "components": [
           { "/": "/e/*", "comment": "event share links open the app" },
           { "/": "/u/*" },
@@ -12,5 +12,5 @@
       }
     ]
   },
-  "webcredentials": { "apps": ["APPLE_TEAM_ID.com.yourdomain.rally"] }
+  "webcredentials": { "apps": ["APPLE_TEAM_ID.app.rallyu.rally"] }
 }

@@ -1,7 +1,7 @@
 import type { ExpoConfig } from "expo/config";
 
-const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "example.com";
-const bundleId = process.env.IOS_BUNDLE_ID ?? "com.example.rally";
+const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app";
+const bundleId = process.env.IOS_BUNDLE_ID ?? "app.rallyu.rally";
 
 const config: ExpoConfig = {
   name: "Rally",
