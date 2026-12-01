@@ -32,6 +32,7 @@ export default function MapScreen() {
   const places = useQuery({ queryKey: ["savedPlaces"], queryFn: api.savedPlaces });
   const [placeOpen, setPlaceOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [atName, setAtName] = useState("");
   const until = Number(((me.data as any)?.privacy ?? {}).loc_until ?? 0);
   // sharing for a set time: once it runs out, go hidden again the next time the map opens
   useEffect(() => {
@@ -134,6 +135,14 @@ export default function MapScreen() {
         <Button icon="pin" label="drop a pin" onPress={() => router.push("/compose?kind=pin")} />
       </View>
       <Sheet open={!!who} onClose={() => setWho(null)} title={who?.user?.full_name} sub={who ? `${who.place_name ?? "on campus"} · ${ago(who.updated_at)} ago` : ""}>
+        {who?.place_name && (locs.data ?? []).filter((l: any) => l.place_name === who.place_name && l.user_id !== who.user_id && l.user_id !== me.data?.id).length ? (
+          <View style={{ gap: 6 }}>
+            <T size={13} weight="black" color={c.muted2}>also at {who.place_name}</T>
+            {(locs.data ?? []).filter((l: any) => l.place_name === who.place_name && l.user_id !== who.user_id && l.user_id !== me.data?.id).map((l: any) => (
+              <Pressable key={l.user_id} onPress={() => setWho(l)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /><T size={14.5} weight="bold" asis>{l.user?.full_name}</T></Pressable>
+            ))}
+          </View>
+        ) : null}
         {who ? (
           <Row>
             <Button kind="soft" label="profile" style={{ flex: 1 }} onPress={() => { const id = who.user_id; setWho(null); router.push(`/u/${id}`); }} />
@@ -150,6 +159,12 @@ export default function MapScreen() {
         <Button kind="soft" label="friends, for one hour" onPress={() => share("friends", 1)} />
         <Button kind="soft" label="friends, for four hours" onPress={() => share("friends", 4)} />
         <Button kind={hidden ? "ink" : "outline"} label="nobody · hide me" onPress={() => share("off", null)} />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
+            <TextInput accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union, folsom" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          </View>
+          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setShareOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: c.ink, justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
+        </View>
         <Button kind="outline" label="choose which friends" onPress={() => { setShareOpen(false); router.push("/location-groups"); }} />
       </Sheet>
       <Sheet open={placeOpen} onClose={() => setPlaceOpen(false)} title="save this spot" sub="a shortcut to where you are right now · only you see it. hold a saved place to remove it.">

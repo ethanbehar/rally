@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
+import { MapView, Marker } from "@/components/Map";
+import { currentSpot } from "@/lib/location";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
 import { useListings, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -34,6 +36,8 @@ export default function Market() {
   const alert = useQuery({ queryKey: ["housingAlert"], queryFn: api.housingAlert });
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [savedOnly, setSavedOnly] = useState(false);
+  const [mapOn, setMapOn] = useState(false);
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   useEffect(() => { AsyncStorage.getItem("rally.listings.saved").then((v) => v && setSaved(JSON.parse(v))).catch(() => {}); }, []);
   const toggleSave = (id: string) => { const n = { ...saved, [id]: !saved[id] }; setSaved(n); AsyncStorage.setItem("rally.listings.saved", JSON.stringify(n)).catch(() => {}); };
   const [photo, setPhoto] = useState<string | null>(null);
@@ -47,7 +51,7 @@ export default function Market() {
     setBusy(true);
     try {
       const photo_paths = photo ? [await uploadImage("media", photo, "listings")] : [];
-      await api.createListing({ kind, title: f.title.trim(), price_cents: Math.round(Number(f.price || 0) * 100), category: cats.includes(f.category) ? f.category : cats[cats.length - 1], description: f.description.trim() || undefined, location_name: f.where.trim() || undefined, photo_paths, available_from: f.from || null, available_to: f.to || null, ...(kind === "sublet" ? { video_url: f.video.trim() ? (/^https?:/i.test(f.video.trim()) ? f.video.trim() : "https://" + f.video.trim()) : null, landlord_id: f.landlord || null } : {}) });
+      await api.createListing({ kind, title: f.title.trim(), price_cents: Math.round(Number(f.price || 0) * 100), category: cats.includes(f.category) ? f.category : cats[cats.length - 1], description: f.description.trim() || undefined, location_name: f.where.trim() || undefined, photo_paths, available_from: f.from || null, available_to: f.to || null, ...(kind === "sublet" ? { video_url: f.video.trim() ? (/^https?:/i.test(f.video.trim()) ? f.video.trim() : "https://" + f.video.trim()) : null, landlord_id: f.landlord || null, lat: pin?.lat ?? null, lng: pin?.lng ?? null } : {}) });
       await refresh(); setAdd(false); setPhoto(null); setF({ title: "", price: "", category: "other", description: "", where: "", from: "", to: "", video: "", landlord: "" }); toast("listed");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -61,9 +65,26 @@ export default function Market() {
           <Row gap={8}>
             <Pressable accessibilityLabel="Housing alerts" accessibilityState={{ selected: !!alert.data }} onPress={async () => { try { await api.setHousingAlert(!alert.data, null); await alert.refetch(); toast(alert.data ? "alerts off" : "we'll tell you when a place is listed"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 1, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: alert.data ? c.blue : c.soft }}><T size={13} weight="bold">{alert.data ? "alerts on" : "alert me to new places"}</T></Pressable>
             <Pressable accessibilityLabel="Saved places" accessibilityState={{ selected: savedOnly }} onPress={() => setSavedOnly(!savedOnly)} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: savedOnly ? c.ink : c.soft }}><T size={13} weight="bold" color={savedOnly ? c.bg : c.ink}>saved</T></Pressable>
+            <Pressable accessibilityLabel="Housing view" accessibilityState={{ selected: mapOn }} onPress={() => setMapOn(!mapOn)} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: mapOn ? c.ink : c.soft }}><T size={13} weight="bold" color={mapOn ? c.bg : c.ink}>map</T></Pressable>
             <Pressable accessibilityLabel="Landlord reviews" onPress={() => router.push("/landlords")} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="bold">landlords</T></Pressable>
           </Row>
         </>
+      ) : null}
+      {kind === "sublet" && mapOn ? (
+        (() => {
+          const pinned = (q.data ?? []).filter((l) => l.lat != null && l.lng != null);
+          return pinned.length ? (
+            <View style={{ height: 300, borderRadius: 20, overflow: "hidden", backgroundColor: c.soft }}>
+              <MapView style={{ flex: 1 }} initialRegion={{ latitude: pinned[0].lat!, longitude: pinned[0].lng!, latitudeDelta: 0.03, longitudeDelta: 0.03 }}>
+                {pinned.map((l) => (
+                  <Marker key={l.id} coordinate={{ latitude: l.lat!, longitude: l.lng! }} onPress={() => setOpen(l)}>
+                    <View style={{ paddingHorizontal: 9, height: 28, borderRadius: 14, backgroundColor: c.ink, justifyContent: "center", borderWidth: 2, borderColor: "#fffdf6" }}><T size={12.5} weight="bold" color={c.bg}>${Math.round(l.price_cents / 100)}</T></View>
+                  </Marker>
+                ))}
+              </MapView>
+            </View>
+          ) : <T size={14} color={c.muted2}>no places have a map pin yet · add one when you list yours</T>;
+        })()
       ) : null}
       <Button kind="soft" icon="plus" label={kind === "item" ? "list something" : "list a place"} onPress={() => { setF({ ...f, category: kind === "item" ? "other" : "room" }); setAdd(true); }} />
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="nothing listed yet" sub={kind === "item" ? "moving out? list what you're not taking" : "subletting your place? list it here"} /> : (
@@ -124,6 +145,10 @@ export default function Market() {
         <Field value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder={kind === "item" ? "what is it? · e.g. mini fridge" : "e.g. room in a 3-bed on 15th st"} maxLength={60} />
         {kind === "sublet" ? (
           <>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!pin }} onPress={async () => { if (pin) { setPin(null); return; } const sp = await currentSpot(); if (sp) { setPin(sp); toast("pinned to where you are now"); } else toast("turn on location to drop a pin"); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: pin ? c.ink : c.line, backgroundColor: pin ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{pin ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold">put it on the map</T><T size={12} color={c.muted2}>uses where you're standing now, so do this at the place</T></View>
+            </Pressable>
             <Field value={f.video} onChangeText={(v) => setF({ ...f, video: v })} autoCapitalize="none" maxLength={300} placeholder="video tour link · optional" />
             {(lords.data ?? []).length ? (
               <View style={{ gap: 6 }}>

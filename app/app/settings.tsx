@@ -28,7 +28,7 @@ const NOTIFY: [string, string, string][] = [
 function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string; onPress: () => void; danger?: boolean }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 62, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
       <View style={{ flex: 1 }}><T size={15} weight="bold" color={danger ? c.danger : c.ink}>{title}</T>{sub ? <T size={12.5} color={c.muted2} asis>{sub}</T> : null}</View>
       <Icon name="chevron" size={14} color={c.muted} />
     </Pressable>
@@ -70,29 +70,29 @@ export default function Settings() {
 
   return (
     <Screen title="settings">
-      <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+      <View style={{ gap: 10 }}>
         <RowLink title="edit profile" sub="photo, bio, major, pronouns" onPress={() => setEditOpen(true)} />
         <RowLink title="your name" sub={p.full_name} onPress={() => setNameOpen(true)} />
         <RowLink title="verification" sub={p.verified ? "verified · you have the check" : "not yet · id and a selfie, about 30 seconds"} onPress={() => router.push("/verify")} />
         <RowLink title="interests" sub={p.interests?.length ? p.interests.join(" · ") : "pick a few so people know what you're into"} onPress={() => setIntOpen(true)} />
         <RowLink title="after you graduate" sub={p.personal_email ?? "your school email shuts off after graduation"} onPress={() => setAltOpen(true)} />
-      </Card>
+      </View>
 
       <T size={13} weight="black" color={c.muted2}>location</T>
       <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
 
-      {p.location_mode === "groups" ? <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}><RowLink title="location groups" sub="choose who can see where you are" onPress={() => router.push("/location-groups")} /></Card> : null}
+      {p.location_mode === "groups" ? <View style={{ gap: 10 }}><RowLink title="location groups" sub="choose who can see where you are" onPress={() => router.push("/location-groups")} /></View> : null}
 
-      <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+      <View style={{ gap: 10 }}>
         {admin.data ? <RowLink title="moderation" sub="reports and new orgs" onPress={() => router.push("/admin")} /> : null}
         <RowLink title="notifications" sub="choose what you hear about" onPress={() => setNotifOpen(true)} />
-        <View style={{ gap: 8, paddingVertical: 6 }}>
-          <T size={15} weight="bold">theme</T>
-          <Row gap={6}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 62, paddingLeft: 16, paddingRight: 10, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <T size={15} weight="bold" style={{ flex: 1 }}>appearance</T>
+          <View style={{ flexDirection: "row", padding: 3, borderRadius: 16, backgroundColor: c.soft }}>
             {(["system", "light", "dark"] as const).map((k) => (
-              <Pressable key={k} accessibilityLabel={`Theme ${k}`} accessibilityState={{ selected: themePref === k }} onPress={() => setThemePref(k)} style={{ flex: 1, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: themePref === k ? c.ink : "transparent", borderWidth: 1, borderColor: themePref === k ? c.ink : c.line }}><T size={13} weight="bold" color={themePref === k ? c.bg : c.ink}>{k === "system" ? "match phone" : k}</T></Pressable>
+              <Pressable key={k} accessibilityLabel={`Theme ${k}`} accessibilityState={{ selected: themePref === k }} onPress={() => setThemePref(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: themePref === k ? c.card : "transparent" }}><T size={13} weight="bold" color={themePref === k ? c.ink : c.muted2}>{k === "system" ? "auto" : k}</T></Pressable>
             ))}
-          </Row>
+          </View>
         </View>
         {Object.keys(mutedList).length ? <RowLink title="muted in your feed" sub={Object.values(mutedList).join(", ") + " · tap to unmute all"} onPress={() => { AsyncStorage.removeItem("rally.muted").catch(() => {}); setMutedList({}); toast("unmuted · they'll show in your feed again"); }} /> : null}
         <RowLink title="what people see" sub="keep parts of your profile to friends" onPress={() => setPrivOpen(true)} />
@@ -101,11 +101,11 @@ export default function Settings() {
         <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
         <RowLink title="terms" onPress={() => router.push("/terms")} />
         <RowLink title="help & support" onPress={() => router.push("/support")} />
-      </Card>
-      <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+      </View>
+      <View style={{ gap: 10 }}>
         <RowLink title="sign out" onPress={() => api.signOut()} />
         <RowLink danger title="delete account" sub="removes your profile, posts and chats" onPress={() => Alert.alert("delete your account?", "this can't be undone.", [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: () => api.deleteAccount().catch((e) => toast(friendlyError(e))) }])} />
-      </Card>
+      </View>
 
       <Sheet open={editOpen} onClose={() => setEditOpen(false)} title="edit profile">
         <Row>

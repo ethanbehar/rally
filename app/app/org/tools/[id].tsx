@@ -29,6 +29,10 @@ export default function OrgTools() {
   const [chOfficers, setChOfficers] = useState(false);
   const [chPick, setChPick] = useState<{ id: string; name: string | null } | null>(null);
   const [chNew, setChNew] = useState("");
+  const [rmName, setRmName] = useState("");
+  const [rmWho, setRmWho] = useState<Record<string, boolean>>({});
+  const [rmDays, setRmDays] = useState<0 | 7 | 30>(0);
+  useEffect(() => { if (id) api.sweepOrgRooms(id).catch(() => {}); }, [id]);
   const follows = useQuery({ queryKey: ["orgFollow", id], queryFn: () => api.orgFollow(id), enabled: !!id });
   const board = useQuery({ queryKey: ["orgPosts", id], queryFn: () => api.orgPosts(id), enabled: !!id });
   const [tagline, setTagline] = useState("");
@@ -127,6 +131,16 @@ export default function OrgTools() {
             <T size={14.5} weight="bold">officers only</T>
           </Pressable>
           <Button label="add channel" disabled={chName.trim().length < 2} onPress={async () => { try { await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added · it's in social"); } catch (e) { toast(friendlyError(e)); } }} />
+          <T size={13} weight="black" color={c.muted2} style={{ marginTop: 10 }}>or a room for a few people</T>
+          <T size={13} color={c.muted2}>pick who's in it. give it an end date and it clears itself, for a trip or an event crew.</T>
+          <Field value={rmName} onChangeText={setRmName} maxLength={24} autoCapitalize="none" placeholder="room name · e.g. spring-trip" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {((q.data?.members ?? []) as any[]).filter((m) => m.user.id !== me.data!.id).map((m) => { const on = !!rmWho[m.user.id]; return <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRmWho({ ...rmWho, [m.user.id]: !on })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink} asis>{m.user.full_name.split(" ")[0]}</T></Pressable>; })}
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {([[0, "no end date"], [7, "ends in a week"], [30, "ends in a month"]] as const).map(([d, label]) => <Pressable key={d} accessibilityState={{ selected: rmDays === d }} onPress={() => setRmDays(d)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: rmDays === d ? c.ink : "transparent", borderWidth: 1, borderColor: rmDays === d ? c.ink : c.line }}><T size={13} weight="bold" color={rmDays === d ? c.bg : c.ink}>{label}</T></Pressable>)}
+          </View>
+          <Button label="make the room" disabled={rmName.trim().length < 2 || !Object.values(rmWho).some(Boolean)} onPress={async () => { try { await api.createOrgRoom(id, rmName, Object.keys(rmWho).filter((k) => rmWho[k]), rmDays ? new Date(Date.now() + rmDays * 864e5).toISOString() : null); setRmName(""); setRmWho({}); setRmDays(0); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("room made · it's in social for the people you picked"); } catch (e) { toast(friendlyError(e)); } }} />
           <Sheet open={!!chPick} onClose={() => setChPick(null)} title={`# ${chPick?.name ?? ""}`}>
             <Field value={chNew} onChangeText={setChNew} maxLength={24} autoCapitalize="none" placeholder="new channel name" />
             <Button label="rename" disabled={chNew.trim().length < 2} onPress={async () => { try { await api.renameOrgChannel(chPick!.id, chNew); setChPick(null); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />

@@ -489,14 +489,14 @@ export async function addStudySpot(a: { name: string; building?: string; vibe: S
 export const LISTING_CATEGORIES = { item: ["furniture", "electronics", "books", "kitchen", "clothes", "bike", "other"], sublet: ["room", "apartment"] } as const;
 export type Listing = {
   id: string; seller_id: string; kind: "item" | "sublet"; title: string; description: string | null; price_cents: number; category: string;
-  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string; reserved_by?: string | null; video_url?: string | null; landlord_id?: string | null;
+  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string; reserved_by?: string | null; video_url?: string | null; landlord_id?: string | null; lat?: number | null; lng?: number | null;
   seller?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean };
 };
 export async function listings(kind: Listing["kind"]): Promise<Listing[]> {
   const r = await supabase.from("listings").select(`*, seller:profiles(${card}, verified)`).eq("kind", kind).order("created_at", { ascending: false }).limit(100);
   return r.error ? [] : (r.data as Listing[]);
 }
-export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null; video_url?: string | null; landlord_id?: string | null }) {
+export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null; video_url?: string | null; landlord_id?: string | null; lat?: number | null; lng?: number | null }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
   check(await supabase.from("listings").insert({ ...a, school_id: me_.school_id }));
 }
@@ -824,3 +824,6 @@ export async function updateServiceDetails(id: string, patch: { tags?: string[];
 export const allowEmail = async (address: string, why: string) => check(await supabase.rpc("allow_email", { address, why }));
 export const disallowEmail = async (address: string) => check(await supabase.rpc("disallow_email", { address }));
 export async function allowedEmails() { return ((await supabase.rpc("allowed_emails")).data ?? []) as { email: string; note: string | null }[]; }
+export const createOrgRoom = async (orgId: string, name: string, members: string[], ends: string | null) => check(await supabase.rpc("create_org_room", { o: orgId, room_name: name, members, ends })) as string;
+export const sweepOrgRooms = async (orgId: string) => { await supabase.rpc("sweep_org_rooms", { o: orgId }); };
+export const setPlaceName = async (place: string) => check(await supabase.rpc("set_place_name", { place }));

@@ -5,7 +5,7 @@ import { Alert, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView, SharedPhotos } from "@/components/ChatView";
 import { ActionList, Avatar, Button, Field, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useFriends, useMe, useThread } from "@/hooks/data";
+import { useFriends, useMe, useThread, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
@@ -18,6 +18,7 @@ export default function Chat() {
   const th = useThread(id);
   const me = useMe();
   const friends = useFriends();
+  const all = useThreads();
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const [rename, setRename] = useState(false);
@@ -31,6 +32,7 @@ export default function Chat() {
   if (t.kind === "task" && t.task_id) return <Redirect href={`/task/${t.task_id}`} />;
   const title = t.name ? (t.kind === "org_channel" ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");
   const dm = t.kind === "dm" ? others[0] : null;
+  const next = (all.data ?? []).find((x) => x.unread && x.id !== t.id && x.kind !== "task");
   const group = t.kind === "group" && !(t as any).class_year;
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
@@ -50,6 +52,13 @@ export default function Chat() {
         <IconButton name="camera" label="Shared in this chat" size={17} square bg={c.soft} onPress={() => setShared(true)} />
         {group ? <IconButton name="more" label="Group options" square bg={c.soft} onPress={() => setMenu(true)} /> : null}
       </Row>
+      {next ? (
+        <Pressable accessibilityLabel="Next unread chat" onPress={() => router.replace(`/chat/${next.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 12, marginBottom: 4, height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.warm : c.soft })}>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.rose }} />
+          <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>next: {next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")}</T>
+          <View><T size={12} weight="bold" color={c.muted2}>open</T></View>
+        </Pressable>
+      ) : null}
       <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
 
       <Sheet open={menu} onClose={() => setMenu(false)} title={title} sub={`${people.length} people`}>

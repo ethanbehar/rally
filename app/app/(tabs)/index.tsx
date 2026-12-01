@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
-import { useAction, useDailyDrop, useFeed, useFriendLocations, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
+import { useAction, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
@@ -30,6 +30,8 @@ export default function Home() {
   const notes = useNotifications();
   const school = useSchool();
   const week = useMyWeek();
+  const swap = useListings("item");
+  const swapOpen = (swap.data ?? []).filter((l) => l.status === "active");
   const me = useMe();
   const myOrgs = useMyOrgs();
   const run = ((myOrgs.data ?? []) as any[]).find((m) => m.role === "owner" || m.role === "officer");
@@ -231,6 +233,13 @@ export default function Home() {
             try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? "you're going" : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
           }} />
         ))}
+        {swapOpen.length >= 3 && !hidden.swapBanner ? (
+          <Pressable accessibilityLabel="Move-out swap" onPress={() => router.push("/market")} style={({ pressed }) => ({ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 12, borderRadius: 18, backgroundColor: pressed ? c.warm : c.tan })}>
+            <Icon name="box" size={20} color={c.ink} />
+            <View style={{ flex: 1 }}><T size={15} weight="black" style={{ lineHeight: 18 }}>move-out swap</T><T size={12} color={c.muted2} style={{ lineHeight: 15 }}>{swapOpen.length} things from students{swapOpen.some((l) => l.price_cents === 0) ? " · some free" : ""}</T></View>
+            <Pressable accessibilityLabel="Dismiss" hitSlop={12} onPress={() => hide("swapBanner")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
+          </Pressable>
+        ) : null}
         <View style={{ height: 2 }} />
       </HeroSheet>
     </View>
