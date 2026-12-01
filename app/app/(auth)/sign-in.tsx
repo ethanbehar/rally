@@ -42,6 +42,7 @@ export default function SignIn() {
         {sent ? (
           <View style={{ gap: 8 }}>
             <T size={13} weight="bold" color={c.muted2}>enter the 6-digit code we sent</T>
+            <T size={12.5} color={c.muted2}>not there in a minute? check your junk folder</T>
             <TextInput
               value={code}
               onChangeText={(v) => verify(v.replace(/\D/g, "").slice(0, 6))}
