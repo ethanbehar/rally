@@ -97,6 +97,37 @@ export function Pop({ children, delay = 0, style }: { children: ReactNode; delay
   return <Animated.View style={[style, { opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>{children}</Animated.View>;
 }
 
+/** Wobbles every few seconds to say "look here" (the prototype's nudge), only while `on`. */
+export function Nudge({ children, on = true }: { children: ReactNode; on?: boolean }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!on) { v.setValue(0); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.delay(3200),
+      Animated.timing(v, { toValue: 1, duration: 130, useNativeDriver: native }),
+      Animated.timing(v, { toValue: -1, duration: 150, useNativeDriver: native }),
+      Animated.timing(v, { toValue: 0.5, duration: 130, useNativeDriver: native }),
+      Animated.timing(v, { toValue: 0, duration: 130, useNativeDriver: native }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [on, v]);
+  return <Animated.View style={{ transform: [{ rotate: v.interpolate({ inputRange: [-1, 1], outputRange: ["-8deg", "8deg"] }) }, { scale: v.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.06, 1, 1.06] }) }] }}>{children}</Animated.View>;
+}
+
+/** A small count on a rose dot with a cream edge, popping in when it appears. */
+export function Badge({ n, style }: { n: number; style?: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  if (!n) return null;
+  return (
+    <Pop style={style}>
+      <View style={{ minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.rose, borderWidth: 1.5, borderColor: c.card, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+        <Text style={{ fontFamily: fonts.bodyBlack, fontSize: 10, lineHeight: 12, color: "#fffdf6" }}>{n > 9 ? "9+" : n}</Text>
+      </View>
+    </Pop>
+  );
+}
+
 /** A live dot: the dot breathes while a ring spreads out from it. */
 export function LiveDot({ size = 8, color }: { size?: number; color?: string }) {
   const c = useColors();

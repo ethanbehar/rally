@@ -61,6 +61,7 @@ export default function You() {
           }} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(255,251,242,0.28)", flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="camera" size={15} color="#FFFBF2" /><T size={12.5} weight="black" color="#FFFBF2">{p.banner_path ? "banner" : "add banner"}</T>
           </Pressable>
+          <Pressable accessibilityLabel="Share your profile" hitSlop={8} onPress={() => Share.share({ message: `${p.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${p.id}` }).catch(() => {})} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="qr" size={16} color="#FFFBF2" /></Pressable>
           <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} hitSlop={10} style={{ padding: 6 }}><Icon name="menu" size={24} color="#FFFBF2" /></Pressable>
         </Row>
       </Hero>
@@ -77,7 +78,7 @@ export default function You() {
             <Icon name="eye" size={15} color={c.ink} /><T size={13.5} weight="black">preview</T>
           </Pressable>
         </Row>
-        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="bold" asis>{x}</T></View>)}</View> : null}
+        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 7, backgroundColor: c.soft }}><T size={12.5} weight="bold" color={c.muted2} asis>{x}</T></View>)}</View> : null}
         <Row gap={8}>
           <SoftButton flex label="edit profile" onPress={() => router.push("/settings?edit=1")} />
           <SoftButton flex label="share profile" onPress={() => router.push(`/u/${p.id}?share=1`)} />

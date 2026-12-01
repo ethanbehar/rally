@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, RefreshControl, TextInput, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Appear, Avatar, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
+import { Appear, Avatar, Badge, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Nudge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
 import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
@@ -63,8 +63,8 @@ export default function Home() {
       <Hero height={230} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
         <HeroTitle title="rally" right={
           <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6 }}>
-            <Icon name="bell" size={25} color="#FFFBF2" />
-            {unreadNotes ? <View style={{ position: "absolute", top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#E11D48", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}><T size={10.5} weight="black" color="#fff">{unreadNotes}</T></View> : null}
+            <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color="#FFFBF2" /></Nudge>
+            <Badge n={unreadNotes} style={{ position: "absolute", top: 0, right: 0 }} />
           </Pressable>
         } />
         {covers.length > 1 ? (
@@ -76,13 +76,16 @@ export default function Home() {
       <HeroSheet style={{ paddingHorizontal: 10 }}>
         <Row style={{ paddingHorizontal: 6 }}>
           <Icon name="cap" size={22} color={c.ink} />
-          <T size={26} weight="display" asis>{school.data?.short_name ?? "campus"}</T>
+          <Pressable accessibilityLabel="Open campus" onPress={() => router.push("/campus")} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <T size={26} weight="display" asis>{school.data?.short_name ?? "campus"}</T>
+            <View style={{ transform: [{ rotate: "90deg" }], marginTop: 3 }}><Icon name="chevron" size={16} color={c.muted} stroke={2.6} /></View>
+          </Pressable>
           <View style={{ flex: 1 }} />
-          <Pressable accessibilityLabel="Open tasks" onPress={() => router.push("/campus?seg=tasks")} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={18} color={c.ink} /></Pressable>
-          <Pressable accessibilityLabel="Post what's happening now" onPress={() => router.push("/compose?kind=pin")} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={18} color={c.ink} /></Pressable>
+          <Pressable accessibilityLabel="Open tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }], shadowColor: "#4E4440", shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } })}><Icon name="box" size={18} color={c.ink} /></Pressable>
+          <Pressable accessibilityLabel="Post what's happening now" onPress={() => router.push("/compose?kind=pin")} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }], shadowColor: "#4E4440", shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } })}><Icon name="camera" size={18} color={c.ink} /></Pressable>
         </Row>
         {hosting.map((h) => (
-          <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <View style={{ width: 42, height: 42, borderRadius: 11, backgroundColor: c.blue }} />
             <View style={{ flex: 1 }}>
               <T size={11.5} weight="black" color={c.roseInk}>hosting · {when(h.at)}</T>
@@ -112,7 +115,7 @@ export default function Home() {
             ) : (
               <Row gap={8}>
                 <View style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
-                  <TextInput value={dropText} onChangeText={setDropText} placeholder="answer to see your friends'" placeholderTextColor={c.faint} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                  <TextInput value={dropText} onChangeText={setDropText} placeholder="answer to see your friends'" placeholderTextColor={c.ph} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
                 </View>
                 <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={async () => { try { await api.answerDrop(dropText.trim()); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: dropText.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={17} color={dropText.trim() ? c.bg : c.muted} /></Pressable>
               </Row>
@@ -123,7 +126,7 @@ export default function Home() {
           <Card>
             <SectionHead title="something to do" action="see all" onAction={() => router.push("/map")} />
             {todo.map((t) => (
-              <Pressable key={t.key} onPress={t.onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
+              <Pressable key={t.key} onPress={t.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
                 {"avatar" in t && t.avatar ? <Avatar name={t.avatar.full_name} path={t.avatar.avatar_path} size={40} /> : (
                   <View style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: c[(t as any).icon.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={(t as any).icon.icon} size={18} /></View>
                 )}

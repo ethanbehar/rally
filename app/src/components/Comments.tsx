@@ -33,7 +33,7 @@ export function Comments({ type, id }: { type: "event" | "post" | "task" | "pin"
       ))}
       {!list.data?.length ? <T size={13.5} color={c.muted2}>no comments yet</T> : null}
       <Row gap={4} style={{ minHeight: 50, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
-        <TextInput value={draft} onChangeText={setDraft} placeholder="add a comment" placeholderTextColor={c.faint} style={{ flex: 1, minHeight: 42, paddingHorizontal: 10, fontSize: 16, color: c.ink, fontFamily: fonts.body }} onSubmitEditing={send} returnKeyType="send" />
+        <TextInput value={draft} onChangeText={setDraft} placeholder="add a comment" placeholderTextColor={c.ph} style={{ flex: 1, minHeight: 42, paddingHorizontal: 10, fontSize: 16, color: c.ink, fontFamily: fonts.body }} onSubmitEditing={send} returnKeyType="send" />
         <IconButton name="send" label="Send" onPress={send} size={18} bg={draft.trim() ? c.blue : "transparent"} />
       </Row>
     </View>

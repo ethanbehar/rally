@@ -11,7 +11,7 @@ import { friendlyError, signedUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { ReportSheet } from "./ReportSheet";
-import { ActionList, Avatar, Button, Field, IconButton, Row, Sheet, T, useToast } from "./ui";
+import { ActionList, Appear, Avatar, Button, Field, IconButton, Row, Sheet, T, useToast } from "./ui";
 
 type Person = { id: string; full_name: string; avatar_path: string | null };
 
@@ -174,8 +174,12 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           const parent = m.reply_to ? msgById.get(m.reply_to) : null;
           const counts = new Map<api.Reaction, { n: number; mine: boolean }>();
           (m.reactions ?? []).forEach((r) => { const x = counts.get(r.reaction) ?? { n: 0, mine: false }; counts.set(r.reaction, { n: x.n + 1, mine: x.mine || r.user_id === myId }); });
+          // a message that just arrived rises into place; older ones are simply there
+          const fresh = Date.now() - new Date(m.created_at).getTime() < 4000;
+          const Wrap = fresh ? Appear : View;
           return (
-            <Pressable onLongPress={() => setPicked(m)} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={{ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2 }}>
+            <Wrap {...(fresh ? { from: 8 } : {})}>
+            <Pressable onLongPress={() => setPicked(m)} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
               {first ? <Avatar name={who.full_name} path={who.avatar_path} size={38} /> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
                 {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis>{who.full_name}</T><T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
@@ -200,6 +204,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
                 ) : null}
               </View>
             </Pressable>
+            </Wrap>
           );
         }}
       />
@@ -214,7 +219,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         ) : null}
         <Row gap={2} style={{ minHeight: 52, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div, alignItems: "flex-end" }}>
           {canPhoto ? <IconButton name="plus" label="Add a photo or poll" onPress={() => (canPoll ? setAdd(true) : photo())} size={20} /> : null}
-          <TextInput value={draft} onChangeText={setDraft} placeholder={placeholder} placeholderTextColor={c.faint} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          <TextInput value={draft} onChangeText={setDraft} placeholder={placeholder} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           <IconButton name="send" label="Send message" onPress={send} size={18} bg={draft.trim() ? c.blue : "transparent"} />
         </Row>
       </View>

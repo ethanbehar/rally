@@ -207,7 +207,7 @@ export default function Social() {
             </View>
             <Row>
               <View style={{ flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
-                <TextInput value={newFolder} onChangeText={setNewFolder} placeholder="new folder name" placeholderTextColor={c.faint} maxLength={24} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                <TextInput value={newFolder} onChangeText={setNewFolder} placeholder="new folder name" placeholderTextColor={c.ph} maxLength={24} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
               </View>
               <Button small label="add" disabled={!newFolder.trim()} onPress={async () => { try { await api.setChatFolder(menuFor.id, newFolder.trim().toLowerCase()); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} />
             </Row>

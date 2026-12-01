@@ -99,9 +99,9 @@ function TaskForm() {
   return (
     <>
       <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-        <TextInput value={title} onChangeText={setTitle} placeholder="what do you need done?" placeholderTextColor={c.faint} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
+        <TextInput value={title} onChangeText={setTitle} placeholder="what do you need done?" placeholderTextColor={c.ph} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
         <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
-        <TextInput value={details} onChangeText={setDetails} placeholder="add details · what to bring, anything tricky" placeholderTextColor={c.faint} multiline maxLength={1000} style={{ minHeight: 70, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+        <TextInput value={details} onChangeText={setDetails} placeholder="add details · what to bring, anything tricky" placeholderTextColor={c.ph} multiline maxLength={1000} style={{ minHeight: 70, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
       </View>
       <Segmented options={[["service", "help with something"], ["pickup", "pick up & drop off"]]} value={tk} onChange={setTk} />
       <T size={13} weight="bold" color={c.muted2} onPress={() => router.push("/services")}>offering a service instead? set up bookings  ›</T>
@@ -179,9 +179,9 @@ function EventForm() {
         {cover ? <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo or flyer</T></Row>}
       </Pressable>
       <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-        <TextInput value={title} onChangeText={setTitle} placeholder="what's happening?" placeholderTextColor={c.faint} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
+        <TextInput value={title} onChangeText={setTitle} placeholder="what's happening?" placeholderTextColor={c.ph} maxLength={80} style={{ minHeight: 54, paddingHorizontal: 16, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
         <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
-        <TextInput value={desc} onChangeText={setDesc} placeholder="add details · what to expect, who it's for" placeholderTextColor={c.faint} multiline maxLength={2000} style={{ minHeight: 80, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+        <TextInput value={desc} onChangeText={setDesc} placeholder="add details · what to expect, who it's for" placeholderTextColor={c.ph} multiline maxLength={2000} style={{ minHeight: 80, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
       </View>
       <Row style={{ justifyContent: "space-between" }}>
         <T size={14} weight="bold">when</T>
@@ -254,12 +254,12 @@ function PinForm() {
       <PinSelector value={stop} onChange={setStop} />
       {stop === "lf" ? <Segmented options={[["lost", "i lost something"], ["found", "i found something"]]} value={lf} onChange={setLf} /> : null}
       <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-        <TextInput value={body} onChangeText={setBody} placeholder={PLACEHOLDER[pk]} placeholderTextColor={c.faint} multiline maxLength={80} style={{ minHeight: 64, padding: 16, fontSize: 17, fontFamily: fonts.bodyBold, color: c.ink }} />
+        <TextInput value={body} onChangeText={setBody} placeholder={PLACEHOLDER[pk]} placeholderTextColor={c.ph} multiline maxLength={80} style={{ minHeight: 64, padding: 16, fontSize: 17, fontFamily: fonts.bodyBold, color: c.ink }} />
         {photo ? <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: 12, marginLeft: 16, marginBottom: 8 }} /> : null}
         <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />
         <Row style={{ paddingHorizontal: 12 }}>
           <Icon name="pin" size={17} color={c.muted2} />
-          <TextInput value={place} onChangeText={setPlace} placeholder="where · e.g. Folsom Library" placeholderTextColor={c.faint} style={{ flex: 1, minHeight: 48, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+          <TextInput value={place} onChangeText={setPlace} placeholder="where · e.g. Folsom Library" placeholderTextColor={c.ph} style={{ flex: 1, minHeight: 48, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
           <IconButton name="camera" label="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} />
         </Row>
       </View>
