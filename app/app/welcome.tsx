@@ -25,6 +25,7 @@ export default function Welcome() {
           {Platform.OS === "web" ? <Button kind="outline" label="sign in on the web" onPress={() => router.push("/sign-in")} /> : null}
         </Row>
         <T size={13} color={c.muted}>you'll need your school email</T>
+        <T size={14} weight="bold" style={{ textDecorationLine: "underline" }} onPress={() => router.push("/visit/RPI")}>not a student yet? see what's on at RPI</T>
       </View>
       <View style={{ width: "100%", maxWidth: 980, flexDirection: "row", flexWrap: "wrap", gap: 16, justifyContent: "center" }}>
         {[

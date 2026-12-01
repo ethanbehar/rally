@@ -372,6 +372,20 @@ update public.thread_members set folder = 'x' where user_id <> auth.uid();
 reset role;
 do $$ begin if exists (select 1 from public.thread_members where folder = 'x') then raise exception 'someone set another person''s folder'; end if; end $$;
 
+-- ---------- guest view ----------
+select pg_temp.as_user(:'B');
+insert into public.events (school_id, org_id, title, starts_at, created_by) values (public.my_school(), current_setting('t.club')::uuid, 'open climb', now() + interval '3 days', auth.uid());
+insert into public.events (school_id, org_id, title, starts_at, created_by, visibility) values (public.my_school(), current_setting('t.club')::uuid, 'members only', now() + interval '3 days', auth.uid(), 'org');
+reset role;
+set role anon;
+do $$ begin
+  if (select count(*) from public.public_events('rpi') where title = 'open climb') <> 1 then raise exception 'guest can''t see a campus event'; end if;
+  if exists (select 1 from public.public_events('RPI') where title = 'members only') then raise exception 'guest sees a members-only event'; end if;
+  if (select members from public.public_orgs('RPI') where name = 'Climbing Club') < 1 then raise exception 'guest org list wrong'; end if;
+  if (select count(*) from public.public_school('rpi')) <> 1 then raise exception 'school lookup failed'; end if;
+end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

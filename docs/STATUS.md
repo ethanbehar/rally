@@ -61,6 +61,8 @@ the project up (person or model).
 - A real **map on the website** (OpenStreetMap via Leaflet) with layers and friend cards; **chat
   folders**; **wrapped** (your year, from your own activity); motion (cards lift in, presses spring,
   tab pill slides, save pops, loading shimmer).
+- **Guest view** at `/visit/RPI` (campus events and listed orgs, no account, no people) and a
+  **flyer maker** for event hosts (four styles, optional photo).
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
