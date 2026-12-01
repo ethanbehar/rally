@@ -290,6 +290,23 @@ select pg_temp.as_user(:'D');
 do $$ begin if (select count(*) from public.listings) <> 0 then raise exception 'sold listing still visible'; end if; end $$;
 reset role;
 
+-- ---------- stories ----------
+select pg_temp.as_user(:'D'); select public.request_friend(:'C'); reset role;
+select pg_temp.as_user(:'C'); select public.request_friend(:'D');
+insert into public.stories (image_path, caption) values ('c/story.jpg', 'at the union');
+select pg_temp.expect_error($q$insert into public.stories (image_path, expires_at) values ('c/long.jpg', now() + interval '30 days')$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'D');
+do $$ begin if (select count(*) from public.stories) <> 1 then raise exception 'friend can''t see the story'; end if; end $$;
+reset role;
+select pg_temp.as_user(:'B');
+do $$ begin if (select count(*) from public.stories) <> 0 then raise exception 'non-friend sees a story'; end if; end $$;
+reset role;
+update public.stories set expires_at = now() - interval '1 minute';
+select pg_temp.as_user(:'D');
+do $$ begin if (select count(*) from public.stories) <> 0 then raise exception 'expired story still visible'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

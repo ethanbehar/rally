@@ -54,9 +54,12 @@ the project up (person or model).
 - Added: student **deals** (admins add them), **class-year spaces** (one chat per class year, joined
   automatically), **class schedule** on your profile, who's-in list, add to calendar, photo viewer,
   invite friends.
+- Also added: **study spots** with check-ins, **message requests**, **move-out swap and housing**
+  listings, **stories** (24 hours, friends only), the composer as a sheet with sign-ups and audience.
+- Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
+  every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
-  message requests and chat folders; stories, study spots, housing, move-out swap, Greek rush and bid
-  day, live vote, flyer maker, wrapped, guest/prospective-student mode, organizer web dashboard.
+  chat folders; Greek rush and bid day, live vote, flyer maker, wrapped, guest/prospective-student mode, organizer web dashboard.
 
 ## Not built yet
 

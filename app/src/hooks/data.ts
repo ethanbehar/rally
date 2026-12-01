@@ -16,6 +16,7 @@ export const useClassSpace = () => useQuery({ queryKey: ["classSpace"], queryFn:
 export const useClassBlocks = (userId?: string) => useQuery({ queryKey: ["classBlocks", userId ?? "me"], queryFn: () => api.classBlocks(userId) });
 export const useStudySpots = () => useQuery({ queryKey: ["studySpots"], queryFn: api.studySpots, refetchInterval: 60_000 });
 export const useListings = (kind: api.Listing["kind"]) => useQuery({ queryKey: ["listings", kind], queryFn: () => api.listings(kind) });
+export const useStories = () => useQuery({ queryKey: ["stories"], queryFn: api.stories, refetchInterval: 120_000 });
 export const useFeed = () => useQuery({ queryKey: ["feed"], queryFn: api.feed });
 export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
 export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });

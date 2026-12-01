@@ -3,6 +3,7 @@ import { useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
+import { StoryStrip } from "@/components/Stories";
 import { Avatar, Button, Empty, Hero, HeroTitle, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import { useActiveTasks, useFriendLocations, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -74,7 +75,7 @@ export default function Social() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Hero height={170}>
+      <Hero height={236}>
         <HeroTitle title="social" sub="friends, chats and orgs" right={
           <Pressable accessibilityLabel="Open the friends map" onPress={() => router.push("/map")} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="map" size={20} color="#FFFBF2" /></Pressable>
         } />
@@ -85,7 +86,8 @@ export default function Social() {
           </View>
           {out.slice(0, 4).map((l) => <View key={l.user_id} style={{ borderRadius: 20, borderWidth: 2, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>)}
         </Pressable>
-        <Row gap={8} style={{ marginTop: 14 }}>
+        <StoryStrip />
+        <Row gap={8} style={{ marginTop: 12 }}>
           <View style={{ flex: 1, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "rgba(255,251,242,0.3)", borderWidth: 1, borderColor: "rgba(255,251,242,0.6)" }}>
             <Icon name="search" size={17} color="#FFFBF2" />
             <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor="rgba(255,251,242,0.85)" autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: "#FFFBF2", fontFamily: fonts.body }} />

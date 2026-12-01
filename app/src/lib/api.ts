@@ -502,3 +502,18 @@ export async function createListing(a: Pick<Listing, "kind" | "title" | "price_c
 }
 export async function setListingStatus(id: string, status: Listing["status"]) { check(await supabase.from("listings").update({ status }).eq("id", id)); }
 export async function deleteListing(id: string) { check(await supabase.from("listings").delete().eq("id", id)); }
+
+// ---------- stories (added in a later database update; quiet until it's applied) ----------
+export type Story = { id: string; user_id: string; image_path: string; caption: string | null; place_name: string | null; created_at: string; user?: Pick<Profile, "id" | "full_name" | "avatar_path"> };
+/** Live stories from me and my friends, grouped by person, newest people first. */
+export async function stories(): Promise<{ user: NonNullable<Story["user"]>; items: Story[] }[]> {
+  const r = await supabase.from("stories").select(`*, user:profiles(${card})`).order("created_at");
+  if (r.error) return [];
+  const by = new Map<string, { user: NonNullable<Story["user"]>; items: Story[] }>();
+  for (const st of r.data as Story[]) { if (!st.user) continue; const g = by.get(st.user_id) ?? { user: st.user, items: [] }; g.items.push(st); by.set(st.user_id, g); }
+  return [...by.values()].sort((a, b) => b.items[b.items.length - 1].created_at.localeCompare(a.items[a.items.length - 1].created_at));
+}
+export async function postStory(image_path: string, caption?: string, place_name?: string) {
+  check(await supabase.from("stories").insert({ image_path, caption: caption ?? null, place_name: place_name ?? null }));
+}
+export async function deleteStory(id: string) { check(await supabase.from("stories").delete().eq("id", id)); }
