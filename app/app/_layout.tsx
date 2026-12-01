@@ -3,6 +3,7 @@ import { Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { Caveat_700Bold } from "@expo-google-fonts/caveat";
 import { StripeProvider } from "@/lib/pay";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { persistCache } from "@/lib/cachePersist";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
 import { Stack, router, useSegments } from "expo-router";
@@ -18,7 +19,8 @@ import { listenForTaps } from "@/lib/push";
 import { useColors, useIsDark } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1 } } });
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } });
+persistCache(qc);
 
 // pages anyone can open on the website without an account
 const PUBLIC = new Set(["e", "privacy", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);

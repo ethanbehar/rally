@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import { MapView, Marker } from "@/components/Map";
-import { DragNumber, StopSlider, useDragDown } from "@/components/gestures";
+import { DragNumber, StopSlider, useDragDown, useDragPick } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
@@ -33,6 +33,7 @@ export default function Compose() {
   const drag = useDragDown(() => (router.canGoBack() ? router.back() : router.replace("/")));
   const [kind, setKind] = useState<Kind>(params.kind ?? "task");
   const TABS: [Kind, string, "dollar" | "star" | "pin"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"]];
+  const kindDrag = useDragPick((i) => { const k = TABS[i]?.[0]; if (k) setKind(k); });
   // a sheet riding over the gradient, with the three kinds as icon tabs (as in the prototype)
   return (
     <View style={[{ flex: 1, backgroundColor: "rgba(40,20,10,0.16)" }, Platform.OS === "web" ? ({ backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)" } as object) : null, Platform.OS === "web" ? ({ animationName: "rl-fabopen", animationDuration: "0.5s", animationTimingFunction: "cubic-bezier(0.32,0.72,0,1)", animationFillMode: "both" } as object) : null]}>
@@ -42,11 +43,11 @@ export default function Compose() {
         <Animated.View style={{ flex: 1, marginHorizontal: 10, marginBottom: -60, paddingBottom: 60, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 }, transform: [{ translateY: drag.y }] }}>
           <View {...drag.handlers} style={{ height: 24, justifyContent: "center" }}><View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 4 }} /></View>
           <Row style={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 10 }}>
-            <View style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 14, backgroundColor: c.soft }}>
+            <View {...kindDrag.row} style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 14, backgroundColor: c.soft }}>
               {TABS.map(([k, label, icon]) => {
                 const on = kind === k;
                 return (
-                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setKind(k)} style={{ flex: 1, height: 50, borderRadius: 11, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", shadowColor: "#4E4440", shadowOpacity: on ? 0.1 : 0, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
+                  <Pressable key={k} {...kindDrag.item(TABS.findIndex((x) => x[0] === k))} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setKind(k)} style={{ flex: 1, height: 50, borderRadius: 11, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", shadowColor: "#4E4440", shadowOpacity: on ? 0.1 : 0, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
                     <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : "transparent" }}><Icon name={icon} size={15} color={on ? c.pinkInk : c.muted2} /></View>
                     <T size={12} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted2}>{label}</T>
                   </Pressable>
@@ -55,9 +56,9 @@ export default function Compose() {
             </View>
             <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} bg={c.soft} />
           </Row>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, gap: 12, paddingBottom: 80, ...BOUNCE }}>
+          <View style={{ flex: 1 }} {...drag.body}><ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, gap: 12, paddingBottom: 80, ...BOUNCE }}>
             {kind === "task" ? <TaskForm /> : kind === "event" ? <EventForm /> : <PinForm />}
-          </ScrollView>
+          </ScrollView></View>
         </Animated.View>
       </SafeAreaView>
     </View>

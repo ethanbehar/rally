@@ -43,6 +43,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
+  const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
   const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
 
@@ -268,7 +269,7 @@ export default function Home() {
         ListFooterComponent={<View style={{ height: 600, backgroundColor: c.bg }} />}
         ListHeaderComponent={header}
         ListEmptyComponent={feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
-        refreshControl={<RefreshControl refreshing={feed.isRefetching} onRefresh={() => { feed.refetch(); pins.refetch(); week.refetch(); }} tintColor={c.rose} />}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :

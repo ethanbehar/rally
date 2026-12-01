@@ -1,3 +1,4 @@
+import { tap } from "@/lib/haptics";
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, View } from "react-native";
@@ -32,9 +33,29 @@ function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: 
   const cell = navHide.interpolate({ inputRange: [0, 1], outputRange: [(W - 28 - 14) / TABS.length, (W - 148 - 14) / TABS.length] });
   const labelH = navHide.interpolate({ inputRange: [0, 1], outputRange: [15, 0] });
   const labelOp = navHide.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" });
+  // hold and drag along the bar: the pill follows your finger and you land on the tab you let go over
+  const dragBar = useRef({ x0: 0, on: false, at: index });
+  const cellNow = (W - 28 - 14) / TABS.length;
+  const fx = (e: any) => (e.nativeEvent.touches?.[0]?.pageX ?? e.nativeEvent.changedTouches?.[0]?.pageX ?? 0) as number;
+  const barTouch = {
+    onTouchStart: (e: any) => { dragBar.current = { x0: fx(e), on: false, at: index }; },
+    onTouchMove: (e: any) => {
+      const d = dragBar.current, px = fx(e);
+      if (!d.on) { if (Math.abs(px - d.x0) < 10) return; d.on = true; setNavHidden(false); }
+      const f = Math.max(0, Math.min(TABS.length - 1, (px - 20) / cellNow - 0.5));
+      x.setValue(f);
+      const i = Math.round(f);
+      if (i !== d.at) { d.at = i; tap(); }
+    },
+    onTouchEnd: () => {
+      const d = dragBar.current; if (!d.on) return; d.on = false;
+      if (d.at !== index) go(TABS[d.at].name);
+      else Animated.timing(x, { toValue: index, duration: 220, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start();
+    },
+  };
   if (!W) return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 0, right: 0, bottom, height: 1 }} />;
   return (
-    <Animated.View style={{ position: "absolute", left: side, right: side, bottom, flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: scheme === "dark" ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
+    <Animated.View {...barTouch} style={{ position: "absolute", left: side, right: side, bottom, flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: scheme === "dark" ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
       <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: cellH, borderRadius: 22, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: Animated.multiply(x, cell) }] }} />
       {TABS.map((t, i) => {
         const on = index === i;

@@ -73,7 +73,27 @@ export function useDragDown(onClose: () => void) {
     },
     onPanResponderTerminate: () => Animated.timing(y, { toValue: 0, duration: 200, useNativeDriver: false }).start(),
   }), [y]);
-  return { y, handlers: pan.panHandlers };
+  // the body of the sheet: once its own scrolling is at the top, pulling down anywhere moves the whole sheet
+  const st = useRef({ y0: 0, on: false, base: 0, last: 0, t: 0, scroll: 0 });
+  const [locked, setLocked] = useState(false);   // the inner list holds still while the sheet is being dragged
+  const finish = (d: number, fast: boolean) => {
+    setLocked(false);
+    if (d > 110 || fast) Animated.timing(y, { toValue: 900, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { close.current(); setTimeout(() => y.setValue(0), 60); });
+    else Animated.timing(y, { toValue: 0, duration: 300, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
+  };
+  const body = {
+    onTouchStart: (e: GestureResponderEvent) => { st.current = { ...st.current, y0: pageY(e), on: false, base: 0, last: 0, t: Date.now() }; },
+    onTouchMove: (e: GestureResponderEvent) => {
+      const c = st.current, dy = pageY(e) - c.y0;
+      if (!c.on) { if (dy > 8 && c.scroll <= 0) { c.on = true; c.base = dy; setLocked(true); } else return; }
+      c.last = Math.max(0, dy - c.base);
+      y.setValue(c.last);
+    },
+    onTouchEnd: () => { const c = st.current; if (!c.on) return; c.on = false; finish(c.last, c.last > 40 && c.last / Math.max(1, Date.now() - c.t) > 0.9); },
+    onTouchCancel: () => { const c = st.current; if (!c.on) return; c.on = false; finish(0, false); },
+  };
+  const onScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => { st.current.scroll = e.nativeEvent.contentOffset.y; };
+  return { y, handlers: pan.panHandlers, body, onScroll, locked };
 }
 
 /** A knob on a line with a few stops: tap a stop or drag the knob and it snaps to the nearest. */
@@ -202,4 +222,28 @@ export function useDrop(max: number, onDown?: () => void) {
   };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current.scroll = e.nativeEvent.contentOffset.y; };
   return { y, touch, onScroll, down, raise: () => snap(false) };
+}
+
+
+/** Hold and drag along a row of choices (tabs, segments): whatever is under your finger gets picked, the way the
+ *  prototype's switchers work. Spread `row` on the row and give each choice `item(i)` so its place is known. */
+export function useDragPick(onPick: (i: number) => void) {
+  const pick = useRef(onPick); pick.current = onPick;
+  const ref = useRef<View>(null);
+  const boxes = useRef<{ x: number; w: number }[]>([]);
+  const g = useRef({ left: 0, x0: 0, y0: 0, on: false, last: -1 });
+  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
+  const at = (x: number) => { const b = boxes.current; let best = -1, d = 1e9; b.forEach((r, i) => { if (!r) return; const dist = x < r.x ? r.x - x : x > r.x + r.w ? x - (r.x + r.w) : 0; if (dist < d) { d = dist; best = i; } }); return best; };
+  const row = {
+    ref,
+    onTouchStart: (e: GestureResponderEvent) => { g.current = { ...g.current, x0: px(e), y0: pageY(e), on: false, last: -1 }; ref.current?.measureInWindow((x) => { g.current.left = x; }); },
+    onTouchMove: (e: GestureResponderEvent) => {
+      const c = g.current, x = px(e);
+      if (!c.on) { if (Math.abs(x - c.x0) < 10 || Math.abs(pageY(e) - c.y0) > Math.abs(x - c.x0)) return; c.on = true; }
+      const i = at(x - c.left);
+      if (i >= 0 && i !== c.last) { c.last = i; pick.current(i); }
+    },
+  };
+  const item = (i: number) => ({ onLayout: (e: { nativeEvent: { layout: { x: number; width: number } } }) => { boxes.current[i] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; } });
+  return { row, item };
 }

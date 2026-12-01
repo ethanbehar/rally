@@ -17,7 +17,7 @@ import { tap, thump } from "@/lib/haptics";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
-import { useDragDown, useEdgeBack } from "./gestures";
+import { useDragPick, useDragDown, useEdgeBack } from "./gestures";
 
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
@@ -80,8 +80,8 @@ export function SheetScreen({ children, pad = true }: { children: ReactNode; pad
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: insets.top + 34, backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
-          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: 120 }}>{children}</View>
+        <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
+          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: 120 }} {...drag.body}>{children}</View>
         </ScrollView>
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
@@ -113,17 +113,13 @@ function PushIn({ children }: { children: ReactNode }) {
     if (Platform.OS === "web") Animated.timing(v, { toValue: 1, duration: 380, easing: bez(ease.sheet), useNativeDriver: false }).start();
   }, [v]);
   if (Platform.OS !== "web") return <View style={{ flex: 1 }}>{children}</View>;
-  return <Animated.View style={{ flex: 1, opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [26, 0] }) }] }}>{children}</Animated.View>;
+  return <Animated.View style={{ flex: 1, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>{children}</Animated.View>;
 }
 
 /** A tab's content fades up a few points each time the tab is opened. */
 export function TabIn({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useFocusEffect(useCallback(() => {
-    v.setValue(0);
-    Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
-  }, [v]));
-  return <Animated.View style={[{ flex: 1 }, style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}>{children}</Animated.View>;
+  // tabs used to fade up from blank on every visit, which read as a flash; they simply stay put now
+  return <View style={[{ flex: 1 }, style]}>{children}</View>;
 }
 
 /** Pops in from small, the way menu items and badges arrive. */
@@ -295,13 +291,17 @@ export function IconButton({ name, onPress, label, size = 20, bg, square }: { na
  *  one bold with an ink bar that grows in) for switching what a page shows; otherwise it is a row of pills for forms. */
 export function Segmented<K extends string>({ options, value, onChange, look = "chips" }: { options: [K, string][]; value: K; onChange: (k: K) => void; look?: "tabs" | "chips" }) {
   const c = useColors();
+  // hold and drag across the choices to switch, as well as tapping one
+  const dp = useDragPick((i) => { const k = options[i]?.[0]; if (k !== undefined && k !== value) { tap(); onChange(k); } });
   if (look === "chips") {
-    return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{options.map(([k, label]) => <Chip key={k} label={label} on={value === k} onPress={() => onChange(k)} />)}</View>;
+    return <View {...dp.row} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{options.map(([k, label], i) => <View key={k} {...dp.item(i)}><Chip label={label} on={value === k} onPress={() => onChange(k)} /></View>)}</View>;
   }
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: c.div }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingRight: 8 }}>
-        {options.map(([k, label]) => <SegTab key={k} label={label} on={value === k} onPress={() => onChange(k)} />)}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View {...dp.row} style={{ flexDirection: "row", gap: 16, paddingRight: 8 }}>
+          {options.map(([k, label], i) => <View key={k} {...dp.item(i)}><SegTab label={label} on={value === k} onPress={() => onChange(k)} /></View>)}
+        </View>
       </ScrollView>
     </View>
   );
@@ -428,7 +428,7 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
             {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><Pressable accessibilityLabel="Close" hitSlop={8} onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={c.ink} /></Pressable></View> : null}
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }}>{children}</View></ScrollView>
+          <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}>{children}</View></ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
