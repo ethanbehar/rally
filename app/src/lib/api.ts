@@ -517,3 +517,35 @@ export async function postStory(image_path: string, caption?: string, place_name
   check(await supabase.from("stories").insert({ image_path, caption: caption ?? null, place_name: place_name ?? null }));
 }
 export async function deleteStory(id: string) { check(await supabase.from("stories").delete().eq("id", id)); }
+
+// ---------- Greek rush + live votes (added in a later database update; quiet until it's applied) ----------
+export type RushStatus = "interested" | "invited" | "bid" | "accepted" | "declined";
+export async function myRush(orgId: string): Promise<RushStatus | null> {
+  const r = await supabase.from("rush_interest").select("status").eq("org_id", orgId).eq("user_id", await uid()).maybeSingle();
+  return r.error ? null : ((r.data as { status: RushStatus } | null)?.status ?? null);
+}
+export async function rushList(orgId: string) {
+  const r = await supabase.from("rush_interest").select(`user_id, note, status, created_at, user:profiles!rush_interest_user_id_fkey(${card}, class_year)`).eq("org_id", orgId).order("created_at");
+  return r.error ? [] : (r.data as any[] as { user_id: string; note: string | null; status: RushStatus; user: Pick<Profile, "id" | "full_name" | "avatar_path" | "class_year"> }[]);
+}
+export const rushSignUp = async (orgId: string, about?: string) => check(await supabase.rpc("rush_sign_up", { o: orgId, about: about ?? null }));
+export const rushWithdraw = async (orgId: string) => check(await supabase.rpc("rush_withdraw", { o: orgId }));
+export const rushSet = async (orgId: string, userId: string, status: "interested" | "invited" | "bid" | "declined") => check(await supabase.rpc("rush_set", { o: orgId, uid: userId, new_status: status }));
+export const rushRespond = async (orgId: string, accept: boolean) => check(await supabase.rpc("rush_respond", { o: orgId, accept }));
+
+export type LiveVote = { id: string; event_id: string; question: string; options: string[]; open: boolean; mine: number | null; results: number[] | null };
+/** The newest vote at an event, with my ballot and (for hosts, or once closed) the tally. */
+export async function liveVote(eventId: string): Promise<LiveVote | null> {
+  const r = await supabase.from("live_votes").select("*").eq("event_id", eventId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (r.error || !r.data) return null;
+  const v = r.data as any;
+  const [mine, res] = await Promise.all([
+    supabase.from("live_ballots").select("option_idx").eq("vote_id", v.id).maybeSingle(),
+    supabase.rpc("live_vote_results", { v: v.id }),
+  ]);
+  const rows = (res.data ?? []) as { option_idx: number; votes: number }[];
+  return { id: v.id, event_id: v.event_id, question: v.question, options: v.options, open: v.open, mine: (mine.data as any)?.option_idx ?? null, results: rows.length ? v.options.map((_: string, i: number) => rows.find((x) => x.option_idx === i)?.votes ?? 0) : null };
+}
+export const startLiveVote = async (eventId: string, question: string, options: string[]) => check(await supabase.rpc("start_live_vote", { e: eventId, question, options })) as string;
+export const closeLiveVote = async (voteId: string) => check(await supabase.rpc("close_live_vote", { v: voteId }));
+export const castLiveVote = async (voteId: string, idx: number) => check(await supabase.rpc("cast_live_vote", { v: voteId, idx }));

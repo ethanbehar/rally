@@ -29,6 +29,10 @@ export default function EventScreen() {
   const threads = useThreads();
   const [shareOpen, setShareOpen] = useState(false);
   const [whoOpen, setWhoOpen] = useState(false);
+  const vote = useQuery({ queryKey: ["event", id, "vote"], queryFn: () => api.liveVote(id), refetchInterval: 8000 });
+  const [voteOpen, setVoteOpen] = useState(false);
+  const [vq, setVq] = useState("");
+  const [vopts, setVopts] = useState(["", ""]);
   const [code, setCode] = useState<string | null>(null);     // host: the code to show the room
   const [entry, setEntry] = useState("");                    // guest: the code they type
   const [checkOpen, setCheckOpen] = useState(false);
@@ -82,6 +86,27 @@ export default function EventScreen() {
         </Card>
       ) : null}
       {e.description ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{e.description}</T></View> : null}
+      {vote.data ? (() => {
+        const v = vote.data!;
+        const total = v.results ? v.results.reduce((a, b) => a + b, 0) : 0;
+        return (
+          <Card>
+            <Row><T size={12.5} weight="black" color={v.open ? c.roseInk : c.muted2} style={{ flex: 1 }}>{v.open ? "live vote" : "vote closed"}</T>{v.results ? <T size={12.5} color={c.muted2}>{total} {total === 1 ? "vote" : "votes"}</T> : null}</Row>
+            <T size={18} weight="display" asis>{v.question}</T>
+            {v.options.map((o, i) => {
+              const n = v.results?.[i] ?? 0, mineHere = v.mine === i;
+              return (
+                <Pressable key={i} disabled={!v.open} accessibilityRole="button" accessibilityLabel={`Vote for ${o}`} onPress={async () => { try { await api.castLiveVote(v.id, i); vote.refetch(); } catch (er) { toast(friendlyError(er)); } }} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: mineHere ? c.ink : c.line, overflow: "hidden", justifyContent: "center" }}>
+                  {v.results ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${total ? (n / total) * 100 : 0}%`, backgroundColor: mineHere ? c.blue : c.soft }} /> : null}
+                  <Row style={{ paddingHorizontal: 12 }}><T size={15} weight={mineHere ? "black" : "bold"} asis style={{ flex: 1 }}>{o}</T>{v.results ? <T size={14} weight="black" color={c.muted2}>{n}</T> : mineHere ? <Icon name="check" size={16} color={c.ink} /> : null}</Row>
+                </Pressable>
+              );
+            })}
+            {v.open && !v.results ? <T size={12} color={c.muted2}>{v.mine === null ? "tap to vote · you can change it until voting closes" : "your vote is in · results show when voting closes"}</T> : null}
+            {canEdit && v.open ? <Button small kind="outline" label="close voting" onPress={async () => { try { await api.closeLiveVote(v.id); vote.refetch(); } catch (er) { toast(friendlyError(er)); } }} /> : null}
+          </Card>
+        );
+      })() : null}
       {checkinOpen && !canEdit ? (
         myRow?.checked_in_at ? <Card><Row><Icon name="check" color={c.money} /><T size={15} weight="black">you're checked in</T></Row></Card>
           : <Button kind="ink" icon="check" label="check in" onPress={() => setCheckOpen(true)} />
@@ -117,6 +142,7 @@ export default function EventScreen() {
             }} />
             <Button small kind="soft" icon="megaphone" label="post an update" style={{ flex: 1 }} onPress={() => setUpd(true)} />
           </Row>
+          <Button small kind="soft" icon="poll" label="start a live vote" onPress={() => { setVq(""); setVopts(["", ""]); setVoteOpen(true); }} />
           <T size={12.5} color={c.muted2}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>
           {(checkedIn.data ?? []).slice(0, 30).map((p) => (
             <Row key={p.user_id}><Avatar name={p.full_name} path={p.avatar_path} size={28} /><T size={14} weight="bold" asis>{p.full_name}</T></Row>
@@ -125,6 +151,16 @@ export default function EventScreen() {
       ) : null}
       <Comments type="event" id={e.id} />
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
+      <Sheet open={voteOpen} onClose={() => setVoteOpen(false)} title="live vote" sub="everyone at the event votes from this page · ballots are secret">
+        <Field value={vq} onChangeText={setVq} placeholder="e.g. best pitch?" maxLength={120} />
+        {vopts.map((o, i) => <Field key={i} value={o} onChangeText={(t) => setVopts(vopts.map((x, j) => (j === i ? t : x)))} placeholder={`option ${i + 1}`} maxLength={60} />)}
+        {vopts.length < 12 ? <T size={13} weight="bold" color={c.muted2} onPress={() => setVopts([...vopts, ""])}>add an option</T> : null}
+        <Button label="start voting" onPress={async () => {
+          const clean = vopts.map((x) => x.trim()).filter(Boolean);
+          if (vq.trim().length < 2 || clean.length < 2) { toast("add a question and at least two options"); return; }
+          try { await api.startLiveVote(e.id, vq.trim(), clean); setVoteOpen(false); vote.refetch(); toast("voting is open"); } catch (er) { toast(friendlyError(er)); }
+        }} />
+      </Sheet>
       <Sheet open={whoOpen} onClose={() => setWhoOpen(false)} title="who's in" sub={`${going.length} going · ${rows.length} saved`}>
         {[...going, ...rows.filter((r) => r.status !== "going")].map((r) => (
           <Pressable key={r.user.id} onPress={() => { setWhoOpen(false); router.push(`/u/${r.user.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>

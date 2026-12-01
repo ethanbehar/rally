@@ -21,6 +21,7 @@ export default function OrgScreen() {
   const [rep, setRep] = useState(false);
   const [busy, setBusy] = useState(false);
   const status = useQuery({ queryKey: ["org", id, "myStatus"], queryFn: () => api.myOrgStatus(id) });
+  const rush = useQuery({ queryKey: ["org", id, "myRush"], queryFn: () => api.myRush(id) });
   if (!q.data) return <Screen title=""><Loading /></Screen>;
   const { org: o, members, events } = q.data;
   const mine = members.find((m) => m.user?.id === me.data?.id);
@@ -62,6 +63,32 @@ export default function OrgScreen() {
         </Row>
       </Card>
       <Button label={mine ? "leave" : status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && (status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited"))} onPress={join} />
+      {o.kind === "greek" && !mine ? (
+        <Card>
+          <T size={13} weight="black" color={c.muted2}>rush</T>
+          {rush.data === "bid" ? (
+            <>
+              <T size={18} weight="display" asis>you got a bid from {o.name}</T>
+              <Row>
+                <Button kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, false); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, true); toast("welcome · the chapter chat is in social"); q.refetch(); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
+              </Row>
+            </>
+          ) : rush.data === "invited" ? <T size={15} weight="bold" asis>you're invited to their rush events · watch for them in your feed</T>
+            : rush.data === "interested" ? (
+            <>
+              <T size={15} weight="bold">you're on their list · only the chapter's officers can see that</T>
+              <T size={13} weight="black" color={c.muted2} onPress={async () => { try { await api.rushWithdraw(o.id); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }}>take me off</T>
+            </>
+          ) : rush.data === "declined" ? <T size={14} color={c.muted2}>rush with this chapter has closed for you</T>
+            : (
+            <>
+              <T size={14} asis>interested in {o.name}? let them know. only the chapter's officers see who signed up.</T>
+              <Button kind="soft" label="i'm interested" onPress={async () => { try { await api.rushSignUp(o.id); toast("you're on their list"); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
+            </>
+          )}
+        </Card>
+      ) : null}
       {mine && mine.role !== "member" ? <Button kind="soft" icon="tool" label="manage" onPress={() => router.push(`/org/manage/${o.id}`)} /> : null}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       <T size={13} weight="black" color={c.muted2}>coming up</T>

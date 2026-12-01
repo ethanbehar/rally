@@ -307,6 +307,56 @@ select pg_temp.as_user(:'D');
 do $$ begin if (select count(*) from public.stories) <> 0 then raise exception 'expired story still visible'; end if; end $$;
 reset role;
 
+-- ---------- rush ----------
+update public.orgs set kind = 'greek' where name = 'Climbing Club';
+select pg_temp.as_user(:'B');
+select pg_temp.expect_error($q$select public.rush_sign_up(current_setting('t.club')::uuid)$q$, 'already a member');
+reset role;
+select pg_temp.as_user(:'D');
+select public.rush_sign_up(current_setting('t.club')::uuid, 'met you at the cookout');
+select pg_temp.expect_error($q$select public.rush_respond(current_setting('t.club')::uuid, true)$q$, 'no bid');
+select pg_temp.expect_error($q$select public.rush_set(current_setting('t.club')::uuid, auth.uid(), 'bid')$q$, 'officers only');
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select count(*) from public.rush_interest) <> 0 then raise exception 'a member can see who is rushing'; end if; end $$;
+reset role;
+select pg_temp.as_user(:'B');
+do $$ begin if (select count(*) from public.rush_interest) <> 1 then raise exception 'officer can''t see the rush list'; end if; end $$;
+select pg_temp.expect_error($q$select public.rush_set(current_setting('t.club')::uuid, '00000000-0000-0000-0000-0000000000d1', 'accepted')$q$, 'officers can set');
+select public.rush_set(current_setting('t.club')::uuid, :'D', 'bid');
+reset role;
+select pg_temp.as_user(:'D');
+select public.rush_respond(current_setting('t.club')::uuid, true);
+do $$ begin
+  if public.org_role(current_setting('t.club')::uuid) is distinct from 'member' then raise exception 'accepting a bid should make you a member'; end if;
+end $$;
+reset role;
+
+-- ---------- live votes ----------
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$select public.start_live_vote('33333333-0000-0000-0000-000000000001', 'best pitch?', array['a', 'b'])$q$, 'hosts only');
+reset role;
+select pg_temp.as_user(:'B');
+select set_config('t.lv', public.start_live_vote(:'EV', 'best pitch?', array['team a', 'team b'])::text, false);
+reset role;
+select pg_temp.as_user(:'C');
+select public.cast_live_vote(current_setting('t.lv')::uuid, 0);
+select public.cast_live_vote(current_setting('t.lv')::uuid, 1);
+select pg_temp.expect_error($q$select public.cast_live_vote(current_setting('t.lv')::uuid, 7)$q$, 'no such option');
+do $$ begin if (select count(*) from public.live_vote_results(current_setting('t.lv')::uuid)) <> 0 then raise exception 'voters see the tally before it closes'; end if; end $$;
+reset role;
+select pg_temp.as_user(:'D'); select public.cast_live_vote(current_setting('t.lv')::uuid, 1);
+do $$ begin if (select count(*) from public.live_ballots) <> 1 then raise exception 'ballots should be secret'; end if; end $$;
+reset role;
+select pg_temp.as_user(:'B');
+do $$ begin if (select votes from public.live_vote_results(current_setting('t.lv')::uuid) where option_idx = 1) <> 2 then raise exception 'host tally wrong'; end if; end $$;
+select public.close_live_vote(current_setting('t.lv')::uuid);
+reset role;
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$select public.cast_live_vote(current_setting('t.lv')::uuid, 0)$q$, 'closed');
+do $$ begin if (select votes from public.live_vote_results(current_setting('t.lv')::uuid) where option_idx = 1) <> 2 then raise exception 'results should show after closing'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

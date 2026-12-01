@@ -56,6 +56,8 @@ the project up (person or model).
   invite friends.
 - Also added: **study spots** with check-ins, **message requests**, **move-out swap and housing**
   listings, **stories** (24 hours, friends only), the composer as a sheet with sign-ups and audience.
+- **Greek rush** (interested → invited → bid → accept, officers-only list) and **live votes** at events
+  (secret ballots, tally shown to hosts live and to everyone once closed).
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
