@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
-import { Avatar, Button, Card, Faces, IconButton, Loading, Row, Screen, T, VerifiedBadge, useToast } from "@/components/ui";
+import { Avatar, Button, Card, Faces, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast } from "@/components/ui";
 import { useFriends, useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -38,16 +38,23 @@ export default function OrgScreen() {
   };
 
   return (
-    <Screen title="" right={<IconButton name="flag" label="Report" onPress={() => setRep(true)} />}>
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 140 }}>
+      <Hero height={104}>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color="#FFFBF2" /></Pressable>
+          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color="#FFFBF2" /></Pressable>
+        </Row>
+      </Hero>
+      <View style={{ paddingHorizontal: 16, marginTop: -52, gap: 14 }}>
       <Row style={{ alignItems: "flex-end" }}>
-        <Avatar name={o.name} path={o.logo_path} size={72} square bg={o.color} />
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ borderRadius: 22, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={84} square bg={o.color} /></View>
+        <View style={{ flex: 1, gap: 2, paddingBottom: 4 }}>
           <Row gap={6}><T size={23} weight="display" asis style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={17} /> : null}</Row>
           <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · in review" : ""}</T>
         </View>
       </Row>
       {o.tagline ? <T size={15} asis>{o.tagline}</T> : null}
-      <Card onPress={() => {}}>
+      <Card>
         <Row>
           <Icon name="people" color={c.muted2} />
           <T size={15} weight="black" style={{ flex: 1 }}>{members.length} members</T>
@@ -73,7 +80,8 @@ export default function OrgScreen() {
           <T size={12.5} color={c.muted2}>{m.title ?? m.role}</T>
         </Pressable>
       ))}
+      </View>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
-    </Screen>
+    </ScrollView>
   );
 }
