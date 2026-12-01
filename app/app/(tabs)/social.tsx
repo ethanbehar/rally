@@ -35,6 +35,7 @@ export default function Social() {
   const [space, setSpace] = useState<string | null>(null);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
+  const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
   const [runOpen, setRunOpen] = useState(false);
   const [railAdd, setRailAdd] = useState(false);
   const [waved, setWaved] = useState<Record<string, boolean>>({});
@@ -170,7 +171,7 @@ export default function Social() {
         {/* the title stays put while the chats scroll under it */}
         <View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden" }}>
         {space ? null : (
-          <Row style={{ paddingHorizontal: 10, height: 48, backgroundColor: c.bg, zIndex: 2 }}>
+          <Row style={{ paddingHorizontal: 10, height: 48, backgroundColor: c.bg, zIndex: 2, borderBottomWidth: 1, borderBottomColor: under ? c.div : "transparent" }}>
             <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>messages</T>
           </Row>
         )}
@@ -179,7 +180,7 @@ export default function Social() {
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
-          onScroll={(e) => { drop.onScroll(e); onNavScroll(e); }}
+          onScroll={(e) => { drop.onScroll(e); onNavScroll(e); const u = e.nativeEvent.contentOffset.y > 2; if (u !== under) setUnder(u); }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 200, ...BOUNCE }}
           ListHeaderComponent={<View>
