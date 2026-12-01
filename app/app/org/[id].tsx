@@ -107,6 +107,7 @@ export default function OrgScreen() {
         </Card>
       ) : null}
       {mine ? <Button kind="outline" icon="poll" label="elections" onPress={() => router.push(`/org/elections/${o.id}`)} /> : null}
+      {mine && o.kind === "greek" ? <Button kind="outline" icon="cal" label="house calendar" onPress={() => router.push(`/org/house/${o.id}`)} /> : null}
       {mine && mine.role !== "member" ? <Button kind="outline" icon="edit" label="page, inbox and announcements" onPress={() => router.push(`/org/tools/${o.id}`)} /> : null}
       {mine ? <Button kind="outline" icon="box" label={mine.role === "member" ? "meeting notes" : "notes & handoff binder"} onPress={() => router.push(`/org/notes/${o.id}`)} /> : null}
       {mine && mine.role !== "member" ? <Row><Button kind="soft" icon="tool" label="manage" style={{ flex: 1 }} onPress={() => router.push(`/org/manage/${o.id}`)} /><Button kind="soft" icon="poll" label="dashboard" style={{ flex: 1 }} onPress={() => router.push(`/organize/${o.id}`)} /></Row> : null}

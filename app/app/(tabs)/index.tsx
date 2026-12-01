@@ -208,6 +208,7 @@ export default function Home() {
           </Pressable>
           <View style={{ flex: 1 }} />
           {run?.org ? <Pressable accessibilityLabel="Orgs you run" onPress={() => router.push(`/organize/${run.org.id}`)} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="tool" size={18} color={c.ink} /></Pressable> : null}
+          <Pressable accessibilityLabel="Campus map" onPress={() => router.push("/map")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="map" size={18} color={c.ink} /></Pressable>
           <Pressable accessibilityLabel="Open tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{openTasks ? dot : null}</Pressable>
           <Pressable accessibilityLabel="Post what's happening now" onPress={() => router.push("/compose?kind=pin")} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{(pins.data ?? []).length ? dot : null}</Pressable>
         </Row>
@@ -309,6 +310,16 @@ export default function Home() {
       ) : null}
       {/* hold a card for the same menu the prototype opens */}
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
+        {menu?.event ? (
+          <Pressable accessibilityLabel="Open" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={{ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            {(menu.event as any).cover_path ? <Image source={{ uri: publicUrl("media", (menu.event as any).cover_path)! }} style={{ width: 84, height: 84, borderRadius: 13 }} contentFit="cover" /> : <View style={{ width: 84, height: 84, borderRadius: 13, backgroundColor: c.pink }} />}
+            <View style={{ flex: 1, gap: 2 }}>
+              <T size={16} weight="black" asis lines={2}>{menu.event.title}</T>
+              <T size={13} color={c.muted2} asis lines={1}>{when(menu.event.starts_at)}</T>
+              {menu.event.location_name ? <T size={13} color={c.muted2} asis lines={1}>{menu.event.location_name}</T> : null}
+            </View>
+          </Pressable>
+        ) : null}
         {menu ? <ActionList items={[
           { label: "open", icon: "chevron", onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },

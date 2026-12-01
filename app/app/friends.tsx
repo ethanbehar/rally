@@ -18,6 +18,7 @@ export default function Friends() {
   const reqs = useQuery({ queryKey: ["friendRequests"], queryFn: api.friendRequests });
   const sugg = useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
   const [q, setQ] = useState("");
+  const meet = useQuery({ queryKey: ["openToMeet"], queryFn: api.openToMeet });
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const refresh = () => { reqs.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); };
   const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); refresh(); } catch (e) { toast(friendlyError(e)); } };
@@ -55,6 +56,14 @@ export default function Friends() {
           <Pressable accessibilityLabel={`Message ${f.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(f.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={pill(false)}><T size={13} weight="bold">message</T></Pressable>
         )))}
       </View>
+      {(meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]).length ? (
+        <View style={{ gap: 2 }}>
+          <T size={13} weight="bold" color={c.muted2}>open to meeting people</T>
+          {(meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]).slice(0, 10).map((u) => row(u, (
+            <Pressable accessibilityLabel={`Say hi to ${u.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={pill(true)}><T size={13} weight="bold" color={c.bg}>say hi</T></Pressable>
+          ), u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
+        </View>
+      ) : null}
       {maybe.length ? (
         <View style={{ gap: 2 }}>
           <T size={13} weight="bold" color={c.muted2}>people you may know</T>

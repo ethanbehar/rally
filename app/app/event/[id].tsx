@@ -142,6 +142,13 @@ export default function EventScreen() {
             ))}
           </Row>
           <T size={12} color={c.muted2}>only the hosts see ratings</T>
+          {myRating.data && myRating.data >= 4 ? <Button small kind="soft" label="want to help with the next one?" onPress={async () => {
+            try {
+              if (e.org_id) await api.writeToOrg(e.org_id, `i went to ${e.title} and i'd like to help with the next one`);
+              else if (e.host_user_id) await api.sendMessage(await api.startDm(e.host_user_id), `i went to ${e.title} and i'd like to help with the next one`);
+              toast("sent · the hosts will reach out");
+            } catch (er) { toast(friendlyError(er)); }
+          }} /> : null}
         </Card>
       ) : null}
       {canEdit ? (

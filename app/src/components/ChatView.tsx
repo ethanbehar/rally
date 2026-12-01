@@ -1,9 +1,9 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, TextInput, View } from "react-native";
 import { useEvent, useMe, useMessages, usePoll } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { clock, when } from "@/lib/format";
@@ -201,6 +201,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
                     <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>{parent?.body ? "  " + parent.body : parent?.image_path ? "  photo" : ""}</T>
                   </Row>
                 ) : null}
+                {m.body && /https:\/\/\S+/.test(m.body) ? <LinkPreview url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
@@ -283,4 +284,22 @@ export function SharedPhotos({ threadId }: { threadId: string }) {
   const photos = (msgs.data ?? []).filter((m) => m.kind === "photo" && m.image_path).reverse();
   if (!photos.length) return <T size={14} color={c.muted2}>photos sent here show up in this list</T>;
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{photos.map((m) => <View key={m.id} style={{ width: "47%" }}><PhotoMsg path={m.image_path!} /></View>)}</View>;
+}
+
+
+/** A small card for the first link in a message: the page's own title, blurb and picture. */
+function LinkPreview({ url }: { url: string }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["linkPreview", url], queryFn: () => api.linkPreview(url), staleTime: 3600_000, retry: false });
+  if (!q.data?.ok) return null;
+  return (
+    <Pressable accessibilityLabel={`Open ${q.data.title}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 280, borderRadius: 14, overflow: "hidden", backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+      {q.data.image ? <Image source={{ uri: q.data.image }} style={{ height: 130, backgroundColor: c.soft }} contentFit="cover" /> : null}
+      <View style={{ padding: 10, gap: 2 }}>
+        <T size={11} weight="bold" color={c.muted2} asis lines={1}>{q.data.site}</T>
+        <T size={14} weight="bold" asis lines={2}>{q.data.title}</T>
+        {q.data.description ? <T size={12.5} color={c.muted2} asis lines={2}>{q.data.description}</T> : null}
+      </View>
+    </Pressable>
+  );
 }

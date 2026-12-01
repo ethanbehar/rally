@@ -136,6 +136,10 @@ export default function Settings() {
             </Row>
           );
         })}
+        <Row style={{ minHeight: 46 }}>
+          <View style={{ flex: 1 }}><T size={15} weight="bold">open to meeting people</T><T size={12.5} color={c.muted2}>shows you in a list others can browse and say hi from</T></View>
+          <Switch accessibilityLabel="Open to meeting people" value={!!((p as any).privacy ?? {}).open} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={(v) => save(() => api.updateMe({ privacy: { ...((p as any).privacy ?? {}), open: v } } as never), v ? "you're on the list" : "you're off the list")} />
+        </Row>
         <T size={12.5} color={c.muted2}>your name, photo, class year and verified check are always visible to students at your school.</T>
       </Sheet>
       <Sheet open={notifOpen} onClose={() => setNotifOpen(false)} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">

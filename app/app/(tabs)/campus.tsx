@@ -62,6 +62,7 @@ export default function Campus() {
   const seg = segIn; // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = feed.data ?? [];
+  const trending = items.filter((i: any) => i.type === "event" && i.total >= 2 && new Date(i.event.starts_at).getTime() > Date.now()).sort((x: any, y: any) => y.total - x.total).slice(0, 3);
   const events = items.filter((i) => i.type === "event").map((i: any) => i.event).sort((x: any, y: any) => x.starts_at.localeCompare(y.starts_at));
   const tasks = items.filter((i) => i.type === "task").map((i: any) => i.task);
   const weekAgo = Date.now() - 7 * 864e5;
@@ -162,6 +163,18 @@ export default function Campus() {
             {searchBar}
           </View>
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
+          {trending.length ? (
+            <View style={{ gap: 6, marginBottom: 12 }}>
+              <Row><T size={14} weight="black" style={{ flex: 1 }}>trending</T><Pressable accessibilityLabel="See all events" hitSlop={8} onPress={() => setSeg("events")}><T size={12.5} weight="bold" color={c.muted2}>see all</T></Pressable></Row>
+              {trending.map((t: any, n: number) => (
+                <Pressable key={t.event.id} onPress={() => router.push(`/event/${t.event.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div })}>
+                  <T size={20} weight="display" color={c.roseInk} style={{ width: 22, textAlign: "center" }}>{n + 1}</T>
+                  <View style={{ flex: 1 }}><T size={14.5} weight="black" asis lines={1}>{t.event.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{when(t.event.starts_at)}{t.event.location_name ? " · " + t.event.location_name : ""}</T></View>
+                  <T size={12.5} weight="bold" color={c.muted2}>{t.total} going</T>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           {fresh.length ? (
             <View style={{ gap: 8, marginBottom: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}><T size={14} weight="black" style={{ flexShrink: 0 }}>new this week</T><T size={12.5} weight="semi" color={c.muted2} style={{ marginLeft: 8, flexShrink: 0 }}>{fresh.length} new</T></View>

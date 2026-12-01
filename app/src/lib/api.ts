@@ -779,3 +779,6 @@ export async function setHousingAlert(on: boolean, maxRentCents: number | null) 
   if (on) check(await supabase.from("housing_alerts").upsert({ user_id: me_, max_rent_cents: maxRentCents }));
   else check(await supabase.from("housing_alerts").delete().eq("user_id", me_));
 }
+export async function openToMeet() { return ((await supabase.rpc("open_to_meet")).data ?? []) as { id: string; full_name: string; avatar_path: string | null; class_year: number | null; major: string | null }[]; }
+export type LinkCard = { ok: boolean; title?: string; description?: string | null; image?: string | null; site?: string };
+export const linkPreview = (url: string) => fn<LinkCard>("link-preview", { url }).catch(() => ({ ok: false }) as LinkCard);
