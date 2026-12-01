@@ -255,6 +255,24 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------- study spots ----------
+select pg_temp.as_user(:'C');
+select pg_temp.expect_error($q$insert into public.study_spots (school_id, name, created_by) values (public.my_school(), 'Folsom 3rd floor', auth.uid())$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'A');
+insert into public.study_spots (id, school_id, name, created_by) values ('99999999-0000-0000-0000-000000000001', public.my_school(), 'Folsom 3rd floor', auth.uid());
+reset role;
+select pg_temp.as_user(:'C'); select public.study_check_in('99999999-0000-0000-0000-000000000001', 90, 'orgo'); select public.study_check_in('99999999-0000-0000-0000-000000000001', 60); reset role;
+select pg_temp.as_user(:'D');
+do $$ begin
+  if (select people from public.spot_counts()) <> 1 then raise exception 'head count wrong'; end if;
+  if (select count(*) from public.study_checkins) <> 0 then raise exception 'non-friend sees who is studying'; end if;
+end $$;
+reset role;
+select pg_temp.as_user(:'C'); select public.study_check_out();
+do $$ begin if (select count(*) from public.spot_counts()) <> 0 then raise exception 'check-out failed'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

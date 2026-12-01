@@ -20,7 +20,8 @@ export default function Social() {
   const friends = useFriends();
   const [q, setQ] = useState("");
   const [picker, setPicker] = useState(false);
-  const [space, setSpace] = useState<string | null>(null);   // null = messages, otherwise an org's channels
+  const [space, setSpace] = useState<string | null>(null);
+  const [reqOpen, setReqOpen] = useState(false);   // null = messages, otherwise an org's channels
   const orgs = useMyOrgs();
   const cls = useClassSpace();
   const locs = useFriendLocations();
@@ -31,7 +32,14 @@ export default function Social() {
   const all = (threads.data ?? []).filter((t) => t.kind !== "task");
   const clsId = cls.data ?? null;
   const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && t.id !== clsId && (orgId ? t.org_id === orgId : !t.org_id)).length;
-  const rows = all.filter((t) => t.id !== clsId).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const friendIds = new Set((friends.data ?? []).map((f) => f.id));
+  const isRequest = (t: api.ThreadRow) => {
+    if (t.kind !== "dm" || !friends.data) return false;
+    const other = t.members.find((m) => m.user.id !== myId)?.user.id;
+    return !!other && !friendIds.has(other) && !!t.last && t.last.sender_id !== myId && t.last.kind !== "system";
+  };
+  const requests = all.filter(isRequest);
+  const rows = all.filter((t) => t.id !== clsId && !isRequest(t)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
@@ -104,6 +112,16 @@ export default function Social() {
               <T size={19} weight="display" asis style={{ flex: 1 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
               {spaceOrg ? <T size={13} weight="black" color={c.muted2} onPress={() => router.push(`/org/${spaceOrg.id}`)}>org page</T> : null}
             </Row>
+            {!space && requests.length ? (
+              <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.soft : "transparent" })}>
+                <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
+                <View style={{ flex: 1 }}>
+                  <T size={14.5} weight="black">message requests</T>
+                  <T size={13} color={c.muted2} asis lines={1}>{firstName(requests[0].members.find((m) => m.user.id !== myId)?.user.full_name)}{requests.length > 1 ? ` and ${requests.length - 1} other${requests.length > 2 ? "s" : ""}` : ""} want{requests.length > 1 ? "" : "s"} to message you</T>
+                </View>
+                <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11.5} weight="black" color="#fffdf6">{requests.length}</T></View>
+              </Pressable>
+            ) : null}
             {!space && live.length ? (
 
           <View style={{ gap: 2, marginBottom: 6 }}>
@@ -148,6 +166,22 @@ export default function Social() {
         }}
         />
       </View>
+      <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title="message requests" sub="people you aren't friends with yet · replying moves the chat to messages">
+        {requests.map((t) => {
+          const u = t.members.find((m) => m.user.id !== myId)?.user;
+          if (!u) return null;
+          return (
+            <View key={t.id} style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
+              <Pressable onPress={() => { setReqOpen(false); router.push(`/u/${u.id}`); }}><Row><Avatar name={u.full_name} path={u.avatar_path} size={38} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{u.full_name}</T><T size={13} color={c.muted2} asis lines={2}>{t.last?.kind === "photo" ? "sent a photo" : t.last?.body}</T></View></Row></Pressable>
+              <Row>
+                <Button small kind="outline" label="block" style={{ flex: 1 }} onPress={async () => { try { await api.blockUser(u.id); threads.refetch(); toast("blocked"); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button small label="open" style={{ flex: 1 }} onPress={() => { setReqOpen(false); router.push(`/chat/${t.id}`); }} />
+              </Row>
+            </View>
+          );
+        })}
+        {!requests.length ? <T size={14} color={c.muted2}>no requests</T> : null}
+      </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {(friends.data ?? []).map((f) => (
           <Pressable key={f.id} onPress={() => startWith(f.id)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>

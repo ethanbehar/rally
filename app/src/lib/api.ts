@@ -459,3 +459,28 @@ export async function classBlocks(userId?: string): Promise<ClassBlock[]> {
 }
 export async function addClassBlock(b: Omit<ClassBlock, "id">) { check(await supabase.from("class_blocks").insert(b)); }
 export async function removeClassBlock(id: string) { check(await supabase.from("class_blocks").delete().eq("id", id)); }
+
+// ---------- study spots (added in a later database update; quiet until it's applied) ----------
+export type StudySpot = { id: string; name: string; building: string | null; vibe: "quiet" | "group" | "cafe" | "late" | "outside"; note: string | null; people: number; friends: Pick<Profile, "id" | "full_name" | "avatar_path">[] };
+export async function studySpots(): Promise<{ spots: StudySpot[]; mine: { spot_id: string; until: string } | null }> {
+  const me_ = await uid();
+  const [sp, counts, who] = await Promise.all([
+    supabase.from("study_spots").select("id, name, building, vibe, note").order("name"),
+    supabase.rpc("spot_counts"),
+    supabase.from("study_checkins").select(`user_id, spot_id, until, user:profiles(${card})`),
+  ]);
+  if (sp.error) return { spots: [], mine: null };
+  const n = new Map(((counts.data ?? []) as { spot_id: string; people: number }[]).map((c) => [c.spot_id, c.people]));
+  const rows = (who.data ?? []) as any[];
+  const mine = rows.find((r) => r.user_id === me_) ?? null;
+  return {
+    spots: (sp.data as any[]).map((x) => ({ ...x, people: n.get(x.id) ?? 0, friends: rows.filter((r) => r.spot_id === x.id && r.user_id !== me_).map((r) => r.user) })),
+    mine: mine ? { spot_id: mine.spot_id, until: mine.until } : null,
+  };
+}
+export const studyCheckIn = async (spotId: string, minutes: number, about?: string) => check(await supabase.rpc("study_check_in", { spot: spotId, minutes, about: about ?? null }));
+export const studyCheckOut = async () => check(await supabase.rpc("study_check_out"));
+export async function addStudySpot(a: { name: string; building?: string; vibe: StudySpot["vibe"]; note?: string }) {
+  const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
+  check(await supabase.from("study_spots").insert({ ...a, school_id: me_.school_id, created_by: await uid() }));
+}
