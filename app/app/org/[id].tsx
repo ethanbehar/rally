@@ -89,6 +89,7 @@ export default function OrgScreen() {
           )}
         </Card>
       ) : null}
+      {mine ? <Button kind="outline" icon="box" label={mine.role === "member" ? "meeting notes" : "notes & handoff binder"} onPress={() => router.push(`/org/notes/${o.id}`)} /> : null}
       {mine && mine.role !== "member" ? <Button kind="soft" icon="tool" label="manage" onPress={() => router.push(`/org/manage/${o.id}`)} /> : null}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       <T size={13} weight="black" color={c.muted2}>coming up</T>

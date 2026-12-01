@@ -103,6 +103,7 @@ export default function EventScreen() {
               );
             })}
             {v.open && !v.results ? <T size={12} color={c.muted2}>{v.mine === null ? "tap to vote · you can change it until voting closes" : "your vote is in · results show when voting closes"}</T> : null}
+            {canEdit ? <Button small kind="soft" icon="eye" label="show on the big screen" onPress={() => router.push(`/vote/${e.id}`)} /> : null}
             {canEdit && v.open ? <Button small kind="outline" label="close voting" onPress={async () => { try { await api.closeLiveVote(v.id); vote.refetch(); } catch (er) { toast(friendlyError(er)); } }} /> : null}
           </Card>
         );

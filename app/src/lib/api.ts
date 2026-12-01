@@ -568,3 +568,15 @@ export async function wrapped(): Promise<Wrapped | null> {
   const r = await supabase.rpc("my_wrapped");
   return r.error ? null : (r.data as Wrapped);
 }
+
+// ---------- org notes (added in a later database update; quiet until it's applied) ----------
+export type OrgNote = { id: string; org_id: string; kind: "meeting" | "handoff"; title: string; body: string; created_at: string; updated_at: string };
+export async function orgNotes(orgId: string): Promise<OrgNote[]> {
+  const r = await supabase.from("org_notes").select("*").eq("org_id", orgId).order("created_at", { ascending: false });
+  return r.error ? [] : (r.data as OrgNote[]);
+}
+export async function saveOrgNote(n: { id?: string; org_id: string; kind: OrgNote["kind"]; title: string; body: string }) {
+  if (n.id) check(await supabase.from("org_notes").update({ title: n.title, body: n.body, updated_at: new Date().toISOString() }).eq("id", n.id));
+  else check(await supabase.from("org_notes").insert({ org_id: n.org_id, kind: n.kind, title: n.title, body: n.body, author_id: await uid() }));
+}
+export async function deleteOrgNote(id: string) { check(await supabase.from("org_notes").delete().eq("id", id)); }

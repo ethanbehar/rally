@@ -386,6 +386,19 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------- org notes ----------
+select pg_temp.as_user(:'B');
+insert into public.org_notes (org_id, kind, title, body, author_id) values (current_setting('t.club')::uuid, 'meeting', 'nov 30 meeting', 'voted on the spring trip', auth.uid());
+insert into public.org_notes (org_id, kind, title, body, author_id) values (current_setting('t.club')::uuid, 'handoff', 'booking the wall', 'email the gym a week ahead', auth.uid());
+reset role;
+select pg_temp.as_user(:'C');
+do $$ begin if (select count(*) from public.org_notes) <> 1 then raise exception 'members should see meeting notes only'; end if; end $$;
+select pg_temp.expect_error($q$insert into public.org_notes (org_id, title, author_id) values (current_setting('t.club')::uuid, 'mine', auth.uid())$q$, 'row-level security');
+reset role;
+select pg_temp.as_user(:'A');
+do $$ begin if (select count(*) from public.org_notes) <> 0 then raise exception 'outsiders see org notes'; end if; end $$;
+reset role;
+
 -- ---------- every table and view can be read without a policy loop ----------
 select pg_temp.as_user(:'B');
 do $$ declare r record; begin

@@ -63,6 +63,8 @@ the project up (person or model).
   tab pill slides, save pops, loading shimmer).
 - **Guest view** at `/visit/RPI` (campus events and listed orgs, no account, no people) and a
   **flyer maker** for event hosts (four styles, optional photo).
+- **Big-screen live vote** page for projecting (`/vote/<event id>`), **meeting notes** for members and an
+  officers-only **handoff binder**.
 - Database updates and function uploads now run from GitHub (`.github/workflows/backend.yml`) on
   every push that touches `supabase/`; no local commands needed.
 - The prototype has about 110 screens. Still to port: restyling org page, composer, task chat, map;
