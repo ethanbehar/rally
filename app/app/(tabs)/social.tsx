@@ -55,6 +55,17 @@ export default function Social() {
   const feedItems = (feedQ.data ?? []) as any[];
   const mapEvents = feedItems.filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name)).filter((e) => e.lat && e.lng).slice(0, 8);
   const mapTasks = feedItems.filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name)).filter((t) => t.lat && t.lng).slice(0, 8);
+  const bandMid = Math.round((insets.top + 164) / 2) + 14;
+  const fit = (() => {
+    const pts = [...out.slice(0, 8), ...mapEvents, ...mapTasks, ...((pins.data ?? []) as any[]).slice(0, 10)].filter((p) => p.lat && p.lng).map((p) => [p.lat as number, p.lng as number]);
+    if (!pts.length) return { key: "none", region: { latitude: 42.7302, longitude: -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 } };
+    const la = pts.map((p) => p[0]), lo = pts.map((p) => p[1]);
+    const latSpan = Math.max(...la) - Math.min(...la), lngSpan = Math.max(...lo) - Math.min(...lo);
+    // the strip is wide and short, so the height of the spread decides the zoom far more than its width
+    const d = Math.max(lngSpan * 1.9, latSpan * 4.6, 0.005);
+    const region = { latitude: (Math.max(...la) + Math.min(...la)) / 2, longitude: (Math.max(...lo) + Math.min(...lo)) / 2, latitudeDelta: d, longitudeDelta: d };
+    return { key: `${region.latitude.toFixed(4)},${region.longitude.toFixed(4)},${d.toFixed(4)}`, region };
+  })();
 
   const myId = me.data?.id;
   const live = (tasks.data ?? []).filter((t) => t.status !== "open");
@@ -112,10 +123,11 @@ export default function Social() {
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
       {/* the map is the whole background; tap it anywhere to open it */}
-      <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map }}>
-        <View pointerEvents="none" style={{ flex: 1 }}>
-          <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
-            initialRegion={{ latitude: out[0]?.lat ?? 42.7302, longitude: out[0]?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+      <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map, overflow: "hidden" }}>
+        {/* the map is hung so its centre sits in the strip you can see above the chats, zoomed to fit everything on it */}
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 2 * bandMid - (winH || 800), height: 2 * ((winH || 800) - bandMid) }}>
+          <MapView key={fit.key} {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false}
+            initialRegion={fit.region}>
             {mapEvents.map((e: any) => <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }}><View style={{ alignItems: "center" }}><View style={{ width: 36, height: 36, borderRadius: 11, borderWidth: 2.5, borderColor: "#f3ece0", overflow: "hidden", backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 36, height: 36 }} contentFit="cover" /> : <Icon name="star" size={15} color="#4E4440" />}</View></View></Marker>)}
             {mapTasks.map((t: any) => <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: 12, borderWidth: 2, borderColor: "#f3ece0", backgroundColor: "#f6dcae", justifyContent: "center" }}><T size={11} weight="black" color="#6B4A1A">{dollars(t.pay_cents)}</T></View></Marker>)}
             {((pins.data ?? []) as any[]).slice(0, 10).map((p) => { const st = PIN_STOPS.find((x) => x.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind)); return st ? <Marker key={"p" + p.id} coordinate={{ latitude: p.lat, longitude: p.lng }}><View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: "#f3ece0", backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={13} color="#4E4440" /></View></Marker> : null; })}
