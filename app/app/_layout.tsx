@@ -62,6 +62,9 @@ function Gate() {
   );
 }
 
+import { installWebAlert } from "@/lib/webAlert";
+installWebAlert();
+
 export default function Root() {
   const [loaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Outfit_700Bold, Caveat_700Bold });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);

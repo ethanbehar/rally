@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
-import { Avatar, BANNERS, Button, Card, Faces, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
+import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
 import { useFriends, useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -15,6 +15,11 @@ import { useColors } from "@/lib/theme";
 export default function OrgScreen() {
   const c = useColors();
   const toast = useToast();
+  const { id: orgId } = useLocalSearchParams<{ id: string }>();
+  const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
+  const [boardOpen, setBoardOpen] = useState(false);
+  const [bTitle, setBTitle] = useState("");
+  const [bBody, setBBody] = useState("");
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useOrg(id);
   const me = useMe();
@@ -111,6 +116,20 @@ export default function OrgScreen() {
         </Pressable>
       ))}
       {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
+      <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>board</T>{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
+      {(board.data ?? []).map((bp: any) => (
+        <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
+          {bp.title ? <T size={15} weight="black" asis>{bp.title}</T> : null}
+          {bp.body ? <T size={14} asis lines={3}>{bp.body}</T> : null}
+          <T size={11.5} color={c.faint} asis>{bp.author?.full_name?.split(" ")[0] ?? "officer"} · {when(bp.created_at)}</T>
+        </Pressable>
+      ))}
+      {!(board.data ?? []).length ? <T size={14} color={c.muted2}>announcements from the officers show up here</T> : null}
+      <Sheet open={boardOpen} onClose={() => setBoardOpen(false)} title="new board post" sub="everyone at your school can see it, and it lands in the feed">
+        <Field value={bTitle} onChangeText={setBTitle} placeholder="title · optional" maxLength={120} />
+        <Field value={bBody} onChangeText={setBBody} placeholder="what do you want people to know?" maxLength={2000} multiline />
+        <Button label="post" disabled={!bBody.trim()} onPress={async () => { try { await api.postToOrg(o.id, bTitle, bBody); setBTitle(""); setBBody(""); setBoardOpen(false); board.refetch(); toast("posted to the board"); } catch (e) { toast(friendlyError(e)); } }} />
+      </Sheet>
       <T size={13} weight="black" color={c.muted2}>officers</T>
       {officers.map((m) => (
         <Pressable key={m.user.id} onPress={() => router.push(`/u/${m.user.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

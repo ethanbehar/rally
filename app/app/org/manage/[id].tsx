@@ -150,7 +150,7 @@ export default function ManageOrg() {
           { label: "give points", icon: "star", onPress: () => { setText(""); setNum(""); setPointsOpen(true); } },
           ...(picked?.role === "member"
             ? [{ label: "make officer", onPress: () => run(() => api.setMember(id, picked!.user.id, "officer"), "officer added").then(() => setPicked(null)) }]
-            : picked?.role === "officer" ? [{ label: "back to member", onPress: () => run(() => api.setMember(id, picked!.user.id, "member")).then(() => setPicked(null)) }] : []),
+            : picked?.role === "officer" ? [...(mine?.role === "owner" ? [{ label: "hand the org over to them", onPress: () => Alert.alert(`make ${picked!.user.full_name} the owner?`, "you'll stay on as an officer", [{ text: "cancel", style: "cancel" as const }, { text: "hand over", onPress: () => run(() => api.handOverOrg(id, picked!.user.id), "handed over · you're an officer now").then(() => setPicked(null)) }]) }] : []), { label: "back to member", onPress: () => run(() => api.setMember(id, picked!.user.id, "member")).then(() => setPicked(null)) }] : []),
           ...(picked && picked.role !== "owner" && picked.user.id !== me.data.id
             ? [{ label: "remove from org", danger: true, onPress: () => Alert.alert(`remove ${picked.user.full_name}?`, undefined, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeMember(id, picked.user.id)).then(() => setPicked(null)) }]) }]
             : []),

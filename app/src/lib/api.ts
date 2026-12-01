@@ -718,3 +718,9 @@ export async function orgsOf(userId: string) {
 }
 export const reserveListing = async (id: string) => check(await supabase.rpc("reserve_listing", { l: id })) as "reserved" | "released" | "cleared";
 export async function requestCommunity(name: string) { check(await supabase.from("community_requests").insert({ name: name.trim() })); }
+export async function orgPosts(orgId: string) {
+  const r = await supabase.from("posts").select(`id, title, body, created_at, kind, author:profiles(${card})`).eq("org_id", orgId).is("deleted_at", null).order("created_at", { ascending: false }).limit(10);
+  return (r.data ?? []) as any[];
+}
+export const postToOrg = async (orgId: string, title: string, body: string) => check(await supabase.rpc("post_to_org", { o: orgId, t: title, b: body })) as string;
+export const handOverOrg = async (orgId: string, to: string) => check(await supabase.rpc("hand_over_org", { o: orgId, to_user: to }));
