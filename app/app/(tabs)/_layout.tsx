@@ -86,14 +86,14 @@ function PostButton({ bottom, barBottom }: { bottom: number; barBottom: number }
               </Bounce>
             </Pop>
           ))}
-          <Appear delay={150} from={6}><View style={{ marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glass }}><T size={11} weight="bold" color={c.muted2}>tap + again to post a task</T></View></Appear>
+          <Appear delay={150} from={6}><View style={{ marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glass }}><T size={11} weight="bold" color={c.muted2}>tap + to post a task</T></View></Appear>
         </View>
       ) : null}
       <Animated.View style={{ position: "absolute", right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: -10, top: -20, zIndex: 0, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "-12deg" }] }}>
           <Image source={require("../../assets/goose.png")} style={{ width: 35, height: 34 }} contentFit="contain" />
         </Animated.View>
-        <Bounce label="Post something" scale={0.9} onPress={() => (open ? pick("/compose?kind=task") : (setNavHidden(false), setOpen(true)))} onLongPress={() => pick("/compose?kind=task")} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
+        <Bounce label="Post something" scale={0.9} onPress={() => pick("/compose?kind=task")} onLongPress={() => { setNavHidden(false); setOpen(true); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "0deg"] }) }] }}><Icon name="plus" size={24} color="#fffdf6" stroke={2.8} /></Animated.View>
         </Bounce>
       </Animated.View>

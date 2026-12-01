@@ -30,7 +30,7 @@ export default function Campus() {
   const services = useServices();
   const deals = useDeals();
   const potw = usePhotoOfWeek();
-  const pull = usePull(() => Promise.all([feed.refetch(), orgs.refetch(), deals.refetch(), services.refetch()]), 150);
+  const pull = usePull(() => Promise.all([feed.refetch(), orgs.refetch(), deals.refetch(), services.refetch()]), 6);
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
 
   const data = useMemo(() => {
@@ -125,7 +125,7 @@ export default function Campus() {
         <View style={{ flex: 1 }} {...pull.touch}>
         {pull.note}
         <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
-        <ScrollView showsVerticalScrollIndicator={false} onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
+        <ScrollView style={{ overscrollBehavior: "none" } as object} showsVerticalScrollIndicator={false} onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
           {/* the campus photo washes down into the page; there is no sheet on this tab */}
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 250 + insets.top }}>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />

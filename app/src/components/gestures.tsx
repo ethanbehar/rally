@@ -13,9 +13,9 @@ const pageY = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; re
  * On the phone build the system pull-to-refresh does this; on the web there is none, so this is it.
  * Spread `touch` on a wrapper, move the content by `y`, call `onScroll` from the list, and render `note`.
  */
-export function usePull(onRefresh: () => unknown, _top?: number) {
+export function usePull(onRefresh: () => unknown, offset = 6) {
   const c = useColors();
-  const top = useSafeAreaInsets().top + 6;
+  const top = useSafeAreaInsets().top + offset;
   const y = useRef(new Animated.Value(0)).current;
   const at = useRef({ scroll: 0, start: null as number | null, pulled: 0 });
   const [label, setLabel] = useState("pull for new stuff");

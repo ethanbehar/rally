@@ -1,19 +1,21 @@
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { Animated, FlatList, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
 import { usePull, useSwipe } from "@/components/gestures";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckInCard, EventCard, PostCard, TaskCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { ActionList, Sheet, Appear, Avatar, Badge, BANNERS, Card, Empty, Hero, HeroSheet, HeroTitle, Loading, Nudge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
+import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
 import { useAction, useDailyDrop, useFeed, useFriendLocations, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
-import { onNavScroll } from "@/lib/nav";
+import { navHide, onNavScroll } from "@/lib/nav";
 import { fonts, useColors } from "@/lib/theme";
+
+const NO_BOUNCE = { overscrollBehavior: "none" } as object;
 
 export default function Home() {
   const c = useColors();
@@ -30,9 +32,12 @@ export default function Home() {
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
 
-  const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]));
+  const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]), 96);
+  const scrollY = useRef(new Animated.Value(0)).current;
   const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string } | null>(null);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const [spaceOpen, setSpaceOpen] = useState(false);
+  const [sort, setSort] = useState<"you" | "near">("you");
   const items = (feed.data ?? []).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")]);
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
@@ -107,38 +112,62 @@ export default function Home() {
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
   type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" };
-  const rows: RowItem[] = [...items];
+  const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
+  const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
+  const rows: RowItem[] = sort === "near" ? [...items].filter(placed).sort((a, b) => at(a).localeCompare(at(b))).concat(items.filter((i) => !placed(i))) : [...items];
   if (todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
   const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
   const heroSwipe = useSwipe({ left: () => covers.length > 1 && setSlide((n) => (n + 1) % covers.length), right: () => covers.length > 1 && setSlide((n) => (n - 1 + covers.length) % covers.length) });
-  const header = (
-    <View>
-      <View {...heroSwipe}>
-      <Hero height={200} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
-        <HeroTitle title="rally" right={
-          <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
-            <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color="#fffdf6" /></Nudge>
-            <Badge n={unreadNotes} style={{ position: "absolute", top: 0, right: 0 }} />
-          </Pressable>
-        } />
-        {/* which photo is showing: one pill, the lit part slides along it */}
+  const bell = (ink: boolean) => (
+    <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
+      <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : "#fffdf6"} /></Nudge>
+      <Badge n={unreadNotes} style={{ position: "absolute", top: 0, right: 0 }} />
+    </Pressable>
+  );
+  // the photo: fixed behind everything, it only grows a little while you pull
+  const fixedHero = (
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, transform: [{ scale: pull.y.interpolate({ inputRange: [0, 84], outputRange: [1, 1.08] }) }] }}>
+      <Hero height={290} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
         {covers.length > 1 ? (
-          <View style={{ position: "absolute", left: 0, right: 0, bottom: 42, alignItems: "center" }}>
+          <View style={{ position: "absolute", left: 0, right: 0, bottom: 132, alignItems: "center" }}>
             <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", backgroundColor: "#8fdcec", shadowColor: "#140e0a", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
               {covers.map((_, n) => <View key={n} style={{ flex: 1, backgroundColor: n === slide % covers.length ? "#f6b3bc" : "#8fdcec" }} />)}
             </View>
           </View>
         ) : null}
       </Hero>
+    </Animated.View>
+  );
+  // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
+  const frost = scrollY.interpolate({ inputRange: [96, 140], outputRange: [0, 1], extrapolate: "clamp" });
+  const titleBar = (
+    <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: frost, backgroundColor: "rgba(250,246,238,0.9)", borderBottomWidth: 1, borderBottomColor: c.div, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" } as object) : {}) }} />
+      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: insets.top + 20, paddingHorizontal: 16, paddingBottom: 14 }}>
+        <Logo height={42} />
+        <View style={{ flex: 1 }}>
+          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
+          <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display">rally</T></Animated.View>
+        </View>
+        <View>
+          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
+          <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: frost }}>{bell(true)}</Animated.View>
+        </View>
       </View>
+    </Animated.View>
+  );
+  const header = (
+    <View>
+      {/* a window onto the photo behind; swipe it to change the photo */}
+      <View {...heroSwipe} style={{ height: 200 + insets.top }} />
       <HeroSheet style={{ paddingHorizontal: 8 }}>
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
           <Icon name="cap" size={24} color={c.ink} />
-          <Pressable accessibilityLabel="Open campus" onPress={() => router.push("/campus")} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+          <Pressable accessibilityLabel="Sort and communities" accessibilityState={{ expanded: spaceOpen }} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             <T size={26} weight="display" asis>{school.data?.short_name ?? "campus"}</T>
-            <View style={{ transform: [{ rotate: "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
+            <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
           <Pressable accessibilityLabel="Open tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{openTasks ? dot : null}</Pressable>
@@ -171,30 +200,66 @@ export default function Home() {
   return (
     <TabIn style={{ backgroundColor: c.bg }}>
       <View style={{ flex: 1 }} {...pull.touch}>
+      {fixedHero}
       {pull.note}
       <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
       <FlatList
-        onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }}
+        style={NO_BOUNCE}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         data={rows}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
-        contentContainerStyle={{ gap: 10, paddingBottom: 200 }}
+        ListFooterComponent={<View style={{ height: 600, backgroundColor: c.bg }} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={feed.isLoading ? <Loading /> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
+        ListEmptyComponent={feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
         refreshControl={<RefreshControl refreshing={feed.isRefetching} onRefresh={() => { feed.refetch(); pins.refetch(); week.refetch(); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
-          <Appear delay={Math.min(index, 5) * 70} style={{ paddingHorizontal: 14 }}>
+          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
              item.type === "event" ? <EventCard item={item} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}` })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
              item.type === "task" ? <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}` })} /> :
              item.type === "post" ? <PostCard post={item.post} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} /> :
              <UpdateCard update={item.update} />}
-          </Appear>
+          </Appear></View>
         )}
       />
       </Animated.View>
+      {titleBar}
       </View>
+      {/* sort + communities, dropping from the school name like the prototype */}
+      {spaceOpen ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 8 }}>
+          <Pressable accessibilityLabel="Close" onPress={() => setSpaceOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.25)" }} />
+          <Pop style={{ position: "absolute", top: insets.top + 74, left: 12, width: 306 }}>
+            <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
+              <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 8 }}>sort</T>
+              <Row gap={6} style={{ paddingHorizontal: 8 }}>
+                {([["you", "for you"], ["near", "nearby"]] as const).map(([k, label]) => (
+                  <Pressable key={k} onPress={() => setSort(k)} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent", borderWidth: 1, borderColor: sort === k ? c.ink : c.line }}><T size={13} weight="bold" color={sort === k ? c.bg : c.ink}>{label}</T></Pressable>
+                ))}
+              </Row>
+              <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 16, paddingBottom: 6 }}>your communities</T>
+              {[
+                { key: "school", icon: "cap" as const, tint: c.pink, title: (school.data?.short_name ?? "your school").toLowerCase(), sub: "your school", on: true, go: () => setSpaceOpen(false) },
+                { key: "town", icon: "pin" as const, tint: c.tan, title: (school.data?.city ?? "around town").split(",")[0].toLowerCase(), sub: "deals and places nearby", on: false, go: () => { setSpaceOpen(false); router.push("/deals"); } },
+                { key: "alumni", icon: "star" as const, tint: c.blue, title: `${(school.data?.short_name ?? "").toLowerCase()} alumni`, sub: "opens when you graduate", on: false, go: () => { setSpaceOpen(false); toast("alumni spaces open when you graduate"); } },
+              ].map((r) => (
+                <Pressable key={r.key} onPress={r.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 58, paddingHorizontal: 10, borderRadius: 12, backgroundColor: r.on ? c.soft : pressed ? c.press : "transparent" })}>
+                  <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: r.tint, alignItems: "center", justifyContent: "center" }}><Icon name={r.icon} size={18} color={c.ink} /></View>
+                  <View style={{ flex: 1 }}><T size={15} weight="bold">{r.title}</T><T size={12} weight="regular" color={c.muted2}>{r.sub}</T></View>
+                  {r.on ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
+                </Pressable>
+              ))}
+              <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 8, marginTop: 4 }} />
+              <Pressable onPress={() => { setSpaceOpen(false); toast("more schools are coming · we'll tell you when yours is live"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 50, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                <View style={{ width: 38, alignItems: "center" }}><Icon name="plus" size={18} color={c.muted2} /></View>
+                <T size={14} weight="bold" color={c.muted}>add a school or place</T>
+              </Pressable>
+            </View>
+          </Pop>
+        </View>
+      ) : null}
       {/* hold a card for the same menu the prototype opens */}
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
         {menu ? <ActionList items={[

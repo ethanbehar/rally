@@ -18,7 +18,11 @@ const CSS = [
   "body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
   "input,textarea,[contenteditable],[data-selectable],[data-selectable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}",
   // the page's own pull-down replaces the browser's bounce
-  "html,body,div{overscroll-behavior:none}",
+  "html,body{overscroll-behavior:none}",
+  // the composer opens as a circle growing out of the + button
+  "@keyframes rl-fabopen{0%{clip-path:circle(24px at calc(100% - 47px) calc(100% - 133px));opacity:.6}40%{opacity:1}100%{clip-path:circle(150% at calc(100% - 47px) calc(100% - 133px));opacity:1}}",
+  // added to the home screen, iPhones leave a strip under the page unless it is stretched past the status bar
+  "@media (display-mode:standalone){html{height:calc(100% + env(safe-area-inset-top))}}",
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
 ].join("");
 

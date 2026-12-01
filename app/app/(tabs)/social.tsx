@@ -20,7 +20,7 @@ export default function Social() {
   const toast = useToast();
   const me = useMe();
   const threads = useThreads();
-  const pull = usePull(() => threads.refetch(), 240);
+  const pull = usePull(() => threads.refetch(), 236);
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
@@ -125,7 +125,7 @@ export default function Social() {
         </ScrollView>
         <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }} {...pull.touch}>
         <FlatList
-          style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }}
+          style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18 }, { overscrollBehavior: "none" } as object]}
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}

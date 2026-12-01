@@ -39,7 +39,7 @@ export default function You() {
   const orgs = useMyOrgs();
   const week = useMyWeek();
   const classes = useClassBlocks();
-  const pull = usePull(() => Promise.all([me.refetch(), bal.refetch(), week.refetch()]), 60);
+  const pull = usePull(() => Promise.all([me.refetch(), bal.refetch(), week.refetch()]), 6);
   const [offset, setOffset] = useState(0);            // which 3-day window of the two weeks is showing
   const today = useMemo(() => startOfDay(new Date()), []);
   if (!me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -54,7 +54,7 @@ export default function You() {
     <View style={{ flex: 1 }} {...pull.touch}>
     {pull.note}
     <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
+    <ScrollView style={[{ flex: 1 }, { overscrollBehavior: "none" } as object]} showsVerticalScrollIndicator={false} onScroll={(e) => { pull.onScroll(e); onNavScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
       <Hero height={112} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>
           <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
