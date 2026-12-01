@@ -58,9 +58,9 @@ function check<T>(r: { data: T; error: unknown }): T {
 
 // ---------- auth ----------
 export async function sendCode(email: string) {
-  // school emails can create an account; any other email only signs in an existing one (alumni)
-  const e = email.trim().toLowerCase();
-  check(await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: /\.edu$/.test(e) } }));
+  // anyone can ask; the database only creates accounts for school emails and the review list,
+  // and existing accounts (alumni on a personal email) just sign in
+  check(await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } }));
 }
 export async function verifyCode(email: string, token: string) {
   return check(await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" }));
