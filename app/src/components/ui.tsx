@@ -14,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { tap, thump } from "@/lib/haptics";
+import { GooseBoat } from "./GooseBoat";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
@@ -499,9 +500,10 @@ export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }
       {bar(24, 9)}
     </View>
   );
-  if (kind === "chats") return <View style={{ paddingVertical: 4 }}>{[0, 1, 2, 3, 4, 5, 6].map(row)}</View>;
-  if (kind === "posts") return <View style={{ padding: 12, gap: 12 }}>{post(true, 0)}{post(false, 1)}</View>;
-  return <View style={{ padding: 12, gap: 12 }}>{post(false, 0)}<View>{[0, 1, 2].map(row)}</View></View>;
+  const boat = <View style={{ alignItems: "center", paddingTop: 6, paddingBottom: 2 }}><GooseBoat size={56} /></View>;
+  if (kind === "chats") return <View style={{ paddingVertical: 4 }}>{boat}{[0, 1, 2, 3, 4, 5].map(row)}</View>;
+  if (kind === "posts") return <View style={{ padding: 12, gap: 12 }}>{boat}{post(true, 0)}{post(false, 1)}</View>;
+  return <View style={{ padding: 12, gap: 12 }}>{boat}{post(false, 0)}<View>{[0, 1, 2].map(row)}</View></View>;
 }
 export function Empty({ title, sub }: { title: string; sub?: string }) {
   const c = useColors();

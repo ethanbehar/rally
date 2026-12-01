@@ -1,4 +1,5 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
+import { GooseBoat } from "./GooseBoat";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -47,6 +48,7 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
       <View style={{ paddingHorizontal: 14, height: 26, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)", shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
         <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 19, lineHeight: 22, color: c.ink }}>{label}</Text>
       </View>
+      {label === "getting new stuff…" ? <View style={{ marginTop: 6 }}><GooseBoat size={46} /></View> : null}
     </Animated.View>
   );
   return { touch, y, onScroll, note };
