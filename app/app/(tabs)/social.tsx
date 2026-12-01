@@ -1,16 +1,15 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, RefreshControl, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
-import { Avatar, Button, Empty, Field, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useActiveTasks, useFriends, useMe, useThreads } from "@/hooks/data";
+import { Avatar, Button, Empty, Hero, HeroTitle, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { useActiveTasks, useFriendLocations, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 
 export default function Social() {
   const c = useColors();
@@ -21,10 +20,16 @@ export default function Social() {
   const friends = useFriends();
   const [q, setQ] = useState("");
   const [picker, setPicker] = useState(false);
+  const [space, setSpace] = useState<string | null>(null);   // null = messages, otherwise an org's channels
+  const orgs = useMyOrgs();
+  const locs = useFriendLocations();
+  const out = (locs.data ?? []) as any[];
 
   const myId = me.data?.id;
   const live = (tasks.data ?? []).filter((t) => t.status !== "open");
-  const rows = (threads.data ?? []).filter((t) => t.kind !== "task").filter((t) => {
+  const all = (threads.data ?? []).filter((t) => t.kind !== "task");
+  const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && (orgId ? t.org_id === orgId : !t.org_id)).length;
+  const rows = all.filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
@@ -49,24 +54,54 @@ export default function Social() {
     try { const t = await api.startDm(id); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); }
   };
 
+  const spaceOrg = (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === space);
+  const railItem = (key: string, on: boolean, n: number, onPress: () => void, child: React.ReactNode, label: string) => (
+    <Pressable key={key} accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={{ width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: on ? c.ink : "transparent" }}>
+      {child}
+      {n ? <View style={{ position: "absolute", right: -3, bottom: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={10} weight="black" color="#fffdf6">{n}</T></View> : null}
+    </Pressable>
+  );
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 4, gap: 10 }}>
-        <Row style={{ justifyContent: "space-between" }}>
-          <View><T size={30} weight="display">social</T><T size={13} color={c.muted2}>friends, chats and orgs</T></View>
-          <Row gap={4}>
-            <IconButton name="map" label="Open map" onPress={() => router.push("/map")} bg={c.soft} />
-            <IconButton name="plus" label="New message" onPress={() => setPicker(true)} bg={c.soft} />
-          </Row>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Hero height={170}>
+        <HeroTitle title="social" sub="friends, chats and orgs" right={
+          <Pressable accessibilityLabel="Open the friends map" onPress={() => router.push("/map")} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="map" size={20} color="#FFFBF2" /></Pressable>
+        } />
+        <Pressable onPress={() => router.push("/map")} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: "#FFFBF2" }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: out.length ? c.rose : c.grey1 }} />
+            <T size={13} weight="black" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
+          </View>
+          {out.slice(0, 4).map((l) => <View key={l.user_id} style={{ borderRadius: 20, borderWidth: 2, borderColor: "#FFFBF2" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>)}
+        </Pressable>
+        <Row gap={8} style={{ marginTop: 14 }}>
+          <View style={{ flex: 1, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "rgba(255,251,242,0.3)", borderWidth: 1, borderColor: "rgba(255,251,242,0.6)" }}>
+            <Icon name="search" size={17} color="#FFFBF2" />
+            <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor="rgba(255,251,242,0.85)" autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: "#FFFBF2", fontFamily: fonts.body }} />
+          </View>
+          <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: "rgba(255,251,242,0.3)", borderWidth: 1, borderColor: "rgba(255,251,242,0.6)", alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color="#FFFBF2" /></Pressable>
         </Row>
-        <Field value={q} onChangeText={setQ} placeholder="search" autoCapitalize="none" />
-      </View>
-      <FlatList
-        data={rows}
-        keyExtractor={(t) => t.id}
-        contentContainerStyle={{ padding: 10, paddingBottom: 200 }}
-        refreshControl={<RefreshControl refreshing={threads.isRefetching} onRefresh={() => { threads.refetch(); tasks.refetch(); }} tintColor={c.rose} />}
-        ListHeaderComponent={live.length ? (
+      </Hero>
+      <View style={{ flex: 1, flexDirection: "row", marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, overflow: "hidden" }}>
+        <ScrollView style={{ width: 66, flexGrow: 0, borderRightWidth: 1, borderRightColor: c.div }} contentContainerStyle={{ alignItems: "center", gap: 10, paddingTop: 14, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
+          {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
+          {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={42} square bg={m.org.color} />, m.org.name))}
+          <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 42, height: 42, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
+        </ScrollView>
+        <FlatList
+          style={{ flex: 1 }}
+          data={rows}
+          keyExtractor={(t) => t.id}
+          contentContainerStyle={{ padding: 8, paddingBottom: 200 }}
+          refreshControl={<RefreshControl refreshing={threads.isRefetching} onRefresh={() => { threads.refetch(); tasks.refetch(); }} tintColor={c.rose} />}
+          ListHeaderComponent={<View>
+            <Row style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 6 }}>
+              <T size={19} weight="display" asis style={{ flex: 1 }} lines={1}>{spaceOrg ? spaceOrg.name : "messages"}</T>
+              {spaceOrg ? <T size={13} weight="black" color={c.muted2} onPress={() => router.push(`/org/${spaceOrg.id}`)}>org page</T> : null}
+            </Row>
+            {!space && live.length ? (
+
           <View style={{ gap: 2, marginBottom: 6 }}>
             {live.map((t) => {
               const doer = t.claimer_id === myId;
@@ -88,8 +123,9 @@ export default function Social() {
               );
             })}
           </View>
-        ) : null}
-        ListEmptyComponent={threads.isLoading ? <Loading /> : <Empty title="no chats yet" sub="message a friend or join an org to get its chat" />}
+            ) : null}
+          </View>}
+          ListEmptyComponent={threads.isLoading ? <Loading /> : <Empty title={space ? "no channels yet" : "no chats yet"} sub={space ? undefined : "message a friend or join an org to get its chat"} />}
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
           return (
@@ -106,7 +142,8 @@ export default function Social() {
             </Pressable>
           );
         }}
-      />
+        />
+      </View>
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {(friends.data ?? []).map((f) => (
           <Pressable key={f.id} onPress={() => startWith(f.id)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
@@ -118,6 +155,6 @@ export default function Social() {
         {!friends.data?.length ? <T size={14} color={c.muted2}>add friends from their profile to message them</T> : null}
         <Button kind="soft" label="find people" onPress={() => { setPicker(false); router.push("/campus?seg=people"); }} />
       </Sheet>
-    </SafeAreaView>
+    </View>
   );
 }

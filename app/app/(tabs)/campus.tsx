@@ -1,50 +1,131 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Empty, Field, Row, Segmented, T } from "@/components/ui";
-import { useFeed, useOrgs, useSuggestions } from "@/hooks/data";
+import { Avatar, Button, Empty, Hero, HeroTitle, Row, Segmented, T } from "@/components/ui";
+import { useFeed, useOrgs, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
-import { useColors } from "@/lib/theme";
+import { dollars } from "@/lib/taskFlow";
+import { fonts, useColors } from "@/lib/theme";
 
-type Seg = "events" | "orgs" | "tasks" | "people";
+type Seg = "home" | "events" | "orgs" | "tasks" | "people";
 
 export default function Campus() {
   const c = useColors();
   const params = useLocalSearchParams<{ seg?: Seg }>();
-  const [seg, setSeg] = useState<Seg>(params.seg ?? "events");
+  const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
   const [q, setQ] = useState("");
   const feed = useFeed();
   const orgs = useOrgs();
   const people = useSuggestions();
+  const school = useSchool();
+  const services = useServices();
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
 
   const data = useMemo(() => {
+    const seg = segIn === "home" ? "events" : segIn;
     const items = feed.data ?? [];
     if (seg === "events") return items.filter((i) => i.type === "event").map((i: any) => i.event).filter((e: any) => match(e.title) || match(e.location_name) || match(e.org?.name)).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at));
     if (seg === "tasks") return items.filter((i) => i.type === "task").map((i: any) => i.task).filter((t: any) => match(t.title));
     if (seg === "orgs") return (orgs.data ?? []).filter((o) => match(o.name) || match(o.category) || match(o.tagline));
     return (people.data ?? []).filter((p: any) => match(p.full_name) || match(p.major));
-  }, [seg, q, feed.data, orgs.data, people.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [segIn, q, feed.data, orgs.data, people.data]);
+  const seg = segIn; // eslint-disable-line react-hooks/exhaustive-deps
+
+  const items = feed.data ?? [];
+  const events = items.filter((i) => i.type === "event").map((i: any) => i.event).sort((x: any, y: any) => x.starts_at.localeCompare(y.starts_at));
+  const tasks = items.filter((i) => i.type === "task").map((i: any) => i.task);
+  const weekAgo = Date.now() - 7 * 864e5;
+  const fresh = [
+    ...(orgs.data ?? []).filter((o) => new Date(o.created_at).getTime() > weekAgo).map((o) => ({ key: "o" + o.id, tag: "org", title: o.name, go: `/org/${o.id}` })),
+    ...events.filter((e: any) => new Date(e.created_at).getTime() > weekAgo).map((e: any) => ({ key: "e" + e.id, tag: "new", title: e.title, go: `/event/${e.id}` })),
+    ...(services.data ?? []).slice(0, 4).map((x) => ({ key: "s" + x.id, tag: x.category, title: x.title, go: `/service/${x.id}` })),
+  ].slice(0, 10);
+  const showHome = seg === "home" && !q.trim();
+  const listSeg: Exclude<Seg, "home"> = seg === "home" ? "events" : seg;
+  const WASH: [string, string, string][] = [["#8E9AB8", "#8FA89A", "#B9A083"], ["#9CB7A6", "#A9A58F", "#C79A8F"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#B79A8E", "#A3A79B", "#8FB0B5"]];
+
+  const tile = (key: Exclude<Seg, "home"> | "services", title: string, count: number, big: string | undefined, small: string | undefined, wash: number, tint?: string) => (
+    <Pressable key={key} accessibilityRole="button" accessibilityLabel={title} onPress={() => (key === "services" ? router.push("/services") : setSeg(key))} style={{ flex: 1, minHeight: 176, borderRadius: 18, overflow: "hidden", backgroundColor: tint ?? c.card, borderWidth: tint ? 0 : 1, borderColor: c.div }}>
+      {tint ? null : <LinearGradient colors={WASH[wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+      {tint ? null : <LinearGradient colors={["rgba(30,20,15,0.1)", "rgba(30,20,15,0.55)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+      <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
+        <Row gap={6}>
+          <T size={15} weight="black" color={tint ? c.butterInk : "#FFFBF2"}>{title}</T>
+          <T size={14} weight="bold" color={tint ? c.butterInk : "#FFFBF2"} style={{ opacity: 0.85, flex: 1 }}>{count || ""}</T>
+          <Icon name="chevron" size={14} color={tint ? c.butterInk : "#FFFBF2"} />
+        </Row>
+        <View style={{ gap: 2 }}>
+          {big ? <T size={19} weight="display" asis lines={2} color={tint ? c.ink : "#FFFBF2"}>{big}</T> : <T size={14} weight="bold" color={tint ? c.muted2 : "#FFFBF2"}>nothing yet</T>}
+          {small ? <T size={12.5} asis lines={1} color={tint ? c.muted2 : "#FFFBF2"}>{small}</T> : null}
+        </View>
+      </View>
+    </Pressable>
+  );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 4, gap: 10 }}>
-        <T size={30} weight="display">campus</T>
-        <Field value={q} onChangeText={setQ} placeholder="search events, orgs, people" autoCapitalize="none" />
-        <Segmented options={[["events", "events"], ["orgs", "orgs"], ["tasks", "tasks"], ["people", "people"]]} value={seg} onChange={setSeg} />
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Hero height={118}>
+        <HeroTitle title="campus" sub={`everything at ${school.data?.short_name ?? "your school"}`} />
+        <Row gap={8} style={{ marginTop: 14 }}>
+          <View style={{ flex: 1, height: 46, borderRadius: 13, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: "#FFFBF2" }}>
+            <Icon name="search" size={18} color="#8A6450" />
+            <TextInput value={q} onChangeText={setQ} placeholder="search events, orgs, people" placeholderTextColor="#A08A7E" autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: "#4E4440", fontFamily: fonts.body }} />
+            <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} hitSlop={8}><Icon name="map" size={19} color="#4E4440" /></Pressable>
+          </View>
+        </Row>
+      </Hero>
+      {showHome ? (
+        <ScrollView style={{ marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg }} contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 200 }}>
+          {fresh.length ? (
+            <View style={{ gap: 8 }}>
+              <Row gap={8} style={{ alignItems: "baseline" }}><T size={16} weight="black">new this week</T><T size={13} color={c.muted2}>{fresh.length} new</T></Row>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                {fresh.map((f, i) => (
+                  <Pressable key={f.key} onPress={() => router.push(f.go as never)} style={{ width: 104, height: 124, borderRadius: 16, overflow: "hidden" }}>
+                    <LinearGradient colors={WASH[i % WASH.length]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+                    <LinearGradient colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.55)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+                    <View style={{ flex: 1, padding: 8, justifyContent: "space-between" }}>
+                      <View style={{ alignSelf: "flex-start", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: "#FFFBF2" }}><T size={11} weight="black" color="#4E4440">{f.tag}</T></View>
+                      <T size={13.5} weight="black" color="#FFFBF2" asis lines={2}>{f.title}</T>
+                    </View>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+          <Row gap={12} style={{ alignItems: "stretch" }}>
+            {tile("events", "events", events.length, events[0]?.title, events[0] ? when(events[0].starts_at) + (events[0].location_name ? " · " + events[0].location_name : "") : undefined, 0)}
+            {tile("tasks", "tasks", tasks.length, tasks[0]?.title, tasks[0] ? dollars(tasks[0].pay_cents) : undefined, 0, c.butter)}
+          </Row>
+          <Row gap={12} style={{ alignItems: "stretch" }}>
+            {tile("orgs", "orgs", (orgs.data ?? []).length, (orgs.data ?? [])[0]?.name, (orgs.data ?? [])[0]?.tagline ?? (orgs.data ?? [])[0]?.category, 1)}
+            {tile("services", "services", (services.data ?? []).length, (services.data ?? [])[0]?.title, (services.data ?? [])[0]?.provider?.full_name, 2)}
+          </Row>
+          <Pressable onPress={() => setSeg("people")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <Icon name="people" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>people</T><T size={13} color={c.muted2}>find classmates</T><Icon name="chevron" size={14} color={c.muted} />
+          </Pressable>
+          <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} />
+        </ScrollView>
+      ) : (
+      <View style={{ flex: 1, marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, overflow: "hidden" }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 12 }}>
+        <Row gap={8}>
+          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
+          <View style={{ flex: 1 }}><Segmented options={[["events", "events"], ["orgs", "orgs"], ["tasks", "tasks"], ["people", "people"]]} value={listSeg} onChange={setSeg} /></View>
+        </Row>
       </View>
       <FlatList
         data={data as any[]}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 200 }}
-        ListHeaderComponent={seg === "orgs" ? <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} /> : seg === "tasks" ? <Button kind="soft" icon="cal" label="services you can book" onPress={() => router.push("/services")} /> : null}
+        ListHeaderComponent={listSeg === "orgs" ? <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} /> : listSeg === "tasks" ? <Button kind="soft" icon="cal" label="services you can book" onPress={() => router.push("/services")} /> : null}
         ListEmptyComponent={<Empty title="nothing here yet" />}
         renderItem={({ item }) =>
-          seg === "tasks" ? <TaskCard task={item} /> :
-          seg === "events" ? (
+          listSeg === "tasks" ? <TaskCard task={item} /> :
+          listSeg === "events" ? (
             <Pressable onPress={() => router.push(`/event/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card }}>
               <View style={{ width: 46, height: 50, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
                 <T size={11} weight="black" color={c.roseInk}>{new Date(item.starts_at).toLocaleString("en", { month: "short" })}</T>
@@ -56,7 +137,7 @@ export default function Campus() {
               </View>
               <Icon name="chevron" size={14} color={c.muted} />
             </Pressable>
-          ) : seg === "orgs" ? (
+          ) : listSeg === "orgs" ? (
             <Pressable onPress={() => router.push(`/org/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card }}>
               <Avatar name={item.name} path={item.logo_path} size={46} square bg={item.color} />
               <View style={{ flex: 1 }}>
@@ -76,6 +157,8 @@ export default function Campus() {
           )
         }
       />
-    </SafeAreaView>
+      </View>
+      )}
+    </View>
   );
 }
