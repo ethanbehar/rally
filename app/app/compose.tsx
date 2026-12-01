@@ -17,6 +17,7 @@ import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
 import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
 import { registerForPush } from "@/lib/push";
+import { RichBar } from "@/components/Rich";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
@@ -69,6 +70,7 @@ function TaskForm() {
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
+  const [ongoing, setOngoing] = useState(false);
   const [tk, setTk] = useState<"service" | "pickup">("service");
   const [pay, setPay] = useState(1500);
   const [where, setWhere] = useState("");
@@ -98,7 +100,7 @@ function TaskForm() {
     setBusy(true);
     let created: api.Task | null = null;
     try {
-      created = await api.postTask({ title: title.trim(), details: details.trim() || undefined, kind: tk, pay_cents: pay, est_minutes: mins, location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
+      created = await api.postTask({ title: title.trim(), details: ((ongoing ? "==ongoing · could become a regular thing==\n" : "") + details.trim()) || undefined, kind: tk, pay_cents: pay, est_minutes: mins, location_name: tk === "service" ? where : undefined, from_name: tk === "pickup" ? from : undefined, to_name: tk === "pickup" ? to : undefined });
       // hold the money on the poster's card now; it's charged only when they confirm
       const hold = await api.holdTaskPayment(created.id);
       const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe", ...({ customerSessionClientSecret: hold.customer_session } as object) });
@@ -128,6 +130,10 @@ function TaskForm() {
           {title.trim().length < 3 ? <T size={16} weight="bold" color={c.roseInk}>*</T> : null}
         </Row>
         <TextInput value={details} onChangeText={setDetails} placeholder="add details · what to bring, anything tricky" placeholderTextColor={c.ph} multiline maxLength={1000} style={{ minHeight: 84, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+        <RichBar value={details} onChange={setDetails} />
+        <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingBottom: 12 }}>
+          {([[false, "just once"], [true, "ongoing"]] as const).map(([v, label]) => <Pressable key={label} accessibilityState={{ selected: ongoing === v }} onPress={() => setOngoing(v)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: ongoing === v ? c.ink : "transparent", borderWidth: 1, borderColor: ongoing === v ? c.ink : c.line }}><T size={12.5} weight="bold" color={ongoing === v ? c.bg : c.ink}>{label}</T></Pressable>)}
+        </View>
         {line}
         <Row gap={8} style={{ paddingHorizontal: 16, height: 56 }}>
           <T size={15} weight="semi" style={{ flex: 1 }}>what kind</T>
@@ -232,6 +238,7 @@ function EventForm() {
           {title.trim().length < 2 ? <T size={16} weight="bold" color={c.roseInk}>*</T> : null}
         </Row>
         <TextInput value={desc} onChangeText={setDesc} placeholder="add details · what to expect, who it's for" placeholderTextColor={c.ph} multiline maxLength={2000} style={{ minHeight: 84, padding: 16, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+        <RichBar value={desc} onChange={setDesc} />
         {line}
         <Row gap={8} style={{ paddingHorizontal: 16, minHeight: 64 }}>
           <T size={15} weight="semi" style={{ flex: 1 }}>when</T>

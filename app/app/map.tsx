@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
@@ -28,6 +29,9 @@ export default function MapScreen() {
   const [who, setWho] = useState<any | null>(null);
   const map = useRef<any>(null);
   const [mq, setMq] = useState("");
+  const places = useQuery({ queryKey: ["savedPlaces"], queryFn: api.savedPlaces });
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const [placeName, setPlaceName] = useState("");
   const fly = (lat: number, lng: number) => map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 400);
   const hit = (s?: string | null) => !!mq.trim() && (s ?? "").toLowerCase().includes(mq.trim().toLowerCase());
   const found = mq.trim() ? [
@@ -84,6 +88,12 @@ export default function MapScreen() {
             <Icon name="eye" size={15} color={hidden ? c.roseInk : c.ink} /><T size={13} weight="black" color={hidden ? c.roseInk : c.ink}>{hidden ? "you're hidden" : "visible to friends"}</T>
           </Pressable>
         </Row>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingBottom: 8 }}>
+          {(places.data ?? []).map((pl) => (
+            <Pressable key={pl.id} accessibilityLabel={`Go to ${pl.name}`} onPress={() => fly(pl.lat, pl.lng)} onLongPress={async () => { try { await api.removePlace(pl.id); places.refetch(); toast(`${pl.name} removed`); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="save" size={13} color={c.roseInk} /><T size={12.5} weight="bold" asis>{pl.name}</T></Pressable>
+          ))}
+          <Pressable accessibilityLabel="Save this spot" onPress={() => { if (!spot) { toast("turn on location to save a spot"); return; } setPlaceName(""); setPlaceOpen(true); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} /><T size={12.5} weight="bold">save this spot</T></Pressable>
+        </ScrollView>
         {mq.trim() ? (
           <View style={{ marginHorizontal: 12, marginBottom: 8, borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
             {found.length ? found.map((f, i) => (
@@ -125,6 +135,12 @@ export default function MapScreen() {
         {selected ? <Button label="thanks!" kind="soft" onPress={async () => { await api.thankPin(selected.id).catch(() => {}); toast("sent"); setSel(null); }} /> : null}
         {selected ? <Button label="report" kind="outline" onPress={async () => { await api.report("pin", selected.id, "other").catch(() => {}); toast("reported"); setSel(null); }} /> : null}
       </Sheet>
-    </View>
+    <Sheet open={placeOpen} onClose={() => setPlaceOpen(false)} title="save this spot" sub="a shortcut to where you are right now · only you see it. hold a saved place to remove it.">
+        <View style={{ height: 48, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
+          <TextInput value={placeName} onChangeText={setPlaceName} placeholder="name it · e.g. my dorm, the good study room" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        </View>
+        <Button label="save" disabled={!placeName.trim()} onPress={async () => { try { await api.savePlace(placeName, spot!.lat, spot!.lng); setPlaceOpen(false); places.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } }} />
+      </Sheet>
+      </View>
   );
 }

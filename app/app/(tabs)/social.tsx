@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { StoryStrip } from "@/components/Stories";
-import { Avatar, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast } from "@/components/ui";
+import { Avatar, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
 import { useActiveTasks, useFriendLocations, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
@@ -32,6 +32,7 @@ export default function Social() {
   const [space, setSpace] = useState<string | null>(null);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
+  const [railAdd, setRailAdd] = useState(false);
   const [waved, setWaved] = useState<Record<string, boolean>>({});
   const folders = useChatFolders();
   const [openFolder, setOpenFolder] = useState<string | null>(null);
@@ -132,6 +133,7 @@ export default function Social() {
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
+          <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", alignSelf: "center", marginTop: 4, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
           <Pressable accessibilityLabel="Find orgs to join" onPress={() => router.push("/campus?seg=orgs")} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
         <FlatList
@@ -236,6 +238,14 @@ export default function Social() {
             {folderOf(menuFor) ? <T size={13} weight="black" color={c.muted2} onPress={async () => { try { await api.setChatFolder(menuFor.id, null); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }}>take it out of {folderOf(menuFor)}</T> : null}
           </>
         ) : null}
+      </Sheet>
+      <Sheet open={railAdd} onClose={() => setRailAdd(false)} title="add to social">
+        <ActionList items={[
+          { label: "find an org to join", icon: "search", onPress: () => { setRailAdd(false); router.push("/campus?seg=orgs"); } },
+          { label: "start an org", icon: "plus", onPress: () => { setRailAdd(false); router.push("/org/new"); } },
+          { label: "your class space", icon: "cap", onPress: () => { setRailAdd(false); router.push("/class"); } },
+          { label: "friends and requests", icon: "addfriend", onPress: () => { setRailAdd(false); router.push("/friends"); } },
+        ]} />
       </Sheet>
       <Sheet open={outOpen} onClose={() => setOutOpen(false)} title="out now" sub="friends sharing where they are">
         {out.map((l) => (

@@ -16,6 +16,7 @@ import { friendlyError, uploadImage } from "@/lib/supabase";
 import { STEPS, doerView, dollars, posterView, segments } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 
+import { Rich } from "@/components/Rich";
 export default function TaskScreen() {
   const c = useColors();
   const toast = useToast();
@@ -65,7 +66,7 @@ export default function TaskScreen() {
             </Row>
           ))}
         </Card>
-        {t.details ? <T size={15} asis>{t.details}</T> : null}
+        {t.details ? <Rich text={t.details} /> : null}
         <T size={12} weight="black" color={c.muted2}>how it goes</T>
         <Row gap={0} style={{ alignItems: "flex-start" }}>
           {steps.map((s, i) => (

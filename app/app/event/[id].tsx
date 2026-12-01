@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { CalendarSheet } from "@/components/CalendarSheet";
 import { QR } from "@/components/QR";
+import { Rich } from "@/components/Rich";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
 import { useQuery } from "@tanstack/react-query";
@@ -104,7 +105,7 @@ export default function EventScreen() {
           <T size={12.5} color={c.muted2}>{going.length} going · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
         </Card>
       ) : null}
-      {e.description ? <Card style={{ borderRadius: 14 }}><Row gap={7}><Icon name="megaphone" size={14} color={c.ink} /><T size={13.5} weight="bold">from the host</T></Row><T size={14.5} weight="regular" asis>{e.description}</T></Card> : null}
+      {e.description ? <Card style={{ borderRadius: 14 }}><Row gap={7}><Icon name="megaphone" size={14} color={c.ink} /><T size={13.5} weight="bold">from the host</T></Row><Rich text={e.description} size={14.5} /></Card> : null}
       {vote.data ? (() => {
         const v = vote.data!;
         const total = v.results ? v.results.reduce((a, b) => a + b, 0) : 0;

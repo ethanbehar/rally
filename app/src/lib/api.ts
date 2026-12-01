@@ -810,3 +810,13 @@ export async function recapPhotos(eventId: string) {
   const rows = ((await supabase.from("posts").select(`id, title, image_paths, created_at, author:profiles(${card})`).eq("event_id", eventId).eq("kind", "recap").is("deleted_at", null).order("created_at")).data ?? []) as any[];
   return rows.flatMap((p) => ((p.image_paths ?? []) as string[]).map((path) => ({ path, post_id: p.id as string, by: p.author?.full_name as string | undefined })));
 }
+// ---------- org channels, saved places, service details ----------
+export const createOrgChannel = async (orgId: string, name: string, officers: boolean) => check(await supabase.rpc("create_org_channel", { o: orgId, channel_name: name, officers })) as string;
+export const renameOrgChannel = async (threadId: string, name: string) => check(await supabase.rpc("rename_org_channel", { t: threadId, channel_name: name }));
+export const deleteOrgChannel = async (threadId: string) => check(await supabase.rpc("delete_org_channel", { t: threadId }));
+export async function orgChannels(orgId: string) { return ((await supabase.from("threads").select("id, name, officers_only").eq("org_id", orgId).eq("kind", "org_channel").order("created_at")).data ?? []) as { id: string; name: string | null; officers_only: boolean }[]; }
+export type SavedPlace = { id: string; name: string; lat: number; lng: number };
+export async function savedPlaces() { return ((await supabase.from("saved_places").select("id, name, lat, lng").order("created_at")).data ?? []) as SavedPlace[]; }
+export async function savePlace(name: string, lat: number, lng: number) { check(await supabase.from("saved_places").insert({ name: name.trim(), lat, lng })); }
+export async function removePlace(id: string) { check(await supabase.from("saved_places").delete().eq("id", id)); }
+export async function updateServiceDetails(id: string, patch: { tags?: string[]; link?: string | null; photo_paths?: string[] }) { check(await supabase.from("services").update(patch).eq("id", id)); }

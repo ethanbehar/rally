@@ -1,9 +1,9 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
@@ -23,7 +23,12 @@ export default function OrgTools() {
   const me = useMe();
   const q = useOrg(id);
   const inbox = useQuery({ queryKey: ["orgInbox", id], queryFn: () => api.orgInbox(id), enabled: !!id });
-  const [tab, setTab] = useState<"page" | "inbox" | "announce" | "insights">("page");
+  const [tab, setTab] = useState<"page" | "inbox" | "announce" | "insights" | "channels">("page");
+  const chans = useQuery({ queryKey: ["orgChannels", id], queryFn: () => api.orgChannels(id), enabled: !!id });
+  const [chName, setChName] = useState("");
+  const [chOfficers, setChOfficers] = useState(false);
+  const [chPick, setChPick] = useState<{ id: string; name: string | null } | null>(null);
+  const [chNew, setChNew] = useState("");
   const follows = useQuery({ queryKey: ["orgFollow", id], queryFn: () => api.orgFollow(id), enabled: !!id });
   const board = useQuery({ queryKey: ["orgPosts", id], queryFn: () => api.orgPosts(id), enabled: !!id });
   const [tagline, setTagline] = useState("");
@@ -54,7 +59,7 @@ export default function OrgTools() {
   const label = { marginTop: 6 } as const;
   return (
     <Screen title={o.name}>
-      <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"], ["insights", "insights"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
+      <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"], ["channels", "channels"], ["insights", "insights"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
       {tab === "page" ? (
         <>
           <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
@@ -105,6 +110,30 @@ export default function OrgTools() {
               : <Button small label={`reply as ${o.name}`} onPress={() => { setReply(""); setPick(m); }} />}
           </View>
         ))
+      ) : tab === "channels" ? (
+        <>
+          <T size={14} color={c.muted2}>channels are the rooms in your org's chat. everyone in the org is in each one unless it's officers only.</T>
+          {(chans.data ?? []).map((ch) => (
+            <Pressable key={ch.id} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+              <T size={15.5} weight="black" asis style={{ flex: 1 }}># {ch.name}</T>
+              {ch.officers_only ? <T size={12} weight="bold" color={c.roseInk}>officers only</T> : null}
+              <Icon name="edit" size={15} color={c.muted} />
+            </Pressable>
+          ))}
+          <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>add a channel</T>
+          <Field value={chName} onChangeText={setChName} maxLength={24} autoCapitalize="none" placeholder="e.g. rides, practice, e-board" />
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: chOfficers }} onPress={() => setChOfficers(!chOfficers)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
+            <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: chOfficers ? c.ink : c.line, backgroundColor: chOfficers ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{chOfficers ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+            <T size={14.5} weight="bold">officers only</T>
+          </Pressable>
+          <Button label="add channel" disabled={chName.trim().length < 2} onPress={async () => { try { await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added · it's in social"); } catch (e) { toast(friendlyError(e)); } }} />
+          <Sheet open={!!chPick} onClose={() => setChPick(null)} title={`# ${chPick?.name ?? ""}`}>
+            <Field value={chNew} onChangeText={setChNew} maxLength={24} autoCapitalize="none" placeholder="new channel name" />
+            <Button label="rename" disabled={chNew.trim().length < 2} onPress={async () => { try { await api.renameOrgChannel(chPick!.id, chNew); setChPick(null); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />
+            <Button kind="outline" label="open this channel" onPress={() => { const t = chPick!.id; setChPick(null); router.push(`/chat/${t}`); }} />
+            <Button kind="outline" label="delete channel and its messages" onPress={() => Alert.alert(`delete # ${chPick?.name}?`, "the messages in it go too", [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: async () => { try { await api.deleteOrgChannel(chPick!.id); setChPick(null); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel deleted"); } catch (e) { toast(friendlyError(e)); } } }])} />
+          </Sheet>
+        </>
       ) : tab === "insights" ? (
         (() => {
           const members = (q.data?.members ?? []) as any[];
