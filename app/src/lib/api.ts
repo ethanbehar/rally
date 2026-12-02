@@ -65,6 +65,9 @@ export async function sendCode(email: string) {
 export async function verifyCode(email: string, token: string) {
   return check(await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" }));
 }
+export async function signInPassword(email: string, password: string) {
+  return check(await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password }));
+}
 export async function signOut() {
   await supabase.auth.signOut();
 }

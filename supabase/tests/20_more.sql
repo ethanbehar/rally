@@ -521,3 +521,14 @@ do $$ declare r record; begin
 end $$;
 reset role;
 
+
+-- the store reviewer's account arrives ready to use
+do $$
+declare p public.profiles;
+begin
+  insert into public.review_accounts (email, school_id) select 'review@rallyu.app', id from public.schools limit 1 on conflict do nothing;
+  insert into auth.users (id, email) values ('00000000-0000-4000-9000-0000000000aa', 'review@rallyu.app');
+  select * into p from public.profiles where id = '00000000-0000-4000-9000-0000000000aa';
+  if p.id is null or not p.onboarded or p.full_name <> 'App Review' then raise exception 'review account not ready'; end if;
+  raise notice 'ok: review account ready';
+end $$;

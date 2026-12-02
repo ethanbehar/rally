@@ -12,6 +12,8 @@ import { MailButton } from "@/components/MailButton";
 const PENDING = "rally.pendingSignIn";
 
 /** School email → 6-digit code. Only school emails get in (enforced on the server too). */
+const REVIEW = "review@rallyu.app";
+
 export default function SignIn() {
   const c = useColors();
   const toast = useToast();
@@ -42,6 +44,15 @@ export default function SignIn() {
     }).catch(() => {});
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // store reviewers can't read a school inbox, so their one address signs in with a password instead
+  const review = email.trim().toLowerCase() === REVIEW;
+  const [pass, setPass] = useState("");
+  const passIn = async () => {
+    if (!pass) return;
+    setBusy(true);
+    try { await api.signInPassword(email, pass); } catch { toast("that password didn't work"); } finally { setBusy(false); }
+  };
+
   const send = async () => {
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { toast("that doesn't look like an email"); return; }
     setBusy(true);
@@ -66,7 +77,12 @@ export default function SignIn() {
           <T size={14} weight="bold" color={c.muted2} onPress={() => router.push("/visit")}>not a student? take a look around</T>
         </T>
         <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" editable={!sent} />
-        {sent ? (
+        {review ? (
+          <View style={{ gap: 10 }}>
+            <Field value={pass} onChangeText={setPass} placeholder="password" secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={passIn} />
+            <Button label="sign in" onPress={passIn} loading={busy} />
+          </View>
+        ) : sent ? (
           <View style={{ gap: 8 }}>
             <T size={13} weight="bold" color={c.muted2}>enter the 6-digit code we sent</T>
             <T size={12.5} color={c.muted2}>not there in a minute? check your junk folder</T>
