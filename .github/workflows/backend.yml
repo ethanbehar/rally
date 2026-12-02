@@ -28,15 +28,20 @@ jobs:
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Upload functions
         run: supabase functions deploy --yes
-      # New students get the "confirm signup" email, returning ones get "magic link". Both should be the
-      # same six-digit code email, so the first one is set here from the file in docs/email.
-      - name: Set the sign-up email to the code email
+      # New students get the "confirm signup" email, returning ones get "magic link". Both are the same six-digit
+      # code email, set here from docs/email/sign-in-code.html. That file is sent exactly as written, so it carries
+      # no comments. It is kept deliberately plain for school mail filters: no links, no images, no hidden text.
+      - name: Set both sign-in emails to the code email
         run: |
           jq -n --rawfile body docs/email/sign-in-code.html \
-            '{mailer_subjects_confirmation: "{{ .Token }} is your rally code", mailer_templates_confirmation_content: $body}' > /tmp/auth.json
+            '{mailer_subjects_confirmation: "{{ .Token }} is your rally code", mailer_templates_confirmation_content: $body,
+              mailer_subjects_magic_link: "{{ .Token }} is your rally code", mailer_templates_magic_link_content: $body}' > /tmp/auth.json
           code=$(curl -sS -o /tmp/auth.out -w "%{http_code}" -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/auth.json)
           echo "auth config update: HTTP $code"
           if [ "$code" != "200" ]; then head -c 400 /tmp/auth.out; exit 1; fi
-          jq -r '"subject now: " + .mailer_subjects_confirmation' /tmp/auth.out
+          jq -r '"sign-up subject: " + .mailer_subjects_confirmation, "returning subject: " + .mailer_subjects_magic_link,
+                 "sign-up body has a link: " + (.mailer_templates_confirmation_content | test("<a |<img ") | tostring),
+                 "returning body has a link: " + (.mailer_templates_magic_link_content | test("<a |<img ") | tostring),
+                 "bodies match: " + ((.mailer_templates_confirmation_content == .mailer_templates_magic_link_content) | tostring)' /tmp/auth.out
 

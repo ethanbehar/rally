@@ -1,5 +1,3 @@
-<!-- Rally sign-in code email. Paste this whole file into Supabase → Authentication → Emails → "Magic Link" and "Confirm signup".
-     Subject line for both:  {{ .Token }} is your rally code  -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,43 +7,29 @@
 <title>your rally code</title>
 </head>
 <body style="margin:0;padding:0;background:#f1e8da;">
-<!-- the line inbox previews show -->
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1e8da;">{{ .Token }} is your rally code. it works for 15 minutes.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1e8da;">
 <tr><td align="center" style="padding:28px 14px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#faf6ee;border-radius:24px;border:1px solid #f3e8e2;">
-    <tr><td align="center" style="padding:30px 28px 6px;">
-      <img src="https://rallyu.app/icon-512.png" width="76" height="76" alt="the rally duck" style="display:block;border:0;border-radius:20px;">
+    <tr><td style="padding:28px 28px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:26px;line-height:30px;font-weight:700;letter-spacing:-0.5px;color:#4e4440;">
+      rally
     </td></tr>
-    <tr><td align="center" style="padding:14px 28px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:26px;line-height:30px;font-weight:700;letter-spacing:-0.5px;color:#4e4440;">
-      here's your code
+    <tr><td style="padding:14px 28px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#4e4440;">
+      your rally code is <strong>{{ .Token }}</strong>. type it into rally to finish signing in.
     </td></tr>
-    <tr><td align="center" style="padding:8px 34px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#6e5a50;">
-      type it into rally to finish signing in. press and hold the code to copy it.
-    </td></tr>
-    <tr><td align="center" style="padding:22px 28px 0;">
+    <tr><td style="padding:20px 28px 0;">
       <table role="presentation" cellpadding="0" cellspacing="0" style="background:#fffdf6;border:1px solid #e5c9c2;border-radius:16px;">
-        <tr><td align="center" style="padding:16px 30px;font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:38px;line-height:44px;font-weight:700;letter-spacing:8px;color:#4e4440;">{{ .Token }}</td></tr>
+        <tr><td align="center" style="padding:14px 28px;font-family:Menlo,Consolas,'Courier New',monospace;font-size:36px;line-height:42px;font-weight:700;letter-spacing:8px;color:#4e4440;">{{ .Token }}</td></tr>
       </table>
     </td></tr>
-    <tr><td align="center" style="padding:10px 28px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:18px;color:#8a6450;">
-      works for 15 minutes · only the newest code counts
+    <tr><td style="padding:10px 28px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#8a6450;">
+      works for 15 minutes. only the newest code counts.
     </td></tr>
-    <tr><td align="center" style="padding:24px 28px 0;">
-      <a href="https://rallyu.app/sign-in?email={{ .Email }}&code={{ .Token }}" style="display:inline-block;background:#4e4440;color:#faf6ee;text-decoration:none;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;font-weight:700;line-height:20px;padding:15px 34px;border-radius:14px;">open rally &nbsp;›</a>
-    </td></tr>
-    <tr><td align="center" style="padding:10px 34px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:18px;color:#8a6450;">
-      the button signs you in on this device with the code already filled in
-    </td></tr>
-    <tr><td style="padding:26px 28px 0;"><div style="height:1px;background:#f3e8e2;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
-    <tr><td align="center" style="padding:16px 34px 28px;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:19px;color:#a08a7e;">
+    <tr><td style="padding:22px 28px 0;"><div style="height:1px;background:#f3e8e2;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
+    <tr><td style="padding:16px 28px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#8a6450;">
       sent to {{ .Email }} because someone asked to sign in to rally with it. if that wasn't you, ignore this and nothing happens.
     </td></tr>
-  </table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;">
-    <tr><td align="center" style="padding:16px 20px 0;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:11.5px;line-height:17px;color:#a08a7e;">
-      Rally by Sidetask LLC · 595 New Loudon Rd, Box 114, Latham, NY 12110<br>
-      <a href="https://rallyu.app" style="color:#8a6450;">rallyu.app</a> · <a href="mailto:hello@rallyu.app" style="color:#8a6450;">hello@rallyu.app</a>
+    <tr><td style="padding:14px 28px 26px;font-family:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#a08a7e;">
+      Rally by Sidetask LLC, 595 New Loudon Rd, Box 114, Latham, NY 12110
     </td></tr>
   </table>
 </td></tr>
