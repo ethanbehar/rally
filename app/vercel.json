@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node scripts/site-data.mjs && EXPO_PUBLIC_BUILD=${VERCEL_GIT_COMMIT_SHA:-dev} npx expo export --platform web",
+  "buildCommand": "node scripts/site-data.mjs && EXPO_PUBLIC_BUILD=${VERCEL_GIT_COMMIT_SHA:-dev} npx expo export --platform web && cp \"dist/+not-found.html\" dist/404.html",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
