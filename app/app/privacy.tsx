@@ -1,23 +1,142 @@
-import { Block, P, SitePage } from "@/components/Site";
+import { router } from "expo-router";
+import { View } from "react-native";
+import { ADDRESS, COMPANY, CONTACT, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
+import { useColors } from "@/lib/theme";
 
-// Plain-language privacy policy. Have a lawyer review before launch; App Store requires a URL to this page.
-const S: [string, string][] = [
-  ["what we collect", "your school email, the name and photo you add, your class year and the profile details you choose to fill in. the events, posts, chats and tasks you create. your location, only if you turn it on. payment details are handled by Stripe, not stored by Rally."],
-  ["how location works", "if you share your location, friends you choose can see where you are on the map. you can hide yourself anytime. locations older than 2 hours aren't shown, and turning sharing off deletes your last location."],
-  ["verification", "the verified check uses Stripe Identity to match a selfie to your student ID. Rally receives only whether it matched and the name on the ID; Stripe handles the images under its own retention rules."],
-  ["who sees what", "your profile is visible to students at your school. chats are visible only to the people in them. task details are visible to the school while open and only to the two people involved once claimed. anyone you block can't see your profile or message you."],
-  ["what we don't do", "we don't sell your data. we don't show ads. your school does not get access to your chats."],
-  ["deleting your account", "settings → delete account removes your profile, posts, chats and location right away. records of payments are kept as required by law."],
-  ["contact", "questions: hello@rallyu.app"],
+// Rally's privacy policy. It follows the outline of the policy drafted by the founders, with every statement
+// checked against what the app actually does: what it stores, who can read it, and which outside services it uses.
+// If the app changes (a new provider, ads, analytics, a new kind of data), this page has to change with it.
+// Not legal advice: have a lawyer read it before a wide launch.
+type Part = string | string[];
+const UPDATED = "December 1, 2026";
+
+const SECTIONS: { title: string; parts: Part[] }[] = [
+  { title: "the short version", parts: [[
+    "we collect what you give us (your school email, your profile, what you post and send), your location if you turn it on, and basic information about your device.",
+    "we don't sell your information. we don't show ads. we don't use advertising trackers or outside analytics.",
+    "students at your school can see your profile and what you post. chats are seen by the people in them. friends you choose see your location, only while you share it.",
+    "payments and identity checks are handled by Stripe. card numbers and ID photos never reach Rally.",
+    "you can delete your account at any time in settings, and it takes effect right away.",
+  ]] },
+  { title: "1. what we collect", parts: [
+    "information you give us:",
+    [
+      "your account: your school email address, and a personal email if you add one to keep your account after you graduate. you sign in with a one-time code, so there is no password.",
+      "your profile: your name, and whichever of these you choose to add: a photo and banner, class year, major, pronouns, hometown, dorm, a short bio and your interests.",
+      "what you post and do: events, posts, photos, comments, map pins, tasks, listings, reviews, photo of the week entries, RSVPs and votes, the orgs you join and your roles in them, classes and busy times you add, places you save, and your friends and groups.",
+      "messages: what you send in chats with people and orgs, including photos.",
+      "what you send us: emails to support, and reports you file about content or people.",
+      "if you aren't signed in: a question you send through \"ask a student\", with the name you type.",
+    ],
+    "location, only if you turn it on. Rally uses your precise location to put you on the map for the friends you choose and to show what's near you. if you allow \"Always\", this continues while the app is closed. we keep only your latest position, not a history of where you've been, and it stops being shown two hours after it was last updated. you can limit who sees you to certain groups, share for a set time, or turn it off, which hides you immediately. a pin you drop is saved with the spot where you dropped it.",
+    "payments and identity. Stripe processes payments, payouts and the verified check. Stripe collects your card or bank details and, for the verified check, a photo of your ID and a selfie, which it compares using face-matching technology under its own privacy policy (stripe.com/privacy). Rally receives only what it needs: whether a payment or payout went through, the amount, a reference number, whether your check passed, and the name on your ID.",
+    "collected automatically: your device type, operating system and app version, your IP address and the time of each request (in the server logs our hosting providers keep), and a notification token if you allow notifications. the app also stores things on your own device so it works: your sign-in, your settings, drafts, and a copy of recent content so it opens quickly.",
+    "camera and photos: only the photos you take or pick in Rally.",
+    "what we don't collect: your contacts, microphone, text messages or calendar, and we don't ask for your race, ethnicity, religion, health, or sexual orientation. please don't put information like that about yourself or anyone else in your profile unless you want other students to see it.",
+  ] },
+  { title: "2. how we use it", parts: [[
+    "to run Rally: your account, the feed, the map, chats, orgs, tasks and payments.",
+    "to keep Rally students-only, by confirming your school email.",
+    "to send notifications and emails about your account and activity, such as sign-in codes, messages, and task updates. we don't send marketing email; if that ever changes, every one will have a way to unsubscribe.",
+    "to keep people safe: reviewing reports, enforcing blocks and our rules, and preventing fraud.",
+    "to answer you when you contact us, to fix problems, and to understand in aggregate how Rally is used so we can improve it.",
+    "to meet our legal obligations.",
+  ],
+    "we don't use your information for advertising. Rally does not currently have AI features, and we don't use your content to train AI models.",
+  ] },
+  { title: "3. who sees your information", parts: [
+    "other students:",
+    [
+      "your profile is visible to students at your school. in settings you can limit your major, hometown, interests and orgs to friends only.",
+      "events, posts, pins, listings and open tasks are visible to students at your school. once a task is claimed, its details and chat are between the two people involved.",
+      "chats are visible to the people in them. if someone reports a message, the people who review reports for Rally can see what was reported.",
+      "an org's officers can see its members, who checked in to its events, dues it has marked paid, and messages sent to the org.",
+      "anyone you block can't see your profile or message you.",
+      "a public link to an event or an org's page can be opened by anyone who has it. it shows the event and who is hosting it.",
+    ],
+    "companies that help us run Rally, which may only use your information to provide their service to us:",
+    [
+      "Supabase: our database, sign-in and file storage.",
+      "Vercel: hosting for rallyu.app.",
+      "Stripe: payments, payouts and identity checks.",
+      "Resend: sending sign-in emails.",
+      "Expo, Apple and Google: delivering push notifications.",
+      "map providers (Apple Maps in the iPhone app, Google Maps in the Android app, OpenStreetMap on the web): they receive the area of the map you're looking at and your IP address, not your account.",
+      "Cloudflare: delivers the map software to the web app, and sees your IP address when it does.",
+    ],
+    "your school: your school does not get access to your account, your chats or your location. official school offices on Rally see only what any org sees about its own members and events. if that ever changes, we'll update this policy and tell you in the app first.",
+    "the law and safety: we may disclose information when the law requires it, in response to a valid legal request, or when it's needed to protect someone's safety or to enforce our terms.",
+    "a change of ownership: if Sidetask LLC is merged, sold or financed, your information may be transferred as part of that, under this policy.",
+    "we do not sell your personal information, and we do not share it for targeted advertising. we have not done either in the past twelve months.",
+  ] },
+  { title: "4. cookies and tracking", parts: [
+    "Rally keeps your sign-in and preferences in your browser's or phone's storage so the app works. we don't use advertising cookies, third-party analytics, or anything that follows you across other sites and apps. because there is no tracking or sale to opt out of, signals like Do Not Track and Global Privacy Control don't change how Rally behaves.",
+  ] },
+  { title: "5. how long we keep it", parts: [[
+    "we keep your information while you have an account.",
+    "location: only your latest position, hidden after two hours without an update.",
+    "pins and other timed posts come down when they expire.",
+    "when you delete your account, your profile, posts, messages, location and the payment history Rally holds are deleted right away. reports you filed are kept without your name. copies in routine backups are removed as those backups expire.",
+    "Stripe keeps its own payment and identity records for as long as the law requires, under its privacy policy.",
+  ]] },
+  { title: "6. how we protect it", parts: [
+    "everything travels over an encrypted connection. the database enforces who can read what, so one student's app cannot request another's private data, and only the founders can access the systems behind Rally. no service can promise perfect security; if you think your account has been misused, email us and we'll act on it.",
+  ] },
+  { title: "7. age", parts: [
+    "Rally is for college students who are 18 or older. we don't knowingly collect information from anyone under 18. if we learn that we have, we'll close the account and delete the information. if you believe someone under 18 is using Rally, email us.",
+  ] },
+  { title: "8. your choices and rights", parts: [[
+    "edit your profile and privacy settings at any time in settings.",
+    "turn location sharing and notifications on or off in Rally or in your phone's settings.",
+    "block or report anyone.",
+    "delete your account in settings → delete account, or by emailing us from your account's email address.",
+    "ask us for a copy of your information, or to correct something you can't change yourself, by emailing us.",
+  ],
+    "depending on the US state you live in, privacy law may give you the right to know what we hold about you, to get a copy, to correct it, to delete it, and to opt out of the sale of personal information, targeted advertising and certain profiling. Rally does none of those last three. to use any of these rights, email us from your account's email address so we can confirm it's you. we'll answer within 45 days, and we won't treat you differently for asking. someone you authorize in writing can ask on your behalf. if we turn a request down, you can appeal by replying to our answer, and if the appeal is denied you can contact your state's attorney general.",
+    "for those laws, the kinds of personal information we collect are: identifiers (name, email, IP address); profile details you add, which can include pronouns; education information (your school, class year and major); records of tasks and payments; precise location while you share it; photos and other content you post; messages; and activity in the app. precise location, your sign-in, and the contents of your messages count as sensitive under some laws; we use them only to provide the features you're using.",
+  ] },
+  { title: "9. where it's processed", parts: [
+    "Rally is run from the United States for students at US schools, and your information is processed in the United States and wherever our providers operate.",
+  ] },
+  { title: "10. changes to this policy", parts: [
+    "if we change this policy we'll update the date at the top. if a change matters to how your information is used, we'll tell you in the app before it takes effect.",
+  ] },
 ];
 
 export default function Privacy() {
+  const c = useColors();
+  const body = { lineHeight: 25 } as const;
   return (
     <SitePage title="privacy policy" lead="what rally collects, who sees it, and how to delete it.">
-      <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is operated by Sidetask LLC (&quot;Rally&quot;, &quot;we&quot;). This policy covers the Rally app and rallyu.app.</T>
-      {S.map(([h, b]) => <Block key={h} title={h}>{b}</Block>)}
-      <T size={14} asis>Last updated November 2026 · Sidetask LLC, 595 New Loudon Rd, Box 114, Latham, NY 12110 · hello@rallyu.app</T>
+      <View style={{ gap: 6 }}>
+        <T size={14} weight="bold" color={c.muted2} asis>last updated {UPDATED}</T>
+        <T size={16.5} color={c.muted2} asis style={body}>
+          this policy explains what {COMPANY} ("Rally", "we") collects when you use the Rally app and rallyu.app, why, who can see it, and the choices you have. if you don't agree with it, please don't use Rally. questions: {CONTACT}.
+        </T>
+      </View>
+      {SECTIONS.map((s) => (
+        <View key={s.title} style={{ gap: 10 }}>
+          <T size={24} weight="display">{s.title}</T>
+          {s.parts.map((p, i) => typeof p === "string"
+            ? <T key={i} size={16.5} color={c.muted2} asis style={body}>{p}</T>
+            : (
+              <View key={i} style={{ gap: 8 }}>
+                {p.map((li, j) => (
+                  <View key={j} style={{ flexDirection: "row", gap: 10, paddingLeft: 4 }}>
+                    <T size={16.5} color={c.roseInk} asis style={body}>•</T>
+                    <T size={16.5} color={c.muted2} asis style={[body, { flex: 1 }]}>{li}</T>
+                  </View>
+                ))}
+              </View>
+            ))}
+        </View>
+      ))}
+      <View style={{ gap: 10 }}>
+        <T size={24} weight="display">11. contact us</T>
+        <T size={16.5} color={c.muted2} asis style={body}>email {CONTACT}, or write to:{"\n"}{COMPANY}{"\n"}{ADDRESS.join(", ")}</T>
+        <T size={15} weight="bold" onPress={() => router.push("/delete-account")}>how to delete your account  ›</T>
+      </View>
     </SitePage>
   );
 }
