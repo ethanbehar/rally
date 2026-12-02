@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Platform, Pressable, Share, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useFriends, useMe, useOrg, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
+import { useFriends, useMe, useOrg, useOrgs, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -39,6 +39,10 @@ export default function ManageOrg() {
   const attendance = useOrgAttendance(id, officer);
   const points = useOrgPoints(id);
   const rush = useQuery({ queryKey: ["org", id, "rush"], queryFn: () => api.rushList(id), enabled: officer });
+  const fam = useQuery({ queryKey: ["orgFamily", id], queryFn: () => api.orgFamily(id), enabled: officer });
+  const [parentOpen, setParentOpen] = useState(false);
+  const [find, setFind] = useState("");
+  const all = useOrgs();
   if (!q.data || !me.data) return <Screen title="manage"><Loading /></Screen>;
   if (!officer) return <Screen title="manage"><Empty title="officers only" sub="ask an officer to give you a role" /></Screen>;
   const o = q.data.org;
@@ -105,6 +109,38 @@ export default function ManageOrg() {
               {pts.get(m.user.id) ? <T size={13} weight="black" color={c.muted2}>{pts.get(m.user.id)} pts</T> : null}
             </Pressable>
           ))}
+          {(o as any).student_group ? (
+            <Card style={{ gap: 8, marginTop: 10 }}>
+              <T size={15} weight="black">group</T>
+              <T size={13} color={c.muted2}>{o.listed ? "anyone at your school can find this group and ask to join." : "invite-only. it doesn't show up in the clubs list."}</T>
+              <Button small kind="outline" label={o.listed ? "make it invite-only" : "list it in the directory"} onPress={() => run(() => api.setGroupListed(id, !o.listed), o.listed ? "invite-only now" : "listed")} />
+            </Card>
+          ) : (
+            <Card style={{ gap: 8, marginTop: 10 }}>
+              <T size={15} weight="black">club family</T>
+              {(fam.data?.requests ?? []).map((r) => (
+                <Row key={r.id}>
+                  <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{r.name}</T><T size={12.5} color={c.muted2}>wants to be a committee of {o.name}</T></View>
+                  <Row gap={6}>
+                    <Button small kind="outline" label="decline" onPress={() => run(() => api.decideParent(r.id, id, false)).then(() => fam.refetch())} />
+                    <Button small label="approve" onPress={() => run(() => api.decideParent(r.id, id, true), `${r.name} is a committee now`).then(() => fam.refetch())} />
+                  </Row>
+                </Row>
+              ))}
+              {fam.data?.committees.length ? <T size={13} color={c.muted2}>committees: {fam.data.committees.map((k) => k.name).join(", ")}</T> : null}
+              {fam.data?.parent ? (
+                <>
+                  <T size={13} color={c.muted2}>{o.name} is a committee of {fam.data.parent.name}. its officers can help run this page, and its followers see your events.</T>
+                  <Button small kind="outline" label={`leave ${fam.data.parent.name}`} onPress={() => run(() => api.leaveParent(id), "left").then(() => fam.refetch())} />
+                </>
+              ) : !(fam.data?.committees.length) ? (
+                <>
+                  <T size={13} color={c.muted2}>part of a bigger club, like a committee of UPAC? ask to join it. their officers approve it.</T>
+                  <Button small kind="soft" label="join a parent club" onPress={() => { setFind(""); setParentOpen(true); }} />
+                </>
+              ) : null}
+            </Card>
+          )}
         </>
       ) : null}
 
@@ -165,6 +201,14 @@ export default function ManageOrg() {
         <Field value={num} onChangeText={(v) => setNum(v.replace(/[^0-9-]/g, "").slice(0, 4))} keyboardType="numbers-and-punctuation" placeholder="points (use - to take away)" />
         <Field value={text} onChangeText={setText} placeholder="what for" maxLength={80} />
         <Button label="save" disabled={!Number(num) || !text.trim()} onPress={() => run(() => api.givePoints(id, picked!.user.id, Number(num), text.trim()), "points saved").then((ok) => { if (ok) { setPointsOpen(false); setPicked(null); } })} />
+      </Sheet>
+      <Sheet open={parentOpen} onClose={() => setParentOpen(false)} title="join a parent club" sub={`${o.name} becomes one of its committees`}>
+        <Field value={find} onChangeText={setFind} placeholder="search clubs" autoFocus />
+        {(all.data ?? []).filter((x) => x.id !== id && !(x as any).student_group && !(x as any).parent_id && find.trim().length > 1 && x.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 8).map((x) => (
+          <Pressable key={x.id} onPress={() => run(() => api.requestParent(id, x.id), `asked ${x.name}`).then((ok) => { if (ok) setParentOpen(false); })} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+            <Avatar name={x.name} path={x.logo_path} size={32} square bg={x.color} /><T size={15} weight="bold" asis style={{ flex: 1 }} lines={1}>{x.name}</T><T size={13} weight="black" color={c.blueInk}>ask</T>
+          </Pressable>
+        ))}
       </Sheet>
       <Sheet open={inviteOpen} onClose={() => setInviteOpen(false)} title="invite friends" sub={o.name}>
         {invitable.length ? invitable.map((f) => (

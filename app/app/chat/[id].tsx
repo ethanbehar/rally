@@ -98,9 +98,9 @@ export default function Chat() {
           </Row>
         </Pressable>
         {group ? (
-          <Pressable onPress={() => { setMenu(false); router.push("/org/new"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name="plus" size={18} color={c.ink} />
-            <View style={{ flex: 1 }}><T size={14.5} weight="bold">add channels & a board</T><T size={12} color={c.muted2}>start an org for this group · channels, a board and events</T></View>
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold">add channels & a board</T><T size={12} color={c.muted2}>turn this chat into a group · everyone comes with it</T></View>
             <Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
         ) : null}

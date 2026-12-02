@@ -393,6 +393,15 @@ export const createPoll = async (threadId: string, question: string, options: st
 export const votePoll = async (pollId: string, idx: number) => check(await supabase.rpc("vote_poll", { p: pollId, idx }));
 export const closePoll = async (pollId: string) => check(await supabase.rpc("close_poll", { p: pollId }));
 export const shareEvent = async (threadId: string, eventId: string) => check(await supabase.rpc("share_event", { t: threadId, e: eventId }));
+// ---------- student groups and committees ----------
+export const createGroup = async (a: { name: string; about?: string; listed: boolean; fromChat?: string | null }) =>
+  check(await supabase.rpc("create_group", { group_name: a.name, about_: a.about ?? null, listed_: a.listed, from_chat: a.fromChat ?? null })) as string;
+export const setGroupListed = async (orgId: string, listed: boolean) => check(await supabase.rpc("set_group_listed", { o: orgId, listed_: listed }));
+export type OrgFamily = { parent: { id: string; name: string; logo_path: string | null; color: string | null } | null; committees: { id: string; name: string; tagline: string | null; logo_path: string | null; color: string | null; members: number }[]; requests: { id: string; name: string }[] };
+export const orgFamily = async (orgId: string) => (check(await supabase.rpc("org_family", { o: orgId })) ?? { parent: null, committees: [], requests: [] }) as OrgFamily;
+export const requestParent = async (child: string, parent: string) => check(await supabase.rpc("request_parent", { child, parent }));
+export const decideParent = async (child: string, parent: string, ok: boolean) => check(await supabase.rpc("decide_parent", { child, parent, ok }));
+export const leaveParent = async (child: string) => check(await supabase.rpc("leave_parent", { child }));
 export const renameGroup = async (threadId: string, title: string) => check(await supabase.rpc("rename_group", { t: threadId, title }));
 export const addToGroup = async (threadId: string, userId: string) => check(await supabase.rpc("add_to_group", { t: threadId, uid: userId }));
 export const leaveGroup = async (threadId: string) => check(await supabase.rpc("leave_group", { t: threadId }));

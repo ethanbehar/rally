@@ -21,6 +21,7 @@ export function OrgPane({ orgId }: { orgId: string }) {
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const officer = !!mine && mine.role !== "member";
   const inbox = useQuery({ queryKey: ["orgInbox", orgId], queryFn: () => api.orgInbox(orgId), enabled: officer });
+  const fam = useQuery({ queryKey: ["orgFamily", orgId], queryFn: () => api.orgFamily(orgId) });
   if (!o) return <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
@@ -50,6 +51,25 @@ export function OrgPane({ orgId }: { orgId: string }) {
           <View style={{ flex: 1 }}><T size={14} weight="bold" style={{ lineHeight: 17 }}>org inbox</T><T size={11.5} color={c.muted2} style={{ lineHeight: 14 }}>{waiting ? `${waiting} question${waiting === 1 ? "" : "s"} waiting` : "nothing waiting"}</T></View>
           {waiting ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="bold" color="#fffdf6">{waiting}</T></View> : null}
         </Pressable>
+      ) : null}
+      {fam.data?.parent ? (
+        <Pressable accessibilityLabel={`Part of ${fam.data.parent.name}`} onPress={() => router.push(`/org/${fam.data!.parent!.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 8, marginTop: 8 }}>
+          <T size={12.5} color={c.muted2}>part of</T>
+          <T size={12.5} weight="bold" asis>{fam.data.parent.name}</T>
+          <Icon name="chevron" size={10} color={c.muted} />
+        </Pressable>
+      ) : null}
+      {fam.data?.committees.length ? (
+        <>
+          <T size={11} weight="bold" color={c.muted2} style={label}>committees</T>
+          {fam.data.committees.map((k) => (
+            <Pressable key={k.id} onPress={() => router.push(`/org/${k.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed ? c.soft : "transparent" })}>
+              <Avatar name={k.name} path={k.logo_path} size={28} square bg={k.color ?? undefined} />
+              <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{k.name}</T>
+              <T size={12} color={c.muted2}>{k.members}</T>
+            </Pressable>
+          ))}
+        </>
       ) : null}
       {events.length ? (
         <>

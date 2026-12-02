@@ -13,7 +13,7 @@ export const builtSchool = (k: string) => BUILT.find((s) => s.short.toLowerCase(
 export const builtSchools = () => BUILT;
 
 const CAT: Record<string, string> = { sports: "sports", arts: "arts & music", tech: "tech & engineering", career: "academic & career", culture: "culture & faith", greek: "fraternities & sororities", service: "service", games: "games", campus: "student government", media: "media", interest: "interest" };
-const catLabel = (c: string) => CAT[c] ?? c;
+const catLabel = (c: string) => (c === "__groups" ? "student groups" : CAT[c] ?? c);
 const initials = (n: string) => n.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter((w) => !/^(of|the|and|at|for|rpi|rensselaer)$/i.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || n[0];
 
 const CSS = `
@@ -46,26 +46,74 @@ const CSS = `
 .rs .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 .rs .gal img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
 .rs .lnk { display: block; padding: 12px 14px; border-radius: 12px; border: 2px solid rgba(78,68,64,0.2); text-decoration: none; font-family: Figtree_700Bold, Figtree, sans-serif; margin-bottom: 8px; }
+.rs .catsec { margin-bottom: 46px; }
+.rs .cath { font-size: 30px; letter-spacing: -0.02em; margin-bottom: 8px; display: flex; align-items: baseline; gap: 14px; }
+.rs .cath span { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14px; letter-spacing: 0; color: #2f7a4b; }
+.rs .clubrow.live .cn { font-size: 19px; }
+.rs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #5fb37a; margin-right: 7px; vertical-align: 1px; }
+.rs .cr { color: #2f7a4b; font-family: Figtree_700Bold, Figtree, sans-serif; }
+.rs .sub { padding-left: 34px; border-left: 3px solid #e3d6c8; margin-left: 24px; }
+.rs .listed { margin-top: 10px; opacity: 0.78; }
+.rs .listed .badge { width: 40px; height: 40px; font-size: 14px; border-radius: 11px; filter: saturate(0.4); }
+.rs .listed .clubrow { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 8px 4px; }
+.rs .listed .cn { font-size: 16px; font-family: Figtree_500Medium, Figtree, sans-serif; }
+.rs .lh { font-size: 13.5px; color: #7a6d66; margin: 6px 0 2px; }
+.rs .morebtn { margin-top: 8px; background: transparent; border: 0; font: inherit; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14.5px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 6px 0; }
 .rs .unclaimed { padding: 18px; border-radius: 18px; border: 2px dashed rgba(78,68,64,0.35); }
 @media (max-width: 860px) { .rs .club-grid { grid-template-columns: 1fr; } .rs .club-grid aside { position: static; } .rs .cr { display: none; } .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr); } }
 `;
 
-type DirClub = { id?: string; slug: string; name: string; tagline: string | null; category: string; logo_path?: string | null; color?: string | null; members?: number; unclaimed: boolean };
+type DirClub = { id?: string; slug: string; name: string; tagline: string | null; category: string; logo_path?: string | null; color?: string | null; members?: number; unclaimed: boolean; group?: boolean; parent?: string | null };
 
-/** Every club at a school, A to Z, with search and kinds. */
+function Row({ c, k, on }: { c: DirClub; k: string; on: boolean }) {
+  return (
+    <Go to={`/clubs/${k}/${c.slug}`} className={`clubrow${on ? " live" : ""}`}>
+      <span className="badge" style={{ background: c.color || "#ffd5d8" }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
+      <span><span className="cn">{c.name}</span><span className="cm">{c.tagline || (c.parent ? `part of ${c.parent}` : catLabel(c.category))}</span></span>
+      <span className="cr">{on ? <><i className="dot" />{c.members ? `${c.members} on rally` : "on rally"}</> : null}</span>
+    </Go>
+  );
+}
+/** Clubs only on the Union's list: quieter, and folded after a few. */
+function Listed({ list, k, committeesOf, open }: { list: DirClub[]; k: string; committeesOf: Map<string, DirClub[]>; open: boolean }) {
+  const [more, setMore] = useState(open);
+  const shown = more ? list : list.slice(0, 4);
+  return (
+    <div className="listed">
+      <p className="lh">from the Union's list · not on rally yet, and some may not be active</p>
+      {shown.map((c) => <div key={c.slug}><Row c={c} k={k} on={false} />{(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="sub"><Row c={x} k={k} on={false} /></div>)}</div>)}
+      {list.length > 4 && !more ? <button type="button" className="morebtn" onClick={() => setMore(true)}>show {list.length - 4} more</button> : null}
+    </div>
+  );
+}
+
+/** Every club at a school, by kind: the ones running on rally first, then the rest of the Union's list. */
 export function ClubDirectory({ school }: { school: string }) {
   const built = builtSchool(school);
-  const [live, setLive] = useState<{ school: { short: string; name: string; city: string | null }; clubs: DirClub[] } | null>(null);
+  const [liveData, setLiveData] = useState<{ school: { short: string; name: string; city: string | null }; clubs: DirClub[] } | null>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
-  useEffect(() => { supabase.rpc("public_club_directory", { short: school }).then(({ data }) => { if (data) setLive(data as never); }, () => {}); }, [school]);
-  const sch = live?.school ?? (built ? { short: built.short, name: built.name, city: built.city } : null);
-  const clubs: DirClub[] = live?.clubs ?? built?.clubs ?? [];
-  const cats = useMemo(() => [...new Set(clubs.map((c) => c.category))].sort((a, b) => catLabel(a).localeCompare(catLabel(b))), [clubs]);
+  useEffect(() => { supabase.rpc("public_club_directory", { short: school }).then(({ data }) => { if (data) setLiveData(data as never); }, () => {}); }, [school]);
+  const sch = liveData?.school ?? (built ? { short: built.short, name: built.name, city: built.city } : null);
+  const clubs: DirClub[] = liveData?.clubs ?? built?.clubs ?? [];
+  const cats = useMemo(() => [...new Set(clubs.filter((c) => !c.group).map((c) => c.category))].sort((a, b) => catLabel(a).localeCompare(catLabel(b))), [clubs]);
   const term = q.trim().toLowerCase();
-  const shown = clubs.filter((c) => (!cat || c.category === cat) && (!term || `${c.name} ${c.tagline ?? ""} ${catLabel(c.category)}`.toLowerCase().includes(term)));
-  const groups = new Map<string, DirClub[]>();
-  for (const c of shown) { const L = /[a-z]/i.test(c.name[0]) ? c.name[0].toUpperCase() : "#"; groups.set(L, [...(groups.get(L) ?? []), c]); }
+  const shown = clubs.filter((c) => (!cat || (cat === "__groups" ? !!c.group : c.category === cat && !c.group)) && (!term || `${c.name} ${c.tagline ?? ""} ${catLabel(c.category)}`.toLowerCase().includes(term)));
+  // on rally = claimed by its officers or has students in it; the rest are only on the Union's list (some may be inactive)
+  const live = (c: DirClub) => !c.unclaimed || (c.members ?? 0) > 0;
+  const committeesOf = new Map<string, DirClub[]>();
+  for (const c of shown) if (c.parent) committeesOf.set(c.parent, [...(committeesOf.get(c.parent) ?? []), c]);
+  const tops = shown.filter((c) => !c.parent || !shown.some((x) => x.name === c.parent));
+  const secs = new Map<string, { live: DirClub[]; listed: DirClub[] }>();
+  for (const c of tops) {
+    const key = c.group ? "__groups" : c.category;
+    const sec = secs.get(key) ?? { live: [], listed: [] };
+    (live(c) || (committeesOf.get(c.name) ?? []).some(live) ? sec.live : sec.listed).push(c);
+    secs.set(key, sec);
+  }
+  const order = [...secs.entries()].sort((a, b) => (a[0] === "__groups" ? 1 : 0) - (b[0] === "__groups" ? 1 : 0) || b[1].live.length - a[1].live.length || (b[1].live.length + b[1].listed.length) - (a[1].live.length + a[1].listed.length));
+  for (const [, v] of order) v.live.sort((a, b) => (b.members ?? 0) - (a.members ?? 0) || a.name.localeCompare(b.name));
+  const liveCount = clubs.filter(live).length;
   const k = school.toLowerCase();
   const short = sch?.short ?? school.toUpperCase();
   const title = `${short} clubs and organizations · every club at ${sch?.name ?? short}`;
@@ -83,7 +131,7 @@ export function ClubDirectory({ school }: { school: string }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: `${short} clubs and organizations`, numberOfItems: clubs.length,
           itemListElement: clubs.slice(0, 300).map((c, i) => ({ "@type": "ListItem", position: i + 1, url: `https://rallyu.app/clubs/${k}/${c.slug}`, name: c.name })) }) }} />
       </Head>
-      <SiteShell head={<header className="pagehead"><h1>{short} clubs</h1><p>{clubs.length ? `all ${clubs.length} clubs and organizations at ${sch?.name ?? short}, in one place. find one, see what it does, and share its page.` : `the club directory for ${sch?.name ?? short}. clubs show up here as they join rally.`}</p></header>}>
+      <SiteShell head={<header className="pagehead"><h1>{short} clubs</h1><p>{clubs.length ? `every club at ${sch?.name ?? short}, by kind. ${liveCount ? `${liveCount} ${liveCount === 1 ? "is" : "are"} running on rally` : "clubs show up here as their officers set up their page"}, and the rest are from the Union's list.` : `the club directory for ${sch?.name ?? short}. clubs show up here as they join rally.`}</p></header>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 960 }}>
           <div className="dirtools">
@@ -93,20 +141,21 @@ export function ClubDirectory({ school }: { school: string }) {
             <div className="cats" role="group" aria-label="Kinds of clubs">
               <button type="button" aria-pressed={!cat} onClick={() => setCat("")}>all</button>
               {cats.map((x) => <button key={x} type="button" aria-pressed={cat === x} onClick={() => setCat(cat === x ? "" : x)}>{catLabel(x)}</button>)}
+              {clubs.some((x) => x.group) ? <button type="button" aria-pressed={cat === "__groups"} onClick={() => setCat(cat === "__groups" ? "" : "__groups")}>student groups</button> : null}
             </div>
           ) : null}
           {!clubs.length ? (
             <div className="unclaimed"><p style={{ fontSize: 18 }}>no clubs here yet. officers: start your club's page in the rally app with your school email, and it shows up here for everyone.</p><p style={{ marginTop: 14 }}><Go to="/sign-in" className="btn small">start your club's page</Go></p></div>
-          ) : !shown.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no club matches "{q}". try a shorter word.</p> : [...groups.entries()].map(([L, list]) => (
-            <section key={L} aria-label={L}>
-              <p className="letter" aria-hidden>{L}</p>
-              {list.map((c) => (
-                <Go key={c.slug} to={`/clubs/${k}/${c.slug}`} className="clubrow">
-                  <span className="badge" style={{ background: c.color || "#ffd5d8" }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
-                  <span><span className="cn">{c.name}</span><span className="cm">{c.tagline || catLabel(c.category)}</span></span>
-                  <span className="cr">{c.members ? `${c.members} on rally` : c.unclaimed ? "" : ""}</span>
-                </Go>
+          ) : !shown.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no club matches "{q}". try a shorter word.</p> : order.map(([key, sec]) => (
+            <section key={key} className="catsec" aria-label={catLabel(key)}>
+              <h2 className="cath">{catLabel(key)}<span>{sec.live.length ? `${sec.live.length} on rally` : ""}</span></h2>
+              {sec.live.map((c) => (
+                <div key={c.slug}>
+                  <Row c={c} k={k} on />
+                  {(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="sub"><Row c={x} k={k} on={live(x)} /></div>)}
+                </div>
               ))}
+              {sec.listed.length ? <Listed list={sec.listed} k={k} committeesOf={committeesOf} open={!!term || !!cat} /> : null}
             </section>
           ))}
           <p style={{ marginTop: 48, color: "#6b5d55" }}>missing a club, or is one of these yours? officers can claim their club's page in the rally app. <a href="mailto:hello@rallyu.app?subject=Our club on Rally">tell us</a></p>
@@ -118,7 +167,7 @@ export function ClubDirectory({ school }: { school: string }) {
 
 type Club = { id: string; slug: string; name: string; tagline: string | null; about: string | null; category: string; logo_path: string | null; color: string | null; unclaimed: boolean; source_url: string | null;
   page: { banner_path?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
-  school: string; school_name: string; city: string | null; members: number; events: { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[] };
+  school: string; school_name: string; city: string | null; members: number; events: { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[]; parent?: { slug: string; name: string } | null; committees?: { slug: string; name: string; tagline: string | null }[] };
 
 const embed = (u?: string) => { if (!u) return null; const y = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/.exec(u); if (y) return `https://www.youtube-nocookie.com/embed/${y[1]}`; const v = /vimeo\.com\/(\d+)/.exec(u); if (v) return `https://player.vimeo.com/video/${v[1]}`; return null; };
 const safe = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : null);
@@ -165,7 +214,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
             {banner ? <img className="bn" src={banner} alt="" /> : null}
             <div className="in">
               <span className="badge" style={{ background: c?.color || "#ffd5d8" }}>{c?.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" /> : initials(name)}</span>
-              <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p></div>
+              <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p>{c?.parent ? <p style={{ marginTop: 6, fontSize: 16 }}>a committee of <Go to={`/clubs/${k}/${c.parent.slug}`}>{c.parent.name}</Go></p> : null}</div>
             </div>
           </div>
           <div className="club-grid">
@@ -181,6 +230,11 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
                       <span><span className="cn">{e.title}</span><span className="cm">{when(e.starts_at)}{e.location_name ? ` · ${e.location_name}` : ""}</span></span>
                     </Go>
                   ))}
+                </div>
+              ) : null}
+              {c?.committees?.length ? (
+                <div className="club-sec"><h2>committees</h2>
+                  {c.committees.map((x) => <Go key={x.slug} to={`/clubs/${k}/${x.slug}`} className="ev"><span className="ph" /><span><span className="cn">{x.name}</span><span className="cm">{x.tagline || `part of ${name}`}</span></span></Go>)}
                 </div>
               ) : null}
               {c?.page?.gallery?.length ? <div className="club-sec"><h2>photos</h2><div className="gal">{c.page.gallery.map((g) => <img key={g} src={publicUrl("media", g)!} alt="" loading="lazy" />)}</div></div> : null}

@@ -780,3 +780,29 @@ begin
   assert jsonb_array_length(public.public_site_index()) >= 1, 'site index';
   delete from public.orgs where slug in ('test-kayak-club', 'demo-thing') and school_id = s;
 end $$;
+
+-- groups and committees
+do $$
+declare s uuid; u uuid; v uuid; g uuid; t uuid; p uuid; c uuid;
+begin
+  select school_id, id into s, u from public.profiles where school_id is not null and onboarded limit 1;
+  select id into v from public.profiles where school_id = s and id <> u limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  insert into public.threads (school_id, kind, name, created_by) values (s, 'group', 'movie people', u) returning id into t;
+  insert into public.thread_members (thread_id, user_id) values (t, u), (t, v);
+  g := public.create_group('Movie People', 'we watch movies', false, t);
+  assert (select kind::text from public.threads where id = t) = 'org_channel' and (select org_id from public.threads where id = t) = g, 'chat became #general';
+  assert exists (select 1 from public.org_members where org_id = g and user_id = v), 'chat people became members';
+  assert (select status::text from public.orgs where id = g) = 'active' and not (select listed from public.orgs where id = g), 'private group, no review';
+  insert into public.orgs (school_id, name, slug, status, listed, created_by) values (s, 'Test Parent', 'test-parent', 'active', true, u) returning id into p;
+  insert into public.orgs (school_id, name, slug, status, listed, created_by) values (s, 'Test Child', 'test-child', 'active', true, v) returning id into c;
+  insert into public.org_members (org_id, user_id, role) values (p, u, 'owner'), (c, v, 'owner');
+  perform set_config('request.jwt.claim.sub', v::text, false);
+  perform public.request_parent(c, p);
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  perform public.decide_parent(c, p, true);
+  assert (select parent_id from public.orgs where id = c) = p, 'committee linked';
+  assert public.is_org_officer(c, u), 'parent officers run committees';
+  assert jsonb_array_length(public.org_family(p) -> 'committees') = 1, 'family lists the committee';
+  delete from public.orgs where id in (g, p, c);
+end $$;

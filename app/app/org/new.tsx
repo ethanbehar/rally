@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -15,7 +15,20 @@ export default function NewOrg() {
   const c = useColors();
   const toast = useToast();
   const me = useMe();
-  const [name, setName] = useState("");
+  // ?from=<group chat> turns that chat into a group: the chat becomes #general and its people the members
+  const p = useLocalSearchParams<{ from?: string; name?: string; kind?: string }>();
+  const [mode, setMode] = useState<"group" | "club">(p.from || p.kind === "group" ? "group" : "club");
+  const [listed, setListed] = useState(false);
+  const [about, setAbout] = useState("");
+  const startGroup = async () => {
+    setBusy(true);
+    try {
+      const id = await api.createGroup({ name: name.trim(), about: about.trim(), listed, fromChat: p.from ?? null });
+      toast(p.from ? "your chat is a group now · #general is the old chat" : listed ? "your group is up and in the directory" : "your group is up · invite people from its page");
+      router.replace(`/org/${id}`);
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const [name, setName] = useState(String(p.name ?? ""));
   const [tag, setTag] = useState("");
   const [cat, setCat] = useState("interest");
   const [join, setJoin] = useState<"open" | "request" | "invite">("open");
@@ -40,8 +53,22 @@ export default function NewOrg() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
+  if (mode === "group") return (
+    <Screen title={p.from ? "add channels" : "start a group"}>
+      {!p.from ? <Segmented options={[["group", "a group"], ["club", "a registered club"]]} value={mode} onChange={setMode} /> : null}
+      <T size={14} color={c.muted2}>{p.from ? "this chat becomes a group with channels, a board and events. everyone in the chat comes with it, and the chat itself becomes #general." : "anyone can start a group, no review needed: a study crew, a game server, a show you all watch. it gets channels, a board and events."}</T>
+      <Field value={name} onChangeText={setName} placeholder="group name" maxLength={60} />
+      <Field value={about} onChangeText={setAbout} placeholder="what's it for? · optional" maxLength={300} multiline />
+      <T size={13} weight="bold" color={c.muted2}>who can find it</T>
+      <Segmented options={[["private", "invite only"], ["listed", "in the directory"]]} value={listed ? "listed" : "private"} onChange={(v) => setListed(v === "listed")} />
+      <T size={12.5} color={c.muted2}>{listed ? `anyone at your school can find and join it, and it gets a public page.` : "only people you invite can see it. you can list it later."}</T>
+      <Button label={p.from ? "add channels" : "start the group"} onPress={startGroup} loading={busy} disabled={name.trim().length < 2} />
+    </Screen>
+  );
   return (
     <Screen title="start an org">
+      <Segmented options={[["group", "a group"], ["club", "a registered club"]]} value={mode} onChange={setMode} />
+      <T size={13.5} color={c.muted2}>registered clubs are reviewed before they're listed, usually within a day. they get the official tools: dues, sign-up sheets, elections and news.</T>
       <Row gap={14}>
         <Pressable onPress={pick} accessibilityLabel="Add a logo">
           <View>
