@@ -1062,3 +1062,31 @@ begin
   assert (j ->> 'opens')::int = 1, 'same visitor counts once';
   delete from public.share_opens where event_id = e;
 end $$;
+
+-- activities: save one, it lands on your "to go" list; tap went and it's ticked off and off the list; nudges and snoozes
+do $$
+declare u uuid; pl uuid; a uuid; j jsonb; v uuid;
+begin
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  insert into public.places (school_id, name, category, tags) values (public.my_school(), 'Test Crag', 'fitness', array['gym']) returning id into pl;
+  insert into public.place_acts (place_id, label) values (pl, 'boulder') returning id into a;
+  perform public.save_activity(a, true);
+  j := public.activities_list();
+  assert (select (x ->> 'saved')::boolean from jsonb_array_elements(j) x where x ->> 'id' = a::text), 'saved';
+  assert exists (select 1 from jsonb_array_elements(public.passport() -> 'want') w where w ->> 'id' = pl::text), 'on to-go list';
+  update public.bucket_items set created_at = now() - interval '3 days' where act_id = a;
+  update public.place_likes set created_at = now() - interval '3 days' where place_id = pl and user_id = u;
+  assert exists (select 1 from jsonb_array_elements(public.went_nudges()) n where n ->> 'id' = pl::text), 'nudged';
+  perform public.went_later(pl, false);
+  assert not exists (select 1 from jsonb_array_elements(public.went_nudges()) n where n ->> 'id' = pl::text), 'snoozed';
+  v := public.place_check_in(pl, 'boulder');
+  assert (select done_at is not null from public.bucket_items where act_id = a and user_id = u), 'ticked off';
+  assert not exists (select 1 from jsonb_array_elements(public.passport() -> 'want') w where w ->> 'id' = pl::text), 'off to-go list';
+  j := public.activities_list();
+  assert (select (x ->> 'done')::boolean from jsonb_array_elements(j) x where x ->> 'id' = a::text), 'done';
+  perform public.set_visit_photo(v, 'visits/x.jpg');
+  assert (select (x -> 'cover' ->> 'path') = 'visits/x.jpg' from jsonb_array_elements(public.local_places()) x where x ->> 'id' = pl::text), 'photo is the cover';
+  delete from public.visits where place_id = pl;
+  delete from public.places where id = pl;
+end $$;

@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
+import { ActivitiesPage, WentHost, WentNudge, coverOf } from "@/components/Activities";
 import { openCheckIn, useScope } from "@/lib/scope";
 import { hoursAlert } from "@/lib/holidays";
 import { track } from "@/lib/track";
@@ -24,9 +25,9 @@ import { useQuery } from "@tanstack/react-query";
 import { navHide, onCampusSearch, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
-type Seg = "home" | "events" | "places" | "orgs" | "tasks" | "people";
+type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
-const SUBS = ["events", "places", "orgs", "tasks", "people"] as const;
+const SUBS = ["activities", "events", "places", "orgs", "tasks", "people"] as const;
 
 export default function Campus() {
   const c = useColors();
@@ -47,6 +48,7 @@ export default function Campus() {
   const school = useSchool();
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
   const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
+  const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
   const services = useServices();
   const deals = useDeals();
   const potw = usePhotoOfWeek();
@@ -77,6 +79,7 @@ export default function Campus() {
     if (seg === "events") return items.filter((i) => i.type === "event").map((i: any) => i.event).filter((e: any) => match(e.title) || match(e.location_name) || match(e.org?.name)).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at));
     if (seg === "tasks") return items.filter((i) => i.type === "task").map((i: any) => i.task).filter((t: any) => match(t.title));
     if (seg === "orgs") return (orgs.data ?? []).filter((o) => match(o.name) || match(o.category) || match(o.tagline));
+    if (seg === "activities") return [];
     return (people.data ?? []).filter((p: any) => match(p.full_name) || match(p.major));
   }, [segIn, q, feed.data, orgs.data, people.data]);
   const seg = segIn; // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,8 +99,9 @@ export default function Campus() {
   const listSeg: Exclude<Seg, "home"> = seg === "home" ? "events" : seg;
   const hotW = Math.min(360, (typeof window !== "undefined" && (window as any).innerWidth ? (window as any).innerWidth : 390) - 44);
   const CAT: Record<Exclude<Seg, "home">, { title: string; sub: string; action: string; icon: any; act: () => void }> = {
+    activities: { title: "activities", sub: "things to do around here", action: "your list", icon: "save", act: () => router.push("/passport?tab=want") },
     events: { title: "events", sub: "what's on this week", action: "post one", icon: "plus", act: () => router.push("/compose?kind=event" as never) },
-    places: { title: "places", sub: "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), action: "check in", icon: "pin", act: () => openCheckIn() },
+    places: { title: "places", sub: "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), action: "i went", icon: "check", act: () => openCheckIn() },
     orgs: { title: "orgs", sub: "clubs and groups on rally", action: "start an org", icon: "plus", act: () => router.push("/org/new") },
     tasks: { title: "tasks", sub: "get paid to help out", action: "post a task", icon: "plus", act: () => router.push("/compose?kind=task" as never) },
     people: { title: "people", sub: "find classmates", action: "invite", icon: "addfriend", act: () => router.push("/you") },
@@ -112,6 +116,8 @@ export default function Campus() {
       .map((o: any, k) => ({ id: o.id, title: o.name, sub: o.tagline ?? o.category, tag: o.category, photo: publicUrl("media", o.page?.banner_path), go: `/org/${o.id}`, wash: k % 4 }))
     : key === "tasks" ? [...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 6)
       .map((t: any, k) => ({ id: t.id, title: t.title, sub: [t.due_at ? when(t.due_at) : null, t.location_name ?? t.from_name].filter(Boolean).join(" · "), tag: taskPay(t), photo: null, go: `/task/${t.id}`, wash: k % 4 }))
+    : key === "activities" ? (acts.data ?? []).filter((a) => coverOf(a)).slice(0, 6)
+      .map((a, k) => ({ id: a.id, title: a.label, sub: [a.place, a.area].filter(Boolean).join(" · "), tag: a.went ? `${a.went} went` : undefined, photo: coverOf(a), go: "", wash: k % 4, n: a.up }))
     : key === "places" ? [...(local.data ?? [])].filter((pl) => pl.image_path && pl.category !== "other").sort((x, y) => (y.likes + y.went) - (x.likes + x.went)).slice(0, 6)
       .map((pl, k) => ({ id: pl.id, title: pl.name, sub: [pl.kind ?? pl.category, pl.area].filter(Boolean).join(" · "), tag: pl.went ? `${pl.went} went` : undefined, photo: publicUrl("media", pl.image_path), go: "", wash: k % 4, n: pl.likes }))
     : [];
@@ -205,6 +211,7 @@ export default function Campus() {
     </TabIn>
   );
   return (
+    <WentHost>
     <TabIn style={{ backgroundColor: c.bg }}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
       prev={seg === "home" ? () => router.navigate("/social") : () => setSeg("home")} nextTab={seg === "home"} prevTab={seg === "home"}>
@@ -247,8 +254,9 @@ export default function Campus() {
               </ScrollView>
             </View>
           ) : null}
+          <WentNudge style={{ marginBottom: 2 }} />
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
-            {photoTile("events", "activities", events.length, hotFor("events"), "nothing this week yet")}
+            {photoTile("activities", "activities", acts.data?.length ?? 0, hotFor("activities"), "things to do around here")}
             <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg="#FFE6A6" label="Deals" onOpen={() => router.push("/deals")}
               head={(i) => headN("deals", (deals.data ?? []).length, false, i)}
               page={(i) => { const d = (deals.data ?? [])[i]; return (
@@ -302,7 +310,7 @@ export default function Campus() {
               ); }} /></View>
           </Row></Appear>
           <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            {photoTile("places", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, hotFor("places"), passport.data ? `${passport.data.semester} spots on your passport` : "check in, keep a passport")}
+            {photoTile("places", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, hotFor("places"), passport.data ? `${passport.data.semester} spots on your passport` : "places worth going")}
             <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i)}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
@@ -397,7 +405,7 @@ export default function Campus() {
           </View>
         ) : null}
       </View>
-      {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} /></View> : (
+      {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} /></View> : listSeg === "activities" ? <View style={{ flex: 1 }}><ActivitiesPage focus={hotFor("activities")[hotStart]?.id} /></View> : (
       <FlatList
         data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => o.category === orgCat) : data) as any[]}
         keyExtractor={(x) => x.id}
@@ -466,6 +474,7 @@ export default function Campus() {
       <FreshSheet items={fresh} at={freshAt} onClose={() => setFreshAt(null)} />
       <HoursSheet open={hoursOpen} onClose={() => setHoursOpen(false)} />
     </TabIn>
+    </WentHost>
   );
 }
 

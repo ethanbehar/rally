@@ -15,6 +15,7 @@ import { currentSpot } from "@/lib/location";
 import { onCheckIn, onTownPost, openCheckIn } from "@/lib/scope";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
+import { WentHost, coverOf, useWent } from "@/components/Activities";
 
 export const TOWN_INK = "#B26A1F", TOWN_FILL = "#E9B978", TOWN = "#DD9645";
 export const useTown = () => (useSchool().data?.city ?? "town").split(",")[0];
@@ -59,17 +60,20 @@ function useLocalActions() {
 function PlaceCard({ p, width, onWent }: { p: api.LocalPlace; width?: number; onWent: (p: api.LocalPlace) => void }) {
   const c = useColors();
   const act = useLocalActions();
+  const w = useWent();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
+  const photo = coverOf(p);
   const [text, setText] = useState("");
   const chip = { height: 34, paddingHorizontal: 11, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1 } as const;
   return (
     <View style={{ width, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
       <View style={{ height: 118, backgroundColor: TOWN_FILL }}>
-        {pic(p.image_path) ? <Image source={{ uri: pic(p.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+        {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+        {p.cover ? <View style={{ position: "absolute", left: 8, top: 8, height: 20, paddingHorizontal: 7, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}><T size={10.5} weight="bold" color="#fffdf6" asis>photo by {p.cover.by}</T></View> : null}
         {p.when_text ? <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 9, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}><T size={11.5} weight="bold" color="#4E4440">{p.when_text.split(" · ")[0]}</T></View> : null}
-        <Pressable accessibilityLabel={`Check in at ${p.name}`} onPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#fffdf6" : "rgba(255,253,246,0.92)" })}>
-          <Icon name={p.been ? "check" : "camera"} size={12} color="#4E4440" /><T size={12} weight="bold" color="#4E4440">{p.been ? "been · again" : "check in"}</T>
+        <Pressable accessibilityLabel={p.been ? `Went to ${p.name}. Log it again` : `I went to ${p.name}`} onPress={() => w.went(p)} onLongPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#fffdf6" : "rgba(255,253,246,0.92)" })}>
+          <Icon name="check" size={12} color="#4E4440" stroke={2.6} /><T size={12} weight="bold" color="#4E4440">{p.been ? "been · again" : p.cover ? "i went" : "i went · add the first photo"}</T>
         </Pressable>
       </View>
       <View style={{ padding: 12, gap: 3 }}>
@@ -279,13 +283,15 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
   const [went, setWent] = useState<api.LocalPlace | null>(null);
   const all = places.data ?? [];
   const term = find.trim().toLowerCase();
+  // what students do in the app first, then how popular the place is around town, then the starter votes
   const score = (p: api.LocalPlace) => Math.max(0, ...p.acts.map((a) => a.up)) + p.likes * 3 + p.went * 2;
-  const inCat = (k: string) => all.filter((p) => (k === "weekly" ? !!p.when_text : p.tags.includes(k))).sort((a, b) => score(b) - score(a));
+  const inCat = (k: string) => all.filter((p) => (k === "weekly" ? !!p.when_text : p.tags.includes(k))).sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0) || (a.rank ?? 999) - (b.rank ?? 999) || score(b) - score(a));
   const found = useMemo(() => all.filter((p) => `${p.name} ${p.kind ?? ""} ${p.blurb ?? ""} ${p.acts.map((a) => a.label).join(" ")}`.toLowerCase().includes(term)), [all, term]);
   const pick = all.find((p) => /every/.test(p.when_text ?? "")) ?? all.find((p) => p.when_text) ?? null;
   const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 13, borderRadius: 11, flexDirection: "row" as const, alignItems: "center" as const, gap: 7, backgroundColor: on ? c.ink : c.card, borderWidth: 1, borderColor: on ? c.ink : c.line });
   const order = ["weekly", ...CATS.map((x) => x[0]).filter((k) => k !== "weekly")];
   return (
+    <WentHost>
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top, paddingBottom: 130, gap: 14 }}>
       {header}
       <PassportStrip />
@@ -343,6 +349,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
       )}
       <CheckInSheet place={went} onClose={() => setWent(null)} />
     </ScrollView>
+    </WentHost>
   );
 }
 

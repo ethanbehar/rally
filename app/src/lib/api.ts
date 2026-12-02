@@ -973,9 +973,11 @@ export async function postVisit(a: { place: string; category: string; caption?: 
 export const likeVisit = (id: string, on: boolean) => flip("visit_likes", "visit_id", id, on);
 export async function deleteVisit(id: string) { check(await supabase.from("visits").delete().eq("id", id)); }
 // ---------- the local side: places with things to do, and check-ins ----------
-export type LocalPlace = { id: string; name: string; category: string; area: string | null; blurb: string | null; kind: string | null; tags: string[]; image_path: string | null; when_text: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; went: number; been?: number; friends?: { id: string; full_name: string; avatar_path: string | null; activity: string | null; at: string }[]; acts: { id: string; label: string; up: number; mine: boolean }[] };
+export type LocalPlace = { id: string; name: string; category: string; area: string | null; blurb: string | null; kind: string | null; tags: string[]; image_path: string | null; when_text: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; went: number; been?: number; friends?: { id: string; full_name: string; avatar_path: string | null; activity: string | null; at: string }[]; acts: { id: string; label: string; up: number; mine: boolean }[]; cover?: Cover; rank?: number | null; pop?: number };
+/** A student's photo standing in as a place's cover, with who took it. */
+export type Cover = { path: string; by: string; by_id: string; at: string } | null;
 export type PassportStamp = { id: string; name: string; area: string | null; kind: string | null; place_image: string | null; visits: number; first_at: string; last_at: string; activity: string | null; photo: string | null; caption: string | null; verified: boolean };
-export type Passport = { been: PassportStamp[]; want: { id: string; name: string; area: string | null; kind: string | null; image_path: string | null }[]; total: number; semester: number; of: number };
+export type Passport = { been: (PassportStamp & { last_visit?: string })[]; want: { id: string; name: string; area: string | null; kind: string | null; image_path: string | null; cover?: Cover; saved_at?: string; acts?: { id: string; label: string }[] }[]; total: number; semester: number; of: number };
 export const passport = async (userId?: string) => check(await supabase.rpc("passport", { uid: userId ?? null })) as Passport;
 export type PassportBoard = { since: string; students: { id: string; full_name: string; avatar_path: string | null; n: number; rank: number }[]; me: { n: number; rank: number | null; of: number }; clubs: { id: string; name: string; logo_path: string | null; color: string | null; n: number; people: number }[] };
 export type BucketItem = { id: string; label: string; place_id: string | null; done_at: string | null; created_at: string };
@@ -990,7 +992,15 @@ export const localPlaces = async () => (check(await supabase.rpc("local_places")
 export const voteAct = async (id: string, on: boolean) => check(await supabase.rpc("vote_act", { a: id, on_: on }));
 export const addAct = async (placeId: string, label: string) => check(await supabase.rpc("add_act", { p: placeId, l: label }));
 export const placeCheckIn = async (a: { place_id: string; activity?: string | null; image_path?: string | null; caption?: string | null; lat?: number | null; lng?: number | null }) =>
-  check(await supabase.rpc("place_check_in", { p: a.place_id, act: a.activity ?? null, img: a.image_path ?? null, cap: a.caption ?? null, la: a.lat ?? null, ln: a.lng ?? null }));
+  check(await supabase.rpc("place_check_in", { p: a.place_id, act: a.activity ?? null, img: a.image_path ?? null, cap: a.caption ?? null, la: a.lat ?? null, ln: a.lng ?? null })) as string;
+/** Things to do at places around your school, most popular first. */
+export type Activity = { id: string; label: string; place_id: string; place: string; area: string | null; kind: string | null; category: string; tags: string[]; image_path: string | null; cover: Cover; when_text: string | null; up: number; voted: boolean; saves: number; went: number; saved: boolean; done: boolean; friends: { full_name: string; avatar_path: string | null }[] };
+export const activities = async () => (check(await supabase.rpc("activities_list")) ?? []) as Activity[];
+export const saveActivity = async (id: string, on: boolean) => check(await supabase.rpc("save_activity", { a: id, on_: on }));
+export type WentNudge = { id: string; name: string; area: string | null; image_path: string | null; cover: Cover; saved_at: string; act: string | null };
+export const wentNudges = async () => (check(await supabase.rpc("went_nudges")) ?? []) as WentNudge[];
+export const wentLater = async (placeId: string, drop = false) => check(await supabase.rpc("went_later", { p: placeId, drop_: drop }));
+export const setVisitPhoto = async (visitId: string, path: string) => check(await supabase.rpc("set_visit_photo", { v: visitId, img: path }));
 
 // ---------- news access for orgs ----------
 export const NEWS_CATS = [["campus", "campus news", "clubs and orgs sharing campus-wide news"], ["deals", "deals", "student discounts and offers from local partners"], ["stugov", "student gov", "senate, union and class council updates"], ["press", "student press", "student publications"], ["official", "official", "school departments · registrar, dining, housing, safety"]] as const;
