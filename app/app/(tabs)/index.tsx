@@ -204,9 +204,11 @@ export default function Home() {
     </Animated.View>
   );
   // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
-  const frost = scrollY.interpolate({ inputRange: [96, 140], outputRange: [0, 1], extrapolate: "clamp" });
+  const frost = scrollY.interpolate({ inputRange: [82, 126], outputRange: [0, 1], extrapolate: "clamp" });
+  // the title stays while it's still over the photo; it only tucks away with the tab bar once the feed is under it
+  const hideTitle = Animated.multiply(navHide, scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: "clamp" }));
   const titleBar = (
-    <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
+    <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
       {/* once the feed is under the header, a soft cream wash keeps the logo and bell readable over whatever card is passing */}
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top - 12, 6) + 86, opacity: frost }}>
         <LinearGradient colors={[c.bg, c.bg, "rgba(250,246,238,0)"]} locations={[0, 0.55, 1]} style={{ flex: 1 }} />
@@ -215,7 +217,7 @@ export default function Home() {
         <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
-          <Animated.View style={{ position: "absolute", opacity: frost }}><Row gap={6}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T>{me.data?.verified ? <VerifiedBadge size={17} /> : null}</Row></Animated.View>
+          <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
         </Pressable>
         <View>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
@@ -227,7 +229,7 @@ export default function Home() {
   const header = (
     <View>
       {/* a window onto the photo of the week behind, with whose it is */}
-      <View style={{ height: 200 + insets.top }}>
+      <View style={{ height: 186 + insets.top }}>
       </View>
       <HeroSheet style={{ paddingHorizontal: 8 }}>
         {/* the little pink and blue bar that sits on the photo just above the card */}

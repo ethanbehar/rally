@@ -285,7 +285,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
   const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 13, borderRadius: 11, flexDirection: "row" as const, alignItems: "center" as const, gap: 7, backgroundColor: on ? c.ink : c.card, borderWidth: 1, borderColor: on ? c.ink : c.line });
   const order = ["weekly", ...CATS.map((x) => x[0]).filter((k) => k !== "weekly")];
   return (
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top, paddingBottom: 200, gap: 14 }}>
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top, paddingBottom: 130, gap: 14 }}>
       {header}
       <PassportStrip />
       <Board />

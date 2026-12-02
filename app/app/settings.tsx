@@ -2,6 +2,7 @@ import { igHandle } from "@/components/Instagram";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { ChipPick, HometownField, MAJORS, PRONOUNS, SuggestField } from "@/components/Suggest";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Share, Switch, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -59,6 +60,7 @@ export default function Settings() {
   const [privOpen, setPrivOpen] = useState(false);
   const [blocksOpen, setBlocksOpen] = useState(false);
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
+  const home = useQuery({ queryKey: ["homes"], queryFn: api.homes, enabled: editOpen });
   const admin = useIsAdmin();
   useEffect(() => { if (me.data) { setDraft({ bio: me.data.bio ?? "", major: me.data.major ?? "", pronouns: me.data.pronouns ?? "", hometown: me.data.hometown ?? "", dorm: me.data.dorm ?? "", instagram: (me.data as any).instagram ?? "" }); setNameDraft(me.data.full_name); setAlt(me.data.personal_email ?? ""); } }, [me.data]);
   if (!me.data) return <Screen title="settings"><Loading /></Screen>;
@@ -138,12 +140,21 @@ export default function Settings() {
           </View>
         </Row>
         <Field label="bio" value={draft.bio} onChangeText={(v) => setDraft({ ...draft, bio: v.slice(0, 150) })} multiline />
-        <Field label="major" value={draft.major} onChangeText={(v) => setDraft({ ...draft, major: v })} />
-        <Field label="pronouns" value={draft.pronouns} onChangeText={(v) => setDraft({ ...draft, pronouns: v })} />
-        <Field label="from" value={draft.hometown} onChangeText={(v) => setDraft({ ...draft, hometown: v })} />
-        <Field label="dorm" value={draft.dorm} onChangeText={(v) => setDraft({ ...draft, dorm: v })} />
+        <SuggestField label="major" value={draft.major} onChange={(v) => setDraft({ ...draft, major: v.slice(0, 60) })} options={MAJORS} placeholder="start typing · e.g. business analytics" />
+        <ChipPick label="pronouns" value={draft.pronouns} onChange={(v) => setDraft({ ...draft, pronouns: v })} options={PRONOUNS} />
+        <HometownField value={draft.hometown} onChange={(v) => setDraft({ ...draft, hometown: v })} />
+        {/* where you live is your hall space, not a free-text field: off campus counts, and only your hall sees it */}
+        <View style={{ gap: 6 }}>
+          <T size={13} weight="bold" color={c.muted2}>where you live</T>
+          <Pressable onPress={() => { setEditOpen(false); router.push("/home-space"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
+            <Icon name="home" size={16} color={c.muted2} />
+            <T size={15} weight="semi" asis style={{ flex: 1 }}>{home.data?.mine ? home.data.mine.name + (home.data.mine.area ? " · " + home.data.mine.area : "") : "pick your hall or off campus"}</T>
+            <Icon name="chevron" size={13} color={c.muted} />
+          </Pressable>
+          <T size={12} color={c.muted2}>only people who live there see it. it isn't on your profile.</T>
+        </View>
         <Field label="instagram" value={draft.instagram} onChangeText={(v) => setDraft({ ...draft, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" />
-        <Button label="save" loading={busy} onPress={() => { if ((draft.instagram ?? "").trim() && !igHandle(draft.instagram)) { toast("that doesn't look like an instagram handle"); return; } save(() => api.updateMe({ bio: draft.bio || null, major: draft.major || null, pronouns: draft.pronouns || null, hometown: draft.hometown || null, dorm: draft.dorm || null, instagram: igHandle(draft.instagram) }), "profile saved", () => setEditOpen(false)); }} />
+        <Button label="save" loading={busy} onPress={() => { if ((draft.instagram ?? "").trim() && !igHandle(draft.instagram)) { toast("that doesn't look like an instagram handle"); return; } save(() => api.updateMe({ bio: draft.bio || null, major: draft.major || null, pronouns: draft.pronouns || null, hometown: draft.hometown || null, instagram: igHandle(draft.instagram) }), "profile saved", () => setEditOpen(false)); }} />
       </Sheet>
 
       <Sheet open={privOpen} onClose={() => setPrivOpen(false)} title="what people see" sub="switched on means everyone at your school sees it. off keeps it to friends.">

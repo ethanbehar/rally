@@ -45,7 +45,7 @@ export const Name = ({ children, bold = true }: { children: ReactNode; bold?: bo
 export function Screen({ children, title, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
   const edge = useEdgeBack(() => (router.canGoBack() ? router.back() : router.replace("/")));
-  const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 120 }}>{children}</View>;
+  const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateX: edge.x }, { translateY: shiftY ?? 0 }] }}>
@@ -83,7 +83,7 @@ export function SheetScreen({ children, pad = true }: { children: ReactNode; pad
       </Animated.View>
       <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: insets.top + 34, backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
-          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: 120 }} {...drag.body}>{children}</View>
+          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: 56 }} {...drag.body}>{children}</View>
         </ScrollView>
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
