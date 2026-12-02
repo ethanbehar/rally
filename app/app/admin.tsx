@@ -2,8 +2,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { UsagePanel } from "@/components/UsagePanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Linking, Pressable, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useModOrgs, useModQueue } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -28,7 +28,7 @@ export default function Admin() {
   const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!admin.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -72,8 +72,8 @@ export default function Admin() {
           qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
         } catch (e) { toast(friendlyError(e)); }
       }} />
-      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["usage", "usage"], ["errors", "errors"]]} value={tab} onChange={setTab} />
-      {tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["usage", "usage"], ["errors", "errors"], ["incoming", "incoming"]]} value={tab} onChange={setTab} />
+      {tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
@@ -208,6 +208,41 @@ export default function Admin() {
 }
 
 /** RA screenshots waiting for a look. Approving gives them the RA badge and announcements in their hall. */
+/** Admitted students asking to join their class before they have a school email. */
+function IncomingPanel() {
+  const c = useColors();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["incomingRequests"], queryFn: api.incomingRequests });
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  useEffect(() => { (q.data ?? []).forEach((r) => { if (r.letter_path && !urls[r.id]) api.letterUrl(r.letter_path).then((u) => u && setUrls((x) => ({ ...x, [r.id]: u }))); }); }, [q.data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (q.isLoading) return <Loading />;
+  const list = q.data ?? [];
+  if (!list.length) return <Empty title="no one waiting" sub="admitted students who ask to join their class show up here with their letter" />;
+  return (
+    <View style={{ gap: 10 }}>
+      {list.map((r) => (
+        <Card key={r.id}>
+          <Row gap={12}>
+            {urls[r.id] ? <Pressable onPress={() => Linking.openURL(urls[r.id])}><Image source={{ uri: urls[r.id] }} style={{ width: 64, height: 80, borderRadius: 10, backgroundColor: c.soft }} contentFit="cover" /></Pressable> : <View style={{ width: 64, height: 80, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={11} color={c.muted2} center>no letter</T></View>}
+            <View style={{ flex: 1, gap: 2 }}>
+              <T size={15.5} weight="black" asis>{r.full_name}</T>
+              <T size={13} color={c.muted2} asis>{r.email}</T>
+              <T size={12.5} color={c.muted2}>class of '{String(r.class_year).slice(2)} · {new Date(r.created_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T>
+              {r.status !== "waiting" ? <T size={12.5} weight="bold" color={r.status === "ok" ? c.blueInk : c.roseInk}>{r.status === "ok" ? "let in" : "declined"}</T> : null}
+            </View>
+          </Row>
+          {r.status === "waiting" ? (
+            <Row gap={8}>
+              <Button small kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.decideIncoming(r.id, false); q.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
+              <Button small label="let them in" style={{ flex: 2 }} onPress={async () => { try { await api.decideIncoming(r.id, true); q.refetch(); toast(`${r.full_name.split(" ")[0]} can sign in now`); } catch (e) { toast(friendlyError(e)); } }} />
+            </Row>
+          ) : null}
+        </Card>
+      ))}
+    </View>
+  );
+}
+
 function RAPanel({ list, loading, refetch }: { list?: api.RARequest[]; loading: boolean; refetch: () => void }) {
   const c = useColors();
   const toast = useToast();

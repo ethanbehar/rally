@@ -7,7 +7,7 @@ import type { TaskKind, TaskStatus } from "./taskFlow";
 export type Profile = {
   id: string; school_id: string; full_name: string; class_year: number | null; major: string | null;
   pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null;
-  avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean;
+  avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean; incoming?: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
   interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
 };
@@ -306,6 +306,28 @@ export type OrgProject = { id: string; name: string; last_message_at: string; pe
 export const orgProjects = async (o: string) => (check(await supabase.rpc("org_projects", { o })) ?? []) as OrgProject[];
 export const pinnedMessages = async (threadId: string) => check(await supabase.from("messages").select("*").eq("thread_id", threadId).not("pinned_at", "is", null).is("deleted_at", null).order("pinned_at", { ascending: false }).limit(20)) as Message[];
 export const pinMessage = async (m: string, on: boolean) => check(await supabase.rpc("pin_message", { m, on_: on }));
+// ---------- incoming students ----------
+export type IncomingSpace = { year: number; admitted: number; guide: boolean; incoming: boolean; guides: number; channels: { id: string; name: string; mine: boolean; unread: boolean }[] };
+export const incomingSpace = async () => check(await supabase.rpc("incoming_space")) as IncomingSpace | null;
+export const joinAsGuide = async () => check(await supabase.rpc("join_as_guide")) as string;
+export const leaveGuide = async () => check(await supabase.rpc("leave_guide"));
+export const threadGuides = async (t: string) => (check(await supabase.rpc("thread_guides", { t })) ?? []) as { user_id: string; class_year: number | null }[];
+export type IncomingPublic = { year: number; admitted: number; guides: number; faces: { name: string; avatar_path: string | null; year: number | null }[] };
+export const incomingPublic = async (short: string) => check(await supabase.rpc("incoming_public", { short })) as IncomingPublic | null;
+export async function requestIncoming(short: string, email: string, name: string, letterUri: string | null) {
+  let path: string | null = null;
+  if (letterUri) {
+    path = `incoming/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}.jpg`;
+    const body = await (await fetch(letterUri)).arrayBuffer();
+    const up = await supabase.storage.from("letters").upload(path, body, { contentType: "image/jpeg", upsert: false });
+    if (up.error) path = null;
+  }
+  check(await supabase.rpc("request_incoming", { short, address: email, name_: name, letter: path }));
+}
+export type IncomingRequest = { id: string; email: string; full_name: string; class_year: number; letter_path: string | null; status: "waiting" | "ok" | "no"; created_at: string };
+export const incomingRequests = async () => (check(await supabase.rpc("incoming_requests_admin")) ?? []) as IncomingRequest[];
+export const decideIncoming = async (r: string, ok: boolean) => check(await supabase.rpc("decide_incoming", { r, ok }));
+export const letterUrl = async (path: string) => (await supabase.storage.from("letters").createSignedUrl(path, 600)).data?.signedUrl ?? null;
 export const startDm = async (other: string) => check(await supabase.rpc("start_dm", { other })) as string;
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
 

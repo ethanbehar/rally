@@ -238,6 +238,13 @@ export default function Home() {
             <View style={{ flex: 1, backgroundColor: "#f6b3bc" }} /><View style={{ flex: 1, backgroundColor: "#8fdcec" }} />
           </View>
         </View>
+        {me.data?.incoming ? (
+          <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: 20, backgroundColor: pressed ? c.press : c.blue, gap: 6 })}>
+            <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>
+            <T size={14} color={c.blueInk}>meet the people you'll start with, and ask current students anything in #ask-upperclassmen. the rest of campus opens once your school email works.</T>
+            <T size={14} weight="black">open your class space ›</T>
+          </Pressable>
+        ) : null}
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
           <Icon name="cap" size={24} color={c.ink} />
           <Pressable accessibilityLabel={isAdmin.data ? "Switch school (admin)" : undefined} disabled={!isAdmin.data} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>

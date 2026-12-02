@@ -1,11 +1,11 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { StoryStrip } from "@/components/Stories";
 import { ActionList, Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
-import { useClassSpace } from "@/hooks/data";
+import { useClassSpace, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -23,6 +23,10 @@ export default function ClassSpace() {
   const [pick, setPick] = useState<any | null>(null);
   const [people, setPeople] = useState(false);
   const yr = mates.data?.year;
+  const { incoming } = useLocalSearchParams<{ incoming?: string }>();
+  const me = useMe();
+  const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace });
+  if (incoming === "1" || me.data?.incoming) return <IncomingClass data={inc.data ?? null} loading={inc.isLoading} guide={!!inc.data?.guide} onLeave={async () => { try { await api.leaveGuide(); inc.refetch(); toast("you've stepped out · thanks for helping"); router.back(); } catch (e) { toast(friendlyError(e)); } }} />;
   const send = async () => {
     const b = draft.trim();
     if (!b) return;
@@ -76,6 +80,39 @@ export default function ClassSpace() {
           ))}
         </ScrollView>
       </Sheet>
+    </Screen>
+  );
+}
+
+const CHANNEL: Record<string, { icon: "chat" | "star" | "home" | "cap"; sub: string }> = {
+  general: { icon: "chat", sub: "say hi" }, "ask-upperclassmen": { icon: "star", sub: "current students answer" },
+  roommates: { icon: "home", sub: "find your match" }, majors: { icon: "cap", sub: "meet people in your program" },
+};
+/** The incoming class's space: who's in so far, the class story, and its channels. */
+function IncomingClass({ data, loading, guide, onLeave }: { data: api.IncomingSpace | null; loading: boolean; guide: boolean; onLeave: () => void }) {
+  const c = useColors();
+  if (loading) return <Screen title="class"><Loading /></Screen>;
+  if (!data) return <Screen title="class"><Empty title="no incoming class yet" sub="it opens when the first admitted students arrive" /></Screen>;
+  const yy = "'" + String(data.year).slice(2);
+  return (
+    <Screen title={`class of ${yy}`}>
+      <T size={14} color={c.muted2} style={{ marginTop: -8 }}>{data.admitted} admitted so far{data.guides ? ` · ${data.guides} guides` : ""}</T>
+      <StoryStrip />
+      <View style={{ padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
+        <T size={15} weight="black" style={{ marginBottom: 6 }}>channels</T>
+        {data.channels.map((ch, i) => {
+          const meta = CHANNEL[ch.name] ?? CHANNEL.general;
+          return (
+            <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={meta.icon} size={17} color={c.ink} /></View>
+              <T size={15.5} weight="black" asis style={{ flex: 1 }}>#{ch.name}<T size={13} color={c.muted2}>  ·  {meta.sub}</T></T>
+              {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+      <T size={13} color={c.muted2}>only admitted students who sent in their acceptance letter, and current students helping as guides, can post here. be nice, everyone's new.</T>
+      {guide ? <T size={13.5} weight="bold" color={c.muted2} center onPress={onLeave}>step out as a guide</T> : null}
     </Screen>
   );
 }

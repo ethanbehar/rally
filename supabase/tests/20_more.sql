@@ -234,7 +234,7 @@ reset role;
 select pg_temp.as_user(:'C');
 update public.profiles set class_year = 2028 where id = auth.uid();
 do $$ begin
-  if (select count(*) from public.threads where class_year = 2028) <> 1 then raise exception 'class space not joined'; end if;
+  if (select count(*) from public.threads where class_year = 2028 and class_channel is null) <> 1 then raise exception 'class space not joined'; end if;
 end $$;
 select set_config('t.cls', public.my_class_space()::text, false);
 select pg_temp.expect_error($q$select public.leave_group(current_setting('t.cls')::uuid)$q$, 'class space');
@@ -1023,4 +1023,25 @@ begin
   perform public.pin_message(m, true);
   assert (select pinned_at is not null from public.messages where id = m), 'pinned';
   delete from public.threads where id = t;
+end $$;
+
+-- incoming students: a let-in admitted student lands in their class only; a current student can guide
+do $$
+declare s uuid; g uuid; yr int := public.incoming_year(); j jsonb; nu uuid := '00000000-0000-4000-9999-000000000001';
+begin
+  select school_id, id into s, g from public.profiles where school_id is not null and onboarded and not incoming and (class_year is null or class_year < yr) limit 1;
+  insert into public.incoming_requests (school_id, email, full_name, class_year, status) values (s, 'kid@gmail.com', 'Kid Test', yr, 'ok');
+  insert into public.review_accounts (email, school_id) values ('kid@gmail.com', s) on conflict do nothing;
+  insert into auth.users (id, email) values (nu, 'kid@gmail.com');
+  assert (select incoming and class_year = yr from public.profiles where id = nu), 'starts incoming';
+  perform set_config('request.jwt.claim.sub', nu::text, false);
+  assert public.my_school() is null, 'sees no school yet';
+  assert exists (select 1 from public.thread_members m join public.threads t on t.id = m.thread_id where m.user_id = nu and t.class_channel = 'ask-upperclassmen'), 'in #ask';
+  perform set_config('request.jwt.claim.sub', g::text, false);
+  perform public.join_as_guide();
+  j := public.incoming_space();
+  assert (j ->> 'guide')::boolean, 'is a guide';
+  delete from auth.users where id = nu;
+  delete from public.incoming_requests where email = 'kid@gmail.com';
+  delete from public.review_accounts where email = 'kid@gmail.com';
 end $$;

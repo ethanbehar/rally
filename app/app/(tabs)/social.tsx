@@ -1,6 +1,8 @@
 import { taskPay } from "@/lib/taskFlow";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
@@ -43,6 +45,12 @@ export default function Social() {
   const [q, setQ] = useState("");
   const [picker, setPicker] = useState(false);
   const [projOpen, setProjOpen] = useState(true);
+  // the incoming class: current students can help as guides
+  const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace });
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideHidden, setGuideHidden] = useState(true);
+  useEffect(() => { AsyncStorage.getItem("rally.guide.hide").then((v) => setGuideHidden(v === "1")).catch(() => setGuideHidden(false)); }, []);
+  const incYY = inc.data ? "'" + String(inc.data.year).slice(2) : "";
   const [proj, setProj] = useState<{ name: string; people: string[]; orgs: string[] } | null>(null);
   const [space, setSpace] = useState<string | null>(null);
   const [reqOpen, setReqOpen] = useState(false);
@@ -181,6 +189,11 @@ export default function Social() {
           {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
+          {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", false, inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? router.push("/class?incoming=1") : setGuideOpen(true)),
+            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}>
+              <T size={13} weight="bold" color={c.blueInk}>{incYY}</T>
+              {!inc.data.guide ? <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={9} color="#fffdf6" stroke={3} /></View> : null}
+            </View>, `Class of ${incYY}, incoming students`) : null}
           {railItem("home", false, all.filter((t) => t.home_id && t.unread).length, () => router.push("/home-space"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: hasHome ? c.pink : c.card, borderWidth: hasHome ? 0 : 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={19} color={hasHome ? c.pinkInk : c.muted2} /></View>, "Where you live")}
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
@@ -417,6 +430,22 @@ export default function Social() {
         {!friends.data?.length ? <T size={14} color={c.muted2}>add friends from their profile to message them</T> : null}
         <Button kind="soft" icon="folder" label="start a project chat" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
         <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); router.push("/friends"); }} />
+      </Sheet>
+      <Sheet open={guideOpen} onClose={() => setGuideOpen(false)}>
+        <View style={{ gap: 12 }}>
+          <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={18} weight="black" color={c.blueInk}>{incYY}</T></View>
+          <T size={24} weight="display">help the class of {incYY}</T>
+          <T size={14} color={c.muted2}>incoming students have their own class chat. guides hang out in #ask-upperclassmen and answer what they can. no dms, no schedule.</T>
+          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, gap: 8 }}>
+            <Row gap={6} style={{ flexWrap: "wrap" }}><T size={14}>· you show up with a</T><View style={{ paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: c.blue, justifyContent: "center" }}><T size={12} weight="black" color={c.blueInk}>guide{me.data?.class_year ? " · '" + String(me.data.class_year).slice(2) : ""}</T></View><T size={14}>tag</T></Row>
+            <T size={14}>· incoming students see your first name and year</T>
+            <T size={14}>· you're thanked and step out after the first week of their classes</T>
+            <T size={14}>· mute it or leave anytime from the {incYY} icon</T>
+          </View>
+          <Button kind="blue" label="join as a guide" onPress={async () => { try { const t = await api.joinAsGuide(); setGuideOpen(false); inc.refetch(); threads.refetch(); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
+          <T size={14} weight="bold" color={c.muted2} center onPress={() => { setGuideOpen(false); setGuideHidden(true); AsyncStorage.setItem("rally.guide.hide", "1").catch(() => {}); }}>not now</T>
+          <T size={12} color={c.muted2} center>not now hides the {incYY} icon. you can turn it back on anytime in settings.</T>
+        </View>
       </Sheet>
       <Sheet open={!!proj} onClose={() => setProj(null)} title="new project" sub="a chat for getting one thing done. link your orgs and their members can find it and join.">
         {proj ? (

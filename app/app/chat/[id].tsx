@@ -30,6 +30,7 @@ export default function Chat() {
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const homeId = (th.data as any)?.home_id as string | null | undefined;
   const ras = useQuery({ queryKey: ["thread", id, "ras"], queryFn: () => api.threadRAs(id), enabled: !!homeId });
+  const guides = useQuery({ queryKey: ["thread", id, "guides"], queryFn: () => api.threadGuides(id), enabled: !!(th.data as any)?.class_year });
   const [rename, setRename] = useState(false);
   const [shared, setShared] = useState(false);
   const [events, setEvents] = useState(false);
@@ -46,6 +47,7 @@ export default function Chat() {
   const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
   const group = t.kind === "group" && !(t as any).class_year && !homeId;
   const raSet = new Set(ras.data ?? []);
+  const guideTags = new Map((guides.data ?? []).map((g) => [g.user_id, `guide${g.class_year ? " · '" + String(g.class_year).slice(2) : ""}`]));
   const locked = (t as any).ra_only && !raSet.has(me.data.id) ? "only your RA posts here" : null;
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
   const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : homeId ? router.push("/home-space") : t.org_id ? router.push(`/org/${t.org_id}`) : setMenu(true));
@@ -76,7 +78,7 @@ export default function Chat() {
         <IconButton name="cal" label="Events in this chat" size={17} square bg={c.soft} onPress={() => setEvents(true)} />
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
-      <ChatView threadId={t.id} people={people} ras={raSet} locked={locked} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? `next unread: ${nextName}` : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+      <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? `next unread: ${nextName}` : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
       </Animated.View>
 
       <Sheet open={events} onClose={() => setEvents(false)} title="events in this chat" sub="everything that's been shared here">

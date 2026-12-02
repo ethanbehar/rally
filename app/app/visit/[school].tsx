@@ -26,8 +26,8 @@ export default function Visit() {
         supabase.rpc("public_events", { short: school }),
         supabase.rpc("public_orgs", { short: school }),
       ]);
-      const qa = await supabase.rpc("public_answers", { short: school });
-      return { school: ((s.data ?? []) as any[])[0] ?? null, events: (ev.data ?? []) as any[], orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[] };
+      const [qa, inc] = await Promise.all([supabase.rpc("public_answers", { short: school }), supabase.rpc("incoming_public", { short: school })]);
+      return { school: ((s.data ?? []) as any[])[0] ?? null, events: (ev.data ?? []) as any[], orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) as any };
     },
   });
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -51,6 +51,18 @@ export default function Visit() {
         </View>
       </LinearGradient>
       <View style={{ width: "100%", maxWidth: 760, marginTop: -26, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, padding: 16, gap: 14 }}>
+        {d.inc ? (
+          <View style={{ padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+            <T size={18} weight="black">talk to students</T>
+            <T size={14} color={c.muted2}>the class of '{String(d.inc.year).slice(2)} chat: other incoming students, plus current students who hang out to answer questions. ask once, hear from a few people.</T>
+            <Row gap={10}>
+              <View style={{ flexDirection: "row" }}>{(d.inc.faces ?? []).slice(0, 4).map((f: any, i: number) => <View key={i} style={{ marginLeft: i ? -10 : 0, borderRadius: 18, borderWidth: 2, borderColor: c.card }}><Avatar name={f.name} path={f.avatar_path} size={32} /></View>)}</View>
+              <T size={13.5} weight="bold" color={c.blueInk} style={{ flex: 1 }}>{d.inc.guides} current students here · {d.inc.admitted} admitted</T>
+            </Row>
+            <Button kind="blue" label={`i got in · join the class of '${String(d.inc.year).slice(2)}`} onPress={() => router.push(`/incoming/${school}` as never)} />
+            <T size={12} color={c.muted2}>current students are verified with their school email. no dms with strangers, chats stay in rally.</T>
+          </View>
+        ) : null}
         <T size={20} weight="display">coming up</T>
         {!d.events.length ? <T size={15} color={c.muted2}>nothing public on the calendar right now · check back soon</T> : d.events.map((e) => (
           <Pressable key={e.id} onPress={() => router.push(`/e/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
