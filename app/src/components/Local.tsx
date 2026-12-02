@@ -21,6 +21,7 @@ export const useTown = () => (useSchool().data?.city ?? "town").split(",")[0];
 const CATS: [string, string, string, string][] = [
   ["outdoors", "outdoors", "M12 20v-8M12 12C12 8 9 5 5 5c0 4 3 7 7 7zM12 12c0-3 2-6 6-6 0 3-2 6-6 6z", "parks, trails, waterfalls and sunset spots"],
   ["active", "get active", "M13 4a1.5 1.5 0 1 0 0 .01M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 11l3-1", "trails to run, courts, bike paths"],
+  ["gym", "gyms", "M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12", "climbing, lifting, boxing and classes around town"],
   ["food", "food & shops", "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 1.5-3 4-3 7h3v11", "local restaurants, classics and independent shops"],
   ["cafe", "cafés", "M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2", "coffee, bakeries and places to study off campus"],
   ["fun", "entertainment", "M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM15 6v12", "venues and nights out"],
@@ -197,7 +198,7 @@ export function TownPostHost() {
       <Sheet open={step === "place"} onClose={() => setStep(null)} title="add a place" sub="it shows up for everyone right away. mods can hide anything that isn't real.">
         <Field value={name} onChangeText={setName} placeholder="its name" maxLength={60} autoCapitalize="words" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {(["food", "coffee", "outdoors", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: cat === k ? c.ink : "transparent", borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
+          {(["food", "coffee", "outdoors", "fitness", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: cat === k ? c.ink : "transparent", borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
         </View>
         <Button label="add it" disabled={name.trim().length < 2} onPress={async () => { try { await api.addPlace(name.trim(), cat); qc.invalidateQueries({ queryKey: ["localPlaces"] }); qc.invalidateQueries({ queryKey: ["places"] }); setStep(null); toast("added · thanks"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
