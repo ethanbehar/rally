@@ -532,3 +532,14 @@ begin
   if p.id is null or not p.onboarded or p.full_name <> 'App Review' then raise exception 'review account not ready'; end if;
   raise notice 'ok: review account ready';
 end $$;
+
+-- the reviewer becomes an officer of the demo robotics club when it exists
+do $$
+declare og uuid; uid uuid := '00000000-0000-4000-9000-0000000000aa';
+begin
+  insert into public.orgs (school_id, name, slug, initials, category, kind, status, created_by)
+  select school_id, 'Demo Robotics', 'demo-robotics', 'RB', 'tech', 'club', 'active', id from public.profiles where id = uid returning id into og;
+  perform public.review_join_org(uid);
+  if not exists (select 1 from public.org_members where org_id = og and user_id = uid and role = 'officer') then raise exception 'reviewer not an officer'; end if;
+  raise notice 'ok: reviewer runs the demo org';
+end $$;
