@@ -22,7 +22,11 @@ export const useWrapped = () => useQuery({ queryKey: ["wrapped"], queryFn: api.w
 export const useDailyDrop = () => useQuery({ queryKey: ["dailyDrop"], queryFn: api.dailyDrop });
 export const usePhotoOfWeek = () => useQuery({ queryKey: ["photoOfWeek"], queryFn: api.photoOfWeek, staleTime: 600_000 });
 export const useFeed = () => useQuery({ queryKey: ["feed"], queryFn: api.feed, refetchInterval: 90_000 });
-export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
+// Opening something you were just looking at in a list shouldn't show a loading screen: the list already has
+// nearly everything the page needs. These start from what's in hand and bring it up to date quietly.
+const seed = <T,>(find: () => T | null | undefined) => ({ initialData: () => find() ?? undefined, initialDataUpdatedAt: 0 });
+const inFeed = (qc: ReturnType<typeof useQueryClient>) => (qc.getQueryData<api.FeedItem[]>(["feed"]) ?? []);
+export const useEvent = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["event", id], queryFn: () => api.event(id), ...seed(() => (inFeed(qc).find((i) => i.type === "event" && i.event.id === id) as Extract<api.FeedItem, { type: "event" }> | undefined)?.event) }); };
 export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });
 export const useOrgs = () => useQuery({ queryKey: ["orgs"], queryFn: api.orgs });
 export const useMyOrgs = () => useQuery({ queryKey: ["myOrgs"], queryFn: api.myOrgs });
@@ -31,8 +35,8 @@ export const useFriends = () => useQuery({ queryKey: ["friends"], queryFn: api.f
 export const useSuggestions = () => useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
 export const useProfile = (id: string) => useQuery({ queryKey: ["profile", id], queryFn: () => api.profile(id) });
 export const useThreads = () => useQuery({ queryKey: ["threads"], queryFn: api.threads });
-export const useThread = (id: string) => useQuery({ queryKey: ["thread", id], queryFn: () => api.thread(id) });
-export const useTask = (id: string) => useQuery({ queryKey: ["task", id], queryFn: () => api.task(id) });
+export const useThread = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["thread", id], queryFn: () => api.thread(id), ...seed(() => (qc.getQueryData<api.ThreadRow[]>(["threads"]) ?? []).find((t) => t.id === id)) }); };
+export const useTask = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["task", id], queryFn: () => api.task(id), ...seed(() => (inFeed(qc).find((i) => i.type === "task" && i.task.id === id) as Extract<api.FeedItem, { type: "task" }> | undefined)?.task) }); };
 export const useActiveTasks = () => useQuery({ queryKey: ["activeTasks"], queryFn: api.myActiveTasks });
 export const usePins = () => useQuery({ queryKey: ["pins"], queryFn: api.pins, refetchInterval: 60_000 });
 export const useBalance = () => useQuery({ queryKey: ["balance"], queryFn: api.balance });

@@ -19,7 +19,7 @@ import { listenForTaps } from "@/lib/push";
 import { useColors, useIsDark } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false } } });
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcTime: 24 * 3600_000, retry: 1, refetchOnWindowFocus: false } } });
 persistCache(qc);
 
 // pages anyone can open on the website without an account

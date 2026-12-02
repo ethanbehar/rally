@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,7 +15,8 @@ export default function PostScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useQuery({ queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
+  const qc = useQueryClient();
+  const q = useQuery({ initialData: () => ((qc.getQueryData<any[]>(["feed"]) ?? []).find((i) => i.type === "post" && i.post.id === id) as any)?.post, initialDataUpdatedAt: 0, queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
   const [at, setAt] = useState<number | null>(null);
   const photos: string[] = (q.data as any)?.kind === "recap" ? ((q.data as any).image_paths ?? []) : [];
   return (

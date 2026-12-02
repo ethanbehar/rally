@@ -1,13 +1,15 @@
 import { tap } from "@/lib/haptics";
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import * as api from "@/lib/api";
 import { Animated, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
-import { useActiveTasks, useMe, useThreads } from "@/hooks/data";
+import { useMyOrgs, useActiveTasks, useMe, useThreads } from "@/hooks/data";
 import { navGone, navPull, campusSearch, navHide, setNavHidden } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
@@ -149,6 +151,13 @@ export default function TabsLayout() {
   const unread = (threads.data ?? []).filter((t) => t.unread).length;
   // the + rides above the live task bar when one is showing
   const active = useActiveTasks();
+  // warm the pages you're most likely to open next (your orgs), so tapping one doesn't start with a loading screen
+  const qcWarm = useQueryClient();
+  const myOrgsWarm = useMyOrgs();
+  useEffect(() => {
+    const t = setTimeout(() => { for (const m of ((myOrgsWarm.data ?? []) as any[]).slice(0, 8)) qcWarm.prefetchQuery({ queryKey: ["org", m.org.id], queryFn: () => api.org(m.org.id), staleTime: 5 * 60_000 }); }, 1500);
+    return () => clearTimeout(t);
+  }, [myOrgsWarm.data, qcWarm]);
   const liveBar = !!me.data && (active.data ?? []).some((x) => x.status !== "open");
   return (
     <View style={{ flex: 1 }}>
