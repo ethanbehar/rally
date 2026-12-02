@@ -268,7 +268,7 @@ export function AllClubs() {
   return (
     <>
       <Head><title>college club directories · Rally</title><meta name="description" content="Every club and student organization at the schools on Rally, in one searchable directory per campus." /><link rel="canonical" href="https://rallyu.app/clubs" /></Head>
-      <SiteShell head={<header className="pagehead"><h1>club directories</h1><p>every club at every school on rally, with a page anyone can open and share.</p></header>}>
+      <SiteShell head={<header className="pagehead"><h1>clubs</h1><p>pick your school to see every club there, starting with the ones running on rally.</p></header>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 900 }}>
           <ul className="slist">

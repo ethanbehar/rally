@@ -772,7 +772,7 @@ begin
   insert into public.orgs (school_id, name, slug, category, status, listed) values (s, 'Demo Thing', 'demo-thing', 'sports', 'active', true);
   d := public.public_club_directory('rpi');
   assert exists (select 1 from jsonb_array_elements(d -> 'clubs') x where x ->> 'slug' = 'test-kayak-club'), 'club listed';
-  assert not exists (select 1 from jsonb_array_elements(d -> 'clubs') x where x ->> 'slug' = 'demo-thing'), 'sample clubs hidden';
+  assert exists (select 1 from jsonb_array_elements(d -> 'clubs') x where x ->> 'slug' = 'demo-thing'), 'clubs on rally shown';
   assert (public.public_club('RPI', 'test-kayak-club') ->> 'unclaimed')::boolean, 'starts unclaimed';
   select id into u from public.profiles where school_id = s limit 1;
   insert into public.org_members (org_id, user_id, role) values (o, u, 'owner');

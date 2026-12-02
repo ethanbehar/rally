@@ -137,7 +137,7 @@ export default function SiteHome() {
                 <span className="lbl">on rally now</span>
                 {(open.length ? open.map((x) => x.short) : ["RPI"]).map((n) => <Go key={n} to={`/visit/${n.toLowerCase()}`} className="chip"><i />{n}</Go>)}
                 {(d?.waiting ?? []).slice(0, 2).map((w) => <Go key={w.key} to={`/join?school=${encodeURIComponent(w.key)}`} className="chip wait">{w.name.replace(/^(the )?university of /i, "").replace(/ university$/i, "")}, {w.count} waiting</Go>)}
-                <Go to="/clubs/rpi" className="chip">RPI clubs</Go>
+                <Go to="/clubs" className="chip">clubs</Go>
                 <Go to="/schools" className="chip more">all schools</Go>
               </div>
               <p className="live">students only, with your school email.</p>
