@@ -1045,3 +1045,20 @@ begin
   delete from public.incoming_requests where email = 'kid@gmail.com';
   delete from public.review_accounts where email = 'kid@gmail.com';
 end $$;
+
+-- every event gets a share code; opening a shared link is counted once per visitor and credited to the sharer
+do $$
+declare e uuid; code text; h uuid; s uuid; j jsonb;
+begin
+  select id, share_code, created_by into e, code, h from public.events where visibility = 'campus' and created_by is not null limit 1;
+  if e is null then return; end if;
+  assert length(code) = 8, 'has a short code';
+  assert public.event_by_key(code) = e and public.event_by_key(e::text) = e, 'found by code or id';
+  select id into s from public.profiles where ref_code is not null and id <> h limit 1;
+  perform public.log_share_open(code, 'event', (select ref_code from public.profiles where id = s), 'visitor-1');
+  perform public.log_share_open(code, 'event', null, 'visitor-1');
+  perform set_config('request.jwt.claim.sub', h::text, false);
+  j := public.event_share_stats(e);
+  assert (j ->> 'opens')::int = 1, 'same visitor counts once';
+  delete from public.share_opens where event_id = e;
+end $$;

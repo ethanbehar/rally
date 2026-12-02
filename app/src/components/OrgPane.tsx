@@ -142,7 +142,7 @@ export function OrgPane({ orgId }: { orgId: string }) {
         </View>
         <Row gap={8}>
           {([["club page", "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
-            ["invite", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/org/${o.id}` }).catch(() => {}); }],
+            ["invite", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); }],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
             ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
             <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card })}>

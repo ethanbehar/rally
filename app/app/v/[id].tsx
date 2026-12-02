@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import * as api from "@/lib/api";
 import Head from "expo-router/head";
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, View } from "react-native";
@@ -10,8 +12,9 @@ import { useColors } from "@/lib/theme";
 /** An event's vote for share links: the question and the choices. Voting happens in Rally. */
 export default function PublicVote() {
   const c = useColors();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useQuery({ queryKey: ["publicVote", id], queryFn: async () => (await supabase.rpc("public_vote", { e: id })).data as any, refetchInterval: 8000 });
+  const { id, s: ref } = useLocalSearchParams<{ id: string; s?: string }>();
+  const q = useQuery({ queryKey: ["publicVote", id], queryFn: async () => (await supabase.rpc("public_vote_by", { k: id })).data as any, refetchInterval: 8000 });
+  useEffect(() => { if (id) api.logShareOpen(id, "vote", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const v = q.data;
   if (q.isLoading) return <Loading />;
   if (!v) return <View style={{ flex: 1, backgroundColor: c.bg, padding: 24 }}><T size={18} weight="bold">this vote isn't public</T></View>;

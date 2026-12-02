@@ -42,6 +42,7 @@ export default function EventScreen() {
   const isHost = useIsEventHost(id);
   const threads = useThreads();
   const [shareOpen, setShareOpen] = useState(false);
+  const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: shareOpen });
   const [cal, setCal] = useState(false);
   const [whoOpen, setWhoOpen] = useState(false);
   const vote = useQuery({ queryKey: ["event", id, "vote"], queryFn: () => api.liveVote(id), refetchInterval: 8000 });
@@ -263,7 +264,15 @@ export default function EventScreen() {
         <Button label="check in" disabled={entry.length !== 4} onPress={async () => { try { await api.checkIn(e.id, entry); setCheckOpen(false); setEntry(""); people.refetch(); toast("you're checked in"); } catch (er) { toast(friendlyError(er)); } }} />
       </Sheet>
       <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title="share">
-        <ActionList items={[{ label: "add to my calendar", icon: "cal", onPress: () => { setShareOpen(false); setCal(true); } }, { label: "share a link", icon: "share", onPress: () => { setShareOpen(false); Share.share({ message: `${e.title} · ${when(e.starts_at)}\nhttps://${domain}/e/${e.id}` }); } }]} />
+        <ActionList items={[{ label: "add to my calendar", icon: "cal", onPress: () => { setShareOpen(false); setCal(true); } }, { label: "share a link", icon: "share", onPress: () => { setShareOpen(false); Share.share({ message: `${e.title} · ${when(e.starts_at)}\n${api.shareLink("e", e as any, (me.data as any)?.ref_code)}` }); } }]} />
+        {shareStats.data ? (
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {([[shareStats.data.opens, "link opens"], [shareStats.data.week, "this week"], [shareStats.data.joined, "said going after"]] as [number, string][]).map(([n, l]) => (
+              <View key={l} style={{ flex: 1, padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={20} weight="display">{n}</T><T size={11.5} color={c.muted2}>{l}</T></View>
+            ))}
+          </View>
+        ) : null}
+        {shareStats.data?.sharers.length ? <T size={12.5} color={c.muted2} asis>most opens came from {shareStats.data.sharers.slice(0, 3).map((x) => `${x.full_name.split(" ")[0]} (${x.n})`).join(", ")}</T> : null}
         <T size={13} weight="black" color={c.muted2}>send to a chat</T>
         {(threads.data ?? []).filter((t) => t.kind !== "task").slice(0, 12).map((t) => {
           const label = t.name ?? t.members.map((m) => m.user).filter((u) => u.id !== me.data?.id).map((u) => u.full_name).join(", ");

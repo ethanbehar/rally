@@ -5,7 +5,7 @@ export type CalEvent = { id: string; title: string; starts_at: string; ends_at?:
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
 const span = (e: CalEvent) => { const st = new Date(e.starts_at); return [st, e.ends_at ? new Date(e.ends_at) : new Date(st.getTime() + 3600e3)] as const; };
-const link = (e: CalEvent) => `https://${process.env.EXPO_PUBLIC_DOMAIN}/e/${e.id}`;
+const link = (e: CalEvent) => `https://${process.env.EXPO_PUBLIC_DOMAIN}/e/${(e as any).share_code ?? e.id}`;
 const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
 
 /** A one-event calendar file. Apple Calendar (and most others) open this with an "add" prompt. */

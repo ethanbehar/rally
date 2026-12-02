@@ -46,7 +46,7 @@ export default function Flyer() {
   const face = FONTS[font][1];
   const base = (e.title.length > 28 ? 34 : 46) + bump * 4 + (font === 2 ? 8 : 0);
   const side = align === "left" ? "flex-start" : align === "center" ? "center" : "flex-end";
-  const link = `${process.env.EXPO_PUBLIC_DOMAIN}/e/${e.id}`;
+  const link = `${process.env.EXPO_PUBLIC_DOMAIN}/e/${(e as any).share_code ?? e.id}`;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <Row style={{ padding: 10 }}>

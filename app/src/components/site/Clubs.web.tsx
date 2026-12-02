@@ -234,15 +234,8 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: "#6b5d55" }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
-              {c?.events?.length ? (
-                <div className="club-sec"><h2>coming up</h2>
-                  {c.events.map((e) => (
-                    <Go key={e.id} to={`/e/${e.id}`} className="ev">
-                      {e.cover_path ? <img src={publicUrl("media", e.cover_path)!} alt="" loading="lazy" /> : <span className="ph" />}
-                      <span><span className="cn">{e.title}</span><span className="cm">{when(e.starts_at)}{e.location_name ? ` · ${e.location_name}` : ""}</span></span>
-                    </Go>
-                  ))}
-                </div>
+              {(c as any)?.events_count ? (
+                <div className="club-sec"><h2>coming up</h2><p style={{ fontSize: 17 }}>{(c as any).events_count} event{(c as any).events_count === 1 ? "" : "s"} on the calendar. students at {short} can see them and sign up in the app. <Go to="/sign-in">open rally</Go></p></div>
               ) : null}
               {c?.committees?.length ? (
                 <div className="club-sec"><h2>committees</h2>

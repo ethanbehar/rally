@@ -84,7 +84,7 @@ export default function OrgScreen() {
       <Row gap={8}>
         <FollowButton kind="org" id={o.id} />
         <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
-        <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/org/${o.id}` }).catch(() => {})} />
+        <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {})} />
       </Row>
       {o.kind === "greek" && !mine ? (
         <Card>

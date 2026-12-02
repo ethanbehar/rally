@@ -26,7 +26,7 @@ export type EventRow = {
   what_to_bring?: string | null; guests_max?: number;
   directions?: string | null; virtual_link?: string | null; rain_location?: string | null; signup_mode?: "first" | "pick"; highlights?: string[];
   perks?: { food?: boolean; drinks?: boolean; swag?: boolean; raffle?: boolean; food_note?: string; swag_first?: number; prizes?: { n: string; c: number }[]; volunteer?: string };
-  comments_on?: boolean; ticket_link?: string | null; signup_form?: string | null; cohost_org_ids?: string[]; ticket_cents?: number; visibility?: "campus" | "org" | "invite"; publish_at?: string | null;
+  share_code?: string; comments_on?: boolean; ticket_link?: string | null; signup_form?: string | null; cohost_org_ids?: string[]; ticket_cents?: number; visibility?: "campus" | "org" | "invite"; publish_at?: string | null;
   org?: Pick<Org, "id" | "name" | "initials" | "logo_path" | "color" | "kind"> | null;
   host?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
 };
@@ -329,6 +329,18 @@ export const incomingRequests = async () => (check(await supabase.rpc("incoming_
 export const decideIncoming = async (r: string, ok: boolean) => check(await supabase.rpc("decide_incoming", { r, ok }));
 export const letterUrl = async (path: string) => (await supabase.storage.from("letters").createSignedUrl(path, 600)).data?.signedUrl ?? null;
 export const orgActivity = async (o: string) => check(await supabase.rpc("org_activity", { o })) as { today: number; last_at: string | null } | null;
+/** A share link for an event (or its vote): the short code, and who shared it so the host can see what sharing did. */
+export const shareLink = (kind: "e" | "v" | "o", e: { id: string; share_code?: string | null }, ref?: string | null) =>
+  `https://${process.env.EXPO_PUBLIC_DOMAIN}/${kind}/${e.share_code ?? e.id}${ref ? `?s=${ref}` : ""}`;
+export type ShareStats = { code: string; opens: number; week: number; signed_in: number; joined: number; sharers: { id: string; full_name: string; avatar_path: string | null; n: number }[] };
+/** Count an open of a shared link: once per browser a day, credited to whoever shared it. */
+export function logShareOpen(key: string, kind: "event" | "vote" | "org", ref?: string | null) {
+  let v: string | null = null;
+  try { v = localStorage.getItem("rally.visitor"); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("rally.visitor", v); } } catch { /* not on the web */ }
+  supabase.rpc("log_share_open", { k: key, kind_: kind, ref: ref ?? null, visitor_: v }).then(() => {}, () => {});
+}
+export const orgShareStats = async (o: string) => check(await supabase.rpc("org_share_stats", { o })) as ShareStats | null;
+export const eventShareStats = async (e: string) => check(await supabase.rpc("event_share_stats", { e })) as ShareStats | null;
 export const startDm = async (other: string) => check(await supabase.rpc("start_dm", { other })) as string;
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
 

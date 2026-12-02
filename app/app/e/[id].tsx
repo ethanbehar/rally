@@ -10,13 +10,16 @@ import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { router } from "expo-router";
+import { useEffect } from "react";
+import * as api from "@/lib/api";
 
 /** Public event page for share links. Signed-out visitors see what's on the poster only. */
 export default function PublicEvent() {
   const c = useColors();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, s: ref } = useLocalSearchParams<{ id: string; s?: string }>();
   const { session } = useSession();
-  const q = useQuery({ queryKey: ["publicEvent", id], queryFn: async () => (await supabase.rpc("public_event", { e: id })).data?.[0] ?? null });
+  const q = useQuery({ queryKey: ["publicEvent", id], queryFn: async () => (await supabase.rpc("public_event_by", { k: id })).data?.[0] ?? null });
+  useEffect(() => { if (id) api.logShareOpen(id, "event", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const e = q.data as any;
   if (q.isLoading) return <Loading />;
   if (!e) return <View style={{ flex: 1, backgroundColor: c.bg, padding: 24 }}><T size={18} weight="bold">this event isn't public</T></View>;

@@ -24,11 +24,11 @@ export default function Visit() {
     queryFn: async () => {
       const [s, ev, og] = await Promise.all([
         supabase.rpc("public_school", { short: school }),
-        supabase.rpc("public_events", { short: school }),
+        supabase.rpc("public_event_count", { short: school }),
         supabase.rpc("public_orgs", { short: school }),
       ]);
       const [qa, inc] = await Promise.all([supabase.rpc("public_answers", { short: school }), supabase.rpc("incoming_public", { short: school })]);
-      return { school: ((s.data ?? []) as any[])[0] ?? null, events: (ev.data ?? []) as any[], orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) as any };
+      return { school: ((s.data ?? []) as any[])[0] ?? null, week: (ev.data ?? 0) as number, orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) as any };
     },
   });
   // schools you've looked at, kept on this device, so you can flip between them and see them side by side
@@ -41,10 +41,10 @@ export default function Visit() {
   }, [school]);
   const others = seen.slice(1, 3);
   const cmp = useQueries({ queries: [String(school).toLowerCase(), ...others].map((k) => ({ queryKey: ["visitFacts", k], queryFn: async () => {
-    const [sc, ev, og, qa, inc] = await Promise.all([supabase.rpc("public_school", { short: k }), supabase.rpc("public_events", { short: k }), supabase.rpc("public_orgs", { short: k }), supabase.rpc("public_answers", { short: k }), supabase.rpc("incoming_public", { short: k })]);
+    const [sc, ev, og, qa, inc] = await Promise.all([supabase.rpc("public_school", { short: k }), supabase.rpc("public_event_count", { short: k }), supabase.rpc("public_orgs", { short: k }), supabase.rpc("public_answers", { short: k }), supabase.rpc("incoming_public", { short: k })]);
     const orgs = (og.data ?? []) as any[];
     const kinds = Object.entries(orgs.reduce((a: Record<string, number>, o: any) => { a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
-    const week = ((ev.data ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() < Date.now() + 7 * 864e5).length;
+    const week = (ev.data ?? 0) as number;
     return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: orgs.length, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data as any)?.guides ?? 0 };
   }, staleTime: 300_000 })) });
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -105,22 +105,20 @@ export default function Visit() {
             </View>
           </View>
         ) : null}
-        <T size={20} weight="display">coming up</T>
-        {!d.events.length ? <T size={15} color={c.muted2}>nothing public on the calendar right now · check back soon</T> : d.events.map((e) => (
-          <Pressable key={e.id} onPress={() => router.push(`/e/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-            {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 64, height: 64, borderRadius: 12 }} contentFit="cover" /> : (
-              <View style={{ width: 64, height: 64, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
-                <T size={12} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleString("en", { month: "short" })}</T>
-                <T size={22} weight="display">{new Date(e.starts_at).getDate()}</T>
+        {/* what's on lives in the app: here, just how much and a look at what it's like */}
+        <View style={{ padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
+          <T size={20} weight="display">{d.week ? `${d.week} things on this week` : "what's on"}</T>
+          <T size={14} color={c.muted2}>events, free food and trips at {d.school.short_name} are in the app, for students there. this is the kind of thing you'll find:</T>
+          <Row gap={10}>
+            {["ski", "trivia", "bagels"].map((f, i) => (
+              <View key={f} style={{ flex: 1, aspectRatio: 0.8, borderRadius: 6, overflow: "hidden", transform: [{ rotate: `${[-3, 2, -1][i]}deg` }], shadowColor: "#28140a", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
+                <Image source={{ uri: `/site/flyer-${f}.jpg` }} style={{ flex: 1 }} contentFit="cover" />
               </View>
-            )}
-            <View style={{ flex: 1, gap: 1 }}>
-              <T size={16} weight="black" asis lines={2}>{e.title}</T>
-              <T size={13} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
-              <T size={12.5} weight="bold" color={c.muted2} asis lines={1}>{e.host_name}{e.free_note ? " · " + e.free_note : ""}</T>
-            </View>
-          </Pressable>
-        ))}
+            ))}
+          </Row>
+          <T size={12} color={c.muted2} center>sample flyers</T>
+          <Button label={`see what's on at ${d.school.short_name}`} onPress={() => router.push("/sign-in")} />
+        </View>
         <T size={20} weight="display" style={{ marginTop: 8 }}>{d.orgs.length ? `${d.orgs.length} orgs` : "orgs"}</T>
         {!d.orgs.length ? <T size={15} color={c.muted2}>orgs will show up here as they join</T> : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

@@ -15,6 +15,7 @@ const DAY = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "
 export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnounce: () => void }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["orgInsights", orgId], queryFn: () => api.orgInsights(orgId) });
+  const share = useQuery({ queryKey: ["orgShare", orgId], queryFn: () => api.orgShareStats(orgId) });
   const d = q.data;
   if (q.isLoading) return <Loading />;
   if (!d) return <T size={13.5} color={c.muted2}>numbers show up once people join and come to things</T>;
@@ -95,6 +96,12 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
           <Stat n={d.interest.viewers_not_members} label="not members yet" />
           <Stat n={d.interest.followers} label="follow you" />
         </Row>
+        {share.data ? (
+          <Row gap={8}>
+            <Stat n={share.data.opens} label="opened your link" sub={`${share.data.week} this week`} />
+            <Stat n={share.data.joined} label="joined after" sub={share.data.sharers[0] ? `top sharer: ${share.data.sharers[0].full_name.split(" ")[0]}` : "share your link to see who it brings"} />
+          </Row>
+        ) : null}
       </Panel>
 
       {d.top.length ? (

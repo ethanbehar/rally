@@ -48,7 +48,7 @@ export default function BigScreenVote() {
               );
             })}
             <T size={20} weight="bold" color={CREAM} asis>
-              {v.results ? `${total} ${total === 1 ? "vote" : "votes"}` : "numbers show here for hosts · sign in as a host on this screen"} · vote at {process.env.EXPO_PUBLIC_DOMAIN}/event/{id}
+              {v.results ? `${total} ${total === 1 ? "vote" : "votes"}` : "numbers show here for hosts · sign in as a host on this screen"} · vote at {process.env.EXPO_PUBLIC_DOMAIN}/v/{(ev.data as any)?.share_code ?? id}
             </T>
           </View>
         )}

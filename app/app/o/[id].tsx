@@ -1,3 +1,4 @@
+import * as api from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import Head from "expo-router/head";
@@ -13,8 +14,9 @@ import { useColors } from "@/lib/theme";
 /** A club's public page for share links: what it is, how many members, what's coming up. No member list. */
 export default function PublicOrg() {
   const c = useColors();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useQuery({ queryKey: ["publicOrg", id], queryFn: async () => (await supabase.rpc("public_org", { o: id })).data as any });
+  const { id, s: ref } = useLocalSearchParams<{ id: string; s?: string }>();
+  const q = useQuery({ queryKey: ["publicOrg", id], queryFn: async () => (await supabase.rpc("public_org_by", { k: id })).data as any });
+  useEffect(() => { if (id) api.logShareOpen(id, "org", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const o = q.data;
   // clubs now live at /clubs/<school>/<slug>; send old links there
   useEffect(() => { supabase.rpc("public_org_home", { o: id }).then(({ data }) => { const h = data as { school: string; slug: string } | null; if (h?.slug) router.replace(`/clubs/${h.school}/${h.slug}` as never); }, () => {}); }, [id]);
@@ -37,17 +39,7 @@ export default function PublicOrg() {
         </Row>
         {o.tagline ? <T size={16} weight="bold" asis>{o.tagline}</T> : null}
         {o.about ? <T size={15.5} asis style={{ lineHeight: 22 }}>{o.about}</T> : null}
-        {o.events?.length ? (
-          <View style={{ gap: 8 }}>
-            <T size={13} weight="black" color={c.muted2}>coming up</T>
-            {o.events.map((e: any) => (
-              <Pressable key={e.id} onPress={() => router.push(`/e/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-                {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : <View style={{ width: 48, height: 48, borderRadius: 10, backgroundColor: c.soft }} />}
-                <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+        {o.events_count ? <T size={15} weight="bold" color={c.roseInk}>{o.events_count} event{o.events_count === 1 ? "" : "s"} coming up · see them in the app</T> : null}
         <GetRally open={`/org/${o.id}`} label="get rally to join" />
         <T size={13} weight="bold" color={c.muted2} center asis onPress={() => router.push(`/visit/${String(o.school).toLowerCase()}`)}>more at {o.school}</T>
       </View>
