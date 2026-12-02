@@ -7,13 +7,17 @@ import { when } from "@/lib/format";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
 
-type Built = { short: string; name: string; city: string | null; clubs: { slug: string; name: string; tagline: string | null; about: string | null; category: string; unclaimed: boolean }[] };
+type Built = { short: string; name: string; city: string | null; added?: string; clubs: { slug: string; name: string; tagline: string | null; about: string | null; category: string; unclaimed: boolean }[] };
 const BUILT = SITE as unknown as Built[];
 export const builtSchool = (k: string) => BUILT.find((s) => s.short.toLowerCase() === String(k).toLowerCase()) ?? null;
 export const builtSchools = () => BUILT;
 
 const CAT: Record<string, string> = { sports: "sports", arts: "arts & music", tech: "tech & engineering", career: "academic & career", culture: "culture & faith", greek: "fraternities & sororities", service: "service", games: "games", campus: "student government", media: "media", interest: "interest" };
 const catLabel = (c: string) => (c === "__groups" ? "student groups" : CAT[c] ?? c);
+/** The arrow at the end of every row: just the chevron, no stem. */
+const Chev = () => <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>;
+const shortWhen = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
+const isGreek = (c: { category: string; kind?: string }) => c.category === "greek" || c.kind === "greek";
 const initials = (n: string) => n.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter((w) => !/^(of|the|and|at|for|rpi|rensselaer)$/i.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || n[0];
 
 const CSS = `
@@ -59,12 +63,43 @@ const CSS = `
 .rs .listed .cn { font-size: 16px; font-family: Figtree_500Medium, Figtree, sans-serif; }
 .rs .lh { font-size: 13.5px; color: #7a6d66; margin: 6px 0 2px; }
 .rs .morebtn { margin-top: 8px; background: transparent; border: 0; font: inherit; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14.5px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 6px 0; }
-.rs .onrally { padding: 22px 22px 10px; border-radius: 22px; background: #FBE7E4; margin-bottom: 8px; }
+.rs .onrally { padding: 24px 22px 24px; border-radius: 24px; background: #FBE7E4; margin-bottom: 8px; }
 .rs .unclaimed { padding: 18px; border-radius: 18px; border: 2px dashed rgba(78,68,64,0.35); }
+.rs .chev { flex: none; width: 18px; height: 18px; color: #9a8a80; }
+.rs .clubrow { grid-template-columns: 52px minmax(0, 1fr) auto 18px; }
+.rs .listed .clubrow { grid-template-columns: 40px minmax(0, 1fr) auto 18px; }
+.rs .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-top: 6px; }
+.rs .card { position: relative; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--card); text-decoration: none; color: var(--ink);
+  box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 10px 22px rgba(60,38,18,0.08); transition: transform .18s ease, box-shadow .18s ease; }
+.rs .card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 18px 30px rgba(60,38,18,0.14); }
+.rs .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.rs .card .bnr { height: 96px; background-size: cover; background-position: center; }
+.rs .card .lg { position: absolute; top: 60px; left: 16px; width: 60px; height: 60px; border-radius: 16px; border: 4px solid var(--card); display: flex; align-items: center; justify-content: center; overflow: hidden;
+  font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 20px; }
+.rs .card .lg img { width: 100%; height: 100%; object-fit: cover; }
+.rs .card .bd { padding: 36px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.rs .card .nm { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 19px; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
+.rs .card .tg { font-size: 14.5px; color: #6b5d55; line-height: 1.4; }
+.rs .card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
+.rs .card .chip2 { font-size: 12.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 4px 9px; border-radius: 999px; background: #f1e8da; color: #4E4440; white-space: nowrap; }
+.rs .card .chip2.live { background: #dcebdd; color: #2f6b45; }
+.rs .card .go { position: absolute; right: 14px; bottom: 14px; }
+.rs .newtag { font-size: 11.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 3px 8px; border-radius: 999px; background: #c8878b; color: #fffdf6; letter-spacing: 0.02em; }
+.rs .greeklink { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: #efe3f6; text-decoration: none; color: var(--ink); margin-bottom: 30px; }
+.rs .greeklink b { font-family: RallyDisplay, sans-serif; font-size: 22px; letter-spacing: -0.02em; }
+.rs .greeklink span { color: #6b5d55; font-size: 15px; }
+.rs .schoollist { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rs .srow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 20px; gap: 16px; align-items: center; padding: 16px 18px; border-radius: 18px; background: var(--card); text-decoration: none; color: var(--ink);
+  box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 8px 18px rgba(60,38,18,0.06); transition: transform .15s ease, box-shadow .15s ease; }
+.rs .srow:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 14px 26px rgba(60,38,18,0.12); }
+.rs .srow .sb { width: 64px; height: 64px; border-radius: 18px; background: #ffd5d8; display: flex; align-items: center; justify-content: center; font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 18px; letter-spacing: -0.02em; }
+.rs .srow .stt { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rs .srow .ss { font-size: 15px; color: #6b5d55; }
 @media (max-width: 860px) { .rs .club-grid { grid-template-columns: 1fr; } .rs .club-grid aside { position: static; } .rs .cr { display: none; } .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr); } }
 `;
 
-type DirClub = { id?: string; slug: string; name: string; tagline: string | null; category: string; logo_path?: string | null; color?: string | null; members?: number; unclaimed: boolean; group?: boolean; parent?: string | null };
+type DirClub = { id?: string; slug: string; name: string; tagline: string | null; category: string; kind?: string; logo_path?: string | null; color?: string | null; members?: number; unclaimed: boolean; group?: boolean; parent?: string | null;
+  banner_path?: string | null; events?: number; next_at?: string | null; posts?: number; new_members?: number; is_new?: boolean };
 
 function Row({ c, k, on }: { c: DirClub; k: string; on: boolean }) {
   return (
@@ -72,6 +107,30 @@ function Row({ c, k, on }: { c: DirClub; k: string; on: boolean }) {
       <span className="badge" style={{ background: c.color || "#ffd5d8" }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
       <span><span className="cn">{c.name}</span><span className="cm">{c.tagline || (c.parent ? `part of ${c.parent}` : "")}</span></span>
       <span className="cr">{on ? <><i className="dot" />{c.members ? `${c.members} on rally` : "on rally"}</> : null}</span>
+      <Chev />
+    </Go>
+  );
+}
+/** A club running on rally: its banner, logo, and signs of life. The whole card is the link. */
+function Card({ c, k }: { c: DirClub; k: string }) {
+  const banner = c.banner_path ? publicUrl("media", c.banner_path) : null;
+  const chips = [
+    c.members ? { t: `${c.members} member${c.members === 1 ? "" : "s"}`, live: true } : null,
+    c.events ? { t: `${c.events} event${c.events === 1 ? "" : "s"} coming up` } : null,
+    c.next_at ? { t: `next: ${shortWhen(c.next_at)}` } : null,
+    c.new_members ? { t: `+${c.new_members} joined this month` } : null,
+    c.posts ? { t: `${c.posts} post${c.posts === 1 ? "" : "s"} this month` } : null,
+  ].filter(Boolean).slice(0, 3) as { t: string; live?: boolean }[];
+  return (
+    <Go to={`/clubs/${k}/${c.slug}`} className="card" label={`${c.name}${c.tagline ? ", " + c.tagline : ""}`}>
+      <span className="bnr" style={{ background: banner ? `url(${banner}) center / cover` : `linear-gradient(135deg, ${c.color || "#ffd5d8"}, #f1e8da)` }} />
+      <span className="lg" style={{ background: c.color || "#ffd5d8" }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
+      <span className="bd">
+        <span className="nm">{c.name}{c.is_new ? <span className="newtag">new</span> : null}</span>
+        <span className="tg">{c.tagline || catLabel(c.category)}</span>
+        <span className="chips">{chips.map((x) => <span key={x.t} className={`chip2${x.live ? " live" : ""}`}>{x.t}</span>)}</span>
+      </span>
+      <span className="go"><Chev /></span>
     </Go>
   );
 }
@@ -139,6 +198,9 @@ export function ClubDirectory({ school }: { school: string }) {
           <div className="dirtools">
             <input type="search" aria-label={`Search ${short} clubs`} placeholder={`search ${clubs.length || ""} clubs`} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
+          {clubs.some(isGreek) ? (
+            <Go to={`/clubs/${k}/greek-life`} className="greeklink"><span style={{ flex: 1 }}><b>fraternities & sororities at {short}</b><br /><span>every chapter, what they're about, and rush</span></span><Chev /></Go>
+          ) : null}
           {cats.length > 1 ? (
             <div className="cats" role="group" aria-label="Kinds of clubs">
               <button type="button" aria-pressed={!cat} onClick={() => setCat("")}>all</button>
@@ -153,12 +215,7 @@ export function ClubDirectory({ school }: { school: string }) {
               {onRally.length ? (
                 <section className="catsec onrally" aria-label="On Rally">
                   <h2 className="cath">on rally<span>{onRally.length} {onRally.length === 1 ? "club" : "clubs"} you can join today</span></h2>
-                  {onRally.map((c) => (
-                    <div key={c.slug}>
-                      <Row c={c} k={k} on />
-                      {(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="sub"><Row c={x} k={k} on={live(x)} /></div>)}
-                    </div>
-                  ))}
+                  <div className="cards">{onRally.map((c) => <Card key={c.slug} c={c} k={k} />)}</div>
                 </section>
               ) : null}
               {order.filter(([, sec]) => sec.listed.length).length ? <h2 className="cath" style={{ marginTop: 40 }}>from the union's list<span>not on rally yet · some may be inactive</span></h2> : null}
@@ -209,7 +266,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   return (
     <>
       <Head>
-        <title>{`${name} · ${short} clubs`}</title>
+        <title>{`${short} ${name} · ${name} at ${built?.name ?? short}`}</title>
         <meta name="description" content={desc} />
         <link rel="canonical" href={url} />
         <meta property="og:title" content={`${name} at ${short}`} />
@@ -263,19 +320,78 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   );
 }
 
-/** Every school's club directory. */
+/** Every school's club directory: pick your school. */
 export function AllClubs() {
+  const [q, setQ] = useState("");
+  const term = q.trim().toLowerCase();
+  const month = Date.now() - 31 * 864e5;
+  const list = BUILT.filter((s) => !term || `${s.short} ${s.name} ${s.city ?? ""}`.toLowerCase().includes(term));
   return (
     <>
-      <Head><title>college club directories · Rally</title><meta name="description" content="Every club and student organization at the schools on Rally, in one searchable directory per campus." /><link rel="canonical" href="https://rallyu.app/clubs" /></Head>
+      <Head><title>college clubs, by school · Rally</title><meta name="description" content="Find every club, team and fraternity at your school: what each one does, when it meets and how to join. Pick your school on Rally." /><link rel="canonical" href="https://rallyu.app/clubs" /></Head>
       <SiteShell head={<header className="pagehead"><h1>clubs</h1><p>pick your school to see every club there, starting with the ones running on rally.</p></header>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 900 }}>
-          <ul className="slist">
-            {BUILT.map((s) => (
-              <li key={s.short}><b>{s.short}</b><span className="nm">{s.name}<span className="meta">{s.clubs.length ? `${s.clubs.length} clubs` : "clubs joining now"}</span></span><Go to={`/clubs/${s.short.toLowerCase()}`} className="st">see the clubs</Go></li>
-            ))}
+          <div className="dirtools"><input type="search" aria-label="Search schools" placeholder="search for your school" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <ul className="schoollist">
+            {list.map((s) => {
+              const on = s.clubs.filter((c) => !c.unclaimed).length;
+              const fresh = s.added ? new Date(s.added).getTime() > month : false;
+              return (
+                <li key={s.short}>
+                  <Go to={`/clubs/${s.short.toLowerCase()}`} className="srow" label={`${s.name} clubs`}>
+                    <span className="sb">{s.short}</span>
+                    <span>
+                      <span className="stt">{s.name}{fresh ? <span className="newtag">new</span> : null}</span>
+                      <span className="ss">{[s.city, s.clubs.length ? `${s.clubs.length} clubs` : "clubs joining now", on ? `${on} on rally` : null].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <Chev />
+                  </Go>
+                </li>
+              );
+            })}
           </ul>
+          {!list.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no school matches "{q}". <Go to="/join">ask for rally at your school</Go></p> : null}
+        </div>
+      </SiteShell>
+    </>
+  );
+}
+
+/** A school's Greek life, its own page so "frats at rpi" finds it. */
+export function GreekPage({ school }: { school: string }) {
+  const built = builtSchool(school);
+  const [liveData, setLiveData] = useState<{ clubs: DirClub[] } | null>(null);
+  useEffect(() => { supabase.rpc("public_club_directory", { short: school }).then(({ data }) => { if (data) setLiveData(data as never); }, () => {}); }, [school]);
+  const k = school.toLowerCase();
+  const short = built?.short ?? school.toUpperCase();
+  const all = ((liveData?.clubs ?? built?.clubs ?? []) as DirClub[]).filter(isGreek);
+  const frat = all.filter((c) => !/sorority|sisterhood|women/i.test(`${c.name} ${c.tagline ?? ""}`));
+  const soro = all.filter((c) => /sorority|sisterhood|women/i.test(`${c.name} ${c.tagline ?? ""}`));
+  const title = `Fraternities and sororities at ${short} · Greek life at ${built?.name ?? short}`;
+  const desc = `Every fraternity and sorority at ${built?.name ?? short}: what each chapter is about, its philanthropy, and how rush works. ${all.length ? all.length + " chapters." : ""}`;
+  const sec = (h: string, list: DirClub[]) => list.length ? (
+    <section className="catsec" aria-label={h}>
+      <h2 className="cath">{h}<span>{list.length}</span></h2>
+      <div className="cards">{list.map((c) => <Card key={c.slug} c={c} k={k} />)}</div>
+    </section>
+  ) : null;
+  return (
+    <>
+      <Head>
+        <title>{title}</title>
+        <meta name="description" content={desc} />
+        <link rel="canonical" href={`https://rallyu.app/clubs/${k}/greek-life`} />
+        <meta property="og:title" content={`Greek life at ${short}`} />
+        <meta property="og:description" content={desc} />
+      </Head>
+      <SiteShell head={<header className="pagehead"><h1>fraternities & sororities at {short}</h1><p>every chapter at {built?.name ?? short}. rush sign-ups, events and bid day all happen in rally.</p></header>}>
+        <style dangerouslySetInnerHTML={{ __html: CSS }} />
+        <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 960 }}>
+          {sec("fraternities", frat)}
+          {sec("sororities", soro)}
+          {!all.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no chapters listed yet.</p> : null}
+          <p style={{ marginTop: 30 }}><Go to={`/clubs/${k}`}>every club at {short}</Go></p>
         </div>
       </SiteShell>
     </>
