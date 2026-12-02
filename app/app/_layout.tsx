@@ -26,7 +26,7 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcT
 persistCache(qc);
 
 // pages anyone can open on the website without an account
-const PUBLIC = new Set(["e", "o", "v", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "features", "for-orgs", "safety", "about", "contact"]);
+const PUBLIC = new Set(["e", "o", "v", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "features", "for-orgs", "for-businesses", "safety", "about", "contact"]);
 
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
 

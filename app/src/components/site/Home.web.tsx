@@ -19,6 +19,7 @@ const SCREENS: { img: string; title: string; body: string; note: string }[] = [
   { img: "home", title: "see what's on tonight", body: "every event at your school in one feed, with which of your friends saved it. save one and you get the host's updates if the room changes.", note: "free food gets its own tag" },
   { img: "map", title: "find your friends", body: "friends who choose to share show up on the map, and you can tell them you're coming in one tap. sharing stays off until you turn it on, and you pick who sees you.", note: "off until you say so" },
   { img: "org", title: "your clubs, minus the five group chats", body: "join and follow clubs, get the announcements that matter, and sign up for trips. officers get sign-ups with waitlists, dues and attendance in the same place.", note: "ski club runs its whole season here" },
+  { img: "tasks", title: "earn money between classes", body: "need a hand moving a couch or grabbing your order? post it. want some cash? pick up a task nearby and get paid. the money's held until the poster says it's done.", note: "pickups, moving, tutoring" },
   { img: "deals", title: "deals around town", body: "student discounts at places near campus. show your Rally card at the counter.", note: "15% off bagels counts" },
 ];
 const PRINTS: { img: string; cap: string; r: number }[] = [
@@ -53,6 +54,12 @@ const CSS = `
 @keyframes rs-ink { from { opacity: 0; } to { opacity: 1; } }
 
 .rs .screens { padding: 110px 0 40px; }
+.rs .newhere { padding: 70px 0 60px; }
+.rs .newhere h2 { font-size: clamp(36px, 4.6vw, 58px); max-width: 18ch; }
+.rs .newhere ul { list-style: none; padding: 0; margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.rs .newhere li { padding: 20px; border-radius: 20px; background: #fffdf6; border: 1px solid rgba(78,68,64,0.12); display: grid; gap: 6px; }
+.rs .newhere li b { font-size: 19px; }
+.rs .newhere li span { color: #5b4f4a; font-size: 16px; }
 .rs .screens > .wrap > h2 { font-size: clamp(40px, 5vw, 64px); max-width: 16ch; }
 .rs .row { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 64px; align-items: center; margin-top: 90px; }
 .rs .row:nth-of-type(even) { grid-template-columns: minmax(0, 1fr) 300px; }
@@ -121,7 +128,7 @@ export default function SiteHome() {
           <div className="hero">
             <div>
               <h1>every flyer on campus, in one app</h1>
-              <p className="sub">events, your clubs, friends nearby and student deals at your school. made by students at RPI.</p>
+              <p className="sub">events, your clubs, friends nearby, paid tasks and student deals at your school. made by students at RPI.</p>
               <div className="ctas">
                 <Go to="/join" className="btn">get rally</Go>
                 <Go to="/visit/rpi" className="t">see what's on at RPI</Go>
@@ -165,6 +172,17 @@ export default function SiteHome() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="wrap newhere" aria-labelledby="newhere">
+        <h2 id="newhere">new here? find your people in your first week</h2>
+        <ul>
+          <li><b>meet your class before you arrive</b><span>admitted students join their class chat with their acceptance letter, months before move-in.</span></li>
+          <li><b>ask someone who's been there</b><span>current students hang out in #ask-upperclassmen and answer the questions you'd feel weird asking an RA.</span></li>
+          <li><b>every club in one place</b><span>see what each one does and when it meets, then join in a tap. no hunting for the right group chat.</span></li>
+          <li><b>learn the campus</b><span>which dining hall is open right now, where people study, and what's worth doing in town.</span></li>
+        </ul>
+        <p style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center", marginTop: 26 }}><Go to="/visit" className="btn">look around a campus</Go><Go to="/clubs/rpi" className="t">every RPI club</Go></p>
       </section>
 
       <section className="potw wall" aria-labelledby="potw">

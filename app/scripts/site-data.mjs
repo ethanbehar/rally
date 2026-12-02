@@ -20,7 +20,7 @@ try {
 }
 
 const today = new Date().toISOString().slice(0, 10);
-const pages = ["/", "/features", "/for-orgs", "/schools", "/clubs", "/join", "/safety", "/about", "/contact", "/support", "/privacy", "/terms"];
+const pages = ["/", "/features", "/for-orgs", "/for-businesses", "/visit", "/schools", "/clubs", "/join", "/safety", "/about", "/contact", "/support", "/privacy", "/terms"];
 for (const s of schools) {
   const k = s.short.toLowerCase();
   pages.push(`/clubs/${k}`, `/visit/${k}`);

@@ -41,7 +41,7 @@ export function Footer() {
             <p style={{ marginTop: 14, fontSize: 14, color: "#7a6d66" }}>Rally is a product of {COMPANY}.<br />{ADDRESS.join(", ")}</p>
             <a href={`mailto:${CONTACT}`} style={{ marginTop: 8 }}>{CONTACT}</a>
           </div>
-          <div><h4>rally</h4><Go to="/features">what it does</Go><Go to="/for-orgs">for clubs</Go><Go to="/schools">schools on rally</Go><Go to="/clubs">club directories</Go><Go to="/clubs/rpi">RPI clubs</Go><Go to="/clubs/nyu">NYU clubs</Go><Go to="/visit">look around a campus</Go><Go to="/join">bring it to your school</Go></div>
+          <div><h4>rally</h4><Go to="/features">what it does</Go><Go to="/for-orgs">for clubs</Go><Go to="/for-businesses">for local businesses</Go><Go to="/schools">schools on rally</Go><Go to="/clubs">club directories</Go><Go to="/clubs/rpi">RPI clubs</Go><Go to="/clubs/nyu">NYU clubs</Go><Go to="/visit">look around a campus</Go><Go to="/join">bring it to your school</Go></div>
           <div><h4>company</h4><Go to="/about">about</Go><Go to="/safety">safety</Go><Go to="/contact">contact</Go><Go to="/support">help</Go></div>
           <div><h4>legal</h4><Go to="/privacy">privacy policy</Go><Go to="/terms">terms of use</Go><Go to="/delete-account">delete your account</Go></div>
         </div>
