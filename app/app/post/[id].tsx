@@ -16,7 +16,7 @@ export default function PostScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
-  const q = useQuery({ initialData: () => ((qc.getQueryData<any[]>(["feed"]) ?? []).find((i) => i.type === "post" && i.post.id === id) as any)?.post, initialDataUpdatedAt: 0, queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
+  const q = useQuery({ initialData: () => ((qc.getQueryData<any[]>(["feed"]) ?? []).find((i) => i.type === "post" && i.post.id === id) as any)?.post, initialDataUpdatedAt: 0, queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles!posts_author_id_fkey(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
   const [at, setAt] = useState<number | null>(null);
   const photos: string[] = (q.data as any)?.kind === "recap" ? ((q.data as any).image_paths ?? []) : [];
   return (

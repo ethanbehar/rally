@@ -180,7 +180,7 @@ export async function feed(): Promise<FeedItem[]> {
     supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`)
       .gte("starts_at", new Date(Date.now() - 3 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(60),
     supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card})`).eq("status", "open").order("created_at", { ascending: false }).limit(30),
-    supabase.from("posts").select(`*, author:profiles(${card}), org:orgs(${orgCard})`).is("deleted_at", null).order("created_at", { ascending: false }).limit(40),
+    supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card}), org:orgs(${orgCard})`).is("deleted_at", null).order("created_at", { ascending: false }).limit(40),
     supabase.from("event_updates").select(`*, event:events(id, title, starts_at, location_name, cover_path, org:orgs(${orgCard}))`).order("created_at", { ascending: false }).limit(20),
     supabase.from("event_rsvps").select("event_id, user_id, status"),
     friends(),
@@ -240,7 +240,7 @@ export async function postEventUpdate(eventId: string, body: string) {
 
 // ---------- comments ----------
 export async function comments(type: "event" | "post" | "task" | "pin", id: string) {
-  return check(await supabase.from("comments").select(`*, author:profiles(${card})`).eq("target_type", type).eq("target_id", id).order("created_at"));
+  return check(await supabase.from("comments").select(`*, author:profiles!comments_author_id_fkey(${card})`).eq("target_type", type).eq("target_id", id).order("created_at"));
 }
 export async function addComment(type: "event" | "post" | "task" | "pin", id: string, body: string, parent?: string) {
   check(await supabase.from("comments").insert({ target_type: type, target_id: id, body, parent_id: parent ?? null, author_id: await uid() }));
@@ -362,7 +362,7 @@ export const startVerification = () => fn<{ session_id: string; ephemeral_key: s
 
 // ---------- pins ----------
 export async function pins() {
-  return check(await supabase.from("pins").select(`*, author:profiles(${card})`).order("created_at", { ascending: false })) as (Pin & { author: any })[];
+  return check(await supabase.from("pins").select(`*, author:profiles!pins_author_id_fkey(${card})`).order("created_at", { ascending: false })) as (Pin & { author: any })[];
 }
 export async function dropPin(kind: PinKind, body: string, lat: number, lng: number, place?: string, minutes?: number | null, photo?: string | null) {
   return check(await supabase.rpc("drop_pin", { k: kind, text_body: body, plat: lat, plng: lng, place: place ?? null, minutes: minutes ?? null, photo: photo ?? null })) as string;
@@ -600,7 +600,7 @@ export type Listing = {
   seller?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean };
 };
 export async function listings(kind: Listing["kind"]): Promise<Listing[]> {
-  const r = await supabase.from("listings").select(`*, seller:profiles(${card}, verified)`).eq("kind", kind).order("created_at", { ascending: false }).limit(100);
+  const r = await supabase.from("listings").select(`*, seller:profiles!listings_seller_id_fkey(${card}, verified)`).eq("kind", kind).order("created_at", { ascending: false }).limit(100);
   return r.error ? [] : (r.data as Listing[]);
 }
 export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null; video_url?: string | null; landlord_id?: string | null; lat?: number | null; lng?: number | null }) {
@@ -832,7 +832,7 @@ export async function orgsOf(userId: string) {
 export const reserveListing = async (id: string) => check(await supabase.rpc("reserve_listing", { l: id })) as "reserved" | "released" | "cleared";
 export async function requestCommunity(name: string) { check(await supabase.from("community_requests").insert({ name: name.trim() })); }
 export async function orgPosts(orgId: string) {
-  const r = await supabase.from("posts").select(`id, title, body, created_at, kind, author:profiles(${card})`).eq("org_id", orgId).is("deleted_at", null).order("created_at", { ascending: false }).limit(10);
+  const r = await supabase.from("posts").select(`id, title, body, created_at, kind, author:profiles!posts_author_id_fkey(${card})`).eq("org_id", orgId).is("deleted_at", null).order("created_at", { ascending: false }).limit(10);
   return (r.data ?? []) as any[];
 }
 export const postToOrg = async (orgId: string, title: string, body: string) => check(await supabase.rpc("post_to_org", { o: orgId, t: title, b: body })) as string;
@@ -898,7 +898,7 @@ export const linkPreview = (url: string) => fn<LinkCard>("link-preview", { url }
 // ---------- class space, town visits ----------
 export async function spacePosts() {
   const me_ = await uid();
-  const rows = ((await supabase.from("space_posts").select(`*, author:profiles(${card}), votes:space_post_votes(user_id)`).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(60)).data ?? []) as any[];
+  const rows = ((await supabase.from("space_posts").select(`*, author:profiles!space_posts_author_id_fkey(${card}), votes:space_post_votes(user_id)`).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(60)).data ?? []) as any[];
   return rows.map((r) => ({ ...r, up: (r.votes ?? []).length, mine: (r.votes ?? []).some((v: any) => v.user_id === me_), own: r.author_id === me_ }));
 }
 export const postToSpace = async (body: string) => check(await supabase.rpc("post_to_space", { b: body }));
@@ -912,7 +912,7 @@ export async function classmates() {
 }
 export async function visits() {
   const me_ = await uid();
-  const rows = ((await supabase.from("visits").select(`*, author:profiles(${card}), likes:visit_likes(user_id)`).order("created_at", { ascending: false }).limit(80)).data ?? []) as any[];
+  const rows = ((await supabase.from("visits").select(`*, author:profiles!visits_author_id_fkey(${card}), likes:visit_likes(user_id)`).order("created_at", { ascending: false }).limit(80)).data ?? []) as any[];
   return rows.map((r) => ({ ...r, likeCount: (r.likes ?? []).length, liked: (r.likes ?? []).some((v: any) => v.user_id === me_), own: r.author_id === me_ }));
 }
 export async function postVisit(a: { place: string; category: string; caption?: string; image_path?: string | null }) { check(await supabase.from("visits").insert({ place: a.place.trim(), category: a.category, caption: a.caption?.trim() || null, image_path: a.image_path ?? null })); }
@@ -980,7 +980,7 @@ export async function findSongs(q: string): Promise<{ title: string; artist: str
 }
 export const setOrgClaimCode = async (orgId: string, code: string) => check(await supabase.rpc("set_org_claim_code", { o: orgId, code }));
 export async function recapPhotos(eventId: string) {
-  const rows = ((await supabase.from("posts").select(`id, title, image_paths, created_at, author:profiles(${card})`).eq("event_id", eventId).eq("kind", "recap").is("deleted_at", null).order("created_at")).data ?? []) as any[];
+  const rows = ((await supabase.from("posts").select(`id, title, image_paths, created_at, author:profiles!posts_author_id_fkey(${card})`).eq("event_id", eventId).eq("kind", "recap").is("deleted_at", null).order("created_at")).data ?? []) as any[];
   return rows.flatMap((p) => ((p.image_paths ?? []) as string[]).map((path) => ({ path, post_id: p.id as string, by: p.author?.full_name as string | undefined })));
 }
 // ---------- org channels, saved places, service details ----------

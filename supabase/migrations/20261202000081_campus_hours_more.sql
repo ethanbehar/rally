@@ -1,5 +1,27 @@
 -- Hours for every building, by kind, with different hours on weekends. A place can have several rows (one per set
 -- of days). Seeded with typical RPI hours that admins can fix; the app says they're typical, not guaranteed.
+-- the table was added to an older migration after that one had already run live, so make sure it exists
+create table if not exists public.campus_hours (
+  id         uuid primary key default gen_random_uuid(),
+  school_id  uuid not null references public.schools (id),
+  name       text not null check (char_length(name) between 2 and 60),
+  kind       text not null default 'food',
+  days       smallint[] not null default '{0,1,2,3,4,5,6}',
+  open_min   smallint not null check (open_min between 0 and 1439),
+  close_min  smallint not null check (close_min between 1 and 1800),
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.campus_hours enable row level security;
+drop policy if exists campus_hours_read on public.campus_hours;
+drop policy if exists campus_hours_insert on public.campus_hours;
+drop policy if exists campus_hours_delete on public.campus_hours;
+create policy campus_hours_read on public.campus_hours for select to authenticated using (school_id = public.my_school());
+create policy campus_hours_insert on public.campus_hours for insert to authenticated
+  with check (public.is_admin() and school_id = public.my_school() and created_by = auth.uid());
+create policy campus_hours_delete on public.campus_hours for delete to authenticated using (public.is_admin() and school_id = public.my_school());
+grant select, insert, delete on public.campus_hours to authenticated;
+
 alter table public.campus_hours drop constraint if exists campus_hours_kind_check;
 alter table public.campus_hours add constraint campus_hours_kind_check check (kind in ('food', 'study', 'gym', 'services', 'shops', 'other'));
 alter table public.campus_hours add column if not exists building text check (char_length(building) <= 60);

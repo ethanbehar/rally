@@ -247,16 +247,6 @@ export default function Campus() {
               </ScrollView>
             </View>
           ) : null}
-          {potw.data ? (
-            <Pressable style={{ height: 210, borderRadius: 18, overflow: "hidden", backgroundColor: c.map }}>
-              <Image source={{ uri: publicUrl("media", potw.data.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
-              <LinearGradient colors={["rgba(30,20,15,0.35)", "rgba(30,20,15,0)", "rgba(30,20,15,0.7)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-              <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
-                <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8, backgroundColor: "#FFFBF2" }}><T size={12} weight="black" color="#4E4440">photo of the week</T></View>
-                <View><T size={19} weight="display" color="#FFFBF2" asis lines={1}>{potw.data.title ?? "this week"}</T><T size={12.5} weight="bold" color="#FFFBF2" asis>{potw.data.org_name ?? shortName(potw.data.author_name)}</T></View>
-              </View>
-            </Pressable>
-          ) : null}
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
             {photoTile("events", "activities", events.length, hotFor("events"), "nothing this week yet")}
             <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg="#FFE6A6" label="Deals" onOpen={() => router.push("/deals")}
@@ -482,67 +472,55 @@ export default function Campus() {
 /** Pages through a few photo cards inside a tile. The last page is an arrow to the full list. */
 function SwipeTile({ list, empty, height, head, wash, onOpen }: { list: { id: string; title: string; sub?: string; photo: string | null; wash: number; n?: number }[]; empty: string; height: number; head: (i: number) => React.ReactNode; wash: [string, string, string][]; onOpen: (i: number) => void }) {
   const c = useColors();
-  const [w, setW] = useState(0);
-  const [i, setI] = useState(0);
   const cream = "#fffdf6";
   const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 10, overflow: "hidden", backgroundColor: c.map, ...shadow.card }}>
-      {w ? (
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} nestedScrollEnabled
-          onScroll={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / w))} style={{ flex: 1 }}>
-          {(list.length ? list : [null]).map((h, k) => (
-            <Pressable key={h?.id ?? "none"} accessibilityRole="button" accessibilityLabel={h?.title ?? empty} onPress={() => onOpen(k)} style={({ pressed }) => ({ width: w, height, opacity: pressed ? 0.92 : 1 })}>
-              <LinearGradient colors={wash[(h?.wash ?? 0) % wash.length]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
-              {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
-              <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0, 0.2, 0.55, 1]} style={FILL} />
-              {h?.n ? (
-                <View style={{ position: "absolute", left: 9, top: 40, width: 40, height: 40, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.94)", alignItems: "center", justifyContent: "center" }}>
-                  <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={c.rose} stroke={2.6} /></View>
-                  <T size={14} weight="black" color="#4E4440" style={{ lineHeight: 15 }}>{h.n}</T>
-                </View>
-              ) : null}
-              <View style={{ position: "absolute", left: 11, right: 11, bottom: 11, gap: 4 }}>
-                <T size={18} weight="black" asis lines={2} color={cream} style={{ letterSpacing: 0.2, lineHeight: 20 }}>{h?.title ?? empty}</T>
-                {h?.sub ? <T size={12} weight="semi" asis lines={1} color={cream} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
-              </View>
-            </Pressable>
-          ))}
-          {list.length > 1 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="See all" onPress={() => onOpen(0)} style={{ width: w * 0.42, height, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
-              <T size={12} weight="bold" style={{ marginTop: 6 }}>see all</T>
-            </Pressable>
-          ) : null}
-        </ScrollView>
-      ) : null}
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{head(i)}</View>
-    </View>
+    <Pager n={list.length} height={height} bg={c.map} label={list[0]?.title ?? empty} onOpen={onOpen} head={head} page={(k) => { const h = list[k]; return (
+      <>
+        <LinearGradient colors={wash[(h?.wash ?? 0) % wash.length]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
+        {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
+        <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0, 0.2, 0.55, 1]} style={FILL} />
+        {h?.n ? (
+          <View style={{ position: "absolute", left: 9, top: 40, width: 40, height: 40, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.94)", alignItems: "center", justifyContent: "center" }}>
+            <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={c.rose} stroke={2.6} /></View>
+            <T size={14} weight="black" color="#4E4440" style={{ lineHeight: 15 }}>{h.n}</T>
+          </View>
+        ) : null}
+        <View style={{ position: "absolute", left: 11, right: 11, bottom: 11, gap: 4 }}>
+          <T size={18} weight="black" asis lines={2} color={cream} style={{ letterSpacing: 0.2, lineHeight: 20 }}>{h?.title ?? empty}</T>
+          {h?.sub ? <T size={12} weight="semi" asis lines={1} color={cream} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
+        </View>
+      </>
+    ); }} />
   );
 }
 
-/** Any campus tile you can swipe through: one page per item (up to six), then an arrow to see them all. */
 function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number; height: number; bg: string; border?: string; label: string; head: (i: number) => React.ReactNode; page: (i: number) => React.ReactNode; onOpen: (i: number) => void }) {
   const c = useColors();
   const [w, setW] = useState(0);
-  const [i, setI] = useState(0);
   const count = Math.min(n, 6);
+  const GAP = 8;
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 10, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 10, overflow: "hidden" }}>
       {w ? (
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} nestedScrollEnabled onScroll={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / w))} style={{ flex: 1 }}>
+        <ScrollView horizontal snapToInterval={w + GAP} decelerationRate="fast" disableIntervalMomentum showsHorizontalScrollIndicator={false} nestedScrollEnabled
+          style={[{ flex: 1 }, Platform.OS === "web" ? ({ scrollSnapType: "x mandatory" } as object) : null]} contentContainerStyle={{ gap: GAP }}>
+          {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
-            <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)} style={({ pressed }) => ({ width: w - (border ? 2 : 0), height: height - (border ? 2 : 0), opacity: pressed ? 0.9 : 1 })}>{page(k)}</Pressable>
+            <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
+              style={({ pressed }) => [{ width: w, height, borderRadius: 10, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.92 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
+              {page(k)}
+              <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{head(k)}</View>
+            </Pressable>
           ))}
           {count > 1 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`See all ${label.toLowerCase()}`} onPress={() => onOpen(0)} style={{ width: w * 0.42, height, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`See all ${label.toLowerCase()}`} onPress={() => onOpen(0)} style={[{ width: w * 0.5, height, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line }, Platform.OS === "web" ? ({ scrollSnapAlign: "end" } as object) : null]}>
               <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
               <T size={12} weight="bold" style={{ marginTop: 6 }}>see all</T>
             </Pressable>
           ) : null}
         </ScrollView>
       ) : null}
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{head(i)}</View>
     </View>
   );
 }
