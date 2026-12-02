@@ -229,7 +229,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           return (
             <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
               <View style={{ alignItems: "center" }}>
-                <View style={[{ borderRadius: 28, borderWidth: 3, borderColor: focus ? c.rose : "#f3ece0", transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
+                <View style={[{ borderRadius: 28, borderWidth: focus ? 2 : 1.5, borderColor: focus ? c.rose : "rgba(255,253,246,0.6)", shadowColor: "#140e0a", shadowOpacity: 0.28, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
                 {open ? label(firstName(l.user?.full_name)) : null}
                 {open && focus ? (
                   <View style={[{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }, Platform.OS === "web" ? ({ animationName: "rl-fadein", animationDuration: "220ms" } as object) : null]}>
@@ -244,7 +244,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {spot ? (
           <Marker key="me" coordinate={{ latitude: spot.lat, longitude: spot.lng }} onPress={() => fly(spot.lat, spot.lng)}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ borderRadius: 30, borderWidth: 3, borderColor: "#7fd3e6", padding: 2, backgroundColor: "rgba(127,211,230,0.28)" }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} size={40} /></View>
+              <View style={{ borderRadius: 30, borderWidth: 1.5, borderColor: "rgba(127,211,230,0.9)", padding: 3, backgroundColor: "rgba(127,211,230,0.22)", shadowColor: "#140e0a", shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} size={40} /></View>
               <View style={{ marginTop: -7, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "#7fd3e6" }}><T size={10} weight="black" color="#1f3a44">you</T></View>
               {open ? <View style={{ marginTop: 3, paddingHorizontal: 8, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,58,68,0.72)" }}><T size={10.5} weight="bold" color="#e7f7fb" asis>{whereText({ heading: null, place_name: nearName(spot.lat, spot.lng), lat: spot.lat, lng: spot.lng })}</T></View> : null}
             </View>
@@ -310,7 +310,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         return (
           <Pressable key={l.user_id} accessibilityLabel={`Jump to ${l.user?.full_name ?? "friend"}, ${mi < 10 ? mi.toFixed(1) : Math.round(mi)} miles away`} onPress={() => jumpTo(l)} hitSlop={8}
             style={({ pressed }) => ({ position: "absolute", left: x - 18, top: y - 18, opacity: pressed ? 1 : 0.78, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-            <View style={{ borderRadius: 20, borderWidth: 2, borderColor: "rgba(243,236,224,0.85)" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>
+            <View style={{ borderRadius: 20, borderWidth: 1.5, borderColor: "rgba(255,253,246,0.55)", shadowColor: "#140e0a", shadowOpacity: 0.22, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>
           </Pressable>
         );
       }) : null}
