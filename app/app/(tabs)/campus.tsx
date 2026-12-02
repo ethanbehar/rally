@@ -13,7 +13,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn, useToast, stretchUp, BannerBack } from "@/components/ui";
-import { useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
+import { useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -37,6 +37,8 @@ export default function Campus() {
   const [freshAt, setFreshAt] = useState<number | null>(null);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [hotStart, setHotStart] = useState(0);
+  const hotRef = useRef<ScrollView>(null);
   const [orgCat, setOrgCat] = useState("all");
   const feed = useFeed();
   const orgs = useOrgs();
@@ -100,14 +102,20 @@ export default function Campus() {
     people: { title: "people", sub: "find classmates", action: "invite", icon: "addfriend", act: () => router.push("/you") },
   };
   const orgCats = [...new Set((orgs.data ?? []).map((o) => o.category).filter(Boolean))].slice(0, 12) as string[];
-  const hot: { id: string; title: string; sub?: string; tag?: string; photo: string | null; go: string; wash: number }[] =
-    listSeg === "events" ? items.filter((i: any) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 3600e3).sort((x: any, y: any) => (y.total ?? 0) - (x.total ?? 0)).slice(0, 5)
-      .map((i: any, k) => ({ id: i.event.id, title: i.event.title, sub: [when(i.event.starts_at), i.event.location_name].filter(Boolean).join(" · "), tag: i.total ? `${i.total} going` : i.event.org?.name, photo: publicUrl("media", i.event.cover_path), go: `/event/${i.event.id}`, wash: k % 4 }))
-    : listSeg === "orgs" ? [...(orgs.data ?? [])].sort((x: any, y: any) => Number(!!y.page?.banner_path) - Number(!!x.page?.banner_path) || y.created_at.localeCompare(x.created_at)).slice(0, 5)
+  type Hot = { id: string; title: string; sub?: string; tag?: string; photo: string | null; go: string; wash: number; n?: number };
+  // the same "trending" list drives the swipeable tile on the hub and the carousel at the top of the expanded page
+  const hotFor = (key: Exclude<Seg, "home">): Hot[] =>
+    key === "events" ? items.filter((i: any) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 3600e3).sort((x: any, y: any) => (y.total ?? 0) - (x.total ?? 0) || x.event.starts_at.localeCompare(y.event.starts_at)).slice(0, 6)
+      .map((i: any, k) => ({ id: i.event.id, title: i.event.title, sub: [i.event.location_name, when(i.event.starts_at)].filter(Boolean).join(" · "), tag: i.total ? `${i.total} going` : i.event.org?.name, photo: publicUrl("media", i.event.cover_path), go: `/event/${i.event.id}`, wash: k % 4, n: i.total ?? 0 }))
+    : key === "orgs" ? [...(orgs.data ?? [])].sort((x: any, y: any) => Number(!!y.page?.banner_path) - Number(!!x.page?.banner_path) || y.created_at.localeCompare(x.created_at)).slice(0, 6)
       .map((o: any, k) => ({ id: o.id, title: o.name, sub: o.tagline ?? o.category, tag: o.category, photo: publicUrl("media", o.page?.banner_path), go: `/org/${o.id}`, wash: k % 4 }))
-    : listSeg === "tasks" ? [...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 5)
+    : key === "tasks" ? [...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 6)
       .map((t: any, k) => ({ id: t.id, title: t.title, sub: [t.due_at ? when(t.due_at) : null, t.location_name ?? t.from_name].filter(Boolean).join(" · "), tag: taskPay(t), photo: null, go: `/task/${t.id}`, wash: k % 4 }))
+    : key === "places" ? [...(local.data ?? [])].filter((pl) => pl.image_path && pl.category !== "other").sort((x, y) => (y.likes + y.went) - (x.likes + x.went)).slice(0, 6)
+      .map((pl, k) => ({ id: pl.id, title: pl.name, sub: [pl.kind ?? pl.category, pl.area].filter(Boolean).join(" · "), tag: pl.went ? `${pl.went} went` : undefined, photo: publicUrl("media", pl.image_path), go: "", wash: k % 4, n: pl.likes }))
     : [];
+  const hot = hotFor(listSeg);
+  const openAt = (key: Exclude<Seg, "home">, i: number) => { setHotStart(i); setSeg(key); };
   const WASH: [string, string, string][] = [["#8E9AB8", "#8FA89A", "#B9A083"], ["#9CB7A6", "#A9A58F", "#C79A8F"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#B79A8E", "#A3A79B", "#8FB0B5"]];
 
   const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -124,25 +132,20 @@ export default function Campus() {
   );
   const TILE = { height: 246, borderRadius: 10, overflow: "hidden" } as const;
   const go = (key: Exclude<Seg, "home"> | "services") => (key === "services" ? router.push("/services") : setSeg(key));
-  /** A photo tile: big picture, a number chip, and the next thing happening. */
-  const photoTile = (key: Exclude<Seg, "home">, title: string, count: number, big: string | undefined, small: string | undefined, wash: number, photo: string | null, chip?: number) => (
-    <View key={key} style={{ flex: 1 }}><Bounce label={title} scale={0.97} onPress={() => go(key)} style={{ ...TILE, backgroundColor: c.map, ...shadow.card }}>
-      <LinearGradient colors={WASH[wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
-      {photo ? <Image source={{ uri: photo }} style={FILL} contentFit="cover" transition={250} /> : null}
-      <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0, 0.2, 0.55, 1]} style={FILL} />
-      {tileHead(title, count, true)}
-      {chip ? (
-        <View style={{ marginLeft: 9, marginTop: 6, width: 40, height: 40, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.94)", alignItems: "center", justifyContent: "center" }}>
-          <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={c.rose} stroke={2.6} /></View>
-          <T size={14} weight="black" color="#4E4440" style={{ lineHeight: 15 }}>{chip}</T>
-        </View>
-      ) : null}
-      <View style={{ flex: 1 }} />
-      <View style={{ padding: 11, gap: 4 }}>
-        {big ? <T size={18} weight="black" asis lines={2} color={cream} style={{ letterSpacing: 0.2, lineHeight: 20 }}>{big}</T> : <T size={14} weight="bold" color={cream}>nothing yet</T>}
-        {small ? <T size={12} weight="semi" asis lines={1} color={cream} style={{ opacity: 0.92 }}>{small}</T> : null}
-      </View>
-    </Bounce></View>
+  /** A photo tile you can swipe through: the trending few, then an arrow to see them all. Tapping one opens the
+   *  expanded page with that one up first. */
+  const photoTile = (key: Exclude<Seg, "home">, title: string, count: number, list: Hot[], empty: string) => (
+    <View key={key} style={{ flex: 1 }}>
+      <SwipeTile list={list} empty={empty} height={TILE.height} head={(i) => (
+        <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
+          <T size={14} weight="black" color={cream}>{title}</T>
+          {count ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.85)">{count}</T> : null}
+          <View style={{ flex: 1 }} />
+          {list.length > 1 ? <Row gap={2}><Icon name="expand" size={10} color="#F3C9C6" stroke={2.8} /><T size={12} weight="black" color="#F3C9C6">{Math.min(i, list.length - 1) + 1}</T></Row> : null}
+          <T size={13} weight="bold" color="rgba(255,253,246,0.85)">›</T>
+        </Row>
+      )} wash={WASH} onOpen={(i) => (key === "places" ? setSeg("places") : openAt(key, i))} />
+    </View>
   );
   /** A paper tile: its own content under the strip. */
   const cardTile = (key: Exclude<Seg, "home"> | "services", title: string, count: number, body: React.ReactNode) => (
@@ -150,7 +153,11 @@ export default function Campus() {
       {body}
     </Bounce></View>
   );
-  const org0 = (orgs.data ?? [])[0];
+  const org0 = hotFor("orgs")[0] ? (orgs.data ?? []).find((o) => o.id === hotFor("orgs")[0].id) : undefined;
+  const org0Banner = publicUrl("media", ((org0 as any)?.page as api.OrgPage | undefined)?.banner_path);
+  const sublets = useListings("sublet");
+  const sub0 = (sublets.data ?? [])[0];
+  const greek0 = (orgs.data ?? []).find((o) => o.kind === "greek");
   const svc0 = (services.data ?? [])[0];
   const deal0 = (deals.data ?? [])[0];
 
@@ -240,7 +247,7 @@ export default function Campus() {
             </Pressable>
           ) : null}
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
-            {photoTile("events", "activities", events.length, events[0]?.title, events[0] ? (events[0].location_name ? events[0].location_name + " · " : "") + when(events[0].starts_at) : undefined, 0, publicUrl("media", (events[0] as any)?.cover_path), events.length || undefined)}
+            {photoTile("events", "activities", events.length, hotFor("events"), "nothing this week yet")}
             <View style={{ flex: 1 }}><Bounce label="Deals" scale={0.97} onPress={() => router.push("/deals")} style={{ ...TILE, backgroundColor: "#FFE6A6" }}>
               {tileHead("deals", (deals.data ?? []).length, false)}
               <View style={{ flex: 1, margin: 5, marginTop: 0, borderRadius: 7, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.28)", paddingHorizontal: 9, paddingVertical: 10 }}>
@@ -265,6 +272,7 @@ export default function Campus() {
               <>
                 <View style={{ height: 112, backgroundColor: org0?.color ?? c.sage }}>
                   <LinearGradient colors={WASH[1]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={[FILL, { opacity: 0.85 }]} />
+                  {org0Banner ? <Image source={{ uri: org0Banner }} style={FILL} contentFit="cover" transition={250} /> : null}
                   <LinearGradient colors={["rgba(20,14,10,0.45)", "rgba(20,14,10,0)"]} locations={[0, 0.5]} style={FILL} />
                   {tileHead("orgs", (orgs.data ?? []).length, true)}
                   {org0 ? <View style={{ position: "absolute", right: 8, bottom: 8, paddingHorizontal: 7, height: 19, borderRadius: 5, backgroundColor: "rgba(20,14,10,0.42)", justifyContent: "center" }}><T size={11} weight="bold" color={cream} style={{ lineHeight: 13 }}>{org0.category}</T></View> : null}
@@ -292,14 +300,32 @@ export default function Campus() {
             ))}
           </Row></Appear>
           <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            {photoTile("places", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, local.data?.[0]?.name, passport.data ? `${passport.data.semester} spots on your passport` : "check in, keep a passport", 2, local.data?.[0]?.image_path ? publicUrl("media", local.data[0].image_path) : null)}
+            {photoTile("places", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, hotFor("places"), passport.data ? `${passport.data.semester} spots on your passport` : "check in, keep a passport")}
             <View style={{ flex: 1 }}><Bounce label="Housing" scale={0.97} onPress={() => router.push("/market?kind=sublet")} style={{ ...TILE, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-              {tileHead("housing", 0, false)}
-              <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 8, justifyContent: "flex-end" }}>
-                <Icon name="home" size={30} color={c.ink} />
-                <T size={16} weight="black">sublets, roommates & landlord reviews</T>
-                <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
-              </View>
+              {sub0 ? (
+                <>
+                  <View style={{ height: 120 }}>
+                    {sub0.photo_paths?.[0] ? <Image source={{ uri: publicUrl("media", sub0.photo_paths[0])! }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[2]} style={FILL} />}
+                    <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
+                    {tileHead("housing", (sublets.data ?? []).length, true)}
+                  </View>
+                  <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 8, paddingBottom: 12, gap: 3 }}>
+                    <T size={20} weight="display" color={c.money}>{dollars(sub0.price_cents)}<T size={12} weight="bold" color={c.muted2}>/mo</T></T>
+                    <T size={13.5} weight="bold" asis lines={2}>{sub0.title}</T>
+                    <View style={{ flex: 1 }} />
+                    <T size={12} color={c.muted2}>sublets · landlord reviews</T>
+                  </View>
+                </>
+              ) : (
+                <>
+                  {tileHead("housing", 0, false)}
+                  <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 8, justifyContent: "flex-end" }}>
+                    <Icon name="home" size={30} color={c.ink} />
+                    <T size={16} weight="black">sublets, roommates & landlord reviews</T>
+                    <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
+                  </View>
+                </>
+              )}
             </Bounce></View>
           </Row></Appear>
           <Appear delay={240}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
@@ -313,8 +339,9 @@ export default function Campus() {
             <View style={{ flex: 1 }}><Bounce label="Greek life" scale={0.97} onPress={() => router.push("/greek")} style={{ ...TILE, height: 150, backgroundColor: c.lav }}>
               {tileHead("greek life", 0, false)}
               <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
-                <T size={26} weight="display">chapters</T>
-                <T size={13} weight="bold">rush, events and philanthropy</T>
+                {greek0 ? <View style={{ alignSelf: "flex-start", marginBottom: 6 }}><Avatar name={greek0.name} path={greek0.logo_path} size={38} square bg={greek0.color} /></View> : null}
+                <T size={greek0 ? 16 : 26} weight={greek0 ? "black" : "display"} asis lines={1}>{greek0?.name ?? "chapters"}</T>
+                <T size={12.5} weight="bold" lines={1}>{greek0 ? `${(orgs.data ?? []).filter((o) => o.kind === "greek").length} chapters · rush and events` : "rush, events and philanthropy"}</T>
               </View>
             </Bounce></View>
           </Row></Appear>
@@ -339,7 +366,7 @@ export default function Campus() {
       <View style={{ flex: 1, marginTop: -22, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, overflow: "hidden" }}>
       <View style={{ paddingHorizontal: 12, paddingTop: 12, zIndex: 5 }}>
         <Row gap={8}>
-          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); setMenu(false); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
+          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
           {/* the title is the switcher: tap it to jump to another category */}
           <Pressable accessibilityRole="button" accessibilityLabel={`${CAT[listSeg].title}, switch category`} onPress={() => setMenu((m) => !m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40 }}>
             <T size={26} weight="display">{CAT[listSeg].title}</T>
@@ -362,7 +389,7 @@ export default function Campus() {
         {menu ? (
           <View style={{ position: "absolute", top: 58, left: 56, width: 220, paddingVertical: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.card }}>
             {([...SUBS.map((k) => [k, CAT[k].title, CAT[k].sub]), ["/market?kind=sublet", "housing", "sublets and landlords"], ["/greek", "greek life", "chapters and rush"], ["/services", "services", "tutors, rides and more"]] as [string, string, string][]).map(([k, t, sub]) => (
-              <Pressable key={k} onPress={() => { setMenu(false); if (k.startsWith("/")) router.push(k as never); else setSeg(k as Seg); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 44, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable key={k} onPress={() => { setMenu(false); setHotStart(0); if (k.startsWith("/")) router.push(k as never); else setSeg(k as Seg); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 44, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ flex: 1 }}><T size={15} weight="bold">{t}</T><T size={11.5} color={c.muted2}>{sub}</T></View>
                 {k === listSeg ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
               </Pressable>
@@ -379,13 +406,14 @@ export default function Campus() {
         ListHeaderComponent={hot.length && !q.trim() ? (
           <View style={{ gap: 10, marginBottom: 4 }}>
             <Row gap={6}><Icon name="star" size={14} color={c.roseInk} /><T size={15} weight="black">trending this week</T></Row>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={hotW + 10} decelerationRate="fast" style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
+            <ScrollView ref={hotRef} key={listSeg} horizontal showsHorizontalScrollIndicator={false} snapToInterval={hotW + 10} decelerationRate="fast" onLayout={() => { if (hotStart) setTimeout(() => hotRef.current?.scrollTo({ x: hotStart * (hotW + 10), animated: false }), 0); }} contentOffset={{ x: hotStart * (hotW + 10), y: 0 }} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
               {hot.map((h) => (
-                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => h.go && router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
                   <LinearGradient colors={WASH[h.wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
                   {h.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
                   <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.7)"]} locations={[0, 0.45, 1]} style={FILL} />
-                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 12, height: 24, paddingHorizontal: 9, borderRadius: 7, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color="#4E4440">{h.tag}</T></View> : null}
+                  <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
+                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: 7, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color="#4E4440">{h.tag}</T></View> : null}
                   <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
                     <T size={22} weight="display" color={cream} asis lines={2}>{h.title}</T>
                     {h.sub ? <T size={13} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
@@ -438,5 +466,47 @@ export default function Campus() {
       <FreshSheet items={fresh} at={freshAt} onClose={() => setFreshAt(null)} />
       <HoursSheet open={hoursOpen} onClose={() => setHoursOpen(false)} />
     </TabIn>
+  );
+}
+
+/** Pages through a few photo cards inside a tile. The last page is an arrow to the full list. */
+function SwipeTile({ list, empty, height, head, wash, onOpen }: { list: { id: string; title: string; sub?: string; photo: string | null; wash: number; n?: number }[]; empty: string; height: number; head: (i: number) => React.ReactNode; wash: [string, string, string][]; onOpen: (i: number) => void }) {
+  const c = useColors();
+  const [w, setW] = useState(0);
+  const [i, setI] = useState(0);
+  const cream = "#fffdf6";
+  const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 10, overflow: "hidden", backgroundColor: c.map, ...shadow.card }}>
+      {w ? (
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} nestedScrollEnabled
+          onScroll={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / w))} style={{ flex: 1 }}>
+          {(list.length ? list : [null]).map((h, k) => (
+            <Pressable key={h?.id ?? "none"} accessibilityRole="button" accessibilityLabel={h?.title ?? empty} onPress={() => onOpen(k)} style={({ pressed }) => ({ width: w, height, opacity: pressed ? 0.92 : 1 })}>
+              <LinearGradient colors={wash[(h?.wash ?? 0) % wash.length]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
+              {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
+              <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0, 0.2, 0.55, 1]} style={FILL} />
+              {h?.n ? (
+                <View style={{ position: "absolute", left: 9, top: 40, width: 40, height: 40, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.94)", alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={c.rose} stroke={2.6} /></View>
+                  <T size={14} weight="black" color="#4E4440" style={{ lineHeight: 15 }}>{h.n}</T>
+                </View>
+              ) : null}
+              <View style={{ position: "absolute", left: 11, right: 11, bottom: 11, gap: 4 }}>
+                <T size={18} weight="black" asis lines={2} color={cream} style={{ letterSpacing: 0.2, lineHeight: 20 }}>{h?.title ?? empty}</T>
+                {h?.sub ? <T size={12} weight="semi" asis lines={1} color={cream} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
+              </View>
+            </Pressable>
+          ))}
+          {list.length > 1 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="See all" onPress={() => onOpen(0)} style={{ width: w * 0.42, height, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
+              <T size={12} weight="bold" style={{ marginTop: 6 }}>see all</T>
+            </Pressable>
+          ) : null}
+        </ScrollView>
+      ) : null}
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{head(i)}</View>
+    </View>
   );
 }

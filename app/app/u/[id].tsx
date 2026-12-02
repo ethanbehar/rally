@@ -3,7 +3,7 @@
 import { IgChip } from "@/components/Instagram";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Recs } from "@/components/Recs";
+import { BucketCard } from "@/components/Bucket";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
@@ -166,7 +166,7 @@ export default function ProfileScreen() {
         </View>
       ) : null}
       {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft }}><T size={11.5} weight="bold" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
-      <Recs userId={u.id} own={isMe} />
+      <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><BucketCard userId={u.id} own={isMe} /></View>
       <Sheet open={all} onClose={() => setAll(false)}>
         <View style={{ alignItems: "center", gap: 2 }}>
           <T size={20} weight="display" asis>you & {first(u.full_name)}</T>

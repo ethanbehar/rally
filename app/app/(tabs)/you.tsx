@@ -10,7 +10,7 @@ import { Animated, Image, Platform, Pressable, ScrollView, Share, View } from "r
 import { Icon } from "@/components/Icon";
 import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast } from "@/components/ui";
 import { DaySheet, WeekRows } from "@/components/ProfileWeek";
-import { Recs } from "@/components/Recs";
+import { BucketCard } from "@/components/Bucket";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
@@ -185,7 +185,7 @@ export default function You() {
           {seeChips.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{seeChips.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}</View> : null}
         </View>
 
-        <View style={[bigCard, { marginTop: 8 }]}><Recs userId={p.id} own /></View>
+        <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
 
         <View style={[bigCard, { gap: 10, marginTop: 8 }]}>
           <T size={13} weight="black">orgs</T>
@@ -241,7 +241,7 @@ export default function You() {
         </Row>
         {p.bio ? <T size={14.5} asis style={{ lineHeight: 20 }}>{p.bio}</T> : null}
         {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}<IgChip handle={(p as any).instagram} height={22} /></View> : (p as any).instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={(p as any).instagram} height={22} /></View> : null}
-        <Recs userId={p.id} />
+        <BucketCard userId={p.id} />
         {myOrgs.length && !orgsHidden ? (
           <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
             {[...officerOrgs, ...myOrgs.filter((m) => !officerOrgs.includes(m))].slice(0, 6).map((m: any, i: number) => (

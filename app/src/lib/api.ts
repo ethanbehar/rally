@@ -505,10 +505,10 @@ export type Service = {
   provider?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean }; slots?: Slot[];
 };
 export async function services() {
-  return check(await supabase.from("services").select(`*, provider:profiles(${card}, verified), slots:service_slots(id, starts_at, booked_by)`).eq("active", true).order("created_at", { ascending: false })) as Service[];
+  return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, starts_at, booked_by)`).eq("active", true).order("created_at", { ascending: false })) as Service[];
 }
 export async function service(id: string) {
-  return check(await supabase.from("services").select(`*, provider:profiles(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, booker:profiles(${card}))`).eq("id", id).single()) as Service;
+  return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, booker:profiles(${card}))`).eq("id", id).single()) as Service;
 }
 export async function createService(a: { title: string; description?: string; category: ServiceCategory; price_cents: number; duration_min: number; location_name?: string }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
@@ -925,6 +925,7 @@ export type Passport = { been: PassportStamp[]; want: { id: string; name: string
 export const passport = async (userId?: string) => check(await supabase.rpc("passport", { uid: userId ?? null })) as Passport;
 export type PassportBoard = { since: string; students: { id: string; full_name: string; avatar_path: string | null; n: number; rank: number }[]; me: { n: number; rank: number | null; of: number }; clubs: { id: string; name: string; logo_path: string | null; color: string | null; n: number; people: number }[] };
 export type BucketItem = { id: string; label: string; place_id: string | null; done_at: string | null; created_at: string };
+export const bucketOf = async (userId: string) => check(await supabase.from("bucket_items").select("id, label, place_id, done_at, created_at").eq("user_id", userId).order("done_at", { ascending: false, nullsFirst: false }).limit(30)) as BucketItem[];
 export const bucket = async () => check(await supabase.from("bucket_items").select("id, label, place_id, done_at, created_at").eq("user_id", await uid()).order("created_at", { ascending: false })) as BucketItem[];
 export const addBucket = async (label: string, placeId?: string | null) => check(await supabase.from("bucket_items").insert({ label: label.trim().slice(0, 60), place_id: placeId ?? null }));
 export const tickBucket = async (id: string, done: boolean) => check(await supabase.from("bucket_items").update({ done_at: done ? new Date().toISOString() : null }).eq("id", id));
