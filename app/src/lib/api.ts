@@ -281,6 +281,16 @@ export async function balance(): Promise<number> {
 export async function ledger() {
   return check(await supabase.from("ledger_entries").select("*").order("created_at", { ascending: false }).limit(50));
 }
+/** Gmail or Outlook for this address's domain, worked out on the server from the domain's mail records. Null if
+ *  it can't tell, or doesn't answer within a couple of seconds (the sign-in screen shouldn't wait on it). */
+export async function mailProvider(email: string): Promise<"gmail" | "outlook" | null> {
+  const domain = email.split("@")[1]?.trim().toLowerCase();
+  if (!domain) return null;
+  try {
+    const ask = supabase.functions.invoke("mail-provider", { body: { domain } }).then((r) => ((r.data as { provider?: "gmail" | "outlook" | null } | null)?.provider ?? null));
+    return await Promise.race([ask, new Promise<null>((ok) => setTimeout(() => ok(null), 2500))]);
+  } catch { return null; }
+}
 async function fn<T>(name: string, body: unknown): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) {

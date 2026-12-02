@@ -1,11 +1,11 @@
 // "open your mail" on the sign-in screen: one tap to the mail app you use, so you can grab the code and come back.
-// The first time it guesses from your address (RPI mail is Outlook, NYU mail is Gmail) and lets you pick another;
-// after that it remembers.
+// The first time it offers what your school's mail runs on (the server works that out for any school) and lets
+// you pick another; after that it remembers.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Linking, Platform, Pressable, View } from "react-native";
-import { ActionList, Button, Sheet, T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { Linking, Platform, View } from "react-native";
+import { ActionList, Button, Sheet } from "@/components/ui";
+import * as api from "@/lib/api";
 
 type App = "apple" | "gmail" | "outlook";
 const NAME: Record<App, string> = { apple: "apple mail", gmail: "gmail", outlook: "outlook" };
@@ -30,19 +30,30 @@ function target(app: App, d: ReturnType<typeof device>): string {
   if (app === "apple") return "message://";
   return app === "gmail" ? "https://mail.google.com/mail/u/0/#search/rally+code" : "https://outlook.office.com/mail/";
 }
+/** Before the server has answered: the obvious personal domains, otherwise the device's own mail app. */
 function guess(email: string, d: ReturnType<typeof device>): App {
   const dom = email.split("@")[1]?.toLowerCase() ?? "";
-  if (/(^|\.)rpi\.edu$|outlook\.|hotmail\.|live\./.test(dom)) return "outlook";
-  if (/(^|\.)nyu\.edu$|gmail\.com$|googlemail\.com$/.test(dom)) return "gmail";
+  if (/^(outlook|hotmail|live|msn)\./.test(dom)) return "outlook";
+  if (/^(gmail|googlemail)\.com$/.test(dom)) return "gmail";
   return d === "ios" || d === "mac" ? "apple" : "gmail";
 }
 
 export function MailButton({ email }: { email: string }) {
-  const c = useColors();
   const d = device();
   const [app, setApp] = useState<App>(() => guess(email, d));
   const [pick, setPick] = useState(false);
-  useEffect(() => { AsyncStorage.getItem(KEY).then((v) => { if (v === "apple" || v === "gmail" || v === "outlook") setApp(v); else setApp(guess(email, d)); }).catch(() => {}); }, [email]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // your own earlier choice wins. otherwise ask the server what this school's mail runs on (it works that out from
+  // the school's public mail records, for any school), and until it answers show the device's own mail app.
+  useEffect(() => {
+    let live = true;
+    AsyncStorage.getItem(KEY).then(async (v) => {
+      if (v === "apple" || v === "gmail" || v === "outlook") { if (live) setApp(v); return; }
+      if (live) setApp(guess(email, d));
+      const p = await api.mailProvider(email);
+      if (live && p) setApp(p);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [email]);   // eslint-disable-line react-hooks/exhaustive-deps
   const open = (a: App) => {
     const url = target(a, d);
     if (Platform.OS !== "web") { Linking.openURL(url).catch(() => setPick(true)); return; }
@@ -52,9 +63,9 @@ export function MailButton({ email }: { email: string }) {
   const choose = (a: App) => { setApp(a); setPick(false); AsyncStorage.setItem(KEY, a).catch(() => {}); open(a); };
   const options: App[] = d === "desktop" ? ["gmail", "outlook"] : ["apple", "gmail", "outlook"];
   return (
-    <View style={{ gap: 6 }}>
-      <Button kind="soft" label={`open ${NAME[options.includes(app) ? app : options[0]]}`} onPress={() => open(options.includes(app) ? app : options[0])} />
-      <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setPick(true)} style={{ alignSelf: "center" }}><T size={12.5} weight="bold" color={c.muted2}>i use a different mail app</T></Pressable>
+    <View style={{ gap: 8 }}>
+      <Button label={`open ${NAME[options.includes(app) ? app : options[0]]}`} onPress={() => open(options.includes(app) ? app : options[0])} />
+      <Button kind="soft" label="another mail app" onPress={() => setPick(true)} />
       <Sheet open={pick} onClose={() => setPick(false)} title="where's your school mail?" sub="we'll remember it for next time">
         <ActionList items={options.map((a) => ({ label: NAME[a] + (d === "android" && a === "apple" ? " · your phone's mail app" : ""), onPress: () => choose(a) }))} />
       </Sheet>
