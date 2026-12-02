@@ -63,3 +63,6 @@ export function posterView(kind: TaskKind, status: TaskStatus, step: number, cla
 }
 
 export const dollars = (cents: number) => "$" + (cents % 100 === 0 ? (cents / 100).toFixed(0) : (cents / 100).toFixed(2));
+
+/** What a task pays: the dollar amount, or what they're giving instead ("pizza"). */
+export function taskPay(t: { pay_cents: number; reward_text?: string | null }) { return t.pay_cents === 0 && t.reward_text ? t.reward_text : dollars(t.pay_cents); }

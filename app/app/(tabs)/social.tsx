@@ -1,3 +1,4 @@
+import { taskPay } from "@/lib/taskFlow";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
@@ -227,7 +228,7 @@ export default function Social() {
             {live.map((t) => {
               const doer = t.claimer_id === myId;
               const other = doer ? t.poster : t.claimer;
-              const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), dollars(t.pay_cents)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), dollars(t.pay_cents));
+              const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t as any)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t as any));
               const needs = !doer && t.status === "review";
               return (
                 <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
@@ -236,7 +237,7 @@ export default function Social() {
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fffdf6">$</T></View>
                   </View>
                   <View style={{ flex: 1, gap: 3 }}>
-                    <Row gap={6}><T size={14} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={13} weight="black" color={c.money}>{dollars(t.pay_cents)}</T></Row>
+                    <Row gap={6}><T size={14} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={13} weight="black" color={c.money}>{taskPay(t as any)}</T></Row>
                     <T size={12.5} weight="bold" asis color={needs ? c.roseInk : c.ink} lines={1}>{v.status}</T>
                     <StepBar segs={segments(t.kind, t.status, t.step)} labels={false} height={3} />
                   </View>

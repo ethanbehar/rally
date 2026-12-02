@@ -1,3 +1,4 @@
+import { taskPay } from "@/lib/taskFlow";
 import { LinearGradient } from "expo-linear-gradient";
 import { thump } from "@/lib/haptics";
 import { Image } from "expo-image";
@@ -182,7 +183,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const found = q.trim() ? [
     ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.heading ? "near " + l.heading : l.place_name ?? "on campus", go: () => openFriend(l) })),
     ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.id, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),
-    ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${dollars(t.pay_cents)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
+    ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${taskPay(t as any)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
     ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { clear(); setPinSel(p.id); fly(p.lat, p.lng); snap(true); } })),
   ].slice(0, 8) : [];
 
@@ -246,7 +247,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); snap(true); }}>
             <View style={{ alignItems: "center" }}>
               <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={22} color="#6B4A1A" /></View>
-              <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{dollars(t.pay_cents)}</T></View>
+              <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{taskPay(t as any)}</T></View>
             </View>
           </Marker>
         ))}
@@ -414,7 +415,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                   <T size={19} weight="display" asis>{selectedTask.title}</T>
                   <T size={13} color={c.muted2} asis>{[selectedTask.kind === "pickup" && selectedTask.from_name ? `${selectedTask.from_name} → ${selectedTask.to_name ?? ""}` : selectedTask.location_name, selectedTask.est_minutes ? `~${selectedTask.est_minutes} min` : null, selectedTask.poster?.full_name ? "from " + firstName(selectedTask.poster.full_name) : null].filter(Boolean).join(" · ")}</T>
                 </View>
-                <T size={24} weight="display" color={c.money}>{dollars(selectedTask.pay_cents)}</T>
+                <T size={24} weight="display" color={c.money}>{taskPay(selectedTask as any)}</T>
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button label="open task" style={{ flex: 1 }} onPress={() => router.push(`/task/${selectedTask.id}`)} />
@@ -494,7 +495,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                 ))}
                 {tasks.slice(0, 4).map((t) => (
                   <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={{ width: 150, height: 150, borderRadius: 20, overflow: "hidden", backgroundColor: "#d9bd92", justifyContent: "flex-end", padding: 10 }}>
-                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color="#fffdf6">{dollars(t.pay_cents)}</T></View>
+                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color="#fffdf6">{taskPay(t as any)}</T></View>
                     <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "#fffdf6" }}><T size={11} weight="bold" color="#6B4A1A">paid task</T></View>
                     <T size={15} weight="bold" color="#fffdf6" asis lines={3}>{t.title}</T>
                   </Pressable>

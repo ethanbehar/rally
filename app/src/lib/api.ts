@@ -15,6 +15,7 @@ export type Org = {
   id: string; name: string; slug: string; initials: string; tagline: string | null; about: string | null;
   category: string; kind: "club" | "greek" | "official"; logo_path: string | null; color: string;
   join_policy: "open" | "request" | "invite"; listed: boolean; status: string; created_at: string;
+  money_on?: boolean; money_collect?: string[]; money_dest?: "union" | "bank" | null; dues_cents?: number | null; dues_period?: "semester" | "year" | null;
 };
 export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number };
 export type EventRow = {
@@ -23,6 +24,9 @@ export type EventRow = {
   is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; dates?: EventDate[]; capacity: number | null;
   signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string;
   what_to_bring?: string | null; guests_max?: number;
+  directions?: string | null; virtual_link?: string | null; rain_location?: string | null; signup_mode?: "first" | "pick"; highlights?: string[];
+  perks?: { food?: boolean; drinks?: boolean; swag?: boolean; raffle?: boolean; food_note?: string; swag_first?: number; prizes?: { n: string; c: number }[]; volunteer?: string };
+  comments_on?: boolean; ticket_link?: string | null; signup_form?: string | null; cohost_org_ids?: string[]; ticket_cents?: number; visibility?: "campus" | "org" | "invite"; publish_at?: string | null;
   org?: Pick<Org, "id" | "name" | "initials" | "logo_path" | "color" | "kind"> | null;
   host?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
 };
@@ -305,7 +309,7 @@ export async function myActiveTasks() {
   return check(await supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card}), claimer:profiles!tasks_claimer_id_fkey(${card})`)
     .or(`claimer_id.eq.${me_},poster_id.eq.${me_}`).in("status", ["open", "claimed", "proof", "review", "disputed"]).order("created_at", { ascending: false })) as Task[];
 }
-export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; est_minutes?: number; lat?: number; lng?: number }) {
+export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[] }) {
   const me_ = await uid();
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();
   return check(await supabase.from("tasks").insert({ ...t, school_id: p!.school_id, poster_id: me_ }).select().single()) as Task;
@@ -345,6 +349,10 @@ async function fn<T>(name: string, body: unknown): Promise<T> {
   }
   return data as T;
 }
+export const holdTaskFromBalance = async (taskId: string) => check(await supabase.rpc("hold_task_from_balance", { t: taskId }));
+export const inviteToEvent = async (eventId: string, people: string[]) => check(await supabase.rpc("invite_to_event", { e: eventId, people })) as number;
+export const setOrgMoney = async (orgId: string, collect: string[], dest: "union" | "bank", dues?: number | null, period?: "semester" | "year") =>
+  check(await supabase.rpc("set_org_money", { o: orgId, collect, dest, dues: dues ?? null, period: period ?? null }));
 export const holdTaskPayment = (taskId: string) => fn<{ client_secret: string; customer: string; ephemeral_key: string; customer_session?: string | null }>("payments", { action: "hold", task_id: taskId });
 export const payoutOnboarding = () => fn<{ url: string }>("payments", { action: "onboard" });
 export const cashOut = (amount_cents: number, instant: boolean) => fn<{ ok?: boolean; needs_onboarding?: boolean }>("cash-out", { amount_cents, instant });

@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Row, Screen, Segmented, T } from "@/components/ui";
 import { useActiveTasks, useBalance, useLedger, useMe } from "@/hooks/data";
 import { ago } from "@/lib/format";
-import { dollars } from "@/lib/taskFlow";
+import { dollars , taskPay } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 
 type Filter = "all" | "earned" | "spent" | "clubs";
@@ -51,7 +51,7 @@ export default function Money() {
             <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
               <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="clock" size={17} color={c.butterInk} /></View>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{t.title}</T><T size={12} color={c.muted2}>{t.status === "open" ? "waiting for someone to claim it" : "in progress"} · charged only when you confirm it's done</T></View>
-              <T size={15} weight="bold">{dollars(t.pay_cents)}</T>
+              <T size={15} weight="bold">{taskPay(t as any)}</T>
             </Pressable>
           ))}
         </View>

@@ -1,3 +1,4 @@
+import { taskPay } from "@/lib/taskFlow";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -34,7 +35,7 @@ export default function TaskScreen() {
   const t = q.data;
   const doer = t.claimer_id === me.data.id;
   const poster = t.poster_id === me.data.id;
-  const pay = dollars(t.pay_cents);
+  const pay = taskPay(t as any);
   const other = doer ? t.poster : t.claimer;
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {

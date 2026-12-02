@@ -113,6 +113,18 @@ export default function EventScreen() {
         {series && nextDate ? <T size={14.5} color={c.muted2} asis>next {new Date(nextDate.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}{e.location_name ? ` · ${e.location_name}` : ""}</T> : null}
         {e.location_name && !series ? <T size={14.5} asis color={c.muted2} onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}>{e.location_name}</T> : null}
         {e.is_online && e.link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.link!)} style={{ textDecorationLine: "underline" }}>join online</T> : null}
+        {e.directions ? <T size={13.5} asis color={c.muted2}>how to find it · {e.directions}</T> : null}
+        {e.rain_location ? <T size={13.5} asis color={c.muted2}>if it rains · {e.rain_location}</T> : null}
+        {e.virtual_link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.virtual_link!)} style={{ textDecorationLine: "underline" }}>watch from home</T> : e.virtual_link ? <T size={13.5} color={c.muted2}>there's a link to watch from home · rsvp to get it</T> : null}
+        {(e.ticket_cents ?? 0) > 0 ? <T size={14.5} weight="bold" color={c.money}>${((e.ticket_cents ?? 0) / 100).toFixed(0)} · tickets</T> : null}
+        {e.ticket_link ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.ticket_link!)} style={{ textDecorationLine: "underline" }}>get tickets</T> : null}
+        {e.signup_form ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.signup_form!)} style={{ textDecorationLine: "underline" }}>open the sign-up form</T> : null}
+        {e.highlights?.length || e.perks?.raffle ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+            {(e.highlights ?? []).map((h, i) => <View key={h} style={{ height: 28, paddingHorizontal: 10, borderRadius: 9, justifyContent: "center", backgroundColor: [c.butter, c.blue, c.pink, c.tan][i % 4] }}><T size={13} weight="bold">{h}</T></View>)}
+            {e.perks?.raffle && e.perks.prizes?.length ? <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 9, justifyContent: "center", backgroundColor: c.lav }}><T size={13} weight="bold" asis>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</T></View> : null}
+          </View>
+        ) : null}
         <T size={12.5} weight="bold" color={c.muted2} onPress={() => router.push("/schedule")} style={{ textDecorationLine: "underline", marginTop: 4 }}>see if this fits your week</T>
       </View>
       <Row gap={8}>

@@ -904,3 +904,36 @@ begin
   assert (select count(*) from public.orgs where lower(name) = 'underwater basket society') = 1, 'one club';
   delete from public.orgs where id = o;
 end $$;
+
+-- posting extras: reward tasks, no self-marking paid, paying from your balance, club money, invites
+do $$
+declare s uuid; u uuid; v uuid; t uuid; t2 uuid; o uuid; e uuid; ok boolean := false;
+begin
+  select school_id, id into s, u from public.profiles where school_id is not null and onboarded limit 1;
+  select id into v from public.profiles where school_id = s and id <> u limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  set local role authenticated;
+  insert into public.tasks (school_id, poster_id, title, pay_cents, reward_text, long_term) values (s, u, 'help me move a couch', 0, 'pizza', false) returning id into t;
+  insert into public.tasks (school_id, poster_id, title, pay_cents, paid_held) values (s, u, 'grab my package', 1500, true) returning id into t2;
+  reset role;
+  assert (select paid_held from public.tasks where id = t), 'reward task is ready right away';
+  assert not (select paid_held from public.tasks where id = t2), 'nobody marks their own task paid';
+  begin insert into public.tasks (school_id, poster_id, title, pay_cents) values (s, u, 'no pay no reward', 0); exception when others then ok := true; end;
+  assert ok, 'a task needs money or a reward';
+  insert into public.ledger_entries (user_id, amount_cents, kind, note) values (u, 3000, 'adjustment', 'test credit');
+  perform public.hold_task_from_balance(t2);
+  assert (select paid_held and paid_from_balance from public.tasks where id = t2), 'held from balance';
+  perform public.cancel_task(t2);
+  assert (select sum(amount_cents) from public.ledger_entries where user_id = u and task_id = t2) = 0, 'refunded on cancel';
+  select org_id into o from public.org_members where user_id = u and role in ('owner', 'officer') limit 1;
+  if o is not null then
+    perform public.set_org_money(o, array['tickets', 'dues'], 'union', 2500, 'semester');
+    assert (select money_on and dues_cents = 2500 from public.orgs where id = o), 'money on';
+  end if;
+  insert into public.events (school_id, host_user_id, created_by, title, starts_at, visibility) values (s, u, u, 'secret dinner', now() + interval '2 days', 'invite') returning id into e;
+  assert public.invite_to_event(e, array[v]) = 1, 'invited';
+  assert exists (select 1 from public.event_rsvps where event_id = e and user_id = v), 'invitee can see it';
+  delete from public.events where id = e;
+  delete from public.ledger_entries where user_id = u and (task_id in (t, t2) or note = 'test credit');
+  delete from public.tasks where id in (t, t2);
+end $$;

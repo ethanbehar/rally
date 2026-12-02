@@ -1,3 +1,4 @@
+import { taskPay } from "@/lib/taskFlow";
 import { useState } from "react";
 import { newsCatLabel } from "@/lib/api";
 import { Image } from "expo-image";
@@ -270,7 +271,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   return (
     <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }]} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
       <View style={{ height: big ? 440 : undefined }}>
-      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={dollars(task.pay_cents)} />
+      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} />
       <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
         ? { position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: 8, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
@@ -286,7 +287,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
       <Row style={{ alignItems: "flex-start" }}>
         <T size={21} weight="display" asis style={{ flex: 1, lineHeight: 25 }}>{task.title}</T>
         <View style={{ alignItems: "flex-end" }}>
-          <T size={28} weight="display" color={c.money} style={{ lineHeight: 30 }}>{dollars(task.pay_cents)}</T>
+          <T size={28} weight="display" color={c.money} style={{ lineHeight: 30 }}>{taskPay(task as any)}</T>
           <T size={11.5} weight="bold" color={c.tanInk ?? c.muted2}>total</T>
         </View>
       </Row>
@@ -300,7 +301,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 11, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>yours · waiting for someone</T></View>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: 11, backgroundColor: c.ink, justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <T size={14} weight="bold" color={c.bg}>claim · {dollars(task.pay_cents)}</T>
+            <T size={14} weight="bold" color={c.bg}>claim · {taskPay(task as any)}</T>
           </Pressable>
         )}
         <View style={{ flex: 1 }} />

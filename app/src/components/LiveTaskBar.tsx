@@ -1,3 +1,4 @@
+import { taskPay } from "@/lib/taskFlow";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { useActiveTasks, useMe } from "@/hooks/data";
@@ -17,7 +18,7 @@ export function LiveTaskBar() {
   if (!t || !me.data) return null;
   const doer = t.claimer_id === me.data.id;
   const other = doer ? t.poster : t.claimer;
-  const pay = dollars(t.pay_cents);
+  const pay = taskPay(t as any);
   const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), pay) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), pay);
   const needs = !doer && t.status === "review";
   return (
