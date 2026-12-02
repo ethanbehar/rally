@@ -111,8 +111,6 @@ export default function SiteHome() {
   const [email, setEmail] = useState("");
   useEffect(() => { api.publicCommunities().then(setD).catch(() => {}); }, []);
   const open = d?.open ?? [];
-  const names = open.map((s) => s.short);
-  const liveLine = names.length ? `open now at ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]}` : "open now at RPI";
   return (
     <div className="rs">
       <style dangerouslySetInnerHTML={{ __html: SITE_CSS + CSS }} />
@@ -128,7 +126,13 @@ export default function SiteHome() {
                 <Go to="/join" className="btn">get rally</Go>
                 <Go to="/visit/rpi" className="t">see what's on at RPI</Go>
               </div>
-              <p className="live">{liveLine}. students only, with your school email.</p>
+              <div className="onrally" aria-label="Schools on rally">
+                <span className="lbl">on rally now</span>
+                {(open.length ? open.map((x) => x.short) : ["RPI"]).map((n) => <Go key={n} to={`/visit/${n.toLowerCase()}`} className="chip"><i />{n}</Go>)}
+                {(d?.waiting ?? []).slice(0, 2).map((w) => <Go key={w.key} to={`/join?school=${encodeURIComponent(w.key)}`} className="chip wait">{w.name.replace(/^(the )?university of /i, "").replace(/ university$/i, "")}, {w.count} waiting</Go>)}
+                <Go to="/schools" className="chip more">all schools</Go>
+              </div>
+              <p className="live">students only, with your school email.</p>
             </div>
             <div className="board" role="img" aria-label="A campus wall of event flyers with the Rally app in front">
               {WALL.map((f, i) => (
@@ -180,7 +184,7 @@ export default function SiteHome() {
 
       <section className="wrap where" aria-labelledby="where">
         <div>
-          <h2 id="where">where rally is</h2>
+          <h2 id="where">schools on rally</h2>
           <p className="count">rally opens one campus at a time, once enough students there ask for it. the longest lists open first.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); router.push(`/join${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}` as never); }}>
             <input type="email" aria-label="Your school email" placeholder="your school email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />

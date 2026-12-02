@@ -35,7 +35,13 @@ export const SITE_CSS = `
 .rs .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(40,24,12,0.35); }
 .rs .btn.small { height: 40px; padding: 0 16px; font-size: 14.5px; border-radius: 12px; }
 .rs .btn.paper { background: var(--card); color: var(--ink); box-shadow: 0 3px 0 rgba(40,24,12,0.18); }
-@media (max-width: 760px) { .rs .nav a.l { display: none; } .rs .nav { gap: 12px; } }
+.rs .nav { position: relative; }
+.rs .nav .menu { display: none; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--ink); background: transparent; color: var(--ink); align-items: center; justify-content: center; cursor: pointer; }
+.rs .nav .drop { position: absolute; z-index: 20; top: 72px; right: 0; left: 0; display: flex; flex-direction: column; padding: 8px; background: var(--card); border-radius: 18px; box-shadow: 0 18px 40px rgba(60,38,18,0.25); }
+.rs .nav .drop a { padding: 14px 14px; text-decoration: none; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 18px; border-radius: 12px; }
+.rs .nav .drop a:hover { background: var(--paper); }
+@media (max-width: 860px) { .rs .nav a.l { display: none; } .rs .nav { gap: 10px; } .rs .nav .menu { display: inline-flex; } }
+@media (min-width: 861px) { .rs .nav .drop { display: none; } }
 
 /* taped paper */
 .rs .tape { position: absolute; width: 92px; height: 26px; background: rgba(255,213,216,0.78); box-shadow: 0 1px 2px rgba(60,40,20,0.12);
@@ -65,6 +71,24 @@ export const SITE_CSS = `
 .rs .feat li span { color: #5b4f4a; font-size: 17px; }
 .rs .feat .hand { display: inline-block; margin-top: 18px; font-size: 26px; color: var(--pinkInk); transform: rotate(-2deg); }
 @media (max-width: 860px) { .rs .feat { grid-template-columns: 1fr; gap: 26px; } .rs .feat .frame { position: static; width: min(240px, 70%); } .rs .feat li { grid-template-columns: 1fr; } }
+
+/* schools on rally: the strip under the front page headline, and the full list page */
+.rs .onrally { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 28px; }
+.rs .onrally .lbl { font-size: 15px; color: #6b5d55; margin-right: 2px; }
+.rs .chip { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 11px; background: var(--card); text-decoration: none;
+  font-family: RallyDisplay, sans-serif; font-weight: 800; font-size: 17px; letter-spacing: -0.01em; box-shadow: 0 2px 0 rgba(60,38,18,0.16); }
+.rs .chip i { width: 8px; height: 8px; border-radius: 4px; background: #5fb37a; display: inline-block; }
+.rs .chip.wait { background: transparent; box-shadow: none; border: 2px dashed rgba(78,68,64,0.4); color: #6b5d55; font-weight: 600; }
+.rs .chip.more { background: var(--ink); color: var(--paper); }
+.rs .slist { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+.rs .slist li { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 6px 22px; align-items: baseline; padding: 22px 2px; border-bottom: 1px solid #e3d6c8; }
+.rs .slist li b { font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 38px; letter-spacing: -0.04em; line-height: 1; }
+.rs .slist li .nm { font-size: 19px; font-family: Figtree_700Bold, Figtree, sans-serif; }
+.rs .slist li .meta { display: block; font-size: 15px; color: #6b5d55; font-family: Figtree_500Medium, Figtree, sans-serif; }
+.rs .slist li .st { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 15px; color: #2f7a4b; white-space: nowrap; }
+.rs .slist li.w b { color: #a8968a; font-size: 30px; }
+.rs .slist li.w .st { color: var(--pinkInk); }
+@media (max-width: 640px) { .rs .slist li { grid-template-columns: 1fr auto; } .rs .slist li b { grid-column: 1 / -1; } }
 
 /* footer */
 .rs .foot { padding: 64px 0 40px; border-top: 6px solid var(--ink); background: var(--paper); }

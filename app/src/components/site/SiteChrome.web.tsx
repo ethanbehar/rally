@@ -1,6 +1,6 @@
 // The website's frame on the web: nav and footer around every public page.
 import { router } from "expo-router";
-import type { MouseEvent, ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { SITE_CSS } from "./siteStyle";
 
 export const COMPANY = "Sidetask LLC";
@@ -13,15 +13,19 @@ export function Go({ to, className, children, label }: { to: string; className?:
   return <a href={to} className={className} onClick={onClick} aria-label={label}>{children}</a>;
 }
 
+const LINKS: [string, string][] = [["/features", "what it does"], ["/for-orgs", "for clubs"], ["/schools", "schools on rally"], ["/safety", "safety"]];
 export function Nav() {
+  const [open, setOpen] = useState(false);
   return (
     <nav className="nav" aria-label="Rally">
       <Go to="/welcome" className="brand" label="Rally home"><img src="/goose.png" alt="" /><span>rally</span></Go>
-      <Go to="/features" className="l">what it does</Go>
-      <Go to="/for-orgs" className="l">for clubs</Go>
-      <Go to="/schools" className="l">where it is</Go>
-      <Go to="/safety" className="l">safety</Go>
+      {LINKS.map(([to, label]) => <Go key={to} to={to} className="l">{label}</Go>)}
       <Go to="/sign-in" className="btn small">sign in</Go>
+      {/* on a phone the links fold into a menu */}
+      <button type="button" className="menu" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden><path d={open ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" /></svg>
+      </button>
+      {open ? <div className="drop">{LINKS.map(([to, label]) => <Go key={to} to={to}>{label}</Go>)}<Go to="/join">bring rally to your school</Go></div> : null}
     </nav>
   );
 }
@@ -37,7 +41,7 @@ export function Footer() {
             <p style={{ marginTop: 14, fontSize: 14, color: "#7a6d66" }}>Rally is a product of {COMPANY}.<br />{ADDRESS.join(", ")}</p>
             <a href={`mailto:${CONTACT}`} style={{ marginTop: 8 }}>{CONTACT}</a>
           </div>
-          <div><h4>rally</h4><Go to="/features">what it does</Go><Go to="/for-orgs">for clubs</Go><Go to="/schools">where it is</Go><Go to="/visit">look around a campus</Go><Go to="/join">bring it to your school</Go></div>
+          <div><h4>rally</h4><Go to="/features">what it does</Go><Go to="/for-orgs">for clubs</Go><Go to="/schools">schools on rally</Go><Go to="/visit">look around a campus</Go><Go to="/join">bring it to your school</Go></div>
           <div><h4>company</h4><Go to="/about">about</Go><Go to="/safety">safety</Go><Go to="/contact">contact</Go><Go to="/support">help</Go></div>
           <div><h4>legal</h4><Go to="/privacy">privacy policy</Go><Go to="/terms">terms of use</Go><Go to="/delete-account">delete your account</Go></div>
         </div>
