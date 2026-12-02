@@ -3,18 +3,19 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useRef } from "react";
-import { Animated, Platform, Pressable, View } from "react-native";
+import { Animated, Platform, Pressable, ScrollView, View } from "react-native";
 import type { EventRow, FeedItem, Task } from "@/lib/api";
 import * as api from "@/lib/api";
 import { agoLabel, ago, firstName, proofLine, when } from "@/lib/format";
-import { publicUrl } from "@/lib/supabase";
+import { friendlyError, publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useFriendLocations, useFriends, useMe } from "@/hooks/data";
-import { useQuery } from "@tanstack/react-query";
-import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, VerifiedBadge } from "./ui";
+import { useFriendLocations, useFriends, useMe, useMyDateRsvps } from "@/hooks/data";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
+import { peekOrg } from "./OrgPeek";
 import { MapWindow } from "./MiniMap";
 import { placed } from "@/lib/places";
 
@@ -71,7 +72,116 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   );
 }
 
-export function EventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
+const cream = "#FFFBF2";
+const dayPill = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
+
+/** One post, several dates (a season of ski trips): the flyer first, then a slide per date you can sign up for,
+ *  and the dates listed underneath. */
+export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const e = item.event;
+  const dates = api.sortedDates(e);
+  const mine = useMyDateRsvps();
+  const [who, setWho] = useState(false);
+  const [at, setAt] = useState(0);
+  const [w, setW] = useState(0);
+  const [busy, setBusy] = useState<string | null>(null);
+  const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
+  const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
+  const open = () => router.push(`/event/${e.id}`);
+  const flyer = publicUrl("media", e.cover_path);
+  const slides = [...(flyer ? [{ kind: "flyer" as const }] : []), ...dates.map((d, i) => ({ kind: "date" as const, d, i }))];
+  const slideW = Math.max(0, w - 46);
+  const proof = proofLine(item.saved, item.total, "saved");
+  const sign = async (d: api.EventDate) => {
+    const on = !!mine.data?.[d.id];
+    setBusy(d.id);
+    try {
+      const st = await api.dateRsvp(d.id, !on);
+      await Promise.all([qc.invalidateQueries({ queryKey: ["myDateRsvps"] }), qc.invalidateQueries({ queryKey: ["feed"] }), qc.invalidateQueries({ queryKey: ["myWeek"] })]);
+      toast(st === "going" ? `you're going to ${d.title}` : st === "waitlist" ? `that one's full · you're on the waitlist` : `you're out of ${d.title}`);
+    } catch (er) { toast(friendlyError(er)); } finally { setBusy(null); }
+  };
+  return (
+    <>
+    <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingTop: 12, paddingBottom: 12, gap: 10 }}>
+      <Row gap={7} style={{ paddingHorizontal: 12 }}>
+        <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
+        <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flex: 1 }}>{hostName}</T>
+        {e.org?.kind === "official" ? <VerifiedBadge /> : null}
+        <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
+      </Row>
+      {w ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideW + 8} decelerationRate="fast" scrollEventThrottle={32}
+          onScroll={(ev) => setAt(Math.max(0, Math.min(slides.length - 1, Math.round(ev.nativeEvent.contentOffset.x / (slideW + 8)))))}
+          contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
+          {slides.map((sl, k) => sl.kind === "flyer" ? (
+            <Pressable key="flyer" onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: 14, overflow: "hidden", backgroundColor: c.blue }}>
+              <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="cover" transition={200} />
+            </Pressable>
+          ) : (
+            <Pressable key={sl.d.id} onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: 14, overflow: "hidden", backgroundColor: c.blue }}>
+              {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+                : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+              <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+              <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
+                <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(30,20,15,0.4)" }}><T size={12} weight="bold" color={cream}>{sl.i + 1} of {dates.length}</T></View>
+                <View style={{ gap: 6 }}>
+                  <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(sl.d.starts_at)}</T></View>
+                  <T size={20} weight="display" color={cream} asis lines={2}>{sl.d.title}</T>
+                  {sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
+                  <Row gap={8} style={{ marginTop: 4 }}>
+                    <Pressable accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: mine.data?.[sl.d.id] ? "rgba(245,184,189,0.92)" : "#fffdf6", opacity: pressed || busy === sl.d.id ? 0.7 : 1 })}>
+                      {mine.data?.[sl.d.id] ? <Icon name="check" size={14} color="#4E4440" stroke={2.8} /> : null}
+                      <T size={14} weight="bold" color="#4E4440">{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
+                    </Pressable>
+                    <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="send" size={16} color={cream} /></Pressable>
+                  </Row>
+                </View>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : <View style={{ height: 300 }} />}
+      {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? c.ink : c.line }} />)}</Row> : null}
+      <Row gap={8} style={{ paddingHorizontal: 12 }}>
+        <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: c.line, backgroundColor: item.mine ? c.pink : c.soft, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name={item.mine ? "check" : "save"} size={15} color={c.ink} /><T size={14} weight="bold">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
+        </Pressable>
+        <View style={{ flex: 1 }} />
+        <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 44, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 38, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={16} color={c.ink} /></Pressable>
+      </Row>
+      <View style={{ paddingHorizontal: 12, gap: 5 }}>
+        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onPress={() => setWho(true)} style={{ alignSelf: "flex-start" }}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {e.description ? <T size={14} weight="regular" lines={2} asis onPress={open}><Name>{hostName}</Name> {e.description}</T> : null}
+      </View>
+      <View style={{ marginHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.bg, paddingVertical: 4 }}>
+        <T size={11.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, letterSpacing: 0.8 }}>{dates.length} dates</T>
+        {dates.slice(0, 3).map((d, i) => (
+          <Pressable key={d.id} onPress={open} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 10, borderTopWidth: i ? 1 : 0, borderColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+            <View style={{ width: 92, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: mine.data?.[d.id] || i === 0 ? c.pink : c.soft }}><T size={12.5} weight="bold">{dayPill(d.starts_at)}</T></View>
+            <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{d.title}</T>
+            {d.note ? <T size={12.5} weight="bold" color={c.roseInk} asis lines={1} style={{ maxWidth: 110 }}>{d.note}</T> : null}
+            <Icon name="chevron" size={13} color={c.muted2} />
+          </Pressable>
+        ))}
+        {dates.length > 3 ? <Pressable onPress={open} style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderColor: c.div }}><T size={12.5} weight="bold" color={c.roseInk}>+{dates.length - 3} more</T></Pressable> : null}
+      </View>
+      <T size={12} color={c.faint} style={{ paddingHorizontal: 12 }}>{agoLabel(item.at < e.created_at ? item.at : e.created_at)}</T>
+    </View>
+    <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
+    </>
+  );
+}
+
+export function EventCard(props: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
+  // an event with several dates gets the series layout
+  return (props.item.event.dates?.length ?? 0) > 1 ? <SeriesCard {...props} /> : <OneEventCard {...props} />;
+}
+function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   const c = useColors();
   const e = item.event;
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
@@ -79,7 +189,7 @@ export function EventCard({ item, onSave, onMenu, onShare }: { item: Extract<Fee
   const [who, setWho] = useState(false);
   const uri = publicUrl("media", e.cover_path);
   const cream = "#FFFBF2";
-  const goHost = () => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`));
+  const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
   const pop = useRef(new Animated.Value(1)).current;
   const save = () => {
     if (!item.mine) Animated.sequence([
@@ -92,7 +202,7 @@ export function EventCard({ item, onSave, onMenu, onShare }: { item: Extract<Fee
   const glass = { height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   return (
     <>
-    <Bounce scale={0.975} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       <View style={{ height: uri ? 470 : 300, backgroundColor: c.blue }}>
         {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
@@ -260,7 +370,7 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
         </Cover>
       ) : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"}
-        onPress={() => (post.org ? router.push(`/org/${post.org.id}`) : post.author && router.push(`/u/${post.author.id}`))} />
+        onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} />
       {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
       {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}

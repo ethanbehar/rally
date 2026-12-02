@@ -588,3 +588,28 @@ begin
   if r.user_id <> a or jsonb_array_length(r.categories) < 1 then raise exception 'no interests built'; end if;
   raise notice 'ok: interest profile';
 end $$;
+
+-- several dates on one event: sign-ups, a full date's waitlist, and the seat passing on
+do $$
+declare ev uuid; host uuid; a uuid; b uuid; d1 uuid; st text;
+begin
+  select e.id, e.created_by into ev, host from public.events e where e.created_by is not null and e.status = 'scheduled' and e.starts_at > now() limit 1;
+  select p.id into a from public.profiles p join public.events e on e.id = ev and e.school_id = p.school_id where p.onboarded and p.deleted_at is null and p.id <> host limit 1;
+  select p.id into b from public.profiles p join public.events e on e.id = ev and e.school_id = p.school_id where p.onboarded and p.deleted_at is null and p.id not in (host, a) limit 1;
+  perform set_config('request.jwt.claim.sub', host::text, false);
+  perform public.set_event_dates(ev, jsonb_build_array(
+    jsonb_build_object('starts_at', now() + interval '5 days', 'title', 'First trip', 'capacity', 1),
+    jsonb_build_object('starts_at', now() + interval '12 days', 'title', 'Second trip', 'note', 'beginner night')));
+  select id into d1 from public.event_dates where event_id = ev and title = 'First trip';
+  if (select count(*) from public.event_dates where event_id = ev) <> 2 then raise exception 'dates not saved'; end if;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  st := public.date_rsvp(d1, true); if st <> 'going' then raise exception 'first sign-up should be going, got %', st; end if;
+  begin perform public.set_event_dates(ev, '[]'::jsonb); raise exception 'non-host changed dates';
+  exception when others then if sqlerrm = 'non-host changed dates' then raise; end if; end;
+  perform set_config('request.jwt.claim.sub', b::text, false);
+  st := public.date_rsvp(d1, true); if st <> 'waitlist' then raise exception 'full date should waitlist, got %', st; end if;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  perform public.date_rsvp(d1, false);
+  if (select status from public.event_date_rsvps where date_id = d1 and user_id = b) <> 'going' then raise exception 'waitlist did not move up'; end if;
+  raise notice 'ok: event dates and waitlist';
+end $$;

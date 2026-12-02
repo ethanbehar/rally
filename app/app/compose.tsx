@@ -254,6 +254,11 @@ function EventForm() {
   const [start, setStart] = useState(() => { const d = new Date(); d.setHours(d.getHours() + 2, 0, 0, 0); return d; });
   const [cover, setCover] = useState<string | null>(null);
   const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);
+  // more than one date turns the post into a series (a season of trips, a run of shows): each date gets its own name and sign-ups
+  const [extra, setExtra] = useState<{ title: string; note: string; at: Date }[]>([]);
+  const [firstName, setFirstName] = useState("");
+  const [datesOpen, setDatesOpen] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null);
   const [cap, setCap] = useState("");
   const [free, setFree] = useState("");
   const [signups, setSignups] = useState(false);
@@ -269,6 +274,8 @@ function EventForm() {
       const cover_path = cover ? await uploadImage("media", cover, "events") : null;
       const video_path = clip ? await uploadVideo(clip.uri, "events", clip.mime) : null;
       const e = await api.createEvent({ ...(video_path ? { video_path } : {}), title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host, signup_required: signups, ...(later ? ({ publish_at: goLive.toISOString() } as object) : {}), ...({ visibility: sees === "org" && !host ? "campus" : sees } as object) });
+      const more = extra.filter((x) => x.title.trim());
+      if (more.length) await api.setEventDates((e as any).id, [{ starts_at: start.toISOString(), title: firstName.trim() || title.trim(), cover_path }, ...more.map((x) => ({ starts_at: x.at.toISOString(), title: x.title.trim(), note: x.note.trim() || null }))]);
       qc.invalidateQueries({ queryKey: ["feed"] });
       toast(later ? `scheduled · goes up ${goLive.toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase()}` : "your event is up");
       router.replace(`/event/${(e as any).id}`);
@@ -291,6 +298,27 @@ function EventForm() {
           </ScrollView>
         </View>
       ) : null}
+      <Sheet open={datesOpen} onClose={() => { setDatesOpen(false); setEditing(null); }} title="dates in this post" sub="each date gets its own name and its own sign-ups">
+        <View style={{ gap: 8 }}>
+          <View style={{ padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 6 }}>
+            <T size={12.5} weight="bold" color={c.roseInk}>{start.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · first date</T>
+            <Field value={firstName} onChangeText={setFirstName} placeholder={`name it · e.g. killington (or leave as "${title.trim() || "the event name"}")`} />
+          </View>
+          {extra.map((x, i) => (
+            <View key={i} style={{ padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 6 }}>
+              <Row>
+                <Pressable onPress={() => setEditing(editing === i ? null : i)} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.roseInk}>{x.at.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · {x.at.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase()} · change</T></Pressable>
+                <Pressable accessibilityLabel="Remove this date" hitSlop={8} onPress={() => { setExtra(extra.filter((_, k) => k !== i)); setEditing(null); }}><Icon name="close" size={14} color={c.muted2} /></Pressable>
+              </Row>
+              <Field value={x.title} onChangeText={(v) => setExtra(extra.map((y, k) => (k === i ? { ...y, title: v } : y)))} placeholder="name · e.g. jiminy peak" />
+              <Field value={x.note} onChangeText={(v) => setExtra(extra.map((y, k) => (k === i ? { ...y, note: v } : y)))} placeholder="note · optional, e.g. beginner night" />
+              {editing === i ? <DatePick value={x.at} onChange={(d) => setExtra(extra.map((y, k) => (k === i ? { ...y, at: d } : y)))} onClose={() => setEditing(null)} /> : null}
+            </View>
+          ))}
+          {extra.length < 30 ? <Button kind="soft" icon="plus" label="add a date" onPress={() => { const last = extra.length ? extra[extra.length - 1].at : start; setExtra([...extra, { title: "", note: "", at: new Date(last.getTime() + 7 * 86400e3) }]); setEditing(extra.length); }} /> : null}
+          <Button label="done" onPress={() => { setDatesOpen(false); setEditing(null); }} />
+        </View>
+      </Sheet>
       <Pressable onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setCover(r.assets[0].uri); }}
         style={{ height: cover ? 180 : 62, borderRadius: 14, borderWidth: 1, borderStyle: cover ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
         {cover ? <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo or flyer</T></Row>}
@@ -321,6 +349,12 @@ function EventForm() {
           <Pressable accessibilityLabel="Pick a date and time" onPress={() => setShowPicker(!showPicker)} style={{ width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: showPicker ? c.soft : "transparent" }}><Icon name="cal" size={18} color={c.ink} /></Pressable>
         </Row>
         {showPicker || !(Math.abs(start.getTime() - Date.now()) < 5 * 60000) ? <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}><DatePick value={start} onChange={setStart} onClose={() => setShowPicker(false)} /></View> : null}
+        {line}
+        <Pressable onPress={() => setDatesOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 16, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Icon name="cal" size={17} color={c.muted2} />
+          <T size={15} color={extra.length ? c.ink : c.muted2} style={{ flex: 1 }}>{extra.length ? `${extra.length + 1} dates in this post` : "more dates · for trips, shows, a series"}</T>
+          <Icon name="chevron" size={14} color={c.muted2} />
+        </Pressable>
         {line}
         <Row gap={10} style={{ paddingHorizontal: 16 }}><Icon name="pin" size={17} color={c.muted2} /><TextInput value={where} onChangeText={setWhere} placeholder="where? · e.g. union 121, dcc 308" placeholderTextColor={c.ph} style={rowInput} /></Row>
         {line}

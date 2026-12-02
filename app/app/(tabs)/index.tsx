@@ -9,6 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
+import { OrgPeekHost } from "@/components/OrgPeek";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwVoteCard } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard } from "@/components/FeedCards";
@@ -164,6 +165,10 @@ export default function Home() {
   if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   if (pair.data?.length === 2) rows.unshift({ type: "potw" });
   if (me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
+  // a dot on the swap and photo-of-the-week buttons until you've opened each one once
+  const [fresh2, setFresh2] = useState<{ swap: boolean; photo: boolean }>({ swap: false, photo: false });
+  useEffect(() => { AsyncStorage.getItem("rally.seenButtons").then((v) => { const d = v ? JSON.parse(v) : {}; setFresh2({ swap: !d.swap, photo: !d.photo }); }).catch(() => setFresh2({ swap: true, photo: true })); }, []);
+  const seen = (k: "swap" | "photo") => { if (!fresh2[k]) return; const next = { ...fresh2, [k]: false }; setFresh2(next); AsyncStorage.setItem("rally.seenButtons", JSON.stringify({ swap: !next.swap, photo: !next.photo })).catch(() => {}); };
   const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
   const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
   const bell = (ink: boolean) => (
@@ -226,8 +231,8 @@ export default function Home() {
             <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
-          <Pressable accessibilityLabel="Move-out swap" onPress={() => router.push("/swap")} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{swapOpen.length ? dot : null}</Pressable>
-          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{(pins.data ?? []).length ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable>
         </Row>
         <View />
         {hosting.map((h) => (
@@ -267,7 +272,18 @@ export default function Home() {
         scrollEventThrottle={16}
         data={rows}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
-        ListFooterComponent={<View style={{ height: 130, backgroundColor: c.bg }} />}
+        ListFooterComponent={
+          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130 }}>
+            {rows.length ? (
+              <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, marginBottom: 4 }}><Icon name="check" size={18} color={c.ink} stroke={2.6} /></View>
+                <T size={16} weight="bold">you're all caught up</T>
+                <T size={13} color={c.muted2} center>that's everything at {school.data?.short_name ?? "your school"} right now</T>
+                <Pressable onPress={toTop} style={({ pressed }) => ({ marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: 10, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
+              </View>
+            ) : null}
+          </View>
+        }
         ListHeaderComponent={header}
         ListEmptyComponent={feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
@@ -360,6 +376,7 @@ export default function Home() {
         ]} /> : null}
       </Sheet>
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />
+      <OrgPeekHost />
       <Sheet open={addPlace} onClose={() => setAddPlace(false)} title="add a school or place" sub="rally opens one campus at a time. tell us where you want it next and we'll let you know when it's live.">
         <View style={{ height: 48, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
           <TextInput value={place} onChangeText={setPlace} placeholder="school, town or neighborhood" placeholderTextColor={c.ph} maxLength={80} autoCapitalize="words" style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />

@@ -16,10 +16,11 @@ export type Org = {
   category: string; kind: "club" | "greek" | "official"; logo_path: string | null; color: string;
   join_policy: "open" | "request" | "invite"; listed: boolean; status: string; created_at: string;
 };
+export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number };
 export type EventRow = {
   id: string; org_id: string | null; host_user_id: string | null; title: string; description: string | null;
   starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null;
-  is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; capacity: number | null;
+  is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; dates?: EventDate[]; capacity: number | null;
   signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string;
   org?: Pick<Org, "id" | "name" | "initials" | "logo_path" | "color" | "kind"> | null;
   host?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
@@ -152,7 +153,7 @@ export type FeedItem =
 export async function feed(): Promise<FeedItem[]> {
   const me_ = await uid();
   const [ev, tasks, posts, updates, rsvps, fr] = await Promise.all([
-    supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card})`)
+    supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`)
       .gte("starts_at", new Date(Date.now() - 3 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(60),
     supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card})`).eq("status", "open").order("created_at", { ascending: false }).limit(30),
     supabase.from("posts").select(`*, author:profiles(${card}), org:orgs(${orgCard})`).is("deleted_at", null).order("created_at", { ascending: false }).limit(40),
@@ -194,7 +195,7 @@ export async function feed(): Promise<FeedItem[]> {
 
 // ---------- events ----------
 export async function event(id: string) {
-  return check(await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card})`).eq("id", id).single()) as EventRow;
+  return check(await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`).eq("id", id).single()) as EventRow;
 }
 export async function eventPeople(id: string) {
   return check(await supabase.from("event_rsvps").select(`status, checked_in_at, user:profiles(${card})`).eq("event_id", id).neq("status", "not_going"));
@@ -921,6 +922,18 @@ export async function threadEvents(threadId: string): Promise<EventRow[]> {
   const r = await supabase.from("messages").select("body").eq("thread_id", threadId).is("deleted_at", null).ilike("body", "%/event/%").order("created_at", { ascending: false }).limit(100);
   const ids = Array.from(new Set(((r.data ?? []) as { body: string | null }[]).flatMap((m) => Array.from((m.body ?? "").matchAll(/\/event\/([0-9a-f-]{36})/gi)).map((x) => x[1]))));
   if (!ids.length) return [];
-  const e = await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card})`).in("id", ids.slice(0, 40)).neq("status", "cancelled").order("starts_at");
+  const e = await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`).in("id", ids.slice(0, 40)).neq("status", "cancelled").order("starts_at");
   return (e.data ?? []) as EventRow[];
 }
+
+/** Sign up for one date of a several-date event (or step out). Returns "going", "waitlist" or "out". */
+export const dateRsvp = async (dateId: string, going: boolean) => { track(going ? "date_signup" : "date_dropout"); return check(await supabase.rpc("date_rsvp", { d: dateId, going })) as "going" | "waitlist" | "out"; };
+/** The dates I'm signed up for: date id → "going" | "waitlist". */
+export async function myDateRsvps(): Promise<Record<string, "going" | "waitlist">> {
+  const r = await supabase.from("event_date_rsvps").select("date_id, status").eq("user_id", await uid());
+  return Object.fromEntries(((r.data ?? []) as { date_id: string; status: "going" | "waitlist" }[]).map((x) => [x.date_id, x.status]));
+}
+export const setEventDates = async (eventId: string, dates: { id?: string; starts_at: string; title: string; note?: string | null; cover_path?: string | null; capacity?: number | null }[]) =>
+  check(await supabase.rpc("set_event_dates", { e: eventId, dates }));
+/** An event's dates in order. */
+export const sortedDates = (e: { dates?: EventDate[] }) => [...(e.dates ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));

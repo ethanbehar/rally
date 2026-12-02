@@ -209,8 +209,9 @@ export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, di
   const v = useRef(new Animated.Value(1)).current;
   const held = useRef(false);
   const to = (n: number, bounce = n === 1 ? 10 : 0) => Animated.spring(v, { toValue: n, useNativeDriver: native, speed: 40, bounciness: bounce }).start();
-  // pressing sinks the card a little; holding long enough for the menu lifts it up past its size, the way a picked-up card feels
-  const hold = onLongPress ? () => { held.current = true; thump(); to(1.035, 12); onLongPress(); } : undefined;
+  // pressing sinks it a touch; holding long enough for the menu lifts it a hair past its size. kept small on purpose:
+  // a card that visibly jumps under your thumb is distracting
+  const hold = onLongPress ? () => { held.current = true; thump(); to(1.012, 4); onLongPress(); } : undefined;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} delayLongPress={delayLongPress}
       onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} onLongPress={hold}
@@ -238,7 +239,7 @@ export function Skeleton({ height = 120, radius = 16, style }: { height?: number
 export function Card({ children, style, onPress, onLongPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void }) {
   const c = useColors();
   const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
-  return onPress ? <Bounce onPress={onPress} onLongPress={onLongPress} style={s} scale={0.975}>{children}</Bounce> : <View style={s}>{children}</View>;
+  return onPress ? <Bounce onPress={onPress} onLongPress={onLongPress} style={s} scale={0.99}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
 export function Row({ children, gap = 10, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {

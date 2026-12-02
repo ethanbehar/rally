@@ -108,3 +108,5 @@ export function useAction<A extends unknown[], R>(fn: (...a: A) => Promise<R>, r
     onSuccess: () => refresh.forEach((k) => qc.invalidateQueries({ queryKey: k })),
   });
 }
+
+export const useMyDateRsvps = () => useQuery({ queryKey: ["myDateRsvps"], queryFn: api.myDateRsvps });

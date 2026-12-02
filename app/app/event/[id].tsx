@@ -18,6 +18,7 @@ import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
+import { EventSchedule } from "@/components/EventSchedule";
 import { useColors } from "@/lib/theme";
 
 export default function EventScreen() {
@@ -62,6 +63,8 @@ export default function EventScreen() {
   const checkinOpen = !!(e as any).checkin_open;
   const going = rows.filter((r) => r.status === "going");
   const canEdit = !!isHost.data;
+  const series = (e.dates?.length ?? 0) > 1;
+  const nextDate = series ? (api.sortedDates(e).find((d) => new Date(d.starts_at).getTime() > Date.now() - 3 * 3600e3) ?? null) : null;
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
 
   const set = async (st: "saved" | "going" | null) => {
@@ -89,8 +92,9 @@ export default function EventScreen() {
       {e.video_path ? <Clip uri={publicUrl("media", e.video_path)!} /> : null}
       <View style={{ gap: 3, marginTop: 6 }}>
         <T size={26} weight="display" asis style={{ marginBottom: 6 }}>{e.title}</T>
-        <T size={14.5} weight="bold" color={c.roseInk}>{when(e.starts_at)}</T>
-        {e.location_name ? <T size={14.5} asis color={c.muted2} onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}>{e.location_name}</T> : null}
+        {series ? <T size={14.5} weight="bold" color={c.roseInk}>{e.dates!.length} dates</T> : <T size={14.5} weight="bold" color={c.roseInk}>{when(e.starts_at)}</T>}
+        {series && nextDate ? <T size={14.5} color={c.muted2} asis>next {new Date(nextDate.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}{e.location_name ? ` · ${e.location_name}` : ""}</T> : null}
+        {e.location_name && !series ? <T size={14.5} asis color={c.muted2} onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}>{e.location_name}</T> : null}
         {e.is_online && e.link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.link!)} style={{ textDecorationLine: "underline" }}>join online</T> : null}
         <T size={12.5} weight="bold" color={c.muted2} onPress={() => router.push("/schedule")} style={{ textDecorationLine: "underline", marginTop: 4 }}>see if this fits your week</T>
       </View>
@@ -102,6 +106,8 @@ export default function EventScreen() {
           <Icon name="check" size={15} color={mine === "going" ? c.bg : c.ink} stroke={2.4} /><T size={14} weight="bold" color={mine === "going" ? c.bg : c.ink}>i'm going</T>
         </Pressable>
       </Row>
+      {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
+      <EventSchedule event={e} />
       {rows.length ? (
         <Card style={{ borderRadius: 14 }} onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />
