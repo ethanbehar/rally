@@ -922,6 +922,12 @@ export type PassportStamp = { id: string; name: string; area: string | null; kin
 export type Passport = { been: PassportStamp[]; want: { id: string; name: string; area: string | null; kind: string | null; image_path: string | null }[]; total: number; semester: number; of: number };
 export const passport = async (userId?: string) => check(await supabase.rpc("passport", { uid: userId ?? null })) as Passport;
 export type PassportBoard = { since: string; students: { id: string; full_name: string; avatar_path: string | null; n: number; rank: number }[]; me: { n: number; rank: number | null; of: number }; clubs: { id: string; name: string; logo_path: string | null; color: string | null; n: number; people: number }[] };
+export type BucketItem = { id: string; label: string; place_id: string | null; done_at: string | null; created_at: string };
+export const bucket = async () => check(await supabase.from("bucket_items").select("id, label, place_id, done_at, created_at").eq("user_id", await uid()).order("created_at", { ascending: false })) as BucketItem[];
+export const addBucket = async (label: string, placeId?: string | null) => check(await supabase.from("bucket_items").insert({ label: label.trim().slice(0, 60), place_id: placeId ?? null }));
+export const tickBucket = async (id: string, done: boolean) => check(await supabase.from("bucket_items").update({ done_at: done ? new Date().toISOString() : null }).eq("id", id));
+export const dropBucket = async (id: string) => check(await supabase.from("bucket_items").delete().eq("id", id));
+export const bucketIdeas = async () => (check(await supabase.rpc("bucket_ideas")) ?? []) as { label: string; place_id: string; image_path: string | null; up: number }[];
 export const passportBoard = async () => check(await supabase.rpc("passport_board")) as PassportBoard;
 export const localPlaces = async () => (check(await supabase.rpc("local_places")) ?? []) as LocalPlace[];
 export const voteAct = async (id: string, on: boolean) => check(await supabase.rpc("vote_act", { a: id, on_: on }));

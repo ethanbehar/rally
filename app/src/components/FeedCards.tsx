@@ -269,14 +269,14 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
   const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
-    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }]} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
-      <View style={{ height: big ? 440 : undefined }}>
-      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} />
+    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }, big ? { borderRadius: 22, borderWidth: 0 } : null]} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
+      <View style={big ? { paddingTop: 270, paddingHorizontal: 12, paddingBottom: 12 } : undefined}>
+      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} who={{ name, path: task.poster?.avatar_path ?? null }} />
       <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
-        ? { position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: 8, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
+        ? { paddingTop: 22, borderRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
         : { marginTop: 92, borderTopLeftRadius: 12, borderTopRightRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>
-      {big ? <View style={{ position: "absolute", left: 14, top: -18, paddingHorizontal: 13, height: 32, borderRadius: 16, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butter, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Icon name="pin" size={13} color="#4E4440" /><T size={14} weight="bold" color="#4E4440" asis>{soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · nearby</T></View> : null}
+      {big ? <View style={{ position: "absolute", left: 14, top: -22, paddingHorizontal: 14, height: 36, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.butter, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Icon name="walk" size={15} color="#4E4440" /><T size={15.5} weight="bold" color="#4E4440" asis>{soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · nearby</T></View> : null}
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
           <Avatar name={name} path={task.poster?.avatar_path} size={34} />
@@ -292,7 +292,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         </View>
       </Row>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4 }}>
-        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{task.due_at ? when(task.due_at) : "today"}</T></Row>
+        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : "today"}</T></Row>
         {place ? <Row gap={6}><Icon name="pin" size={14} color={c.muted2} /><T size={14} weight="semi" asis lines={1}>{place}</T></Row> : null}
         {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}
       </View>

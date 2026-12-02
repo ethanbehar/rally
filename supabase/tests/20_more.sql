@@ -948,3 +948,16 @@ begin
   j := public.profile_peek(v);
   assert j ? 'friends' and j ? 'orgs' and j ? 'events' and j ? 'positions', 'peek has its parts';
 end $$;
+
+-- bucket list
+do $$
+declare u uuid; j jsonb;
+begin
+  select id into u from public.profiles where onboarded limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  insert into public.bucket_items (user_id, label) values (u, 'go skydiving');
+  update public.bucket_items set done_at = now() where user_id = u and label = 'go skydiving';
+  j := public.bucket_ideas();
+  assert jsonb_typeof(j) = 'array', 'ideas list';
+  delete from public.bucket_items where user_id = u;
+end $$;

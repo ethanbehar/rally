@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
-import { LocalExplore, PassportStrip } from "@/components/Local";
+import { LocalExplore } from "@/components/Local";
 import { useScope } from "@/lib/scope";
 import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -18,7 +18,8 @@ import { when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
 import * as api from "@/lib/api";
-import { dollars } from "@/lib/taskFlow";
+import { dollars, taskPay } from "@/lib/taskFlow";
+import { useQuery } from "@tanstack/react-query";
 import { navHide, onCampusSearch, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
@@ -39,6 +40,8 @@ export default function Campus() {
   const orgs = useOrgs();
   const people = useSuggestions();
   const school = useSchool();
+  const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
+  const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
   const services = useServices();
   const deals = useDeals();
   const potw = usePhotoOfWeek();
@@ -269,57 +272,41 @@ export default function Campus() {
               </>
             ))}
           </Row></Appear>
-          <Pressable onPress={() => setSeg("tasks")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="box" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>tasks</T><T size={13} color={c.muted2}>{tasks.length ? `${tasks.length} open · ${dollars(tasks[0].pay_cents)} and up` : "none open"}</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          <Row gap={12}>
-            <Pressable onPress={() => router.push("/market?kind=item")} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 2 })}>
-              <Icon name="box" size={20} color={c.ink} /><T size={15} weight="black">move-out swap</T><T size={12.5} color={c.muted2}>buy and sell with students</T>
-            </Pressable>
-            <Pressable onPress={() => router.push("/market?kind=sublet")} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 2 })}>
-              <Icon name="home" size={20} color={c.ink} /><T size={15} weight="black">housing</T><T size={12.5} color={c.muted2}>sublets and rooms</T>
-            </Pressable>
-          </Row>
-          <Pressable onPress={() => router.push("/opportunities")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="idcard" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>opportunities</T><T size={13} color={c.muted2}>jobs, research, volunteering</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          <Pressable onPress={() => router.push("/study")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="cap" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>study spots</T><T size={13} color={c.muted2}>see where friends are working</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          {trending.length ? (
-            <View style={{ gap: 6, marginBottom: 12 }}>
-              <Row><T size={14} weight="black" style={{ flex: 1 }}>trending</T><Pressable accessibilityLabel="See all events" hitSlop={8} onPress={() => setSeg("events")}><T size={12.5} weight="bold" color={c.muted2}>see all</T></Pressable></Row>
-              {trending.map((t: any, n: number) => (
-                <Pressable key={t.event.id} onPress={() => router.push(`/event/${t.event.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div })}>
-                  <T size={20} weight="display" color={c.roseInk} style={{ width: 22, textAlign: "center" }}>{n + 1}</T>
-                  <View style={{ flex: 1 }}><T size={14.5} weight="black" asis lines={1}>{t.event.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{when(t.event.starts_at)}{t.event.location_name ? " · " + t.event.location_name : ""}</T></View>
-                  <T size={12.5} weight="bold" color={c.muted2}>{t.total} going</T>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          <Pressable accessibilityLabel="Submit a photo of the week" onPress={submitPhoto} disabled={submitting} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, opacity: submitting ? 0.6 : 1 })}>
-            <Icon name="camera" size={18} color={c.ink} />
-            <T size={14} weight="bold" style={{ flex: 1 }}>{submitting ? "sending your photo…" : "enter a photo of the week"}</T>
-            <T size={12} color={c.muted2}>voting fri–sun</T>
-          </Pressable>
-          <View style={{ marginHorizontal: -16 }}><PassportStrip /></View>
-          <Pressable onPress={() => setSeg("places")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="pin" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>places</T><T size={13} color={c.muted2}>where students go</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          <Pressable onPress={() => setHoursOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="clock" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>hours on campus</T><T size={13} color={c.muted2}>what's open now</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          <Pressable onPress={() => router.push("/greek")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="star" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>greek life</T><T size={13} color={c.muted2}>chapters and rush</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          <Pressable onPress={() => router.push("/landlords")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="home" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>landlords</T><T size={13} color={c.muted2}>reviews from students</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          <Pressable onPress={() => setSeg("people")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Icon name="people" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>people</T><T size={13} color={c.muted2}>find classmates</T><Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-          <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} />
+          <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+            {photoTile("places", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, local.data?.[0]?.name, passport.data ? `${passport.data.semester} spots on your passport` : "check in, keep a passport", 2, local.data?.[0]?.image_path ? publicUrl("media", local.data[0].image_path) : null)}
+            <View style={{ flex: 1 }}><Bounce label="Housing" scale={0.97} onPress={() => router.push("/market?kind=sublet")} style={{ ...TILE, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+              {tileHead("housing", 0, false)}
+              <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 8, justifyContent: "flex-end" }}>
+                <Icon name="home" size={30} color={c.ink} />
+                <T size={16} weight="black">sublets, roommates & landlord reviews</T>
+                <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
+              </View>
+            </Bounce></View>
+          </Row></Appear>
+          <Appear delay={240}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+            <View style={{ flex: 1 }}><Bounce label="Tasks" scale={0.97} onPress={() => setSeg("tasks")} style={{ ...TILE, height: 150, backgroundColor: "#DDEFF3" }}>
+              {tileHead("tasks", tasks.length, false)}
+              <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
+                <T size={26} weight="display" color={c.money}>{tasks.length ? taskPay(tasks[0] as any) : "$"}</T>
+                <T size={13} weight="bold" asis lines={2}>{tasks[0]?.title ?? "get paid to help out"}</T>
+              </View>
+            </Bounce></View>
+            <View style={{ flex: 1 }}><Bounce label="Greek life" scale={0.97} onPress={() => router.push("/greek")} style={{ ...TILE, height: 150, backgroundColor: c.lav }}>
+              {tileHead("greek life", 0, false)}
+              <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
+                <T size={26} weight="display">chapters</T>
+                <T size={13} weight="bold">rush, events and philanthropy</T>
+              </View>
+            </Bounce></View>
+          </Row></Appear>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4, marginBottom: 8 }}>
+            <T size={12.5} weight="bold" color={c.muted2}>also</T>
+            {([["study spots", "/study"], ["hours on campus", "#hours"], ["opportunities", "/opportunities"], ["find people", "#people"], ["move-out swap", "/market?kind=item"], ["start an org", "/org/new"]] as const).map(([l, to]) => (
+              <Pressable key={l} onPress={() => (to === "#hours" ? setHoursOpen(true) : to === "#people" ? setSeg("people") : router.push(to as never))} style={{ height: 30, paddingHorizontal: 11, borderRadius: 9, backgroundColor: c.soft, justifyContent: "center" }}>
+                <T size={12.5} weight="bold">{l}</T>
+              </Pressable>
+            ))}
+          </View>
           </View>
         </ScrollView>
         </>
