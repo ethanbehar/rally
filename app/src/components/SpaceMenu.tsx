@@ -1,0 +1,55 @@
+// The admin dropdown under the school name: switch which school you're looking at, or over to the town community.
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon } from "@/components/Icon";
+import { Pop, T, useToast } from "@/components/ui";
+import { useIsAdmin, useSchool } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { setCommunityMode, useCommunityMode } from "@/lib/community";
+import { setScope } from "@/lib/scope";
+import { friendlyError } from "@/lib/supabase";
+import { useColors } from "@/lib/theme";
+
+export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const isAdmin = useIsAdmin();
+  const school = useSchool();
+  const community = useCommunityMode();
+  const schools = useQuery({ queryKey: ["adminSchools"], queryFn: api.adminSchools, enabled: !!isAdmin.data });
+  if (!open || !isAdmin.data) return null;
+  const town = (school.data?.city ?? "town").split(",")[0];
+  return (
+    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50 }}>
+      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.25)" }} />
+      <Pop style={{ position: "absolute", top: insets.top + 58, left: 12, width: 306 }}>
+        <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
+          <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>admin · switch school</T>
+          {(schools.data ?? []).map((s2) => {
+            const here = s2.viewing && !community;
+            return (
+              <Pressable key={s2.id} onPress={async () => {
+                onClose();
+                if (community) setCommunityMode(false);
+                if (s2.viewing) { if (community) toast(`back to ${s2.short_name}`); return; }
+                try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); qc.clear(); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
+              }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: here ? c.soft : pressed ? c.press : "transparent" })}>
+                <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
+                <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}{s2.home ? " · your school" : ""}</T><T size={12} color={c.muted2}>{s2.people} {s2.people === 1 ? "person" : "people"}</T></View>
+                {here ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
+              </Pressable>
+            );
+          })}
+          <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to the ${town} community`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: community ? c.soft : pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
+            <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: "#2F4A3A", alignItems: "center", justifyContent: "center" }}><Icon name="home" size={16} color="#F3F1EA" /></View>
+            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town} community</T><T size={12} color={c.muted2}>preview · jobs, pros, what's on</T></View>
+            {community ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
+          </Pressable>
+        </View>
+      </Pop>
+    </View>
+  );
+}

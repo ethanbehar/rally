@@ -16,6 +16,8 @@ import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
 import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads } from "@/hooks/data";
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
+import { useCommunityMode } from "@/lib/community";
+import { CommunityApp } from "@/components/Community";
 import { navGone, navPull, campusSearch, navHide, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
@@ -184,6 +186,12 @@ function FrontPage() {
   return <><SiteHead /><SiteHome /></>;
 }
 function AppTabs() {
+  const community = useCommunityMode();
+  // an admin switched over to the town community: it takes over the whole app until they switch back
+  if (community) return <CommunityApp />;
+  return <SchoolTabs />;
+}
+function SchoolTabs() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const me = useMe();

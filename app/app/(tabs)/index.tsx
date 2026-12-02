@@ -20,6 +20,7 @@ import * as api from "@/lib/api";
 import { ago, firstName, when, shortName } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
 import { setScope, useScope } from "@/lib/scope";
+import { SpaceMenu } from "@/components/SpaceMenu";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -348,36 +349,8 @@ export default function Home() {
         </Pop>
       ) : null}
       </View>
-      {/* sort + communities, dropping from the school name like the prototype */}
-      {spaceOpen ? (
-        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 8 }}>
-          <Pressable accessibilityLabel="Close" onPress={() => setSpaceOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.25)" }} />
-          <Pop style={{ position: "absolute", top: insets.top + 58, left: 12, width: 306 }}>
-            <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
-              {isAdmin.data ? (
-                <>
-                  <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>admin · switch school</T>
-                  {(schools.data ?? []).map((s2) => (
-                    <Pressable key={s2.id} onPress={async () => {
-                      setSpaceOpen(false);
-                      if (s2.viewing) return;
-                      try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); qc.clear(); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
-                    }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: s2.viewing ? c.soft : pressed ? c.press : "transparent" })}>
-                      <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
-                      <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}{s2.home ? " · your school" : ""}</T><T size={12} color={c.muted2}>{s2.people} {s2.people === 1 ? "person" : "people"}</T></View>
-                      {s2.viewing ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
-                    </Pressable>
-                  ))}
-                  <Pressable onPress={() => { setSpaceOpen(false); router.push("/community" as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
-                    <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: "#2F4A3A", alignItems: "center", justifyContent: "center" }}><Icon name="home" size={16} color="#F3F1EA" /></View>
-                    <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{(school.data?.city ?? "town").split(",")[0]} community</T><T size={12} color={c.muted2}>preview · hire students, trusted pros, what's on</T></View>
-                  </Pressable>
-                </>
-              ) : null}
-            </View>
-          </Pop>
-        </View>
-      ) : null}
+      {/* switch schools (or over to the town community), dropping from the school name like the prototype */}
+      <SpaceMenu open={spaceOpen} onClose={() => setSpaceOpen(false)} />
       {/* hold a card for the same menu the prototype opens */}
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
         {menu?.event ? (
