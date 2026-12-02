@@ -2,7 +2,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Linking, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { SiteShell } from "./site/SiteChrome";
 import { heroGradient, useColors } from "@/lib/theme";
 import { Logo, T } from "./ui";
 
@@ -62,8 +63,16 @@ export function SiteFooter() {
 }
 
 /** A full public page: gradient header with the nav and a title, content, footer. */
-export function SitePage({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
+export function SitePage({ title, lead, children, wide }: { title: string; lead?: string; children: ReactNode; wide?: boolean }) {
   const c = useColors();
+  // on the website: the kraft-paper wall with the title on it, then the page on paper (see components/site)
+  if (Platform.OS === "web") return (
+    <SiteShell head={<header className="pagehead"><h1>{title}</h1>{lead ? <p>{lead}</p> : null}</header>}>
+      <div className="wrap" style={{ paddingTop: 56, paddingBottom: 90 }}>
+        <View {...({ dataSet: { selectable: "1" } } as object)} style={{ width: "100%", maxWidth: wide ? 1132 : 760, gap: 30 }}>{children}</View>
+      </div>
+    </SiteShell>
+  );
   return (
     <ScrollView {...({ dataSet: { selectable: "1" } } as object)} style={{ backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1 }}>
       <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ paddingHorizontal: 24, paddingBottom: 54 }}>
