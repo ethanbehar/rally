@@ -577,3 +577,14 @@ begin
   exception when others then if sqlerrm = 'student read analytics' then raise; end if; end;
   raise notice 'ok: analytics';
 end $$;
+
+-- interest profile: built from memberships, readable only by its owner
+do $$
+declare a uuid; r public.interest_profiles;
+begin
+  select m.user_id into a from public.org_members m where m.status = 'active' limit 1;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  r := public.my_interests();
+  if r.user_id <> a or jsonb_array_length(r.categories) < 1 then raise exception 'no interests built'; end if;
+  raise notice 'ok: interest profile';
+end $$;

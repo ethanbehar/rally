@@ -45,6 +45,8 @@ export default function Settings() {
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const me = useMe();
   const [editOpen, setEditOpen] = useState(edit === "1");
+  const [likesOpen, setLikesOpen] = useState(false);
+  const likes = useQuery({ queryKey: ["myInterests"], queryFn: () => api.myInterests(true), enabled: likesOpen });
   const [nameOpen, setNameOpen] = useState(false);
   const [altOpen, setAltOpen] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -100,6 +102,7 @@ export default function Settings() {
         <RowLink title="your year on rally" sub="events, tasks and people, wrapped up" onPress={() => router.push("/wrapped")} />
         <RowLink title="campus guide" sub="answer questions from visitors and admitted students" onPress={() => router.push("/guide")} />
         <RowLink title="blocked people" sub={(blocks.data ?? []).length ? `${blocks.data!.length} blocked` : "nobody"} onPress={() => setBlocksOpen(true)} />
+        <RowLink title="what rally thinks you like" sub="built from what you do here · only you can see it" onPress={() => setLikesOpen(true)} />
         <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
         <RowLink title="terms" onPress={() => router.push("/terms")} />
         <RowLink title="help & support" onPress={() => router.push("/support")} />
@@ -109,6 +112,19 @@ export default function Settings() {
         <RowLink danger title="delete account" sub="removes your profile, posts and chats" onPress={() => Alert.alert("delete your account?", "this can't be undone.", [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: () => api.deleteAccount().catch((e) => toast(friendlyError(e))) }])} />
       </View>
 
+      <Sheet open={likesOpen} onClose={() => setLikesOpen(false)} title="what rally thinks you like" sub="used to pick what shows up first for you">
+        {!likes.data ? <T size={14} color={c.muted2}>working it out…</T> : (
+          <>
+            {likes.data.categories.length ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {likes.data.categories.map((k) => <View key={k.name} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="bold">{k.name}</T></View>)}
+              </View>
+            ) : <T size={14} color={c.muted2}>nothing yet. join an org or save a few events and this fills in.</T>}
+            {likes.data.terms.length ? <T size={13.5} color={c.muted2} asis>you've searched for: {likes.data.terms.map((t) => t.q).join(", ")}</T> : null}
+            <T size={12.5} color={c.muted2}>this comes from the orgs you're in, events you save or go to, interests on your profile and your searches. it isn't shown to other students or sold.</T>
+          </>
+        )}
+      </Sheet>
       <Sheet open={editOpen} onClose={() => setEditOpen(false)} title="edit profile">
         <Row>
           <Avatar name={p.full_name} path={p.avatar_path} size={64} />

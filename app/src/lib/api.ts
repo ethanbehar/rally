@@ -43,7 +43,7 @@ export type Pin = {
 };
 
 const card = "id, full_name, avatar_path";
-const orgCard = "id, name, initials, logo_path, color, kind";
+const orgCard = "id, name, initials, logo_path, color, kind, category";
 
 async function uid(): Promise<string> {
   const { data } = await supabase.auth.getSession();
@@ -160,6 +160,11 @@ export async function feed(): Promise<FeedItem[]> {
     supabase.from("event_rsvps").select("event_id, user_id, status"),
     friends(),
   ]);
+  // what you're into nudges matching events up the feed (never hides anything)
+  const likes = new Map<string, number>();
+  try { for (const c of (await myInterests())?.categories ?? []) likes.set(c.name, c.score); } catch { /* the feed works without it */ }
+  const top = Math.max(1, ...likes.values());
+  const lift = (e: EventRow) => { const s = likes.get(((e as any).org?.category ?? "") as string) ?? 0; return s ? new Date(new Date(e.created_at).getTime() + (s / top) * 12 * 3600e3).toISOString() : e.created_at; };
   const friendIds = new Map(fr.map((f) => [f.id, f.full_name]));
   const byEvent = new Map<string, { saved: string[]; total: number; mine: "saved" | "going" | null }>();
   for (const r of (rsvps.data ?? []) as { event_id: string; user_id: string; status: string }[]) {
@@ -172,7 +177,7 @@ export async function feed(): Promise<FeedItem[]> {
   }
   const mySaved = new Set([...byEvent.entries()].filter(([, v]) => v.mine).map(([k]) => k));
   const items: FeedItem[] = [
-    ...((ev.data ?? []) as EventRow[]).map((e) => ({ type: "event" as const, at: e.created_at, event: e, ...(byEvent.get(e.id) ?? { saved: [], total: 0, mine: null }) })),
+    ...((ev.data ?? []) as EventRow[]).map((e) => ({ type: "event" as const, at: lift(e), event: e, ...(byEvent.get(e.id) ?? { saved: [], total: 0, mine: null }) })),
     ...((tasks.data ?? []) as Task[]).map((t) => ({ type: "task" as const, at: t.created_at, task: t })),
     ...(posts.data ?? []).map((p: any) => ({ type: "post" as const, at: p.created_at, post: p })),
     ...(updates.data ?? []).filter((u: any) => mySaved.has(u.event_id)).map((u: any) => ({ type: "update" as const, at: u.created_at, update: u })),
@@ -877,3 +882,13 @@ export const setPlaceName = async (place: string) => check(await supabase.rpc("s
 
 export type Usage = { people: number; today: number; sessions: number; daily: { day: string; people: number }[]; screens: { name: string; views: number; people: number }[]; actions: { name: string; count: number; people: number }[]; searches: { q: string; count: number; people: number }[]; errors: { message: string; count: number; people: number; last: string }[] };
 export const analyticsSummary = async (days: number) => check(await supabase.rpc("analytics_summary", { days })) as Usage;
+
+export type Interests = { user_id: string; categories: { name: string; score: number }[]; terms: { q: string; count: number }[]; stats: { orgs?: number; events?: number; checked_in?: number; active_days?: number }; updated_at: string };
+let interestsAt = 0, interestsCache: Interests | null = null;
+/** My interest profile, asked for at most every ten minutes. */
+export async function myInterests(fresh = false): Promise<Interests | null> {
+  if (!fresh && interestsCache && Date.now() - interestsAt < 10 * 60_000) return interestsCache;
+  interestsCache = check(await supabase.rpc("my_interests")) as Interests | null;
+  interestsAt = Date.now();
+  return interestsCache;
+}
