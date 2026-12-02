@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Empty, Loading, Row, Screen, T, useToast } from "@/components/ui";
+import { Avatar, Empty, Loading, Logo, Row, Screen, T, useToast } from "@/components/ui";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNotifications } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -21,6 +22,8 @@ function tileFor(kind: string, c: ReturnType<typeof useColors>): { icon: IconNam
   if (kind === "election") return { icon: "poll", bg: c.tan };
   if (kind === "rush" || kind === "bid") return { icon: "star", bg: c.lav };
   if (kind.startsWith("org")) return { icon: "people", bg: c.blue };
+  if (kind === "guest") return { icon: "addfriend", bg: c.pink };
+  if (kind === "event") return { icon: "cal", bg: c.pink };
   return { icon: "bell", bg: c.soft };
 }
 
@@ -50,6 +53,16 @@ export default function Notifications() {
     <Screen title="notifications" right={fresh.current?.size ? (
       <Pressable accessibilityLabel="Mark all read" hitSlop={10} onPress={() => { fresh.current = new Set(); bump((n) => n + 1); }} style={{ paddingHorizontal: 10 }}><T size={13} weight="bold" color={c.muted2}>mark read</T></Pressable>
     ) : undefined}>
+      {/* the soft wash behind the page, and today's drop at the top, as in the prototype */}
+      <LinearGradient pointerEvents="none" colors={["rgba(245,184,189,0.34)", "rgba(250,246,238,0)", "rgba(185,240,249,0.22)", "rgba(250,246,238,0)"]} locations={[0, 0.3, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: -70, left: -16, right: -16, height: 760 }} />
+      <Pressable onPress={() => router.push("/drop")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: pressed ? "rgba(255,253,246,0.9)" : "rgba(255,253,246,0.66)", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" })}>
+        <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: c.pink, alignItems: "center", justifyContent: "center", backgroundColor: c.card }}><Logo height={30} /></View>
+        <View style={{ flex: 1 }}>
+          <T size={15} weight="bold">today's drop</T>
+          <T size={12.5} color={c.muted2} lines={1}>one question for your campus · answer to see your friends'</T>
+        </View>
+        <T size={12} weight="bold" color={c.muted2}>new</T>
+      </Pressable>
       {((reqs.data ?? []) as any[]).map((r) => (
         <View key={r.requester_id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
           <Pressable onPress={() => router.push(`/u/${r.requester_id}`)}><Avatar name={r.requester?.full_name} path={r.requester?.avatar_path} size={44} /></Pressable>
@@ -66,10 +79,12 @@ export default function Notifications() {
           <T size={13} weight="bold" color={c.roseInk} style={{ paddingHorizontal: 2, paddingBottom: 4 }}>{g.label}</T>
           {g.rows.map((n) => {
             const tile = tileFor(n.kind, c);
-            const bubble = n.kind === "message" || n.kind === "comment" || n.kind === "event_update";
+            const bubble = n.kind === "message" || n.kind === "comment" || n.kind === "event_update" || n.kind === "org_announce";
             return (
               <Pressable key={n.id} onPress={() => n.link && router.push(n.link)} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 9, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
-                <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: tile.bg, alignItems: "center", justifyContent: "center" }}><Icon name={tile.icon} size={19} color={c.ink} /></View>
+                {/* the tile: the person or org it's from when there is one, a short label for votes and free food, otherwise an icon */}
+                {n.image_path ? <Avatar name={n.title} path={n.image_path} size={42} square={n.kind !== "message" && !n.kind.startsWith("friend")} />
+                  : <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: n.tag === "FREE" ? c.butter : n.tag ? c.tan : tile.bg, alignItems: "center", justifyContent: "center" }}>{n.tag ? <T size={10.5} weight="black" asis color={c.ink}>{n.tag}</T> : <Icon name={tile.icon} size={19} color={c.ink} />}</View>}
                 <View style={{ flex: 1, gap: 4 }}>
                   <T size={13.5} weight="bold" asis lines={2} style={{ lineHeight: 17 }}>{n.title}</T>
                   {n.body ? bubble ? (
