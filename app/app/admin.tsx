@@ -9,7 +9,8 @@ import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
-import { friendlyError, uploadImage } from "@/lib/supabase";
+import { friendlyError, signedUrl, uploadImage } from "@/lib/supabase";
+import { Image } from "expo-image";
 import { useColors } from "@/lib/theme";
 
 const REASON: Record<api.ReportReason, string> = { photo: "not their photo", name: "not their real name", not_student: "not a student", harassment: "harassment", spam: "spam", unsafe: "unsafe", other: "other" };
@@ -26,7 +27,8 @@ export default function Admin() {
   const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "usage">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" ? tabIn : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" ? tabIn : "reports");
+  const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!admin.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
   const wl = useQuery({ queryKey: ["waitlistAdmin"], queryFn: api.waitlistAdmin });
@@ -69,8 +71,8 @@ export default function Admin() {
           qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
         } catch (e) { toast(friendlyError(e)); }
       }} />
-      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["usage", "usage"]]} value={tab} onChange={setTab} />
-      {tab === "usage" ? <UsagePanel /> : tab === "schools" ? (
+      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["usage", "usage"]]} value={tab} onChange={setTab} />
+      {tab === "usage" ? <UsagePanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
@@ -201,5 +203,33 @@ export default function Admin() {
         }} />
       </Sheet>
     </Screen>
+  );
+}
+
+/** RA screenshots waiting for a look. Approving gives them the RA badge and announcements in their hall. */
+function RAPanel({ list, loading, refetch }: { list?: api.RARequest[]; loading: boolean; refetch: () => void }) {
+  const c = useColors();
+  const toast = useToast();
+  const urls = useQuery({ queryKey: ["raProofs", (list ?? []).map((r) => r.id).join()], enabled: !!list?.length,
+    queryFn: async () => Object.fromEntries(await Promise.all((list ?? []).map(async (r) => [r.id, await signedUrl(r.proof_path, "verify")] as const))) });
+  if (loading) return <Loading />;
+  if (!list?.length) return <Empty title="no RA requests" sub="RAs send a screenshot from their hall space. they show up here" />;
+  return (
+    <>
+      {list.map((r) => (
+        <Card key={r.id}>
+          <Row>
+            <Avatar name={r.user.full_name} path={r.user.avatar_path} size={38} />
+            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.user.full_name}</T><T size={12.5} color={c.muted2} asis>{r.hall} · {r.school} · {r.user.school_email}</T></View>
+            <T size={12} color={c.muted2}>{ago(r.created_at)}</T>
+          </Row>
+          {urls.data?.[r.id] ? <Image source={{ uri: urls.data[r.id]! }} style={{ width: "100%", height: 320, borderRadius: 12, backgroundColor: c.soft }} contentFit="contain" /> : <View style={{ height: 120, borderRadius: 12, backgroundColor: c.soft }} />}
+          <Row gap={8}>
+            <Button small kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.decideRA(r.id, false); refetch(); toast("declined · they can send another"); } catch (e) { toast(friendlyError(e)); } }} />
+            <Button small label="verify" style={{ flex: 1 }} onPress={async () => { try { await api.decideRA(r.id, true); refetch(); toast(`${r.user.full_name.split(" ")[0]} is the RA for ${r.hall}`); } catch (e) { toast(friendlyError(e)); } }} />
+          </Row>
+        </Card>
+      ))}
+    </>
   );
 }

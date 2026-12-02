@@ -80,6 +80,7 @@ export default function Social() {
   const myId = me.data?.id;
   const live = (tasks.data ?? []).filter((t) => t.status !== "open");
   const all = (threads.data ?? []).filter((t) => t.kind !== "task");
+  const hasHome = all.some((t) => t.home_id);
   const clsId = cls.data ?? null;
   const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && t.id !== clsId && (orgId ? t.org_id === orgId : !t.org_id)).length;
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
@@ -91,7 +92,7 @@ export default function Social() {
   const requests = all.filter(isRequest);
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
   const folderNames = [...new Set(Object.values(folders.data ?? {}))].sort();
-  const rows = all.filter((t) => t.id !== clsId && !isRequest(t)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
@@ -172,6 +173,8 @@ export default function Social() {
           {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
+          {railItem("home", false, all.filter((t) => t.home_id && t.unread).length, () => router.push("/home-space"),
+            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: hasHome ? c.pink : c.card, borderWidth: hasHome ? 0 : 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={19} color={hasHome ? c.pinkInk : c.muted2} /></View>, "Where you live")}
           {(orgs.data ?? []).map((m: any) => railItem(m.org.id, space === m.org.id, unreadIn(m.org.id), () => setSpace(m.org.id), <Avatar name={m.org.name} path={m.org.logo_path} size={44} bg={m.org.color} />, m.org.name))}
           <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
@@ -320,6 +323,7 @@ export default function Social() {
           { label: "find an org to join", icon: "search", onPress: () => { setRailAdd(false); router.push("/campus?seg=orgs"); } },
           { label: "start an org", icon: "plus", onPress: () => { setRailAdd(false); router.push("/org/new"); } },
           { label: "your class space", icon: "cap", onPress: () => { setRailAdd(false); router.push("/class"); } },
+          { label: "where you live", icon: "home", onPress: () => { setRailAdd(false); router.push("/home-space"); } },
           { label: "friends and requests", icon: "addfriend", onPress: () => { setRailAdd(false); router.push("/friends"); } },
         ]} />
       </Sheet>

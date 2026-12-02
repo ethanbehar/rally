@@ -98,7 +98,7 @@ function EventShare({ id }: { id: string }) {
 const STICKERS = [["on my way", "blue"], ["running late", "tan"], ["yes!", "pink"], ["nope", "lav"], ["where are you", "blue"], ["food?", "tan"], ["study?", "lav"], ["good game", "pink"], ["congrats", "tan"], ["thank you", "pink"], ["same", "blue"], ["free tonight?", "lav"]] as const;
 const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$/)?.[1] ?? null;
 
-export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel }: { onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, locked }: { ras?: Set<string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -229,7 +229,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
             <Pressable onLongPress={() => { thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
-                {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T><T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
+                {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
                 {m.reply_to ? (
                   <Row gap={6} style={{ paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: c.line }}>
                     <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>{parent?.body ? "  " + parent.body : parent?.image_path ? "  photo" : ""}</T>
@@ -268,11 +268,13 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           </Row>
         ) : null}
         <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: c.line, marginBottom: 8 }} />
+        {locked ? <View style={{ minHeight: 54, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
         <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
           {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.8, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /></View></Pressable> : null}
           <TextInput value={draft} onChangeText={setDraft} placeholder={placeholder} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           <Pressable accessibilityLabel="Send message" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
         </Row>
+        )}
       </View>
 
       <Sheet open={!!picked} onClose={() => setPicked(null)}>

@@ -806,3 +806,52 @@ begin
   assert jsonb_array_length(public.org_family(p) -> 'committees') = 1, 'family lists the committee';
   delete from public.orgs where id in (g, p, c);
 end $$;
+
+-- where you live: hall spaces, RA-only announcements, switching once a month, May 15 reset
+do $$
+declare s uuid; u uuid; v uuid; a uuid; b uuid; off uuid; ann uuid; gen uuid; r uuid; ok boolean;
+begin
+  select school_id, id into s, u from public.profiles where school_id is not null and onboarded limit 1;
+  select id into v from public.profiles where school_id = s and id <> u limit 1;
+  insert into public.homes (school_id, kind, name) values (s, 'hall', 'Test Hall A') returning id into a;
+  insert into public.homes (school_id, kind, name) values (s, 'hall', 'Test Hall B') returning id into b;
+  select id into off from public.homes where school_id = s and kind = 'off';
+  if off is null then insert into public.homes (school_id, kind, name, areas) values (s, 'off', 'Test Off', array['Uptown', 'Downtown']) returning id into off; end if;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  perform public.join_home(a);
+  assert (select count(*) from public.threads where home_id = a) = 3, 'hall has three channels';
+  select id into ann from public.threads where home_id = a and ra_only;
+  select id into gen from public.threads where home_id = a and name = 'general';
+  assert public.is_thread_member(ann, u) and public.is_thread_member(gen, u), 'joined the channels';
+  assert (select dorm from public.profiles where id = u) = 'Test Hall A', 'dorm on profile';
+  insert into public.messages (thread_id, sender_id, kind, body) values (gen, u, 'text', 'anyone have a vacuum');
+  ok := false;
+  begin insert into public.messages (thread_id, sender_id, kind, body) values (ann, u, 'text', 'hi'); exception when others then ok := true; end;
+  assert ok, 'only RAs post announcements';
+  perform public.request_ra(u::text || '/ra.jpg');
+  perform set_config('request.jwt.claim.sub', v::text, false);
+  ok := false;
+  begin perform public.ra_requests(); exception when others then ok := true; end;
+  if not public.is_admin() then assert ok, 'ra requests are admin only'; end if;
+  select id into r from public.home_ras where user_id = u and home_id = a;
+  update public.home_ras set status = 'verified', decided_at = now() where id = r;
+  insert into public.messages (thread_id, sender_id, kind, body) values (ann, u, 'text', 'room checks thursday');
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  assert (public.homes_list() -> 'mine' ->> 'i_am_ra')::boolean, 'shows as RA';
+  perform public.join_home(b);
+  assert not public.is_thread_member(gen, u), 'left the old hall';
+  assert not exists (select 1 from public.home_ras where user_id = u), 'RA status stays with the hall';
+  ok := false;
+  begin perform public.join_home(a); exception when others then ok := true; end;
+  assert ok, 'switch once a month';
+  update public.profiles set home_switched_at = now() - interval '31 days' where id = u;
+  perform public.join_home(off, (select areas[1] from public.homes where id = off));
+  assert (select area from public.home_members where user_id = u) is not null, 'home area set';
+  ok := false;
+  begin perform public.guard_class_space(gen); exception when others then ok := true; end;
+  assert ok, 'spaces are not ordinary groups';
+  perform public.reset_homes();
+  assert not exists (select 1 from public.home_members), 'reset empties spaces';
+  assert not exists (select 1 from public.messages where thread_id = gen), 'reset clears history';
+  delete from public.homes where id in (a, b) or name = 'Test Off';
+end $$;

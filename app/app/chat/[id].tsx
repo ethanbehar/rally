@@ -28,6 +28,8 @@ export default function Chat() {
   const locs = useFriendLocations();
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
+  const homeId = (th.data as any)?.home_id as string | null | undefined;
+  const ras = useQuery({ queryKey: ["thread", id, "ras"], queryFn: () => api.threadRAs(id), enabled: !!homeId });
   const [rename, setRename] = useState(false);
   const [shared, setShared] = useState(false);
   const [events, setEvents] = useState(false);
@@ -38,13 +40,15 @@ export default function Chat() {
   const people = t.members.map((m) => m.user);
   const others = people.filter((p) => p.id !== me.data!.id);
   if (t.kind === "task" && t.task_id) return <Redirect href={`/task/${t.task_id}`} />;
-  const title = t.name ? (t.kind === "org_channel" ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");
+  const title = t.name ? (t.kind === "org_channel" || homeId ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");
   const dm = t.kind === "dm" ? others[0] : null;
   const next = (all.data ?? []).find((x) => x.unread && x.id !== t.id && x.kind !== "task");
   const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
-  const group = t.kind === "group" && !(t as any).class_year;
+  const group = t.kind === "group" && !(t as any).class_year && !homeId;
+  const raSet = new Set(ras.data ?? []);
+  const locked = (t as any).ra_only && !raSet.has(me.data.id) ? "only your RA posts here" : null;
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
-  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : setMenu(true));
+  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : homeId ? router.push("/home-space") : t.org_id ? router.push(`/org/${t.org_id}`) : setMenu(true));
   const outNow = ((locs.data ?? []) as any[]).filter((l) => people.some((p) => p.id === l.user_id));
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
@@ -72,7 +76,7 @@ export default function Chat() {
         <IconButton name="cal" label="Events in this chat" size={17} square bg={c.soft} onPress={() => setEvents(true)} />
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
-      <ChatView threadId={t.id} people={people} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? `next unread: ${nextName}` : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+      <ChatView threadId={t.id} people={people} ras={raSet} locked={locked} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? `next unread: ${nextName}` : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
       </Animated.View>
 
       <Sheet open={events} onClose={() => setEvents(false)} title="events in this chat" sub="everything that's been shared here">

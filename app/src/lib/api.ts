@@ -270,10 +270,10 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 }
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; name: string | null; org_id: string | null; task_id: string | null; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean };
+export type ThreadRow = { id: string; kind: string; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean };
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, thread:threads(id, kind, name, org_id, task_id, last_message_at, members:thread_members(user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, thread:threads(id, kind, name, org_id, task_id, home_id, last_message_at, members:thread_members(user:profiles(${card})))`).eq("user_id", me_)) as any[];
   const ts = rows.map((r) => ({ ...r.thread, unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));
   ts.forEach((t, i) => (t.last = lasts[i].data as Message | null));
@@ -402,6 +402,18 @@ export const orgFamily = async (orgId: string) => (check(await supabase.rpc("org
 export const requestParent = async (child: string, parent: string) => check(await supabase.rpc("request_parent", { child, parent }));
 export const decideParent = async (child: string, parent: string, ok: boolean) => check(await supabase.rpc("decide_parent", { child, parent, ok }));
 export const leaveParent = async (child: string) => check(await supabase.rpc("leave_parent", { child }));
+// ---------- where you live ----------
+export type HomeChannel = { id: string; name: string; ra_only: boolean; last_message_at: string; unread: boolean };
+export type MyHome = { id: string; name: string; kind: "hall" | "off"; area: string | null; areas: string[]; joined_at: string; can_switch_at: string | null; ra: { id: string; full_name: string } | null; i_am_ra: boolean; ra_pending: boolean; people: number; channels: HomeChannel[] };
+export type HomeRow = { id: string; name: string; kind: "hall" | "off"; areas: string[]; people: number; ra: boolean };
+export const homes = async () => (check(await supabase.rpc("homes_list")) ?? { mine: null, homes: [] }) as { mine: MyHome | null; homes: HomeRow[] };
+export const joinHome = async (homeId: string, area?: string | null) => check(await supabase.rpc("join_home", { h: homeId, area_: area ?? null }));
+export const leaveHome = async () => check(await supabase.rpc("leave_home"));
+export const requestRA = async (proofPath: string) => check(await supabase.rpc("request_ra", { proof: proofPath }));
+export type RARequest = { id: string; proof_path: string; created_at: string; hall: string; school: string; user: { id: string; full_name: string; avatar_path: string | null; school_email: string } };
+export const raRequests = async () => (check(await supabase.rpc("ra_requests")) ?? []) as RARequest[];
+export const decideRA = async (id: string, ok: boolean) => check(await supabase.rpc("decide_ra", { r: id, ok }));
+export const threadRAs = async (threadId: string) => (((await supabase.rpc("thread_ras", { t: threadId })).data ?? []) as string[]);
 export const renameGroup = async (threadId: string, title: string) => check(await supabase.rpc("rename_group", { t: threadId, title }));
 export const addToGroup = async (threadId: string, userId: string) => check(await supabase.rpc("add_to_group", { t: threadId, uid: userId }));
 export const leaveGroup = async (threadId: string) => check(await supabase.rpc("leave_group", { t: threadId }));
