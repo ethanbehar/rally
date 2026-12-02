@@ -866,6 +866,26 @@ export async function visits() {
 export async function postVisit(a: { place: string; category: string; caption?: string; image_path?: string | null }) { check(await supabase.from("visits").insert({ place: a.place.trim(), category: a.category, caption: a.caption?.trim() || null, image_path: a.image_path ?? null })); }
 export const likeVisit = (id: string, on: boolean) => flip("visit_likes", "visit_id", id, on);
 export async function deleteVisit(id: string) { check(await supabase.from("visits").delete().eq("id", id)); }
+// ---------- news access for orgs ----------
+export const NEWS_CATS = [["campus", "campus news", "clubs and orgs sharing campus-wide news"], ["deals", "deals", "student discounts and offers from local partners"], ["stugov", "student gov", "senate, union and class council updates"], ["press", "student press", "student publications"], ["official", "official", "school departments · registrar, dining, housing, safety"]] as const;
+export const newsCatLabel = (c?: string | null) => NEWS_CATS.find((x) => x[0] === c)?.[1] ?? c ?? "news";
+export type NewsRequest = { id: string; org_id: string; category: string; why: string; status: "wait" | "ok" | "no"; note: string | null; created_at: string };
+export async function newsStatus(orgId: string) {
+  const [o, r] = await Promise.all([
+    supabase.from("orgs").select("id, name, status, kind, news_cat").eq("id", orgId).single(),
+    supabase.from("news_requests").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(1),
+  ]);
+  const org = o.data as { id: string; name: string; status: string; kind: string; news_cat: string | null } | null;
+  return { org, cat: org ? (org.kind === "official" ? org.news_cat ?? "official" : org.news_cat) : null, last: ((r.data ?? [])[0] ?? null) as NewsRequest | null };
+}
+export const requestNews = async (orgId: string, cat: string, why: string) => check(await supabase.rpc("request_news", { o: orgId, cat, w: why }));
+export const cancelNewsRequest = async (orgId: string) => check(await supabase.rpc("cancel_news_request", { o: orgId }));
+export const postNews = async (a: { org_id: string; headline: string; body?: string; sub?: string; image_path?: string | null }) => check(await supabase.rpc("post_news", { o: a.org_id, headline: a.headline, b: a.body ?? null, s: a.sub ?? null, img: a.image_path ?? null })) as string;
+export type ModNews = { requests: { id: string; org_id: string; category: string; why: string; status: string; created_at: string; open: boolean; name: string; logo_path: string | null; color: string | null; initials: string | null; members: number; officers: number }[]; have: { id: string; name: string; logo_path: string | null; color: string | null; initials: string | null; cat: string; official: boolean }[] };
+export const modNews = async () => { const d = (check(await supabase.rpc("mod_news")) ?? {}) as Partial<ModNews>; return { requests: d.requests ?? [], have: d.have ?? [] } as ModNews; };
+export const decideNews = async (id: string, ok: boolean, cat?: string, note?: string) => check(await supabase.rpc("decide_news", { r: id, ok, cat: cat ?? null, n: note ?? null }));
+export const revokeNews = async (orgId: string) => check(await supabase.rpc("revoke_news", { o: orgId }));
+
 // ---------- places around town (thumbs up) and the recs on a profile ----------
 export type Place = { id: string; name: string; category: string; area: string | null; blurb: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; recs: number; friends: string[]; friend_count: number };
 export const places = async () => (check(await supabase.rpc("town_places")) ?? []) as Place[];

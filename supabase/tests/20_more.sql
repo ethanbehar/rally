@@ -655,3 +655,24 @@ begin
   assert (select url from public.profile_recs where user_id = u and kind = 'song') is null, 'only https links are kept';
   delete from public.profile_recs where user_id = u; delete from public.places where id = p;
 end $$;
+
+-- news access: ask, a mod approves, then the org can post news
+do $$
+declare s uuid; u uuid; adm uuid; o uuid; r uuid; p uuid; failed boolean := false;
+begin
+  select m.user_id, m.org_id into u, o from public.org_members m join public.orgs g on g.id = m.org_id where m.role <> 'member' and g.status = 'active' and g.kind <> 'official' and g.news_cat is null limit 1;
+  if u is null then raise notice 'no officer to test news with'; return; end if;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  begin perform public.post_news(o, 'We won the regional'); exception when others then failed := true; end;
+  assert failed, 'no news before access';
+  r := public.request_news(o, 'campus', 'wins and campus-wide announcements, about one a month');
+  select school_id into s from public.orgs where id = o;
+  select id into adm from public.profiles where school_id = s and id <> u limit 1;
+  insert into public.admins (user_id) values (adm) on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', adm::text, false);
+  perform public.decide_news(r, true, 'campus');
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  p := public.post_news(o, 'We won the regional', 'first place out of 14 teams', 'saturday · Boston');
+  assert (select news_cat from public.posts where id = p) = 'campus', 'news post carries its category';
+  delete from public.posts where id = p; delete from public.news_requests where id = r; update public.orgs set news_cat = null where id = o;
+end $$;

@@ -348,21 +348,16 @@ function inSideScroller(e: GestureResponderEvent) {
   return false;
 }
 
-// Up-and-down scrollers under a touch, frozen while that touch drags sideways and let go when it lifts. Web only.
-let held: { el: HTMLElement; top: number }[] = [];
-function holdScroll(e: GestureResponderEvent) {
-  if (!web || typeof window === "undefined") return;
-  freeScroll();
-  let el = (e.nativeEvent as any).target as HTMLElement | null;
-  for (let i = 0; el && el !== document.body && i < 40; i++, el = el.parentElement) {
-    const st = window.getComputedStyle(el);
-    if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) { held.push({ el, top: el.scrollTop }); el.style.overflowY = "hidden"; }
-  }
+// While a touch is dragging a page sideways, the page under it must not also scroll up and down. One listener on the
+// document (it has to be able to cancel the move, so it can't be a passive one) holds scrolling for just that drag.
+let sideLock = false;
+if (web && typeof document !== "undefined") {
+  document.addEventListener("touchmove", (e) => { if (sideLock && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+  const free = () => { sideLock = false; };
+  document.addEventListener("touchend", free, { capture: true }); document.addEventListener("touchcancel", free, { capture: true });
 }
-function freeScroll() {
-  for (const h of held) h.el.style.overflowY = "";
-  held = [];
-}
+function holdScroll(_e?: GestureResponderEvent) { sideLock = true; }
+function freeScroll() { sideLock = false; }
 
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
  *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */

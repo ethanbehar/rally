@@ -65,6 +65,10 @@ export default function OrgTools() {
   const label = { marginTop: 6 } as const;
   return (
     <Screen title={o.name}>
+      <Pressable onPress={() => router.push(`/org/news/${id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+        <View style={{ flex: 1 }}><T size={15} weight="bold">campus news</T><T size={12.5} color={c.muted2}>{(q.data as any)?.news_cat || (q.data as any)?.kind === "official" ? "post news to the whole campus" : "ask to post news to the whole campus"}</T></View>
+        <Icon name="chevron" size={15} color={c.muted2} />
+      </Pressable>
       <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"], ["channels", "channels"], ["insights", "insights"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
       {tab === "page" ? (
         <>

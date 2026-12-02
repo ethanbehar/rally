@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unlinkCalendar } from "@/lib/calLink";
 import { Animated, Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { ActionList, Avatar, BANNERS, Card, Hero, Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
 import { DaySheet, WeekRows } from "@/components/ProfileWeek";
 import { Recs } from "@/components/Recs";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
@@ -89,6 +89,7 @@ export default function You() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={null}>
+    <HeroBack y={pageY} height={112} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile} />
     <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
       <Hero height={112} stretch={pageY} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { newsCatLabel } from "@/lib/api";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -369,7 +370,7 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
           {isNews ? (
             <Row gap={6} style={{ position: "absolute", left: 12, top: 12 }}>
               <View style={{ width: 4, height: 18, borderRadius: 2, backgroundColor: "#f4a9b6" }} />
-              <T size={16} weight="black" color={img ? "#fffdf6" : c.pinkInk} style={{ textShadowColor: img ? "rgba(30,22,18,0.55)" : "transparent", textShadowRadius: 8 }}>news</T>
+              <T size={16} weight="black" color={img ? "#fffdf6" : c.pinkInk} style={{ textShadowColor: img ? "rgba(30,22,18,0.55)" : "transparent", textShadowRadius: 8 }}>{post.news_cat ? newsCatLabel(post.news_cat) : "news"}</T>
             </Row>
           ) : null}
         </Cover>
@@ -377,6 +378,7 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"}
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} />
       {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
+      {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
       {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : null}

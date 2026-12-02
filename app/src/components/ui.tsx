@@ -330,13 +330,33 @@ function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
 // ---------- tab header ----------
 /** The gradient header every tab opens with. Content sits on the wash in cream text; the page
  *  below starts as a rounded sheet that overlaps it (use <HeroSheet>). */
-/** How a banner fills the gap when its page is pulled down past the top: it grows upward from its bottom edge.
+/** How a banner fills the gap when its page is pulled down past the top. The copy inside the scrolling page can't be
+ *  relied on to paint above the page's own top edge on an iPhone, so a second copy (`BannerBack`) sits behind the
+ *  page, pinned to the top of the screen, and grows downward from there; the one in the page steps aside while pulled.
  *  `y` is the page's scroll position (negative while pulled); `h` is the banner's height. */
-export function stretchUp(y: Animated.Value, h: number) {
-  return { transform: [
-    { translateY: y.interpolate({ inputRange: [-400, 0], outputRange: [-200, 0], extrapolateRight: "clamp" }) },
-    { scale: y.interpolate({ inputRange: [-400, 0], outputRange: [1 + 400 / Math.max(h, 1), 1], extrapolateRight: "clamp" }) },
-  ] };
+export function stretchUp(y: Animated.Value, _h: number) {
+  return { opacity: y.interpolate({ inputRange: [-1, 0], outputRange: [0, 1], extrapolate: "clamp" }) };
+}
+export function BannerBack({ y, h, children }: { y: Animated.Value; h: number; children: ReactNode }) {
+  return (
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
+      opacity: y.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: "clamp" }),
+      transform: [
+        { translateY: y.interpolate({ inputRange: [-400, 0], outputRange: [200, 0], extrapolateRight: "clamp" }) },
+        { scale: y.interpolate({ inputRange: [-400, 0], outputRange: [1 + 400 / Math.max(h, 1), 1], extrapolateRight: "clamp" }) },
+      ] }}>{children}</Animated.View>
+  );
+}
+/** The same banner as a `Hero` with `stretch`, for behind the page: put it before the ScrollView. */
+export function HeroBack({ y, height = 150, photo }: { y: Animated.Value; height?: number; photo?: string | number | null }) {
+  const insets = useSafeAreaInsets();
+  const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+  return (
+    <BannerBack y={y} h={height + insets.top}>
+      <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
+      {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={fill} contentFit="cover" /> : null}
+    </BannerBack>
+  );
 }
 export function Hero({ children, height = 150, photo, background, stretch }: { children?: ReactNode; height?: number; photo?: string | number | null; background?: ReactNode; stretch?: Animated.Value }) {
   const insets = useSafeAreaInsets();

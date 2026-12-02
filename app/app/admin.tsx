@@ -1,8 +1,8 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { UsagePanel } from "@/components/UsagePanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useModOrgs, useModQueue } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -18,14 +18,18 @@ const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "
 export default function Admin() {
   const c = useColors();
   const toast = useToast();
+  const { tab: tabIn } = useLocalSearchParams<{ tab?: string }>();
   const [allowOpen, setAllowOpen] = useState(false);
   const [allowAddr, setAllowAddr] = useState("");
   const [allowWhy, setAllowWhy] = useState("");
   const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const [tab, setTab] = useState<"reports" | "orgs" | "usage">("reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "usage">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" ? tabIn : "reports");
   const [picked, setPicked] = useState<api.ModReport | null>(null);
+  const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
+  const [asCat, setAsCat] = useState<Record<string, string>>({});
+  const openNews = (news.data?.requests ?? []).filter((r) => r.open).length;
   const queue = useModQueue();
   const orgs = useModOrgs();
   if (admin.isLoading) return <Screen title="moderation"><Loading /></Screen>;
@@ -60,8 +64,46 @@ export default function Admin() {
           qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
         } catch (e) { toast(friendlyError(e)); }
       }} />
-      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`]]} value={tab} onChange={setTab} />
-      {tab === "usage" ? <UsagePanel /> : tab === "reports" ? (
+      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["usage", "usage"]]} value={tab} onChange={setTab} />
+      {tab === "usage" ? <UsagePanel /> : tab === "news" ? (
+        news.isLoading ? <Loading /> : (
+          <>
+            <T size={13} weight="black" color={c.muted2}>requests to post news</T>
+            {!(news.data?.requests ?? []).length ? <Empty title="no requests" sub="orgs ask from their org tools" /> : (news.data?.requests ?? []).map((r) => {
+              const a = asCat[r.id] ?? r.category;
+              return (
+                <Card key={r.id}>
+                  <Row gap={10}>
+                    <Avatar name={r.name} path={r.logo_path} size={36} square bg={r.color ?? undefined} />
+                    <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{r.name}</T><T size={12} color={c.muted2}>{r.members} members · {r.officers} officers · {ago(r.created_at)}</T></View>
+                  </Row>
+                  <T size={12.5} weight="black" color={c.roseInk}>asks for {api.newsCatLabel(r.category)}</T>
+                  <T size={14} asis>{r.why}</T>
+                  {r.open ? (
+                    <>
+                      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                        {api.NEWS_CATS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: a === k }} onPress={() => setAsCat({ ...asCat, [r.id]: k })} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: "center", borderWidth: 1, borderColor: a === k ? c.ink : c.line }}><T size={12.5} weight={a === k ? "bold" : "semi"} color={a === k ? c.ink : c.muted2}>{label}</T></Pressable>)}
+                      </View>
+                      <Row gap={8}>
+                        <Button small kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.decideNews(r.id, false); news.refetch(); toast(`declined · ${r.name} was told`); } catch (e) { toast(friendlyError(e)); } }} />
+                        <Button small label={a !== r.category ? `approve as ${api.newsCatLabel(a)}` : "approve"} style={{ flex: 2 }} onPress={async () => { try { await api.decideNews(r.id, true, a); news.refetch(); toast(`${r.name} can post ${api.newsCatLabel(a)}`); } catch (e) { toast(friendlyError(e)); } }} />
+                      </Row>
+                    </>
+                  ) : <T size={12.5} weight="bold" color={r.status === "ok" ? c.muted2 : c.roseInk}>{r.status === "ok" ? `approved · ${api.newsCatLabel(r.category)}` : "declined"}</T>}
+                </Card>
+              );
+            })}
+            <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>who can post news</T>
+            {!(news.data?.have ?? []).length ? <T size={13.5} color={c.muted2}>no one yet</T> : (news.data?.have ?? []).map((o) => (
+              <Row key={o.id} gap={10}>
+                <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color ?? undefined} />
+                <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{o.name}</T><T size={12} color={c.muted2}>{api.newsCatLabel(o.cat)}{o.official ? " · official org" : ""}</T></View>
+                {o.official ? null : <Button small kind="outline" label="remove" onPress={async () => { try { await api.revokeNews(o.id); news.refetch(); toast(`news access removed · ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} />}
+              </Row>
+            ))}
+          </>
+        )
+      ) : tab === "reports" ? (
         queue.isLoading ? <Loading /> : !reports.length ? <Empty title="all clear" sub="no open reports" /> : reports.map((r) => (
           <Card key={r.id} onPress={() => setPicked(r)}>
             <Row><T size={12.5} weight="black" color={c.roseInk} style={{ flex: 1 }}>{r.target_type} · {REASON[r.reason]}{r.report_count > 1 ? ` · ${r.report_count} reports` : ""}</T><T size={11.5} color={c.faint}>{ago(r.created_at)}</T></Row>
