@@ -1002,6 +1002,26 @@ export const sweepOrgRooms = async (orgId: string) => { await supabase.rpc("swee
 export const setPlaceName = async (place: string) => check(await supabase.rpc("set_place_name", { place }));
 
 export type Usage = { people: number; today: number; sessions: number; daily: { day: string; people: number }[]; screens: { name: string; views: number; people: number }[]; actions: { name: string; count: number; people: number }[]; searches: { q: string; count: number; people: number }[]; errors: { message: string; count: number; people: number; last: string }[] };
+export type Overview = {
+  people: number; people_before: number; today: number; sessions: number; users: number; signups: number; signups_before: number; verified_pct: number | null; came_back_pct: number | null;
+  daily: { day: string; people: number; sessions: number }[]; features: { name: string; views: number; people: number; before: number }[];
+  screens: { name: string; views: number; people: number }[]; actions: { name: string; count: number; people: number }[]; searches: { q: string; count: number; people: number }[];
+  schools: { id: string; name: string; users: number; active: number; orgs: number }[]; years: { k: string; n: number }[]; majors: { k: string; n: number }[]; platforms: { k: string; n: number }[];
+  kinds: Record<"in_an_org" | "officers" | "has_friends" | "shares_location" | "did_task", number | null>; regulars: Record<"once" | "few" | "often" | "daily", number>;
+  when: { d: number; h: number; n: number }[]; funnel: Record<"signed_up" | "set_up" | "joined_org" | "went_to_event" | "messaged", number>;
+};
+export const analyticsOverview = async (days: number, school: string | null) => check(await supabase.rpc("analytics_overview", { days, school })) as Overview;
+export type ErrorGroup = { fp: string; message: string; count: number; people: number; first: string; last: string; today: number; fatal: boolean; platforms: string[] | null; version: string | null; screen: string | null; stack: string | null; resolved_at: string | null; note: string | null; status: "new" | "open" | "back" | "fixed"; since_fix: number; trend: number[] };
+export const errorsOverview = async (days: number) => check(await supabase.rpc("errors_overview", { days })) as { errors: ErrorGroup[]; people_hit: number; people_active: number };
+export const setErrorStatus = async (fp: string, fixed: boolean, why?: string) => check(await supabase.rpc("set_error_status", { f: fp, fixed, why: why ?? null }));
+export type OrgInsights = {
+  members: number; joined_30: number; joined_prev_30: number; growth: { week: string; total: number }[]; years: { k: string; n: number }[]; majors: { k: string; n: number }[];
+  show_rate: number | null; show_rate_prev: number | null; events: { id: string; title: string; at: string; cover: string | null; going: number; saved: number; came: number; new: number }[];
+  active_members_pct: number | null; regulars: number; drifting: number; never_came: number; saved_not_going: number;
+  by_day: { d: number; avg: number; n: number }[]; by_time: { k: string; avg: number; n: number }[];
+  interest: { page_views_30: number; viewers_30: number; viewers_not_members: number; followers: number }; top: { id: string; full_name: string; avatar_path: string | null; n: number }[];
+};
+export const orgInsights = async (o: string) => check(await supabase.rpc("org_insights", { o })) as OrgInsights;
 export const analyticsSummary = async (days: number) => check(await supabase.rpc("analytics_summary", { days })) as Usage;
 
 export type Interests = { user_id: string; categories: { name: string; score: number }[]; terms: { q: string; count: number }[]; stats: { orgs?: number; events?: number; checked_in?: number; active_days?: number }; updated_at: string };

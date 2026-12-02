@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
+import { track } from "@/lib/track";
 import { Pressable, Share, View } from "react-native";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
@@ -32,6 +33,8 @@ export default function EventScreen() {
   const qcEv = useQueryClient();
   const ev = useEvent(id);
   const people = useEventPeople(id);
+  const orgOf = (ev.data as any)?.org_id as string | undefined;
+  useEffect(() => { if (id && ev.data) track("event_view", { event: id, org: orgOf ?? null }); }, [id, !!ev.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const me = useMe();
   const [rep, setRep] = useState(false);
   const [upd, setUpd] = useState(false);

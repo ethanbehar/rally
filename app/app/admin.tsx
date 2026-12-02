@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { UsagePanel } from "@/components/UsagePanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -27,7 +28,7 @@ export default function Admin() {
   const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" ? tabIn : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!admin.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -71,8 +72,8 @@ export default function Admin() {
           qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
         } catch (e) { toast(friendlyError(e)); }
       }} />
-      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["usage", "usage"]]} value={tab} onChange={setTab} />
-      {tab === "usage" ? <UsagePanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["usage", "usage"], ["errors", "errors"]]} value={tab} onChange={setTab} />
+      {tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>

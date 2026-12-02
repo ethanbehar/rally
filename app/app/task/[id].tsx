@@ -169,7 +169,7 @@ export default function TaskScreen() {
         </View>
         <IconButton name="more" label="More" onPress={() => setMenu(true)} />
       </Row>
-      {t.thread_id ? <ChatView threadId={t.thread_id} people={people} canPoll={false} top={top} bottom={bottom} placeholder={`message ${firstName(other?.full_name)}`} /> : <Loading />}
+      {t.thread_id ? <ChatView threadId={t.thread_id} people={people} canPoll={false} top={top} bottom={bottom} placeholder={`message ${firstName(other?.full_name)}`} /> : <View style={{ flex: 1 }}>{top}<T size={13.5} color={c.muted2} center style={{ padding: 24 }}>{t.status === "open" ? "the chat opens once someone claims it" : "this task has no chat"}</T>{bottom}</View>}
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[
           ...(doer && (t.status === "claimed" || t.status === "proof") ? [{ label: "i can't do this anymore", icon: "close" as const, onPress: () => { setMenu(false); run(() => api.cancelTask(t.id), "you're off this task"); } }] : []),

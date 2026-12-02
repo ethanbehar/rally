@@ -2,6 +2,7 @@ import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { track } from "@/lib/track";
 import { Linking, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
@@ -37,6 +38,7 @@ export default function OrgScreen() {
   const [busy, setBusy] = useState(false);
   const status = useQuery({ queryKey: ["org", id, "myStatus"], queryFn: () => api.myOrgStatus(id) });
   const rush = useQuery({ queryKey: ["org", id, "myRush"], queryFn: () => api.myRush(id) });
+  useEffect(() => { if (id) track("org_view", { org: id }); }, [id]);   // so officers can see who's been looking
   if (!q.data) return <Screen title=""><Loading /></Screen>;
   const { org: o, members, events } = q.data;
   const mine = members.find((m) => m.user?.id === me.data?.id);

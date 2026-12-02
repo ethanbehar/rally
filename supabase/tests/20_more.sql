@@ -980,3 +980,27 @@ begin
   assert (select name from public.orgs where id = o) = 'Origami Folders', 'uses their name';
   delete from public.orgs where id = o;
 end $$;
+
+-- insights run for an admin and for an officer
+do $$
+declare a uuid; o uuid; j jsonb;
+begin
+  select user_id into a from public.admins limit 1;
+  if a is null then select id into a from public.profiles where onboarded limit 1; insert into public.admins values (a) on conflict do nothing; end if;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  insert into public.analytics_events (user_id, name, screen, session, props) values (a, 'screen', '/campus', 's1', '{}'), (a, 'error', '/x', 's1', '{"message":"boom"}');
+  j := public.analytics_overview(7, null);
+  assert (j ->> 'people')::int >= 1, 'counts people';
+  assert jsonb_array_length(j -> 'features') >= 1, 'features';
+  j := public.errors_overview(14);
+  assert jsonb_array_length(j -> 'errors') >= 1, 'errors grouped';
+  perform public.set_error_status(md5('boom'), true, 'fixed in build 2');
+  j := public.errors_overview(14);
+  assert (j -> 'errors' -> 0 ->> 'status') = 'fixed', 'marked fixed';
+  select org_id into o from public.org_members where user_id = a and role in ('owner', 'officer') limit 1;
+  if o is null then select id into o from public.orgs limit 1; end if;
+  j := public.org_insights(o);
+  assert j ? 'members' and j ? 'growth' and j ? 'by_day', 'org insights';
+  delete from public.analytics_events where user_id = a and session = 's1';
+  delete from public.error_status;
+end $$;
