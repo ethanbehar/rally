@@ -6,6 +6,10 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { router } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { MailButton } from "@/components/MailButton";
+
+const PENDING = "rally.pendingSignIn";
 
 /** School email → 6-digit code. Only school emails get in (enforced on the server too). */
 export default function SignIn() {
@@ -29,10 +33,19 @@ export default function SignIn() {
     if (k.length === 6) { setCode(k); setFromLink(true); }
   }, [link.email, link.code]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // going to your mail app and back can restart the app; if a code was sent in the last 15 minutes, pick up at the code step
+  useEffect(() => {
+    if (link.email) return;
+    AsyncStorage.getItem(PENDING).then((v) => {
+      if (!v) return;
+      try { const p = JSON.parse(v); if (p.email && Date.now() - p.at < 15 * 60_000) { setEmail(p.email); setSent(true); } else AsyncStorage.removeItem(PENDING).catch(() => {}); } catch { /* ignore a bad save */ }
+    }).catch(() => {});
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+
   const send = async () => {
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { toast("that doesn't look like an email"); return; }
     setBusy(true);
-    try { await api.sendCode(email); setSent(true); }
+    try { await api.sendCode(email); setSent(true); AsyncStorage.setItem(PENDING, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })).catch(() => {}); }
     catch (e) { toast(friendlyError(e)); }
     finally { setBusy(false); }
   };
@@ -40,7 +53,7 @@ export default function SignIn() {
     setCode(v);
     if (v.length !== 6) return;
     setBusy(true);
-    try { await api.verifyCode(email, v); } catch (e) { toast("that code didn't work · try again"); setCode(""); } finally { setBusy(false); }
+    try { await api.verifyCode(email, v); AsyncStorage.removeItem(PENDING).catch(() => {}); } catch (e) { toast("that code didn't work · try again"); setCode(""); } finally { setBusy(false); }
   };
 
   return (
@@ -49,7 +62,7 @@ export default function SignIn() {
         <T size={30} weight="display">what's your school email?</T>
         <T size={14} color={c.muted2}>
           rally is students only. we'll send you a code.{" "}
-          <T size={14} weight="bold" style={{ textDecorationLine: "underline" }} onPress={() => setWhy(true)}>staff or alumni?</T>
+          <T size={14} weight="bold" style={{ textDecorationLine: "underline" }} onPress={() => setWhy(true)}>staff or alumni?</T>{"  ·  "}
           <T size={14} weight="bold" color={c.muted2} onPress={() => router.push("/visit")}>not a student? take a look around</T>
         </T>
         <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" editable={!sent} />
@@ -67,7 +80,8 @@ export default function SignIn() {
               style={{ height: 60, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, textAlign: "center", fontSize: 28, letterSpacing: 10, color: c.ink, fontFamily: fonts.display }}
             />
             {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
-            <Pressable onPress={() => { setSent(false); setCode(""); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
+            <MailButton email={email} />
+            <Pressable onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
           </View>
         ) : (
           <Button label="send code" onPress={send} loading={busy} />
