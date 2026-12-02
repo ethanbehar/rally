@@ -110,6 +110,8 @@ export default function You() {
         </Row>
       </Hero>
       <View style={{ paddingHorizontal: 16, marginTop: -52, gap: 11 }}>
+        {/* solid page under the banner, so nothing behind can show through on a fast scroll */}
+        <View pointerEvents="none" style={{ position: "absolute", top: 52, left: 0, right: 0, bottom: -400, backgroundColor: c.bg }} />
         <Row style={{ alignItems: "flex-end" }}>
           <Pressable onPress={() => router.push("/settings?edit=1")}>
             <View style={{ borderRadius: 42, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={74} /></View>

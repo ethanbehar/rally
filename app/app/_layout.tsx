@@ -47,6 +47,32 @@ function Gate() {
     return () => clearTimeout(t);
   }, []);
 
+  // A phone's home-screen app can keep an old copy of rally open for days. When you come back to it, check
+  // whether a newer version is out and, if so, reload into it (only on return, never mid-use).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    const loaded = () => { const el = Array.from(document.scripts).find((x) => x.src.indexOf("/entry-") >= 0); return el ? el.src.slice(el.src.indexOf("/entry-")) : null; };
+    let hiddenAt = 0;
+    const check = async () => {
+      const mine = loaded();
+      if (!mine) return;
+      try {
+        const html = await (await fetch(`/?v=${Date.now()}`, { cache: "no-store" })).text();
+        const i = html.indexOf("/entry-");
+        if (i < 0) return;
+        const live = html.slice(i, html.indexOf(".js", i) + 3);
+        if (live && live !== mine) location.reload();
+      } catch { /* offline */ }
+    };
+    const onVis = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 20_000) void check();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    const first = setTimeout(check, 4000);
+    return () => { document.removeEventListener("visibilitychange", onVis); clearTimeout(first); };
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
     const top = seg[0] as string | undefined;

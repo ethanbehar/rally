@@ -334,8 +334,11 @@ function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
  *  relied on to paint above the page's own top edge on an iPhone, so a second copy (`BannerBack`) sits behind the
  *  page, pinned to the top of the screen, and grows downward from there; the one in the page steps aside while pulled.
  *  `y` is the page's scroll position (negative while pulled); `h` is the banner's height. */
-export function stretchUp(y: Animated.Value, _h: number) {
-  return { opacity: y.interpolate({ inputRange: [-1, 0], outputRange: [0, 1], extrapolate: "clamp" }) };
+// The banner in the page stays put and solid; when you pull past the top, the copy behind the page (BannerBack)
+// fills the space above it. No cross-fade: scroll events lag on a fast fling, and a fade keyed to them could leave
+// the page's banner see-through for a moment.
+export function stretchUp(_y: Animated.Value, _h: number) {
+  return {};
 }
 export function BannerBack({ y, h, children }: { y: Animated.Value; h: number; children: ReactNode }) {
   return (
