@@ -129,7 +129,7 @@ export default function Social() {
   const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}.` : a; };
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} next={() => { const first = rows[0]; if (first) router.push(`/chat/${first.id}`); }}>
+    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const first = rows[0]; if (first) router.push(`/chat/${first.id}`); }}>
       {/* the real map is the whole background. at rest it is hung so its middle sits in the strip above the chats,
           a little zoomed out; as the card is pulled down it settles into place and its controls fade in. it is the
           same map all the way, so nothing reloads or jumps. */}

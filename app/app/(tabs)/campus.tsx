@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { shortName } from "@/lib/format";
 import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
@@ -157,7 +158,7 @@ export default function Campus() {
   return (
     <TabIn style={{ backgroundColor: c.bg }}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
-      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg("home")}>
+      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg("home")} nextTab={seg === "home"} prevTab={seg === "home"}>
       {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
@@ -197,7 +198,7 @@ export default function Campus() {
               <LinearGradient colors={["rgba(30,20,15,0.35)", "rgba(30,20,15,0)", "rgba(30,20,15,0.7)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
                 <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8, backgroundColor: "#FFFBF2" }}><T size={12} weight="black" color="#4E4440">photo of the week</T></View>
-                <View><T size={19} weight="display" color="#FFFBF2" asis lines={1}>{potw.data.title ?? "this week"}</T><T size={12.5} weight="bold" color="#FFFBF2" asis>{potw.data.org_name ?? potw.data.author_name}</T></View>
+                <View><T size={19} weight="display" color="#FFFBF2" asis lines={1}>{potw.data.title ?? "this week"}</T><T size={12.5} weight="bold" color="#FFFBF2" asis>{potw.data.org_name ?? shortName(potw.data.author_name)}</T></View>
               </View>
             </Pressable>
           ) : null}

@@ -1,7 +1,8 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
+import { pagerBegin, pagerEnd, pagerMove } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Animated, Dimensions, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/lib/theme";
 
@@ -267,28 +268,49 @@ function inSideScroller(e: GestureResponderEvent) {
 
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
  *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */
-export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean) {
+export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }) {
   const x = useRef(new Animated.Value(0)).current;
-  const fn = useRef({ next, prev, off }); fn.current = { next, prev, off };
-  const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0 });
+  const fn = useRef({ next, prev, off, tabs }); fn.current = { next, prev, off, tabs };
+  const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0 });
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
   const handlers = {
-    onTouchStart: (e: GestureResponderEvent) => { g.current = { x0: px(e), y0: pageY(e), ok: !fn.current.off && !inSideScroller(e), on: false, dx: 0 }; },
+    onTouchStart: (e: GestureResponderEvent) => { const p = px(e); g.current = { x0: p, y0: pageY(e), ok: !fn.current.off && !inSideScroller(e), on: false, dx: 0, pager: false, last: p, lastT: Date.now(), v: 0 }; },
     onTouchMove: (e: GestureResponderEvent) => {
       const c = g.current; if (!c.ok) return;
-      const dx = px(e) - c.x0, dy = pageY(e) - c.y0;
-      if (!c.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; } if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return; c.on = true; }
+      const p = px(e), dx = p - c.x0, dy = pageY(e) - c.y0;
+      if (!c.on) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; }
+        if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+        c.on = true;
+        // toward another tab: the two pages travel together under the finger. anywhere else: this page just leans.
+        c.pager = !!(dx < 0 ? fn.current.tabs?.next && fn.current.next : fn.current.tabs?.prev && fn.current.prev);
+        if (c.pager) pagerBegin(Dimensions.get("window").width);
+      }
+      const now = Date.now(); if (now > c.lastT) c.v = (p - c.last) / (now - c.lastT); c.last = p; c.lastT = now;
       c.dx = dx;
+      if (c.pager) {
+        // only toward the side the swipe started for; pulling back past the start gives a little and no more
+        const toward = dx < 0 ? !!fn.current.tabs?.next : !!fn.current.tabs?.prev;
+        pagerMove(toward ? dx : dx * 0.25);
+        return;
+      }
       const has = dx < 0 ? fn.current.next : fn.current.prev;
       x.setValue(Math.max(-44, Math.min(44, dx * (has ? 0.1 : 0.3))));
     },
     onTouchEnd: () => {
       const c = g.current; if (!c.on) return; c.on = false;
+      if (c.pager) {
+        const W = Dimensions.get("window").width;
+        const far = Math.abs(c.dx) > W * 0.3 || (Math.abs(c.v) > 0.45 && Math.abs(c.dx) > 30 && Math.sign(c.v) === Math.sign(c.dx));
+        const go = far ? (c.dx < 0 ? (fn.current.tabs?.next ? fn.current.next : null) : (fn.current.tabs?.prev ? fn.current.prev : null)) : null;
+        if (go) { go(); pagerEnd(c.dx < 0 ? 1 : -1); } else pagerEnd(0);
+        return;
+      }
       back();
       if (c.dx < -64) fn.current.next?.(); else if (c.dx > 64) fn.current.prev?.();
     },
-    onTouchCancel: () => { g.current.on = false; back(); },
+    onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; back(); },
   };
   return { x, handlers };
 }

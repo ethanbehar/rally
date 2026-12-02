@@ -16,7 +16,7 @@ import { Icon } from "@/components/Icon";
 import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { ago, firstName, when } from "@/lib/format";
+import { ago, firstName, when, shortName } from "@/lib/format";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -178,6 +178,13 @@ export default function Home() {
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ scale: pull.y.interpolate({ inputRange: [0, 84], outputRange: [1, 1.08] }) }] }}>
       <Hero height={290} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
       </Hero>
+      {/* whose photo it is: pinned to the photo just under where the card's top edge rests, so it's tucked behind the
+          card until you pull the card down */}
+      {potw.data?.image_path ? (
+        <View accessibilityLabel="Photo of the week" style={{ position: "absolute", right: 12, top: insets.top + 210, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.5)", flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Icon name="camera" size={11} color="#fffdf6" /><T size={11.5} weight="bold" color="#fffdf6" asis lines={1}>photo of the week · {potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
+        </View>
+      ) : null}
     </Animated.View>
   );
   // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
@@ -205,11 +212,6 @@ export default function Home() {
     <View>
       {/* a window onto the photo of the week behind, with whose it is */}
       <View style={{ height: 200 + insets.top }}>
-        {potw.data?.image_path ? (
-          <View accessibilityLabel="Photo of the week" style={{ position: "absolute", right: 12, bottom: 48, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.45)", flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <Icon name="camera" size={11} color="#fffdf6" /><T size={11.5} weight="bold" color="#fffdf6" asis lines={1}>photo of the week · {potw.data.org_name ?? potw.data.author_name ?? "a student"}</T>
-          </View>
-        ) : null}
       </View>
       <HeroSheet style={{ paddingHorizontal: 8 }}>
         {/* the little pink and blue bar that sits on the photo just above the card */}
@@ -253,7 +255,7 @@ export default function Home() {
   );
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} prev={null}>
+    <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} nextTab prev={null}>
       <View style={{ flex: 1 }} {...pull.touch}>
       {fixedHero}
       {pull.note}

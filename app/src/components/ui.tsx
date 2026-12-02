@@ -119,9 +119,9 @@ function PushIn({ children }: { children: ReactNode }) {
 }
 
 /** A tab's content fades up a few points each time the tab is opened. */
-export function TabIn({ children, style, next, prev, swipeOff }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean }) {
+export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean }) {
   // swipe sideways to the page next door; at either end the page gives a little and springs back
-  const sw = useSideSwipe(next, prev, swipeOff);
+  const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab });
   return <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>{children}</Animated.View>;
 }
 

@@ -52,3 +52,25 @@ export const navGone = new Animated.Value(0);
 /** While you drag the pill along the tab bar: how far toward the next (+) or previous (-) tab, -1 to 1.
  *  The page leans the same way a little, like the prototype's. */
 export const navPull = new Animated.Value(0);
+
+// ---- swiping between tabs: the pages sit side by side in tab order, and the row follows your finger ----
+/** Which tab is showing (0 home … 3 you). Kept up to date by the tab layout. */
+export const tabNow = { index: 0, width: 390 };
+/** Where the row of pages is, as a tab position: 1 is social, 1.5 is halfway from social to campus. Only used while swiping. */
+export const pagerPos = new Animated.Value(0);
+/** The screen's width, for the pages' spacing. */
+export const pagerW = new Animated.Value(390);
+/** 1 while a swipe is in charge of where the pages are, 0 otherwise (a tapped tab arrives with its own soft shift). */
+export const pagerOn = new Animated.Value(0);
+let pagerBusy = 0, pagerFrom = 0;
+export function pagerBegin(width: number) { pagerBusy += 1; pagerFrom = tabNow.index; tabNow.width = width; pagerW.setValue(width); pagerPos.setValue(pagerFrom); pagerOn.setValue(1); }
+/** Finger moved `dx` px from where the swipe began. */
+export function pagerMove(dx: number) { pagerPos.setValue(pagerFrom - dx / tabNow.width); }
+/** Let go. `by` is -1, 0 or 1: the tab to settle on, relative to where the swipe started. */
+export function pagerEnd(by: number) {
+  const mine = pagerBusy;
+  Animated.timing(pagerPos, { toValue: pagerFrom + by, duration: by ? 240 : 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
+    // hand the pages back to the navigator once it has caught up with the tab change
+    setTimeout(() => { if (pagerBusy === mine) pagerOn.setValue(0); }, by ? 120 : 0);
+  });
+}

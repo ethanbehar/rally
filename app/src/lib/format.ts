@@ -37,6 +37,8 @@ export function initials(name: string): string {
 }
 
 export const firstName = (n?: string | null) => (n || "").split(" ")[0];
+/** "Alex Park" → "Alex P." : how a person is credited where everyone at school can see it. */
+export const shortName = (n?: string | null) => { const p = (n || "").trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0] ?? ""; };
 
 /** "Maya + 12 others saved" style proof line from friend names and a total. */
 export function proofLine(friendNames: string[], total: number, verb: string): string {

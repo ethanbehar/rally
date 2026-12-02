@@ -11,7 +11,7 @@ import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
 import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads } from "@/hooks/data";
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
-import { navGone, navPull, campusSearch, navHide, setNavHidden } from "@/lib/nav";
+import { navGone, navPull, campusSearch, navHide, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
@@ -27,6 +27,7 @@ function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: 
   // measured, not read from the window, so it is right after the static page hydrates
   const [W, setW] = useState(0);
   const x = useRef(new Animated.Value(index)).current;
+  tabNow.index = index;   // the swipe gesture needs to know which page it starts from
   useEffect(() => { onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the white pill glides to the chosen tab on the prototype's curve
   useEffect(() => { Animated.timing(x, { toValue: index, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); }, [index, x]);
@@ -148,6 +149,19 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
 
 import { useIsDark } from "@/lib/theme";
 import { statusTap } from "@/lib/nav";
+const softScene = (progress: Animated.AnimatedInterpolation<number> | Animated.Value) => ({ sceneStyle: {
+  opacity: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+  transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }],
+} });
+const off = Animated.subtract(1, pagerOn);
+/** One page's place: in the swiped row while a swipe is on, otherwise the soft shift. */
+const pagedScene = (progress: Animated.AnimatedInterpolation<number> | Animated.Value, i: number) => ({ sceneStyle: {
+  opacity: Animated.add(progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), pagerOn).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }),
+  transform: [{ translateX: Animated.add(
+    Animated.multiply(pagerOn, Animated.multiply(Animated.subtract(i, pagerPos), pagerW)),
+    Animated.multiply(off, progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] })),
+  ) }],
+} });
 export default function TabsLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -178,6 +192,7 @@ export default function TabsLayout() {
         </View>
       ) : null}
       <Tabs
+        {...({ detachInactiveScreens: false } as object)}
         screenOptions={{
           headerShown: false,
           // every tab is drawn up front on the page colour, so the first visit doesn't flash white
@@ -186,11 +201,13 @@ export default function TabsLayout() {
           // switching tabs slides the pages across, in the direction of the tab you picked
           // a short, soft shift toward the tab you picked, not a full-width swoosh
           transitionSpec: { animation: "timing", config: { duration: 220, easing: Easing.out(Easing.cubic) } },
-          sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }] } }),
+          // a tapped tab arrives with a short soft shift
+          sceneStyleInterpolator: ({ current }) => softScene(current.progress),
         }}
         tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />}
       >
-        {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} />)}
+        {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
+        {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i) }} />)}
       </Tabs>
       <LiveTaskBar />
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
