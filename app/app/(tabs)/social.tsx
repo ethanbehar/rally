@@ -154,10 +154,11 @@ export default function Social() {
               {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -9 : 0, borderRadius: 10, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /></View>)}
             </Pressable>
           ) : null}
-          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ display: "flex", alignSelf: "flex-end", flexDirection: "row", alignItems: "center", gap: 6, height: 22, paddingHorizontal: 9, borderRadius: 11, backgroundColor: "rgba(30,20,15,0.32)", marginTop: 14, opacity: pressed ? 0.7 : 1 })}>
-            {out.length ? <LiveDot /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(255,253,246,0.6)" }} />}
+          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ position: "absolute", top: 9, right: run.length && !space ? (Math.min(run.length, 3) * 17 + 30) : 0, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(30,20,15,0.32)", opacity: pressed ? 0.7 : 1 })}>
+            <Icon name="people" size={12} color="rgba(255,253,246,0.85)" />
             <T size={11.5} weight="semi" color="rgba(255,253,246,0.92)">{out.length ? `${out.length} out now` : "nobody out"}</T>
           </Pressable>
+          <View style={{ height: 36 }} />
         </View>
       </Animated.View>
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}

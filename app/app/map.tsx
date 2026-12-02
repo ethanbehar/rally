@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { Avatar, Button, Row, Sheet, T, useToast } from "@/components/ui";
-import { placed } from "@/lib/places";
+import { nearName, placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
 import { useFeed, useFriendLocations, useMe, usePins, useShareGroups } from "@/hooks/data";
@@ -33,6 +33,12 @@ const CAMPUS = { latitude: 42.7302, longitude: -73.6788 };
 // as far as the map goes by default: campus plus the town around it
 const AREA = { ...CAMPUS, latitudeDelta: 0.07, longitudeDelta: 0.1 };
 
+/** "40m", "2h": how long someone has been at the spot they're at. */
+function stayed(l: any) {
+  const since = l.arrive_at && new Date(l.arrive_at).getTime() < Date.now() ? l.arrive_at : l.here_since ?? l.updated_at;
+  const m = Math.max(1, Math.round((Date.now() - new Date(since).getTime()) / 60000));
+  return m < 60 ? `${m}m` : m < 60 * 24 ? `${Math.floor(m / 60)}h${m % 60 >= 10 && m < 600 ? ` ${m % 60}m` : ""}` : `${Math.floor(m / 1440)}d`;
+}
 export default function MapScreen() { return <MapPane />; }
 
 /** The friends map. On its own it is the /map page; the social tab also keeps one behind its chats (`embedded`)
@@ -88,6 +94,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   // it follows your finger and settles on whichever rest a flick was heading for ----
   const TUCK = 56, PEEK = 132 + insets.bottom, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64);
   const RESTS = [TUCK, PEEK, OPEN, FULL];
+  const CARD = 236 + insets.bottom;   // a person's card only needs this much
   const h = useRef(new Animated.Value(PEEK)).current;
   const tuckP = useMemo(() => h.interpolate({ inputRange: [TUCK, PEEK], outputRange: [1, 0], extrapolate: "clamp" }), [h, TUCK, PEEK]);   // 1 when the card is down to just its search pill
   const at = useRef(PEEK);                       // where the sheet is resting
@@ -142,8 +149,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   }), []);   // eslint-disable-line react-hooks/exhaustive-deps
   closeRef.current = close;
   const flying = useRef(0);   // when we last moved the map ourselves, so that move is not read as you looking around
-  const fly = (lat: number, lng: number) => { flying.current = Date.now(); map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400); };
-  const openFriend = (l: any) => { setEv(null); setPinSel(null); setWho(l); fly(l.lat, l.lng); snap(true); };
+  const fly = (lat: number, lng: number, lift = 0) => { flying.current = Date.now(); map.current?.animateToRegion?.({ latitude: lat - lift, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400); };
+  // a person's card is short, and the map slides so they sit above it instead of under it
+  const openFriend = (l: any) => { setEv(null); setPinSel(null); setWho(l); fly(l.lat, l.lng, 0.0011); settle(CARD); };
   const openEvent = (e: any) => { setWho(null); setPinSel(null); setEv(e); if (e.lat && e.lng) fly(e.lat, e.lng); snap(true); };
   const clear = () => { setWho(null); setEv(null); setPinSel(null); setTaskSel(null); setListAll(false); };
 
@@ -161,11 +169,12 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   // the map stays on campus and the town around it. friends sharing from further away are counted on a chip;
   // tapping it lifts the limit and fits them in, and "back to campus" brings you home.
   const [away, setAway] = useState(false);
+  const [awayAt, setAwayAt] = useState<{ latitude: number; longitude: number } | null>(null);   // jumped to a friend far away: the map stays around them
   const offCampus = out.filter((l) => Math.hypot((l.lat - CAMPUS.latitude) * 111, (l.lng - CAMPUS.longitude) * 81.5) > 2.2);
   const seeAway = () => { setAway(true); flying.current = Date.now(); setTimeout(() => map.current?.fitToCoordinates?.([CAMPUS, ...offCampus.map((l) => ({ latitude: l.lat, longitude: l.lng }))], { edgePadding: { top: 120, right: 60, bottom: 220, left: 60 }, animated: true }), 60); };
   // jump straight to a friend who's off the map: the campus limit lifts, then the map lands on them with their card up
-  const jumpTo = (l: any) => { setAway(true); setEv(null); setPinSel(null); setTaskSel(null); setWho(l); flying.current = Date.now(); setTimeout(() => { map.current?.animateToRegion?.({ latitude: l.lat, longitude: l.lng, latitudeDelta: 0.012, longitudeDelta: 0.012 }, 0); snap(true); }, 80); };
-  const backHome = () => { flying.current = Date.now(); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
+  const jumpTo = (l: any) => { setAwayAt({ latitude: l.lat, longitude: l.lng }); setAway(true); setEv(null); setPinSel(null); setTaskSel(null); setWho(l); flying.current = Date.now(); setTimeout(() => { map.current?.animateToRegion?.({ latitude: l.lat - 0.0011, longitude: l.lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 0); settle(CARD); }, 80); };
+  const backHome = () => { flying.current = Date.now(); setAwayAt(null); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
   const nearLoc = near && !whoSel && !ev && !pinSel && !taskSel ? out.find((l) => l.user_id === near) ?? null : null;
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
@@ -214,24 +223,30 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   return (
     <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
-      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
-        {shown.map((l) => (
-          <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
-            <View style={{ alignItems: "center" }}>
-              <View style={{ borderRadius: 28, borderWidth: 3, borderColor: who?.user_id === l.user_id || nearLoc?.user_id === l.user_id ? c.rose : "#f3ece0", transform: [{ scale: nearLoc?.user_id === l.user_id ? 1.18 : 1 }] }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
-              {open ? label(firstName(l.user?.full_name)) : null}
-              {open && l.heading && who?.user_id !== l.user_id ? <View style={{ marginTop: 2, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.78)" }}><Row gap={3}><Icon name="walk" size={10} color="#fffdf6" stroke={2.4} /><T size={10} weight="bold" color="#fffdf6" asis>near {l.heading}</T></Row></View> : null}
-              {who?.user_id === l.user_id && l.heading ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><Row gap={4}><Icon name="walk" size={11} color="#4E4440" stroke={2.4} /><T size={11} weight="bold" color="#4E4440" asis>near {l.heading}</T></Row></View> : null}
-              {who?.user_id === l.user_id && l.place_name ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>at {l.place_name} · {ago(l.updated_at)}</T></View> : null}
-            </View>
-          </Marker>
-        ))}
+      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={away && !awayAt ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.03, longitudeDelta: 0.04 } : away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+        {shown.map((l) => {
+          const focus = who?.user_id === l.user_id || nearLoc?.user_id === l.user_id;
+          return (
+            <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
+              <View style={{ alignItems: "center" }}>
+                <View style={[{ borderRadius: 28, borderWidth: 3, borderColor: focus ? c.rose : "#f3ece0", transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
+                {open ? label(firstName(l.user?.full_name)) : null}
+                {open && focus ? (
+                  <View style={[{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }, Platform.OS === "web" ? ({ animationName: "rl-fadein", animationDuration: "220ms" } as object) : null]}>
+                    <Row gap={4}>{l.heading ? <Icon name="walk" size={11} color="#4E4440" stroke={2.4} /> : null}<T size={11} weight="bold" color="#4E4440" asis>{whereText(l)}{l.heading ? "" : ` · ${stayed(l)}`}</T></Row>
+                  </View>
+                ) : null}
+              </View>
+            </Marker>
+          );
+        })}
         {/* you, where your phone says you are: your own photo in a blue ring, so you can tell yourself from your friends */}
         {spot ? (
           <Marker key="me" coordinate={{ latitude: spot.lat, longitude: spot.lng }} onPress={() => fly(spot.lat, spot.lng)}>
             <View style={{ alignItems: "center" }}>
               <View style={{ borderRadius: 30, borderWidth: 3, borderColor: "#7fd3e6", padding: 2, backgroundColor: "rgba(127,211,230,0.28)" }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} size={40} /></View>
               <View style={{ marginTop: -7, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "#7fd3e6" }}><T size={10} weight="black" color="#1f3a44">you</T></View>
+              {open ? <View style={{ marginTop: 3, paddingHorizontal: 8, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,58,68,0.72)" }}><T size={10.5} weight="bold" color="#e7f7fb" asis>{whereText({ heading: null, place_name: nearName(spot.lat, spot.lng), lat: spot.lat, lng: spot.lng })}</T></View> : null}
             </View>
           </Marker>
         ) : null}
@@ -288,17 +303,14 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         const dx = (l.lng - CAMPUS.longitude) * 81.5, dy = (l.lat - CAMPUS.latitude) * 111;   // km east and north of campus
         const km = Math.hypot(dx, dy), ux = dx / km, uy = -dy / km;                             // screen y runs downward
         const W = winRef.current, top = insets.top + 118, bot = winH - 240, cx = W / 2, cy = (top + bot) / 2;
-        const hw = W / 2 - 34, hh = (bot - top) / 2;
+        const hw = W / 2, hh = (bot - top) / 2;
         const k = Math.min(hw / Math.max(Math.abs(ux), 0.001), hh / Math.max(Math.abs(uy), 0.001));
         const x = cx + ux * k, y = cy + uy * k + (i % 2 ? 26 : -26) * Math.floor((i + 1) / 2) * (Math.abs(ux) > Math.abs(uy) ? 1 : 0);
         const mi = km * 0.621;
         return (
-          <Pressable key={l.user_id} accessibilityLabel={`Jump to ${l.user?.full_name ?? "friend"}`} onPress={() => jumpTo(l)}
-            style={({ pressed }) => ({ position: "absolute", left: x - 27, top: y - 27, alignItems: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-            <View style={{ borderRadius: 28, borderWidth: 3, borderColor: "#f3ece0", shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
-            <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.96)" }}>
-              <T size={10.5} weight="bold" color="#4E4440" asis>{mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi {Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? "→" : "←") : (uy > 0 ? "↓" : "↑")}</T>
-            </View>
+          <Pressable key={l.user_id} accessibilityLabel={`Jump to ${l.user?.full_name ?? "friend"}, ${mi < 10 ? mi.toFixed(1) : Math.round(mi)} miles away`} onPress={() => jumpTo(l)} hitSlop={8}
+            style={({ pressed }) => ({ position: "absolute", left: x - 18, top: y - 18, opacity: pressed ? 1 : 0.78, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <View style={{ borderRadius: 20, borderWidth: 2, borderColor: "rgba(243,236,224,0.85)" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>
           </Pressable>
         );
       }) : null}
@@ -308,16 +320,6 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           <T size={12.5} weight="bold" color="#4E4440">back to campus</T>
         </Pressable>
       ) : null}
-      {/* whoever the map is centred nearest: tap for their card */}
-      {nearLoc ? (
-        <Animated.View style={{ position: "absolute", left: 0, right: 0, alignItems: "center", bottom: Animated.add(h, 10) }}>
-          <Pressable accessibilityLabel={`Open ${nearLoc.user?.full_name ?? "friend"}`} onPress={() => openFriend(nearLoc)} style={({ pressed }) => ({ height: 44, paddingLeft: 5, paddingRight: 14, borderRadius: 22, backgroundColor: "rgba(255,253,246,0.96)", flexDirection: "row", alignItems: "center", gap: 9, transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } })}>
-            <View style={{ borderRadius: 19, borderWidth: 2, borderColor: c.rose }}><Avatar name={nearLoc.user?.full_name ?? "?"} path={nearLoc.user?.avatar_path} size={30} /></View>
-            <View><T size={13.5} weight="black" color="#4E4440" asis>{firstName(nearLoc.user?.full_name)}</T><T size={11.5} color="#7a6d66" asis>{whereText(nearLoc)}</T></View>
-            <Icon name="chevron" size={12} color="#7a6d66" />
-          </Pressable>
-        </Animated.View>
-      ) : null}
       {/* the sheet */}
       <Animated.View style={{ position: "absolute", left: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), right: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), bottom: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, insets.bottom + 10] }), height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
         {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
@@ -325,7 +327,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 4] }), opacity: tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></Animated.View>
         {/* something on the map is open: it takes the whole card (no search bar), with a round close button, the way Apple Maps does */}
         {detail ? (
-          <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { clear(); settle(PEEK); }} style={({ pressed }) => ({ position: "absolute", top: 10, right: 12, zIndex: 4, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+          <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ position: "absolute", top: 10, right: 12, zIndex: 4, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
             <Icon name="close" size={14} color={c.ink} stroke={2.6} />
           </Pressable>
         ) : null}
