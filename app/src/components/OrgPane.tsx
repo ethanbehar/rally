@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
+import { ago } from "@/lib/format";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { useState } from "react";
 import { useMe, useOrg } from "@/hooks/data";
@@ -28,6 +29,7 @@ export function OrgPane({ orgId }: { orgId: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [about, setAbout] = useState(false);
+  const activity = useQuery({ queryKey: ["orgActivity", orgId], queryFn: () => api.orgActivity(orgId), enabled: about && !!mine });
   const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
   if (!o) return <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
@@ -130,7 +132,12 @@ export function OrgPane({ orgId }: { orgId: string }) {
         </View>
         <View style={{ gap: 3, marginTop: -4 }}>
           <T size={24} weight="display" asis>{o.name}</T>
-          <Row gap={6}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.muted }} /><T size={14} color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T></Row>
+          <Row gap={12}>
+            {/* how lively the chat is, only when it says something good */}
+            {activity.data?.today ? <Row gap={6}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#4E9A6B" }} /><T size={14} color={c.muted2}>{activity.data.today} message{activity.data.today === 1 ? "" : "s"} today</T></Row>
+              : activity.data?.last_at && Date.now() - new Date(activity.data.last_at).getTime() < 3 * 864e5 ? <Row gap={6}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#4E9A6B" }} /><T size={14} color={c.muted2}>active {ago(activity.data.last_at)}</T></Row> : null}
+            <Row gap={6}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.muted }} /><T size={14} color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T></Row>
+          </Row>
           {mine?.title || officer ? <T size={13} color={c.muted2}>you're {mine?.title ?? mine?.role} here</T> : null}
         </View>
         <Row gap={8}>

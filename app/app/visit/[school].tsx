@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Avatar, Button, Loading, Row, T } from "@/components/ui";
 import { when } from "@/lib/format";
@@ -30,6 +31,22 @@ export default function Visit() {
       return { school: ((s.data ?? []) as any[])[0] ?? null, events: (ev.data ?? []) as any[], orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) as any };
     },
   });
+  // schools you've looked at, kept on this device, so you can flip between them and see them side by side
+  const [seen, setSeen] = useState<string[]>([]);
+  useEffect(() => {
+    AsyncStorage.getItem("rally.visit.schools").then((v) => {
+      const list = [String(school).toLowerCase(), ...((v ? JSON.parse(v) : []) as string[]).filter((x) => x !== String(school).toLowerCase())].slice(0, 4);
+      setSeen(list); AsyncStorage.setItem("rally.visit.schools", JSON.stringify(list)).catch(() => {});
+    }).catch(() => setSeen([String(school).toLowerCase()]));
+  }, [school]);
+  const others = seen.slice(1, 3);
+  const cmp = useQueries({ queries: [String(school).toLowerCase(), ...others].map((k) => ({ queryKey: ["visitFacts", k], queryFn: async () => {
+    const [sc, ev, og, qa, inc] = await Promise.all([supabase.rpc("public_school", { short: k }), supabase.rpc("public_events", { short: k }), supabase.rpc("public_orgs", { short: k }), supabase.rpc("public_answers", { short: k }), supabase.rpc("incoming_public", { short: k })]);
+    const orgs = (og.data ?? []) as any[];
+    const kinds = Object.entries(orgs.reduce((a: Record<string, number>, o: any) => { a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+    const week = ((ev.data ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() < Date.now() + 7 * 864e5).length;
+    return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: orgs.length, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data as any)?.guides ?? 0 };
+  }, staleTime: 300_000 })) });
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
   const d = q.data;
   if (!d?.school) {
@@ -61,6 +78,31 @@ export default function Visit() {
             </Row>
             <Button kind="blue" label={`i got in · join the class of '${String(d.inc.year).slice(2)}`} onPress={() => router.push(`/incoming/${school}` as never)} />
             <T size={12} color={c.muted2}>current students are verified with their school email. no dms with strangers, chats stay in rally.</T>
+          </View>
+        ) : null}
+        {/* flip between the schools you're looking at */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {seen.map((k) => { const on = k === String(school).toLowerCase(); return (
+            <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card }}>
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? "#8fdcec" : c.muted }} /><T size={14} weight="bold" asis color={on ? c.bg : c.ink}>{k.toUpperCase()}</T>
+            </Pressable>
+          ); })}
+          <Pressable onPress={() => router.push("/visit?add=1" as never)} style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, justifyContent: "center" }}><T size={14} weight="bold" color={c.muted2}>+ add a school</T></Pressable>
+        </ScrollView>
+        {others.length && cmp.every((x) => x.data) ? (
+          <View style={{ padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+            <T size={16} weight="black">side by side</T>
+            <T size={12.5} color={c.muted2}>each school as its students show it. no rankings.</T>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              {cmp.map((x) => x.data!).map((d2) => (
+                <Pressable key={d2.key} onPress={() => d2.key !== String(school).toLowerCase() && router.replace(`/visit/${d2.key}`)} style={{ flex: 1, minWidth: 0, gap: 8, padding: 10, borderRadius: 14, backgroundColor: d2.key === String(school).toLowerCase() ? c.soft : "transparent" }}>
+                  <View><T size={15} weight="black" asis lines={1}>{d2.name}</T>{d2.city ? <T size={11.5} color={c.muted2} asis lines={1}>{d2.city}</T> : null}</View>
+                  {([["this week", `${d2.week} event${d2.week === 1 ? "" : "s"}`], ["clubs on rally", String(d2.orgs)], ["big on", d2.kinds.join(", ") || "–"], ["questions answered", String(d2.answers)], ["students helping", String(d2.guides)]] as [string, string][]).map(([l, v]) => (
+                    <View key={l}><T size={11} weight="bold" color={c.muted2}>{l}</T><T size={13.5} weight="bold" asis lines={2}>{v}</T></View>
+                  ))}
+                </Pressable>
+              ))}
+            </View>
           </View>
         ) : null}
         <T size={20} weight="display">coming up</T>

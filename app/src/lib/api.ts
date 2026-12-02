@@ -328,6 +328,7 @@ export type IncomingRequest = { id: string; email: string; full_name: string; cl
 export const incomingRequests = async () => (check(await supabase.rpc("incoming_requests_admin")) ?? []) as IncomingRequest[];
 export const decideIncoming = async (r: string, ok: boolean) => check(await supabase.rpc("decide_incoming", { r, ok }));
 export const letterUrl = async (path: string) => (await supabase.storage.from("letters").createSignedUrl(path, 600)).data?.signedUrl ?? null;
+export const orgActivity = async (o: string) => check(await supabase.rpc("org_activity", { o })) as { today: number; last_at: string | null } | null;
 export const startDm = async (other: string) => check(await supabase.rpc("start_dm", { other })) as string;
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
 
