@@ -1,5 +1,7 @@
 import { tap } from "@/lib/haptics";
 import { NotifyPromptHost } from "@/components/NotifyPrompt";
+import { TownPostHost } from "@/components/Local";
+import { openTownPost, useScope } from "@/lib/scope";
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,7 @@ const TABS: { name: string; label: string; icon: IconName }[] = [
 
 function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: (name: string) => void; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number }) {
   const c = useColors();
+  const town = useScope() === "town";
   const scheme = useIsDark() ? "dark" : "light";
   // measured, not read from the window, so it is right after the static page hydrates
   const [W, setW] = useState(0);
@@ -78,7 +81,7 @@ function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: 
                 {t.name === "you" && me ? <View style={{ borderRadius: 13, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.roseInk : c.muted} />}
               </View>
               <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
-                <T size={12} weight="bold" color={on ? c.roseInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.label}</T>
+                <T size={12} weight="bold" color={on ? c.roseInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
               </Animated.View>
               {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: -1, left: "50%", marginLeft: 1 }} /> : null}
             </Animated.View>
@@ -98,6 +101,7 @@ const QUICK: { label: string; icon: IconName; tint: "butter" | "soft" | "tan" | 
 
 function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: number; tab: string }) {
   const c = useColors();
+  const town = useScope() === "town";
   const dark = useIsDark();
   const [open, setOpen] = useState(false);
   const turn = useRef(new Animated.Value(0)).current;
@@ -108,6 +112,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   }, [open, turn, fade]);
   const pick = (to: string) => { setOpen(false); router.push(to as never); };
   const dock = { position: "absolute" as const, right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] };
+  if (tab === "campus" && town) return null;   // the local page has its own search
   if (tab === "campus") {
     return (
       <Animated.View style={dock}>
@@ -140,7 +145,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: -10, top: -20, zIndex: 0, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "-12deg" }] }}>
           <Image source={require("../../assets/goose.png")} style={{ width: 35, height: 34 }} contentFit="contain" />
         </Animated.View>
-        <Bounce label="Post something" scale={0.9} onPress={() => pick("/compose?kind=task")} onLongPress={() => { setNavHidden(false); setOpen(true); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
+        <Bounce label="Post something" scale={0.9} onPress={() => (town ? openTownPost() : pick("/compose?kind=task"))} onLongPress={() => { setNavHidden(false); if (town) openTownPost(); else setOpen(true); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "0deg"] }) }] }}><Icon name="plus" size={24} color="#fffdf6" stroke={2.8} /></Animated.View>
         </Bounce>
       </Animated.View>
@@ -193,6 +198,7 @@ export default function TabsLayout() {
         </View>
       ) : null}
       <NotifyPromptHost />
+      <TownPostHost />
       <Tabs
         {...({ detachInactiveScreens: false } as object)}
         screenOptions={{

@@ -18,6 +18,8 @@ import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, He
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when, shortName } from "@/lib/format";
+import { TownFeed } from "@/components/Local";
+import { setScope, useScope } from "@/lib/scope";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -48,6 +50,8 @@ export default function Home() {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
+  const town = useScope() === "town";   // the town side: same page, the town's banner and feed
+  const townName = (school.data?.city ?? "town").split(",")[0];
   // saving shows at once; the server catches up behind it, and it flips back only if that fails
   const saveRun = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
   const save = { mutate: ([id, next]: [string, "saved" | null]) => {
@@ -187,11 +191,12 @@ export default function Home() {
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ scale: pull.y.interpolate({ inputRange: [0, 84], outputRange: [1, 1.08] }) }] }}>
-      <Hero height={290} photo={publicUrl("media", heroCover) ?? BANNERS.campus}>
+      <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : publicUrl("media", heroCover) ?? BANNERS.campus}>
       </Hero>
       {/* whose photo it is: pinned to the photo just under where the card's top edge rests, so it's tucked behind the
           card until you pull the card down */}
-      {potw.data?.image_path ? (
+      {town ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(214,140,60,0.42)" }} /> : null}
+      {!town && potw.data?.image_path ? (
         <View accessibilityLabel="Photo of the week" style={{ position: "absolute", right: 12, top: insets.top + 210, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.5)", flexDirection: "row", alignItems: "center", gap: 5 }}>
           <Icon name="camera" size={11} color="#fffdf6" /><T size={11.5} weight="bold" color="#fffdf6" asis lines={1}>photo of the week · {potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
         </View>
@@ -232,17 +237,17 @@ export default function Home() {
           </View>
         </View>
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
-          <Icon name="cap" size={24} color={c.ink} />
+          <Icon name={town ? "pin" : "cap"} size={24} color={c.ink} />
           <Pressable accessibilityLabel="Sort and communities" accessibilityState={{ expanded: spaceOpen }} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-            <T size={26} weight="display" asis>{school.data?.short_name ?? "campus"}</T>
+            <T size={26} weight="display" asis>{town ? townName : school.data?.short_name ?? "campus"}</T>
             <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
-          <Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
-          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable>
+          {town ? null : <><Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable></>}
         </Row>
         <View />
-        {hosting.map((h) => (
+        {(town ? [] : hosting).map((h) => (
           <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: 18, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
             <View style={{ borderRadius: 15, borderWidth: 2, borderColor: c.card }}>
               {h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42, borderRadius: 13 }} contentFit="cover" /> : <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: c.blue }} />}
@@ -254,7 +259,7 @@ export default function Home() {
             {h.going ? <T size={13} weight="black" color={c.muted2} style={{ paddingHorizontal: 8 }}>+{h.going}</T> : <Icon name="chevron" size={14} color={c.muted} />}
           </Pressable>
         ))}
-        {checkins.map((i) => (
+        {(town ? [] : checkins).map((i) => (
           <CheckInCard key={i.event.id} e={i.event} onAnswer={async (going) => {
             setAnswered({ ...answered, [i.event.id]: true });
             try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? "you're going" : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
@@ -277,11 +282,11 @@ export default function Home() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        data={rows}
+        data={town ? [] : rows}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
         ListFooterComponent={
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130 }}>
-            {rows.length ? (
+            {!town && rows.length ? (
               <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
                 <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, marginBottom: 4 }}><Icon name="check" size={18} color={c.ink} stroke={2.6} /></View>
                 <T size={16} weight="bold">you're all caught up</T>
@@ -292,7 +297,7 @@ export default function Home() {
           </View>
         }
         ListHeaderComponent={header}
-        ListEmptyComponent={feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
+        ListEmptyComponent={town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
@@ -341,8 +346,8 @@ export default function Home() {
               </Row>
               <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 16, paddingBottom: 6 }}>your communities</T>
               {[
-                { key: "school", icon: "cap" as const, tint: c.pink, title: (school.data?.short_name ?? "your school").toLowerCase(), sub: "your school", on: true, go: () => setSpaceOpen(false) },
-                { key: "town", icon: "pin" as const, tint: c.tan, title: (school.data?.city ?? "around town").split(",")[0].toLowerCase(), sub: "places students go, and deals", on: false, go: () => { setSpaceOpen(false); router.push("/town"); } },
+                { key: "school", icon: "cap" as const, tint: c.pink, title: (school.data?.short_name ?? "your school").toLowerCase(), sub: "your school", on: !town, go: () => { setSpaceOpen(false); setScope("school"); toTop(); } },
+                { key: "town", icon: "pin" as const, tint: c.tan, title: (school.data?.city ?? "around town").split(",")[0].toLowerCase(), sub: "places, things to do and what's on in town", on: town, go: () => { setSpaceOpen(false); setScope("town"); toTop(); } },
                 { key: "alumni", icon: "star" as const, tint: c.blue, title: `${(school.data?.short_name ?? "").toLowerCase()} alumni`, sub: "opens when you graduate", on: false, go: () => { setSpaceOpen(false); router.push("/alumni"); } },
               ].map((r) => (
                 <Pressable key={r.key} onPress={r.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 58, paddingHorizontal: 10, borderRadius: 12, backgroundColor: r.on ? c.soft : pressed ? c.press : "transparent" })}>

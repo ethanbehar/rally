@@ -866,6 +866,14 @@ export async function visits() {
 export async function postVisit(a: { place: string; category: string; caption?: string; image_path?: string | null }) { check(await supabase.from("visits").insert({ place: a.place.trim(), category: a.category, caption: a.caption?.trim() || null, image_path: a.image_path ?? null })); }
 export const likeVisit = (id: string, on: boolean) => flip("visit_likes", "visit_id", id, on);
 export async function deleteVisit(id: string) { check(await supabase.from("visits").delete().eq("id", id)); }
+// ---------- the local side: places with things to do, and check-ins ----------
+export type LocalPlace = { id: string; name: string; category: string; area: string | null; blurb: string | null; kind: string | null; tags: string[]; image_path: string | null; when_text: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; went: number; acts: { id: string; label: string; up: number; mine: boolean }[] };
+export const localPlaces = async () => (check(await supabase.rpc("local_places")) ?? []) as LocalPlace[];
+export const voteAct = async (id: string, on: boolean) => check(await supabase.rpc("vote_act", { a: id, on_: on }));
+export const addAct = async (placeId: string, label: string) => check(await supabase.rpc("add_act", { p: placeId, l: label }));
+export const placeCheckIn = async (a: { place_id: string; activity?: string | null; image_path?: string | null; caption?: string | null; lat?: number | null; lng?: number | null }) =>
+  check(await supabase.rpc("place_check_in", { p: a.place_id, act: a.activity ?? null, img: a.image_path ?? null, cap: a.caption ?? null, la: a.lat ?? null, ln: a.lng ?? null }));
+
 // ---------- news access for orgs ----------
 export const NEWS_CATS = [["campus", "campus news", "clubs and orgs sharing campus-wide news"], ["deals", "deals", "student discounts and offers from local partners"], ["stugov", "student gov", "senate, union and class council updates"], ["press", "student press", "student publications"], ["official", "official", "school departments · registrar, dining, housing, safety"]] as const;
 export const newsCatLabel = (c?: string | null) => NEWS_CATS.find((x) => x[0] === c)?.[1] ?? c ?? "news";

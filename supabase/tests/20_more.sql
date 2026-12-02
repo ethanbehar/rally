@@ -676,3 +676,18 @@ begin
   assert (select news_cat from public.posts where id = p) = 'campus', 'news post carries its category';
   delete from public.posts where id = p; delete from public.news_requests where id = r; update public.orgs set news_cat = null where id = o;
 end $$;
+
+-- local: add a thing to do at a place, vote it, check in
+do $$
+declare u uuid; p uuid; a uuid; v uuid; j jsonb;
+begin
+  select id into u from public.profiles where school_id is not null limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  p := public.add_place('Test Park', 'outdoors');
+  a := public.add_act(p, 'Watch the sunset');
+  v := public.place_check_in(p, 'watch the sunset', null, 'nice');
+  select x into j from jsonb_array_elements(public.local_places()) x where x ->> 'id' = p::text;
+  assert (j ->> 'went')::int = 1 and (j -> 'acts' -> 0 ->> 'up')::int = 1 and (j -> 'acts' -> 0 ->> 'mine')::boolean, 'check-in and vote show on the place';
+  perform public.vote_act(a, false);
+  delete from public.visits where id = v; delete from public.places where id = p;
+end $$;

@@ -1,5 +1,7 @@
 import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
+import { LocalExplore } from "@/components/Local";
+import { setScope, useScope } from "@/lib/scope";
 import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
@@ -26,6 +28,7 @@ const SUBS = ["events", "orgs", "tasks", "people"] as const;
 
 export default function Campus() {
   const c = useColors();
+  const town = useScope() === "town";
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ seg?: Seg }>();
   const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
@@ -151,16 +154,21 @@ export default function Campus() {
       <Logo height={42} />
       <View>
         <T size={30} weight="display" color={cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>campus</T>
-        <Row gap={4}><T size={12} weight="regular" color="rgba(255,253,246,0.85)" style={{ lineHeight: 14 }}>everything at {(school.data?.short_name ?? "your school").toLowerCase()}</T><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color="rgba(255,253,246,0.85)" stroke={2.4} /></View></Row>
+        <Pressable accessibilityLabel="Switch to local" hitSlop={10} onPress={() => setScope("town")}><Row gap={4}><T size={12} weight="regular" color="rgba(255,253,246,0.85)" style={{ lineHeight: 14 }}>everything at {(school.data?.short_name ?? "your school").toLowerCase()}</T><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color="rgba(255,253,246,0.85)" stroke={2.4} /></View></Row></Pressable>
       </View>
     </Row>
   );
 
+  if (town) return (
+    <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/you")} prev={() => router.navigate("/social")} nextTab prevTab>
+      <LocalExplore top={Math.max(insets.top - 12, 6)} />
+    </TabIn>
+  );
   return (
     <TabIn style={{ backgroundColor: c.bg }}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
       prev={seg === "home" ? () => router.navigate("/social") : () => setSeg("home")} nextTab={seg === "home"} prevTab={seg === "home"}>
-      {showHome ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
+      {showHome ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <>
         <BannerBack y={pageY} h={250 + insets.top}>
