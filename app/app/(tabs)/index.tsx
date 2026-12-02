@@ -24,7 +24,6 @@ import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, useColors } from "@/lib/theme";
 import { dollars } from "@/lib/taskFlow";
 
-const NO_BOUNCE = { overscrollBehavior: "none" } as object;
 
 export default function Home() {
   const c = useColors();
@@ -259,10 +258,10 @@ export default function Home() {
       <View style={{ flex: 1 }} {...pull.touch}>
       {fixedHero}
       {pull.note}
-      <Animated.View style={{ flex: 1, transform: [{ translateY: pull.y }] }}>
+      <Animated.View style={{ flex: 1, transform: [{ translateY: pull.shift }] }}>
       <FlatList
         ref={list}
-        style={NO_BOUNCE}
+        style={pull.listStyle}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}

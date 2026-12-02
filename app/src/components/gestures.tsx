@@ -15,14 +15,28 @@ const pageY = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; re
  * On the phone build the system pull-to-refresh does this; on the web there is none, so this is it.
  * Spread `touch` on a wrapper, move the content by `y`, call `onScroll` from the list, and render `note`.
  */
+// iPhones and iPads rubber-band a list on their own, and a flick that reaches the top carries on into that bounce.
+// There the pull is read from the bounce itself. Other browsers stop dead at the top, so the pull is done by hand.
+const rubber = web && typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && (navigator.maxTouchPoints ?? 0) > 1));
 export function usePull(onRefresh: () => unknown, offset = 6) {
   const c = useColors();
   const top = useSafeAreaInsets().top + offset;
-  const y = useRef(new Animated.Value(0)).current;
-  const at = useRef({ scroll: 0, start: null as number | null, pulled: 0 });
+  const y = useRef(new Animated.Value(0)).current;        // how far it's pulled (drives the note and the banner's stretch)
+  const hold = useRef(new Animated.Value(0)).current;     // the list held down a little while new stuff loads
+  const at = useRef({ scroll: 0, start: null as number | null, pulled: 0, touching: false, min: 0, busy: false });
   const [label, setLabel] = useState("pull for new stuff");
-  const settle = (to = 0) => Animated.timing(y, { toValue: to, duration: 320, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
-  const touch = useMemo(() => (!web ? {} : {
+  const settle = (to = 0, v = y) => Animated.timing(v, { toValue: to, duration: 320, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
+  const refresh = (heldBy: Animated.Value) => {
+    at.current.busy = true;
+    setLabel("getting new stuff…");
+    settle(40, heldBy); if (heldBy !== y) y.setValue(40);
+    Promise.resolve(onRefresh()).catch(() => {}).finally(() => setTimeout(() => { at.current.busy = false; settle(0, heldBy); if (heldBy !== y) settle(0, y); setLabel("pull for new stuff"); }, 450));
+  };
+  const touch = useMemo(() => (!web ? {} : rubber ? {
+    onTouchStart: () => { at.current.touching = true; at.current.min = 0; },
+    onTouchEnd: () => { const s = at.current; s.touching = false; if (s.min < -64 && !s.busy) refresh(hold); },
+    onTouchCancel: () => { at.current.touching = false; },
+  } : {
     onTouchStart: (e: GestureResponderEvent) => { at.current.start = at.current.scroll <= 0 ? pageY(e) : null; at.current.pulled = 0; },
     onTouchMove: (e: GestureResponderEvent) => {
       const s = at.current;
@@ -38,12 +52,18 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
       const go = s.pulled > 50;
       s.start = null; s.pulled = 0;
       if (!go) { settle(); return; }
-      setLabel("getting new stuff…");
-      settle(40);
-      Promise.resolve(onRefresh()).catch(() => {}).finally(() => setTimeout(() => { settle(); setLabel("pull for new stuff"); }, 450));
+      refresh(y);
     },
   }), [onRefresh]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current.scroll = e.nativeEvent.contentOffset.y; };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const s = at.current, o = e.nativeEvent.contentOffset.y;
+    s.scroll = o;
+    if (!rubber || s.busy) return;
+    if (o < 0) {
+      if (s.touching) { s.min = Math.min(s.min, o); setLabel(o < -64 ? "let go" : "pull for new stuff"); }
+      y.setValue(Math.min(84, -o));
+    } else y.setValue(0);
+  };
   const note: ReactNode = !web ? null : (
     <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 12, 34], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 84], outputRange: [-8, 22] }) }, { scale: y.interpolate({ inputRange: [0, 50, 84], outputRange: [0.9, 1, 1.04] }) }] }}>
       <View style={{ paddingHorizontal: 14, height: 26, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)", shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
@@ -52,7 +72,8 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
       {label === "getting new stuff…" ? <View style={{ marginTop: 6 }}><GooseBoat size={46} /></View> : null}
     </Animated.View>
   );
-  return { touch, y, onScroll, note };
+  // `shift` moves the list itself: by hand where the browser won't bounce, and only to hold it open where it does
+  return { touch, y, onScroll, note, shift: rubber ? hold : y, listStyle: rubber ? undefined : ({ overscrollBehavior: "none" } as object) };
 }
 
 /**
