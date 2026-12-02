@@ -57,7 +57,7 @@ export default function NewOrg() {
       const path = logo ? await uploadImage("avatars", logo, "orgs") : null;
       const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title, claim: claim?.id ?? null });
       toast(claim ? `${claim.name} is yours now · it's in review, but members can join` : "your org is up · it's in review, but members can join");
-      router.replace(`/org/${id}`);
+      router.replace(`/org/setup/${id}` as never);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 

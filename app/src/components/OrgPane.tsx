@@ -2,14 +2,15 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
+import { useState } from "react";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { Avatar, BANNERS, Faces, T, useToast } from "./ui";
+import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
@@ -26,6 +27,8 @@ export function OrgPane({ orgId }: { orgId: string }) {
   const projects = useQuery({ queryKey: ["orgProjects", orgId], queryFn: () => api.orgProjects(orgId), enabled: !!mine });
   const qc = useQueryClient();
   const toast = useToast();
+  const [about, setAbout] = useState(false);
+  const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
   if (!o) return <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
@@ -33,7 +36,7 @@ export function OrgPane({ orgId }: { orgId: string }) {
   const label = { letterSpacing: 1, textTransform: "uppercase" as const, paddingHorizontal: 8, paddingTop: 14, paddingBottom: 6 };
   return (
     <View>
-      <Pressable accessibilityLabel={`Open ${o.name}`} onPress={() => router.push(`/org/${o.id}`)}>
+      <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)}>
         <Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ height: 96, borderRadius: 14, marginHorizontal: 4, marginTop: 4, backgroundColor: c.soft }} contentFit="cover" />
         <View style={{ marginTop: -26, marginLeft: 16, alignSelf: "flex-start", borderRadius: 14, borderWidth: 3, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /></View>
         <T size={17} weight="black" asis lines={2} style={{ paddingHorizontal: 8, paddingTop: 6, letterSpacing: 0.1 }}>{o.name}</T>
@@ -120,6 +123,42 @@ export function OrgPane({ orgId }: { orgId: string }) {
         <View style={{ width: 16, alignItems: "center" }}><Icon name="save" size={15} color={c.muted2} /></View>
         <T size={15} style={{ flex: 1 }}>board</T>
       </Pressable>
+      <Sheet open={about} onClose={() => setAbout(false)}>
+        <View style={{ marginHorizontal: -16, marginTop: -4 }}>
+          <Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ height: 130, backgroundColor: c.soft }} contentFit="cover" />
+          <View style={{ marginTop: -34, marginLeft: 16, alignSelf: "flex-start", borderRadius: 18, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={60} square bg={o.color} /></View>
+        </View>
+        <View style={{ gap: 3, marginTop: -4 }}>
+          <T size={24} weight="display" asis>{o.name}</T>
+          <Row gap={6}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.muted }} /><T size={14} color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T></Row>
+          {mine?.title || officer ? <T size={13} color={c.muted2}>you're {mine?.title ?? mine?.role} here</T> : null}
+        </View>
+        <Row gap={8}>
+          {([["club page", "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
+            ["invite", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/org/${o.id}` }).catch(() => {}); }],
+            ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
+            ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
+            <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card })}>
+              <Icon name={icon} size={20} color={c.ink} /><T size={12.5} weight="bold" lines={1}>{l}</T>
+            </Pressable>
+          ))}
+        </Row>
+        <View style={{ borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
+          {([
+            ...((elections.data ?? []).some((e: any) => !e.closed_at && (!e.closes_at || new Date(e.closes_at).getTime() > Date.now())) ? [["elections", "check", "vote now", () => router.push(`/org/elections/${o.id}` as never)]] : []),
+            ["people", "people", String(members.length), () => router.push(`/org/${o.id}`)],
+            ["events", "cal", events.length ? `${events.length} coming up` : "", () => router.push(`/org/${o.id}`)],
+            ...(officer ? [["dues", "dollar", o.money_on ? "on" : "set up", () => router.push(`/org/dues/${o.id}` as never)]] : []),
+            ...(officer ? [["org settings", "gear", waiting ? `${waiting} to answer` : "", () => router.push(`/org/manage/${o.id}` as never)]] : []),
+          ] as [string, any, string, () => void][]).map(([l, icon, right, go], i) => (
+            <Pressable key={l} onPress={() => { setAbout(false); go(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Icon name={icon} size={18} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T>{right ? <T size={13.5} color={c.muted2}>{right}</T> : null}<Icon name="chevron" size={13} color={c.muted} />
+            </Pressable>
+          ))}
+        </View>
+        <Pressable onPress={() => { setAbout(false); router.push(`/org/${o.id}?report=1` as never); }} style={({ pressed }) => ({ minHeight: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>report</T></Pressable>
+        {mine && mine.role !== "owner" ? <Pressable onPress={async () => { setAbout(false); try { await api.leaveOrg(o.id); qc.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ minHeight: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>leave</T></Pressable> : null}
+      </Sheet>
     </View>
   );
 }

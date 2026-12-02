@@ -30,11 +30,11 @@ export default function OrgScreen() {
   const [claim, setClaim] = useState("");
   const [bTitle, setBTitle] = useState("");
   const [bBody, setBBody] = useState("");
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, report } = useLocalSearchParams<{ id: string; report?: string }>();
   const q = useOrg(id);
   const me = useMe();
   const friends = useFriends();
-  const [rep, setRep] = useState(false);
+  const [rep, setRep] = useState(report === "1");
   const [busy, setBusy] = useState(false);
   const status = useQuery({ queryKey: ["org", id, "myStatus"], queryFn: () => api.myOrgStatus(id) });
   const rush = useQuery({ queryKey: ["org", id, "myRush"], queryFn: () => api.myRush(id) });
