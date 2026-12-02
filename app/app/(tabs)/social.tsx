@@ -149,12 +149,7 @@ export default function Social() {
       <Animated.View pointerEvents={mapOpen ? "none" : "box-none"} style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, opacity: drop.y.interpolate({ inputRange: [0, FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>
         <View pointerEvents="box-none">
           <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
-          {run.length && !space ? (
-            <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} style={({ pressed }) => ({ position: "absolute", right: 0, top: 2, height: 40, paddingHorizontal: 6, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.9)", flexDirection: "row", alignItems: "center", transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-              {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -9 : 0, borderRadius: 10, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /></View>)}
-            </Pressable>
-          ) : null}
-          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ position: "absolute", top: 9, right: run.length && !space ? (Math.min(run.length, 3) * 17 + 30) : 0, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(30,20,15,0.32)", opacity: pressed ? 0.7 : 1 })}>
+          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ position: "absolute", top: 9, right: 0, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(30,20,15,0.32)", opacity: pressed ? 0.7 : 1 })}>
             <Icon name="people" size={12} color="rgba(255,253,246,0.85)" />
             <T size={11.5} weight="semi" color="rgba(255,253,246,0.92)">{out.length ? `${out.length} out now` : "nobody out"}</T>
           </Pressable>
@@ -168,6 +163,11 @@ export default function Social() {
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
             <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           </View>
+          {run.length && !space ? (
+            <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} style={({ pressed }) => [glassBox, { height: 42, paddingHorizontal: 7, flexDirection: "row", alignItems: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+              {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -9 : 0, borderRadius: 10, borderWidth: 2, borderColor: c.card }}><Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /></View>)}
+            </Pressable>
+          ) : null}
           <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Icon name="edit" size={20} color={c.ink} /></Pressable>
         </Row>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>

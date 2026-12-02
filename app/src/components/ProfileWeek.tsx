@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { Row, Sheet, T, useToast } from "@/components/ui";
@@ -58,11 +58,13 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
         const k = offset + wk;
         const mon = new Date(weekStart.getTime() + k * 7 * DAY);
         const todayIdx = Math.round((today.getTime() - mon.getTime()) / DAY);
-        const first = k === 0 ? Math.min(4, Math.floor(todayIdx / 3) * 3) : 0;
+        const first = k === 0 ? Math.max(0, Math.min(4, todayIdx)) : 0;   // open on today
         return (
           <View key={k} style={{ gap: 4 }}>
             <Row gap={8} style={{ paddingHorizontal: 16 }}><T size={11.5} weight="black" color={c.muted2}>{k === 0 ? "this week" : k === 1 ? "next week" : "week of " + mon.toLocaleDateString("en", { month: "short", day: "numeric" })}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></Row>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }} contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} snapToAlignment="start" decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }}
+              ref={(r) => { if (r && first && !(r as any).__placed) { (r as any).__placed = true; setTimeout(() => r.scrollTo({ x: first * (colW + 6), animated: false }), 0); } }}
+              style={Platform.OS === "web" ? ({ scrollSnapType: "x mandatory", scrollPaddingLeft: 12 } as object) : undefined} contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
               {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                 const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
                 const key = d.toDateString();
@@ -73,7 +75,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                 const n = list.length ? (at[key] ?? 0) % list.length : 0;
                 const inner = colW - 8;
                 return (
-                  <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > (hs[`${k}`] ?? 0) && h !== rowH) setHs((x) => ({ ...x, [`${k}`]: Math.max(x[`${k}`] ?? 0, h) })); }} style={{ width: colW, minHeight: rowH, gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, opacity: past ? 0.5 : 1 }}>
+                  <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > (hs[`${k}`] ?? 0) && h !== rowH) setHs((x) => ({ ...x, [`${k}`]: Math.max(x[`${k}`] ?? 0, h) })); }} style={{ width: colW, minHeight: rowH, ...(Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : {}), gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, opacity: past ? 0.5 : 1 }}>
                     {({ pressed }) => (<>
                     {/* the whole column is the button; only the date circle lights up */}
                     <View style={{ alignItems: "center", gap: 1 }}>

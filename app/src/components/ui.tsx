@@ -1,7 +1,7 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
@@ -122,7 +122,35 @@ function PushIn({ children }: { children: ReactNode }) {
 export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean }) {
   // swipe sideways to the page next door; at either end the page gives a little and springs back
   const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab });
-  return <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>{children}</Animated.View>;
+  const path = usePathname();
+  const at = TAB_PAGES.findIndex((t) => (t.path === "/" ? path === "/" : path.startsWith(t.path)));
+  return (
+    <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>
+      {/* the tab next door, waiting just off screen, so a drag shows it peeking in instead of a blank edge */}
+      {at > 0 && prevTab ? <TabGhost page={TAB_PAGES[at - 1]} side="left" /> : null}
+      {at >= 0 && at < TAB_PAGES.length - 1 && nextTab ? <TabGhost page={TAB_PAGES[at + 1]} side="right" /> : null}
+      {children}
+    </Animated.View>
+  );
+}
+const TAB_PAGES = [
+  { path: "/", title: "rally", photo: "campus" }, { path: "/social", title: "social", photo: null },
+  { path: "/campus", title: "campus", photo: "campus" }, { path: "/you", title: "you", photo: "profile" },
+] as const;
+function TabGhost({ page, side }: { page: (typeof TAB_PAGES)[number]; side: "left" | "right" }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, width: "100%", [side]: "-100%", backgroundColor: c.bg, overflow: "hidden" }}>
+      <View style={{ height: 170 + insets.top }}>
+        <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
+        {page.photo ? <Image source={BANNERS[page.photo]} style={fill} contentFit="cover" /> : null}
+        <LinearGradient colors={["rgba(30,20,15,0.4)", "rgba(30,20,15,0.1)"]} style={fill} />
+      </View>
+      <View style={{ marginTop: -24, flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg }} />
+    </View>
+  );
 }
 
 /** Pops in from small, the way menu items and badges arrive. */
