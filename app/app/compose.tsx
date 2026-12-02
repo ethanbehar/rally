@@ -20,8 +20,9 @@ import { registerForPush } from "@/lib/push";
 import { spotFor } from "@/lib/places";
 import { RichBar } from "@/components/Rich";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { friendlyError, uploadImage, uploadVideo } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
+import { FlyerMaker } from "@/components/FlyerMaker";
 import { dollars } from "@/lib/taskFlow";
 import { fonts, heroGradient, useColors } from "@/lib/theme";
 import { LinearGradient } from "expo-linear-gradient";
@@ -260,6 +261,8 @@ function EventForm() {
   const [where, setWhere] = useState("");
   const [start, setStart] = useState(() => { const d = new Date(); d.setHours(d.getHours() + 2, 0, 0, 0); return d; });
   const [cover, setCover] = useState<string | null>(null);
+  const [coverIsFlyer, setCoverIsFlyer] = useState(false);
+  const [flyOpen, setFlyOpen] = useState(false);
   const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);
   // more than one date turns the post into a series (a season of trips, a run of shows): each date gets its own name and sign-ups
   const [extra, setExtra] = useState<{ title: string; note: string; at: Date }[]>([]);
@@ -289,6 +292,16 @@ function EventForm() {
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
 
+  const hostOrg = officerOrgs.find((o: any) => o.id === host) ?? null;
+  const dayLabel = (d: Date) => d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
+  const firstNameOf = (n?: string | null) => (n ?? "").trim().toLowerCase();
+  // one picker for a picture or a clip: a video becomes the event's video, anything else its cover
+  const pickCover = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images", "videos"], quality: 0.85 });
+    if (r.canceled) return;
+    const a = r.assets[0];
+    if (a.type === "video") { if ((a.duration ?? 0) > 61_000) { toast("keep the video under a minute"); return; } setClip({ uri: a.uri, mime: a.mimeType }); } else { setCover(a.uri); setCoverIsFlyer(false); }
+  };
   const line = <View style={{ height: 1, marginHorizontal: 16, backgroundColor: c.div }} />;
   const rowInput = { flex: 1, minWidth: 0, minHeight: 52, fontSize: 16, fontFamily: fonts.body, color: c.ink } as const;
   return (
@@ -326,21 +339,40 @@ function EventForm() {
           <Button label="done" onPress={() => { setDatesOpen(false); setEditing(null); }} />
         </View>
       </Sheet>
-      <Pressable onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setCover(r.assets[0].uri); }}
-        style={{ height: cover ? 180 : 62, borderRadius: 14, borderWidth: 1, borderStyle: cover ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
-        {cover ? <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo or flyer</T></Row>}
-      </Pressable>
+      {cover ? (
+        <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.line, overflow: "hidden", backgroundColor: c.card }}>
+          <Image source={{ uri: cover }} style={{ width: "100%", aspectRatio: coverIsFlyer ? 0.8 : 1.6 }} contentFit="cover" />
+          <Row gap={0} style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+            {coverIsFlyer ? <Pressable onPress={() => setFlyOpen(true)} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">edit flyer</T></Pressable> : null}
+            <Pressable onPress={pickCover} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderLeftWidth: coverIsFlyer ? 1 : 0, borderLeftColor: c.div }}><T size={13.5} weight="bold">change picture</T></Pressable>
+            <Pressable onPress={() => { setCover(null); setCoverIsFlyer(false); }} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderLeftWidth: 1, borderLeftColor: c.div }}><T size={13.5} weight="bold" color={c.muted2}>remove</T></Pressable>
+          </Row>
+        </View>
+      ) : (
+        <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+          <Pressable onPress={() => setFlyOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+            <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.pink }}><Icon name="star" size={16} color={c.pinkInk} /></View>
+            <View style={{ flex: 1 }}><T size={15} weight="bold">create a flyer</T><T size={12.5} color={c.muted2}>made from your event's info · pick a look</T></View>
+            <Icon name="chevron" size={15} color={c.muted2} />
+          </Pressable>
+          <View style={{ height: 1, marginLeft: 60, backgroundColor: c.div }} />
+          <Pressable onPress={pickCover} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+            <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="camera" size={16} color={c.ink} /></View>
+            <View style={{ flex: 1 }}><T size={15} weight="bold">add an image or video</T><T size={12.5} color={c.muted2}>a photo, a flyer you already have, or a clip</T></View>
+            <Icon name="chevron" size={15} color={c.muted2} />
+          </Pressable>
+        </View>
+      )}
+      <FlyerMaker open={flyOpen} onClose={() => setFlyOpen(false)} org={hostOrg ? { name: hostOrg.name, category: hostOrg.category ?? hostOrg.kind, logo: hostOrg.logo_path ? publicUrl("media", hostOrg.logo_path) : null } : null}
+        ctx={{ title: title.trim(), when: start.toLocaleString("en", { weekday: "short", hour: "numeric", minute: start.getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(",", ""), place: where.trim(), free: free.trim(), host: firstNameOf(me.data?.full_name), details: desc,
+          dates: extra.filter((x) => x.title.trim()).length ? [{ d: dayLabel(start), t: firstName.trim() || title.trim() }, ...extra.filter((x) => x.title.trim()).map((x) => ({ d: dayLabel(x.at), t: x.title.trim() }))] : [] }}
+        onTitle={(t) => { if (!title.trim()) setTitle(t); }} onUse={(url) => { setCover(url); setCoverIsFlyer(true); }} />
       {clip ? (
         <View style={{ gap: 6 }}>
           <Clip uri={clip.uri} />
           <Pressable onPress={() => setClip(null)}><T size={13} weight="bold" color={c.muted2}>remove video</T></Pressable>
         </View>
-      ) : (
-        <Pressable onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], videoMaxDuration: 60, quality: 0.7 }); if (!r.canceled) { const a = r.assets[0]; if ((a.duration ?? 0) > 61_000) { toast("keep it under a minute"); return; } setClip({ uri: a.uri, mime: a.mimeType }); } }}
-          style={{ height: 46, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
-          <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a video · up to a minute</T></Row>
-        </Pressable>
-      )}
+      ) : null}
       {/* one card, rows split by hairlines, the way the prototype's composer reads */}
       <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
         <Row style={{ backgroundColor: c.warm, borderTopLeftRadius: 13, borderTopRightRadius: 13, paddingRight: 16 }}>
