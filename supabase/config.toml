@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.payments]
 verify_jwt = false   # also called by the database webhook; checks the caller itself
+
+[functions.mapkit-token]
+verify_jwt = false   # the map also shows on public pages; tokens are locked to Rally's own addresses

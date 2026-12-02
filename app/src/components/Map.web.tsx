@@ -26,19 +26,41 @@ function loadLeaflet(): Promise<any> {
   return loading;
 }
 const APPLE_TOKEN = process.env.EXPO_PUBLIC_MAPKIT_TOKEN;
+// Apple Maps tokens: a fixed one from the site's settings if there is one, otherwise short-lived ones signed by
+// our own server (the mapkit-token function). No token at all means Apple Maps isn't set up; use the built-in map.
+let held: { t: string; exp: number } | null = null, noApple = false, asking: Promise<string | null> | null = null;
+function appleToken(): Promise<string | null> {
+  if (APPLE_TOKEN) return Promise.resolve(APPLE_TOKEN);
+  if (noApple) return Promise.resolve(null);
+  if (held && held.exp - Date.now() > 90_000) return Promise.resolve(held.t);
+  if (asking) return asking;
+  const base = process.env.EXPO_PUBLIC_SUPABASE_URL, anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  if (!base || !anon) { noApple = true; return Promise.resolve(null); }
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 4000);
+  asking = fetch(`${base}/functions/v1/mapkit-token`, { method: "POST", signal: ctl.signal, headers: { apikey: anon, Authorization: `Bearer ${anon}`, "Content-Type": "application/json" }, body: "{}" })
+    .then((r) => r.json()).then((d: { token?: string | null; expires?: number }) => {
+      if (d?.token) { held = { t: d.token, exp: d.expires ?? Date.now() + 25 * 60_000 }; return d.token; }
+      noApple = true; return null;
+    }).catch(() => { noApple = true; return null; }).finally(() => { clearTimeout(timer); asking = null; });
+  return asking;
+}
 let appleLoading: Promise<any> | null = null;
-/** Apple Maps in the browser (MapKit JS). Only used when EXPO_PUBLIC_MAPKIT_TOKEN is set. */
+/** Apple Maps in the browser (MapKit JS). Resolves only when there is a token to run it with. */
 function loadApple(): Promise<any> {
   const w = window as any;
   if (w.mapkit?.Map) return Promise.resolve(w.mapkit);
   if (appleLoading) return appleLoading;
-  appleLoading = new Promise((resolve, reject) => {
-    const js = document.createElement("script");
-    js.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js"; js.crossOrigin = "anonymous";
-    js.onload = () => { try { w.mapkit.init({ authorizationCallback: (done: (t: string) => void) => done(APPLE_TOKEN!) }); resolve(w.mapkit); } catch (e) { reject(e); } };
-    js.onerror = reject;
-    document.head.appendChild(js);
+  appleLoading = appleToken().then((first) => {
+    if (!first) throw new Error("no apple maps token");
+    return new Promise((resolve, reject) => {
+      const js = document.createElement("script");
+      js.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js"; js.crossOrigin = "anonymous";
+      js.onload = () => { try { w.mapkit.init({ authorizationCallback: (done: (t: string) => void) => { appleToken().then((t) => done(t ?? first)); } }); resolve(w.mapkit); } catch (e) { reject(e); } };
+      js.onerror = reject;
+      document.head.appendChild(js);
+    });
   });
+  appleLoading.catch(() => { appleLoading = null; });
   return appleLoading;
 }
 const zoomFor = (r: Region) => Math.max(3, Math.min(19, Math.round(Math.log2(360 / (r.longitudeDelta || 0.012))) + 1));
@@ -55,20 +77,22 @@ export const MapView = forwardRef(function MapView(
 
   useEffect(() => {
     let dead = false, map: any = null;
-    const apple = APPLE_TOKEN ? loadApple().then((mk) => {
+    const apple = loadApple().then((mk) => {
       if (dead || !host.current) return true;
       const span = start.longitudeDelta || 0.012;
       map = new mk.Map(host.current, {
         region: new mk.CoordinateRegion(new mk.Coordinate(start.latitude, start.longitude), new mk.CoordinateSpan(start.latitudeDelta || span, span)),
         showsCompass: mk.FeatureVisibility.Hidden, showsZoomControl: false, showsMapTypeControl: false,
         isScrollEnabled: scrollEnabled !== false, isZoomEnabled: zoomEnabled !== false, isRotationEnabled: false,
+        showsPointsOfInterest: true, showsUserLocationControl: false,
+        ...(dark ? { colorScheme: mk.Map.ColorSchemes.Dark } : {}),
       });
       map.__apple = true;
       map.addEventListener("region-change-end", () => { const r = map.region; cb.current.move?.({ latitude: r.center.latitude, longitude: r.center.longitude, latitudeDelta: r.span.latitudeDelta, longitudeDelta: r.span.longitudeDelta }); });
       setTimeout(() => cb.current.ready?.(), 350);
       setCtx({ mk, map });
       return true;
-    }).catch(() => false) : Promise.resolve(false);
+    }).catch(() => false);
     apple.then((ok) => ok ? null : loadLeaflet()).then((L) => {
       if (!L) return;
       if (dead || !host.current) return;
@@ -112,7 +136,14 @@ export const MapView = forwardRef(function MapView(
 
   // keep the map to an area (the campus and the town around it); lifting it lets you go see a friend who is away
   useEffect(() => {
-    if (!ctx || ctx.mk) return;
+    if (!ctx) return;
+    if (ctx.mk) {
+      try {
+        ctx.map.cameraBoundary = keepTo ? new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate(keepTo.latitude, keepTo.longitude), new ctx.mk.CoordinateSpan(keepTo.latitudeDelta, keepTo.longitudeDelta)) : null;
+        ctx.map.cameraZoomRange = new ctx.mk.CameraZoomRange(120, keepTo ? 14000 : 6000000);
+      } catch { /* older MapKit: the map simply isn't fenced in */ }
+      return;
+    }
     if (keepTo) {
       const b = ctx.L.latLngBounds([keepTo.latitude - keepTo.latitudeDelta / 2, keepTo.longitude - keepTo.longitudeDelta / 2], [keepTo.latitude + keepTo.latitudeDelta / 2, keepTo.longitude + keepTo.longitudeDelta / 2]);
       ctx.map.setMaxBounds(b); ctx.map.options.maxBoundsViscosity = 0.85; ctx.map.setMinZoom(Math.max(3, ctx.map.getBoundsZoom(b, true)));
@@ -126,7 +157,7 @@ export const MapView = forwardRef(function MapView(
       if (ctx.mk) ctx.map.setRegionAnimated(new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate((Math.max(...la) + Math.min(...la)) / 2, (Math.max(...lo) + Math.min(...lo)) / 2), new ctx.mk.CoordinateSpan((Math.max(...la) - Math.min(...la)) * 1.5 + 0.004, (Math.max(...lo) - Math.min(...lo)) * 1.5 + 0.004)), true);
       else ctx.map.flyToBounds([[Math.min(...la), Math.min(...lo)], [Math.max(...la), Math.max(...lo)]], { padding: [60, 120], duration: 0.7, maxZoom: 17 });
     },
-    animateToRegion: (r: Region) => (ctx?.mk ? ctx.map.setCenterAnimated(new ctx.mk.Coordinate(r.latitude, r.longitude), true) : ctx?.map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 })),
+    animateToRegion: (r: Region) => (ctx?.mk ? ctx.map.setRegionAnimated(new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate(r.latitude, r.longitude), new ctx.mk.CoordinateSpan(r.latitudeDelta || r.longitudeDelta || 0.008, r.longitudeDelta || 0.008)), true) : ctx?.map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 })),
   }), [ctx]);
 
   return (
