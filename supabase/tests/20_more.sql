@@ -937,3 +937,14 @@ begin
   delete from public.ledger_entries where user_id = u and (task_id in (t, t2) or note = 'test credit');
   delete from public.tasks where id in (t, t2);
 end $$;
+
+-- the profile preview's "in common" data
+do $$
+declare u uuid; v uuid; j jsonb;
+begin
+  select id into u from public.profiles where onboarded limit 1;
+  select id into v from public.profiles where id <> u and school_id = (select school_id from public.profiles where id = u) limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  j := public.profile_peek(v);
+  assert j ? 'friends' and j ? 'orgs' and j ? 'events' and j ? 'positions', 'peek has its parts';
+end $$;

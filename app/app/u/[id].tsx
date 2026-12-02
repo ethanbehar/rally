@@ -1,17 +1,33 @@
+// Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
+// them (friends, clubs, classes, events you both went to) and the roles they hold.
 import { IgChip } from "@/components/Instagram";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Recs } from "@/components/Recs";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Share, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { Icon } from "@/components/Icon";
+import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, Field, IconButton, Loading, Row, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen } from "@/components/ui";
-import { BANNERS } from "@/components/ui";
+import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen } from "@/components/ui";
 import { useFriends, useMe, useProfile } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { friendlyError, publicUrl } from "@/lib/supabase";
+import { ago } from "@/lib/format";
+import { supabase, friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
+
+type Peek = {
+  friends?: { id: string; full_name: string; avatar_path: string | null; close: boolean; active_at: string | null }[];
+  orgs?: { id: string; name: string; logo_path: string | null; color: string; title: string | null; role: string; members: number }[];
+  classes?: string[];
+  events?: { id: string; title: string; cover_path: string | null; starts_at: string }[];
+  tasks?: number; would_again?: number | null; reply_mins?: number | null;
+  positions?: { org_id: string; name: string; logo_path: string | null; color: string; title: string }[];
+};
+const first = (n: string) => n.split(" ")[0];
+const replyText = (m: number) => (m < 20 ? "usually within minutes" : m < 90 ? "usually within the hour" : m < 6 * 60 ? "usually a few hours" : "usually within a day");
 
 export default function ProfileScreen() {
   const c = useColors();
@@ -22,8 +38,10 @@ export default function ProfileScreen() {
   const friends = useFriends();
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
+  const [all, setAll] = useState(false);
+  const [tab, setTab] = useState<"friends" | "orgs">("friends");
   const note = useQuery({ queryKey: ["personNote", id], queryFn: () => api.personNote(id), enabled: !!id });
-  const orgs = useQuery({ queryKey: ["orgsOf", id], queryFn: () => api.orgsOf(id), enabled: !!id });
+  const peek = useQuery({ queryKey: ["profilePeek", id], enabled: !!id, queryFn: async () => ((await supabase.rpc("profile_peek", { uid: id })).data ?? {}) as Peek });
   const [noteOpen, setNoteOpen] = useState(false);
   const [nick, setNick] = useState("");
   const [memo, setMemo] = useState("");
@@ -35,45 +53,152 @@ export default function ProfileScreen() {
   const u = p.data as any;
   const isMe = u.id === me.data.id;
   const isFriend = (friends.data ?? []).some((f) => f.id === u.id);
+  const pk = peek.data ?? {};
+  const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = pk.events ?? [], pos = pk.positions ?? [];
   const pills = [u.class_year ? `class of '${String(u.class_year).slice(2)}` : null, u.major, u.pronouns, u.hometown ? "from " + u.hometown : null].filter(Boolean) as string[];
+  const mutualLine = [mf.length ? `${mf.length} friend${mf.length > 1 ? "s" : ""}` : "", mo.length ? `${mo.length} org${mo.length > 1 ? "s" : ""}` : "", mc.length ? `${mc.length} class${mc.length > 1 ? "es" : ""}` : ""].filter(Boolean).join(" · ");
+  const stats = [
+    pk.tasks ? { icon: "star" as const, top: `${pk.tasks} task${pk.tasks > 1 ? "s" : ""} done`, sub: pk.would_again != null ? `${pk.would_again}% would ask again` : "on rally" } : null,
+    pk.reply_mins != null ? { icon: "chat" as const, top: pk.reply_mins < 90 ? "replies fast" : "replies", sub: replyText(pk.reply_mins) } : null,
+  ].filter(Boolean) as { icon: "star" | "chat"; top: string; sub: string }[];
+  const tile = 74;
 
   return (
     <SheetScreen>
-      {!isMe ? <View style={{ position: "absolute", right: 8, top: 22, zIndex: 3 }}><IconButton name="more" label="More" onPress={() => setMenu(true)} /></View> : null}
-      <Image source={u.banner_path ? { uri: publicUrl("media", u.banner_path)! } : BANNERS.profile} style={{ height: 130, marginHorizontal: -16, marginTop: -16, marginBottom: -46 }} contentFit="cover" />
-      <Row style={{ alignItems: "flex-end" }}>
-        <View style={{ borderRadius: 46, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={84} /></View>
-        <View style={{ flex: 1, paddingBottom: 6 }}>
-          <Row gap={5}><T size={23} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={17} /> : null}{u.founding ? <Founding /> : null}</Row>
-          {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
+      <View style={{ height: 120, marginHorizontal: -16, marginTop: -16, marginBottom: -52, overflow: "hidden" }}>
+        {u.banner_path ? <Image source={{ uri: publicUrl("media", u.banner_path)! }} style={{ flex: 1 }} contentFit="cover" />
+          : <LinearGradient colors={["#c9e3ea", "#f3e4e6", "#d3e7ee"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />}
+      </View>
+      {!isMe ? (
+        <Pressable accessibilityLabel="More" onPress={() => setMenu(true)} style={{ position: "absolute", right: 14, top: 14, zIndex: 3, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.6)", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="more" size={18} color={c.ink} />
+        </Pressable>
+      ) : null}
+      <View style={{ alignSelf: "flex-start", borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={96} /></View>
+      <View style={{ gap: 6, marginTop: -2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <Founding /> : null}
         </View>
-      </Row>
-      {u.bio ? <T size={15} asis>{u.bio}</T> : null}
-      {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="bold" asis>{x}</T></View>)}<IgChip handle={u.instagram} height={27} /></View> : u.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={u.instagram} height={27} /></View> : null}
-      {u.interests?.length ? <View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>into</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(u.interests as string[]).map((x) => <View key={x} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: c.soft }}><T size={12.5} weight="bold">{x}</T></View>)}</View></View> : null}
-      <Recs userId={u.id} own={isMe} />
-      {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
-      {orgs.data?.length && !u.orgs_hidden ? (
-        <View style={{ gap: 6 }}>
-          <T size={13} weight="black" color={c.muted2}>orgs</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {orgs.data.map((m) => (
-              <Pressable key={m.org.id} onPress={() => router.push(`/org/${m.org.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, paddingRight: 11, paddingLeft: 4, height: 36, borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-                <Avatar name={m.org.name} path={m.org.logo_path} size={26} square />
-                <T size={13} weight="bold" asis lines={1}>{m.org.name}{m.title ? ` · ${m.title}` : ""}</T>
-              </Pressable>
-            ))}
+        {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
+        {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : null}
+        {pills.length || u.instagram ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
+            {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: c.line, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}
+            <IgChip handle={u.instagram} height={30} />
           </View>
+        ) : null}
+      </View>
+      {!isMe ? (
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Pressable onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
+            <T size={16} weight="bold" color={c.bg}>message</T>
+          </Pressable>
+          <Pressable onPress={async () => {
+            try { if (isFriend) { await api.removeFriend(u.id); toast("removed from friends"); } else { const st = await api.requestFriend(u.id); toast(st === "accepted" ? "you're friends now" : "request sent"); } friends.refetch(); } catch (e) { toast(friendlyError(e)); }
+          }} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
+            <T size={16} weight="bold">{isFriend ? "friends" : "add friend"}</T>
+          </Pressable>
+        </View>
+      ) : <Button kind="soft" label="edit profile" onPress={() => router.push("/settings?edit=1")} />}
+      {stats.length ? (
+        <View style={{ flexDirection: "row", borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingVertical: 14 }}>
+          {stats.map((s, i) => (
+            <View key={s.icon} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.div }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={s.icon} size={16} color={c.ink} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" lines={1}>{s.top}</T><T size={12.5} color={c.muted2} lines={2}>{s.sub}</T></View>
+            </View>
+          ))}
         </View>
       ) : null}
-      {!isMe ? (
-        <Row>
-          <Button label="message" style={{ flex: 1 }} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} />
-          <Button kind="soft" label={isFriend ? "friends" : "add friend"} style={{ flex: 1 }} onPress={async () => {
-            try { if (isFriend) { await api.removeFriend(u.id); toast("removed from friends"); } else { const st = await api.requestFriend(u.id); toast(st === "accepted" ? "you're friends now" : "request sent"); } friends.refetch(); } catch (e) { toast(friendlyError(e)); }
-          }} />
-        </Row>
-      ) : <Button kind="soft" label="edit profile" onPress={() => router.push("/settings?edit=1")} />}
+      {!isMe && mutualLine ? (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+            <T size={17} weight="display">mutuals</T>
+            <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }} lines={1}>{mutualLine}</T>
+            {mf.length || mo.length ? <T size={13} weight="bold" onPress={() => { setTab(mf.length ? "friends" : "orgs"); setAll(true); }}>see all</T> : null}
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, alignItems: "flex-start" }}>
+            {mf.map((f) => (
+              <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: tile, alignItems: "center", gap: 6 }}>
+                <Avatar name={f.full_name} path={f.avatar_path} size={tile} />
+                <T size={13} weight="bold" asis lines={1}>{first(f.full_name)}</T>
+              </Pressable>
+            ))}
+            {mf.length && (mo.length || mc.length) ? <View style={{ width: 1.5, height: 50, marginTop: 12, backgroundColor: c.grey1 }} /> : null}
+            {mo.map((o) => (
+              <Pressable key={o.id} onPress={() => peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color })} style={{ width: tile, alignItems: "center", gap: 6 }}>
+                <Avatar name={o.name} path={o.logo_path} size={tile} square bg={o.color} />
+                <T size={13} weight="bold" asis lines={2} center>{o.name}</T>
+              </Pressable>
+            ))}
+            {mc.map((k) => (
+              <View key={k} style={{ width: tile, alignItems: "center", gap: 6 }}>
+                <View style={{ width: tile, height: tile, borderRadius: 18, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={26} color={c.ink} /></View>
+                <T size={13} weight="bold" asis lines={2} center>{k}</T>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      {evs.length ? (
+        <View style={{ gap: 10 }}>
+          <T size={17} weight="display">{evs.length} event{evs.length > 1 ? "s" : ""} together</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+            {evs.map((e) => (
+              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ width: 150, gap: 6 }}>
+                <View style={{ width: 150, height: 150, borderRadius: 18, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+                <View><T size={14.5} weight="bold" asis lines={1}>{e.title}</T><T size={12.5} color={c.muted2}>{new Date(e.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T></View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      {pos.length ? (
+        <View style={{ gap: 10 }}>
+          <T size={17} weight="display">positions</T>
+          {pos.map((o) => (
+            <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+              <Avatar name={o.name} path={o.logo_path} size={42} square bg={o.color} />
+              <View style={{ flex: 1, minWidth: 0 }}><T size={15.5} weight="bold" asis lines={1}>{o.title.replace(/^owner$/, "president")}</T><T size={13} weight="bold" color={c.roseInk} asis lines={1}>{o.name}</T></View>
+              <Icon name="chevron" size={13} color={c.muted} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft }}><T size={11.5} weight="bold" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
+      <Recs userId={u.id} own={isMe} />
+      <Sheet open={all} onClose={() => setAll(false)}>
+        <View style={{ alignItems: "center", gap: 2 }}>
+          <T size={20} weight="display" asis>you & {first(u.full_name)}</T>
+          <T size={13} weight="bold" color={c.muted2}>{[mf.length ? `${mf.length} friends` : "", mo.length ? `${mo.length} orgs` : ""].filter(Boolean).join(" · ")} in common</T>
+        </View>
+        <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: c.div }}>
+          {([["friends", `${mf.length} friends`], ["orgs", `${mo.length} orgs`]] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, alignItems: "center", paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: tab === k ? c.ink : "transparent", marginBottom: -1 }}>
+              <T size={15} weight="bold" color={tab === k ? c.ink : c.muted}>{l}</T>
+            </Pressable>
+          ))}
+        </View>
+        {tab === "friends" ? mf.map((f, i) => (
+          <Pressable key={f.id} onPress={() => { setAll(false); router.push(`/u/${f.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+            <View><Avatar name={f.full_name} path={f.avatar_path} size={56} />{f.close ? <View style={{ position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: c.pink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="heart" size={10} color={c.pinkInk} /></View> : null}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={16} weight="bold" asis lines={1}>{f.full_name}</T>
+              <T size={13} color={c.muted2} lines={1}>{f.close ? "your close friend" : "your friend"}{f.active_at ? ` · active ${ago(f.active_at)}` : ""}</T>
+            </View>
+            <Icon name="chevron" size={13} color={c.muted} />
+          </Pressable>
+        )) : mo.map((o, i) => (
+          <Pressable key={o.id} onPress={() => { setAll(false); peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color }); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+            <Avatar name={o.name} path={o.logo_path} size={56} square bg={o.color} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={16} weight="bold" asis lines={1}>{o.name}</T>
+              <T size={13} color={c.muted2} lines={1}>{o.title ? `they're ${o.title.toLowerCase()}` : o.role !== "member" ? "they help run it" : "you're both members"} · {o.members} members</T>
+            </View>
+            <Icon name="chevron" size={13} color={c.muted} />
+          </Pressable>
+        ))}
+      </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[
           { label: note.data?.nickname || note.data?.note ? "edit nickname and note" : "add a nickname or note", icon: "edit" as const, onPress: () => { setMenu(false); setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); } },
@@ -89,6 +214,7 @@ export default function ProfileScreen() {
         <Button label="save" onPress={async () => { try { await api.savePersonNote(u.id, nick, memo); setNoteOpen(false); note.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       <ReportSheet target={rep ? { type: "profile", id: u.id, name: u.full_name } : null} onClose={() => setRep(false)} />
+      <OrgPeekHost />
     </SheetScreen>
   );
 }
