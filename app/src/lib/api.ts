@@ -341,6 +341,18 @@ export function logShareOpen(key: string, kind: "event" | "vote" | "org", ref?: 
 }
 export const orgShareStats = async (o: string) => check(await supabase.rpc("org_share_stats", { o })) as ShareStats | null;
 export const eventShareStats = async (e: string) => check(await supabase.rpc("event_share_stats", { e })) as ShareStats | null;
+// ---------- the town side (admins only for now) ----------
+export type TownJob = { id: string; title: string; details: string | null; kind: string; pay_text: string | null; when_text: string | null; area: string | null; contact: string | null; status: "open" | "taken" | "done"; created_at: string };
+export const townJobs = async () => (check(await supabase.from("town_jobs").select("*").neq("status", "done").order("created_at", { ascending: false }).limit(60)) ?? []) as TownJob[];
+export const addTownJob = async (j: Partial<TownJob>) => { const me = await uid(); const sch = (await supabase.from("profiles").select("school_id").eq("id", me).single()).data?.school_id; check(await supabase.from("town_jobs").insert({ ...j, school_id: sch })); };
+export const setTownJob = async (id: string, status: TownJob["status"]) => check(await supabase.from("town_jobs").update({ status }).eq("id", id));
+export type LocalPro = { id: string; name: string; trade: string; area: string | null; phone: string | null; website: string | null; about: string | null; vouches: number; again: number | null; fair: number | null; mine: boolean; notes: { note: string | null; job: string | null; again: boolean; name: string; at: string }[] };
+export const localPros = async () => (check(await supabase.rpc("local_pros_list")) ?? []) as LocalPro[];
+export const addLocalPro = async (p: Partial<LocalPro>) => { const me = await uid(); const sch = (await supabase.from("profiles").select("school_id").eq("id", me).single()).data?.school_id; const r = check(await supabase.from("local_pros").insert({ name: p.name, trade: p.trade, area: p.area, phone: p.phone, website: p.website, about: p.about, school_id: sch }).select("id").single()) as { id: string }; return r.id; };
+export const vouchPro = async (pro: string, v: { again: boolean; fair: number | null; note: string | null; job: string | null }) => check(await supabase.from("pro_vouches").upsert({ pro_id: pro, ...v }));
+export type GuideItem = { id: string; title: string; kind: string; when_text: string | null; where_text: string | null; blurb: string | null; months: number[]; link: string | null };
+export const townGuide = async () => (check(await supabase.from("town_guide").select("*").order("title")) ?? []) as GuideItem[];
+export const addGuideItem = async (g: Partial<GuideItem>) => { const me = await uid(); const sch = (await supabase.from("profiles").select("school_id").eq("id", me).single()).data?.school_id; check(await supabase.from("town_guide").insert({ ...g, school_id: sch })); };
 export const startDm = async (other: string) => check(await supabase.rpc("start_dm", { other })) as string;
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
 

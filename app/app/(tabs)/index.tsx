@@ -368,6 +368,10 @@ export default function Home() {
                       {s2.viewing ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
                     </Pressable>
                   ))}
+                  <Pressable onPress={() => { setSpaceOpen(false); router.push("/community" as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
+                    <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: "#2F4A3A", alignItems: "center", justifyContent: "center" }}><Icon name="home" size={16} color="#F3F1EA" /></View>
+                    <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{(school.data?.city ?? "town").split(",")[0]} community</T><T size={12} color={c.muted2}>preview · hire students, trusted pros, what's on</T></View>
+                  </Pressable>
                 </>
               ) : null}
             </View>
