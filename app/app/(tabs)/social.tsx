@@ -150,9 +150,9 @@ export default function Social() {
               {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -9 : 0, borderRadius: 10, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /></View>)}
             </Pressable>
           ) : null}
-          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} style={{ display: "flex", alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.92)", marginTop: 12 }}>
-            {out.length ? <LiveDot /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.grey1 }} />}
-            <T size={12} weight="bold" color="#4E4440">{out.length ? `${out.length} out now` : "nobody out right now"}</T>
+          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ display: "flex", alignSelf: "flex-end", flexDirection: "row", alignItems: "center", gap: 6, height: 22, paddingHorizontal: 9, borderRadius: 11, backgroundColor: "rgba(30,20,15,0.32)", marginTop: 14, opacity: pressed ? 0.7 : 1 })}>
+            {out.length ? <LiveDot /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(255,253,246,0.6)" }} />}
+            <T size={11.5} weight="semi" color="rgba(255,253,246,0.92)">{out.length ? `${out.length} out now` : "nobody out"}</T>
           </Pressable>
         </View>
       </Animated.View>

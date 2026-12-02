@@ -1,4 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { thump } from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -119,12 +120,25 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const body = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, false), onTouchEnd: () => endDrag(false), onTouchCancel: () => endDrag(false) };
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace("/social")));
   const { width: winW } = useWindowDimensions(); winRef.current = winW || 390;
+  // the back button is a little slider: it rides along under your thumb while the map stays put, and letting go
+  // far enough across is what closes the map
+  const backX = useRef(new Animated.Value(0)).current;
+  const closeRef = useRef<() => void>(() => {});
   const backPan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => !!embeddedRef.current && g.dx > 6 && Math.abs(g.dx) > Math.abs(g.dy),
-    onPanResponderMove: (_, g) => dragRef.current.move?.(Math.max(0, g.dx) / (winRef.current * 0.6)),
-    onPanResponderRelease: (_, g) => dragRef.current.end?.(g.dx > winRef.current * 0.22 || g.vx > 0.6),
-    onPanResponderTerminate: () => dragRef.current.end?.(false),
-  }), []);
+    onMoveShouldSetPanResponder: (_, g) => g.dx > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderMove: (_, g) => { const d = Math.max(0, g.dx), lim = winRef.current * 0.5; backX.setValue(d < lim ? d : lim + (d - lim) * 0.2); },
+    onPanResponderRelease: (_, g) => {
+      if (g.dx > winRef.current * 0.22 || g.vx > 0.6) {
+        thump();
+        Animated.timing(backX, { toValue: winRef.current * 0.6, duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
+          if (embeddedRef.current && dragRef.current.end) dragRef.current.end(true); else closeRef.current();
+          setTimeout(() => backX.setValue(0), 450);
+        });
+      } else Animated.spring(backX, { toValue: 0, useNativeDriver: false, speed: 20, bounciness: 8 }).start();
+    },
+    onPanResponderTerminate: () => { Animated.spring(backX, { toValue: 0, useNativeDriver: false, speed: 20, bounciness: 8 }).start(); },
+  }), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  closeRef.current = close;
   const flying = useRef(0);   // when we last moved the map ourselves, so that move is not read as you looking around
   const fly = (lat: number, lng: number) => { flying.current = Date.now(); map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: 0.005, longitudeDelta: 0.005 }, 400); };
   const openFriend = (l: any) => { setEv(null); setPinSel(null); setWho(l); fly(l.lat, l.lng); snap(true); };
@@ -190,6 +204,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   };
   const glass = { backgroundColor: "rgba(210,220,224,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) };
   const glossy = Platform.OS === "web";
+  const detail = !q.trim() && !!(who || ev || selectedTask || pinSel);
   const round = { width: 46, height: 46, borderRadius: 23, alignItems: "center" as const, justifyContent: "center" as const, ...glass };
   const label = (text: string) => <T size={12} weight="bold" color="#fffdf6" asis lines={1} style={{ marginTop: 3, textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{text}</T>;
   const tile = { height: 62, borderRadius: 18, alignItems: "center" as const, justifyContent: "center" as const, gap: 3, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
@@ -209,6 +224,15 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </View>
           </Marker>
         ))}
+        {/* you, where your phone says you are: your own photo in a blue ring, so you can tell yourself from your friends */}
+        {spot ? (
+          <Marker key="me" coordinate={{ latitude: spot.lat, longitude: spot.lng }} onPress={() => fly(spot.lat, spot.lng)}>
+            <View style={{ alignItems: "center" }}>
+              <View style={{ borderRadius: 30, borderWidth: 3, borderColor: "#7fd3e6", padding: 2, backgroundColor: "rgba(127,211,230,0.28)" }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} size={40} /></View>
+              <View style={{ marginTop: -7, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "#7fd3e6" }}><T size={10} weight="black" color="#1f3a44">you</T></View>
+            </View>
+          </Marker>
+        ) : null}
         {today.filter((e) => e.lat && e.lng).map((e) => (
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)}>
             <View style={{ alignItems: "center" }}>
@@ -239,9 +263,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
       {/* everything drawn over the map. behind the social card it is see-through and can't be touched */}
       <Animated.View pointerEvents={open ? "box-none" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: reveal ?? 1 }}>
       {/* top controls, floating on the map like the prototype. the back button can be dragged right to bring the chats back */}
-      <View {...backPan.panHandlers} style={{ position: "absolute", left: 14, top: insets.top + 12 }}>
+      <Animated.View {...backPan.panHandlers} style={{ position: "absolute", left: 14, top: insets.top + 12, transform: [{ translateX: backX }], opacity: backX.interpolate({ inputRange: [0, 160, 240], outputRange: [1, 1, 0.5], extrapolate: "clamp" }) }}>
         <Pressable accessibilityLabel="Back" onPress={close} style={round}><Icon name="back" size={18} color="#3c3230" /></Pressable>
-      </View>
+      </Animated.View>
       <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color="#3c3230" /></Pressable>
       <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>
         <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#9A565C" : "#3c3230"} /></Pressable>
@@ -297,7 +321,13 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
         <LinearGradient pointerEvents="none" colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 46 }} />
         <View {...handle} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></View>
-        <View {...grip}>
+        {/* something on the map is open: it takes the whole card (no search bar), with a round close button, the way Apple Maps does */}
+        {detail ? (
+          <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { clear(); settle(PEEK); }} style={({ pressed }) => ({ position: "absolute", top: 10, right: 12, zIndex: 4, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+            <Icon name="close" size={14} color={c.ink} stroke={2.6} />
+          </Pressable>
+        ) : null}
+        <View {...grip} style={detail ? { display: "none" } : undefined}>
         <View style={{ marginHorizontal: 14, height: 48, borderRadius: 14, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, shadowColor: "#4E4440", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
           <Icon name="search" size={18} color={c.muted2} />
           <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={() => rec.remember(q)} onBlur={() => rec.remember(q)} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
@@ -313,11 +343,6 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={rec.clear} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
             </View>
           ) : null}
-          {!q.trim() && (who || ev || selectedTask || pinSel) ? (
-            <Pressable accessibilityLabel="Back" hitSlop={8} onPress={() => { clear(); settle(PEEK); }} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingRight: 10, opacity: pressed ? 0.6 : 1 })}>
-              <Icon name="back" size={14} color={c.muted2} stroke={2.4} /><T size={14} weight="bold" color={c.muted2}>back</T>
-            </Pressable>
-          ) : null}
           {q.trim() ? (
             found.length ? found.map((f) => (
               <Pressable key={f.key} onPress={() => { rec.remember(q); setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card })}>
@@ -332,7 +357,6 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T size={21} weight="display" asis lines={1}>{who.user?.full_name}</T><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
                   <T size={14} color={c.muted2} asis lines={1}>{whereText(who)} · {ago(who.updated_at)}</T>
                 </Pressable>
-                <Pressable accessibilityLabel="Close" onPress={clear} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={15} color={c.ink} /></Pressable>
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <View style={{ flex: 1.45, flexDirection: "row", height: 62, borderRadius: 18, overflow: "hidden", backgroundColor: c.ink }}>
@@ -365,7 +389,6 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               <View style={{ height: 210, borderRadius: 22, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end" }}>
                 {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
                 <Pressable accessibilityLabel="Share" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={{ position: "absolute", left: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="share" size={17} color="#4E4440" /></Pressable>
-                <Pressable accessibilityLabel="Close" onPress={clear} style={{ position: "absolute", right: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={16} color="#4E4440" /></Pressable>
               </View>
               <Pressable onPress={() => router.push(`/event/${ev.id}`)} style={{ alignItems: "center", marginTop: -4 }}>
                 <T size={23} weight="display" asis center>{ev.title}</T>
@@ -399,7 +422,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </>
           ) : selectedPin ? (
             <>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T size={19} weight="display" asis>{selectedPin.body}</T><T size={13} color={c.muted2} asis>{selectedPin.location_name ?? "nearby"} · {ago(selectedPin.created_at)} ago</T></View><Pressable accessibilityLabel="Close" onPress={clear} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={15} color={c.ink} /></Pressable></View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T size={19} weight="display" asis>{selectedPin.body}</T><T size={13} color={c.muted2} asis>{selectedPin.location_name ?? "nearby"} · {ago(selectedPin.created_at)} ago</T></View></View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button label="thanks!" kind="soft" style={{ flex: 1 }} onPress={async () => { await api.thankPin(selectedPin.id).catch(() => {}); toast("sent"); clear(); }} />
                 <Button label="report" kind="outline" style={{ flex: 1 }} onPress={async () => { await api.report("pin", selectedPin.id, "other").catch(() => {}); toast("reported"); clear(); }} />
