@@ -5,15 +5,15 @@ import { Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { Caveat_700Bold } from "@expo-google-fonts/caveat";
 import { StripeProvider } from "@/lib/pay";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { persistCache, restoreCache } from "@/lib/cachePersist";
+import { clearCache, persistCache, restoreCache } from "@/lib/cachePersist";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
 import { Stack, router, usePathname, useSegments } from "expo-router";
-import { trackScreen } from "@/lib/track";
+import { flush, track, trackScreen } from "@/lib/track";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { Platform } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui";
 import { useMe } from "@/hooks/data";
@@ -93,6 +93,25 @@ import { installWebHaptics } from "@/lib/haptics";
 import { Splash } from "@/components/Splash";
 installWebAlert();
 installWebHaptics();
+
+/** If a screen crashes, show a way out instead of a blank page, and tell us what broke. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    track("error", { message: String(error?.message ?? error).slice(0, 200), stack: String(error?.stack ?? "").slice(0, 600), fatal: true, boundary: true });
+    void flush();
+  }, [error]);
+  const fresh = () => { clearCache(); if (Platform.OS === "web" && typeof location !== "undefined") location.replace("/"); else void retry(); };
+  const btn = { height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 } as const;
+  return (
+    <View style={{ flex: 1, backgroundColor: "#faf6ee", alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
+      <Text style={{ fontSize: 22, fontWeight: "800", color: "#4E4440" }}>something broke</Text>
+      <Text style={{ fontSize: 15, color: "#7a6d66", textAlign: "center", maxWidth: 320 }}>we've been told. starting fresh usually fixes it.</Text>
+      <Pressable onPress={fresh} style={[btn, { backgroundColor: "#4E4440", marginTop: 8, alignSelf: "stretch", maxWidth: 320 }]}><Text style={{ color: "#faf6ee", fontSize: 16, fontWeight: "700" }}>start fresh</Text></Pressable>
+      <Pressable onPress={() => void retry()} style={[btn, { alignSelf: "stretch", maxWidth: 320 }]}><Text style={{ color: "#4E4440", fontSize: 15, fontWeight: "700" }}>try again</Text></Pressable>
+      <Text selectable style={{ fontSize: 11, color: "#a8968a", textAlign: "center", maxWidth: 340, marginTop: 10 }}>{String(error?.message ?? error).slice(0, 160)}</Text>
+    </View>
+  );
+}
 
 export default function Root() {
   const [loaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Outfit_700Bold, Caveat_700Bold });

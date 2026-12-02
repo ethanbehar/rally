@@ -6,7 +6,14 @@ import { dehydrate, hydrate, type QueryClient } from "@tanstack/react-query";
 import { AppState, Platform } from "react-native";
 import { supabase } from "./supabase";
 
-const KEY = "rally.cache.v1";
+// a new version of the app can change the shape of what it saves, so each deploy starts its own copy
+const BUILD = (process.env.EXPO_PUBLIC_BUILD || "dev").slice(0, 12);
+const KEY = `rally.cache.v2.${BUILD}`;
+/** Forget the saved copy (after a crash, or on sign out). */
+export function clearCache() {
+  try { if (typeof localStorage !== "undefined") for (const k of Object.keys(localStorage)) if (k.startsWith("rally.cache.")) localStorage.removeItem(k); } catch { /* storage blocked */ }
+  AsyncStorage.getAllKeys().then((ks) => AsyncStorage.multiRemove(ks.filter((k) => k.startsWith("rally.cache.")))).catch(() => {});
+}
 const DAY = 864e5;
 
 // things that are big, private to a moment, or cheap to fetch again are not worth the space
@@ -34,6 +41,8 @@ let restored = false;
 export function restoreCache(qc: QueryClient) {
   if (restored || typeof window === "undefined") return;
   restored = true;
+  // drop copies saved by older versions of the app
+  try { if (typeof localStorage !== "undefined") for (const k of Object.keys(localStorage)) if (k.startsWith("rally.cache.") && k !== KEY) localStorage.removeItem(k); } catch { /* storage blocked */ }
   // in a browser the saved copy can be read on the spot, so the last feed is there for the very first paint
   try { if (typeof localStorage !== "undefined" && Platform.OS === "web") { apply(qc, localStorage.getItem(KEY)); return; } } catch { /* fall through */ }
   AsyncStorage.getItem(KEY).then((raw) => apply(qc, raw)).catch(() => {});

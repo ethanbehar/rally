@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node scripts/site-data.mjs && npx expo export --platform web",
+  "buildCommand": "node scripts/site-data.mjs && EXPO_PUBLIC_BUILD=${VERCEL_GIT_COMMIT_SHA:-dev} npx expo export --platform web",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
