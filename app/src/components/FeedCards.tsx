@@ -226,7 +226,6 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
               <Row gap={6}><Icon name="cal" size={14} color={cream} /><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
               {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}</T></Row> : null}
             </Row>
-            {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={8} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.7 : 1 })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row></Pressable> : null}
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
                 {item.mine ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} />}
@@ -241,6 +240,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
         </View>
       </View>
       <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
+        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={8} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.7 : 1 })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <T size={14} weight="regular" lines={2} asis><Name>{hostName}</Name> {e.description}</T> : null}
         <T size={12} color={c.muted}>{agoLabel(e.created_at)}</T>
       </View>
