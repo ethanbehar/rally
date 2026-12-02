@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
-import { useScope } from "@/lib/scope";
+import { openCheckIn, useScope } from "@/lib/scope";
 import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
@@ -36,6 +36,8 @@ export default function Campus() {
   const [q, setQ] = useState("");
   const [freshAt, setFreshAt] = useState<number | null>(null);
   const [hoursOpen, setHoursOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [orgCat, setOrgCat] = useState("all");
   const feed = useFeed();
   const orgs = useOrgs();
   const people = useSuggestions();
@@ -89,6 +91,23 @@ export default function Campus() {
   const banner = school.data?.banner_path ?? null;
   const showHome = seg === "home" && !q.trim();
   const listSeg: Exclude<Seg, "home"> = seg === "home" ? "events" : seg;
+  const hotW = Math.min(360, (typeof window !== "undefined" && (window as any).innerWidth ? (window as any).innerWidth : 390) - 44);
+  const CAT: Record<Exclude<Seg, "home">, { title: string; sub: string; action: string; icon: any; act: () => void }> = {
+    events: { title: "events", sub: "what's on this week", action: "post one", icon: "plus", act: () => router.push("/compose?kind=event" as never) },
+    places: { title: "places", sub: "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), action: "check in", icon: "pin", act: () => openCheckIn() },
+    orgs: { title: "orgs", sub: "clubs and groups on rally", action: "start an org", icon: "plus", act: () => router.push("/org/new") },
+    tasks: { title: "tasks", sub: "get paid to help out", action: "post a task", icon: "plus", act: () => router.push("/compose?kind=task" as never) },
+    people: { title: "people", sub: "find classmates", action: "invite", icon: "addfriend", act: () => router.push("/you") },
+  };
+  const orgCats = [...new Set((orgs.data ?? []).map((o) => o.category).filter(Boolean))].slice(0, 12) as string[];
+  const hot: { id: string; title: string; sub?: string; tag?: string; photo: string | null; go: string; wash: number }[] =
+    listSeg === "events" ? items.filter((i: any) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 3600e3).sort((x: any, y: any) => (y.total ?? 0) - (x.total ?? 0)).slice(0, 5)
+      .map((i: any, k) => ({ id: i.event.id, title: i.event.title, sub: [when(i.event.starts_at), i.event.location_name].filter(Boolean).join(" · "), tag: i.total ? `${i.total} going` : i.event.org?.name, photo: publicUrl("media", i.event.cover_path), go: `/event/${i.event.id}`, wash: k % 4 }))
+    : listSeg === "orgs" ? [...(orgs.data ?? [])].sort((x: any, y: any) => Number(!!y.page?.banner_path) - Number(!!x.page?.banner_path) || y.created_at.localeCompare(x.created_at)).slice(0, 5)
+      .map((o: any, k) => ({ id: o.id, title: o.name, sub: o.tagline ?? o.category, tag: o.category, photo: publicUrl("media", o.page?.banner_path), go: `/org/${o.id}`, wash: k % 4 }))
+    : listSeg === "tasks" ? [...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 5)
+      .map((t: any, k) => ({ id: t.id, title: t.title, sub: [t.due_at ? when(t.due_at) : null, t.location_name ?? t.from_name].filter(Boolean).join(" · "), tag: taskPay(t), photo: null, go: `/task/${t.id}`, wash: k % 4 }))
+    : [];
   const WASH: [string, string, string][] = [["#8E9AB8", "#8FA89A", "#B9A083"], ["#9CB7A6", "#A9A58F", "#C79A8F"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#B79A8E", "#A3A79B", "#8FB0B5"]];
 
   const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -318,18 +337,65 @@ export default function Campus() {
         {searchBar}
       </Hero>
       <View style={{ flex: 1, marginTop: -22, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, overflow: "hidden" }}>
-      <View style={{ paddingHorizontal: 12, paddingTop: 12 }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 12, zIndex: 5 }}>
         <Row gap={8}>
-          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
-          <View style={{ flex: 1 }}><Segmented look="tabs" options={[["events", "events"], ["places", "places"], ["orgs", "orgs"], ["tasks", "tasks"], ["people", "people"]]} value={listSeg} onChange={setSeg} /></View>
+          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); setMenu(false); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
+          {/* the title is the switcher: tap it to jump to another category */}
+          <Pressable accessibilityRole="button" accessibilityLabel={`${CAT[listSeg].title}, switch category`} onPress={() => setMenu((m) => !m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40 }}>
+            <T size={26} weight="display">{CAT[listSeg].title}</T>
+            <View style={{ transform: [{ rotate: menu ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
+          </Pressable>
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={CAT[listSeg].act} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name={CAT[listSeg].icon} size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{CAT[listSeg].action}</T>
+          </Pressable>
         </Row>
+        {listSeg === "orgs" && orgCats.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
+            {["all", ...orgCats].map((k) => (
+              <Pressable key={k} onPress={() => setOrgCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.line, backgroundColor: orgCat === k ? c.ink : "transparent" }}>
+                <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+        {menu ? (
+          <View style={{ position: "absolute", top: 58, left: 56, width: 220, paddingVertical: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.card }}>
+            {([...SUBS.map((k) => [k, CAT[k].title, CAT[k].sub]), ["/market?kind=sublet", "housing", "sublets and landlords"], ["/greek", "greek life", "chapters and rush"], ["/services", "services", "tutors, rides and more"]] as [string, string, string][]).map(([k, t, sub]) => (
+              <Pressable key={k} onPress={() => { setMenu(false); if (k.startsWith("/")) router.push(k as never); else setSeg(k as Seg); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 44, backgroundColor: pressed ? c.press : "transparent" })}>
+                <View style={{ flex: 1 }}><T size={15} weight="bold">{t}</T><T size={11.5} color={c.muted2}>{sub}</T></View>
+                {k === listSeg ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </View>
       {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} /></View> : (
       <FlatList
-        data={data as any[]}
+        data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => o.category === orgCat) : data) as any[]}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 200 }}
-        ListHeaderComponent={listSeg === "orgs" ? <Button kind="soft" icon="plus" label="start an org" onPress={() => router.push("/org/new")} /> : listSeg === "tasks" ? <Button kind="soft" icon="cal" label="services you can book" onPress={() => router.push("/services")} /> : null}
+        onScrollBeginDrag={() => setMenu(false)}
+        ListHeaderComponent={hot.length && !q.trim() ? (
+          <View style={{ gap: 10, marginBottom: 4 }}>
+            <Row gap={6}><Icon name="star" size={14} color={c.roseInk} /><T size={15} weight="black">trending this week</T></Row>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={hotW + 10} decelerationRate="fast" style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
+              {hot.map((h) => (
+                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+                  <LinearGradient colors={WASH[h.wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
+                  {h.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
+                  <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.7)"]} locations={[0, 0.45, 1]} style={FILL} />
+                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 12, height: 24, paddingHorizontal: 9, borderRadius: 7, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color="#4E4440">{h.tag}</T></View> : null}
+                  <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
+                    <T size={22} weight="display" color={cream} asis lines={2}>{h.title}</T>
+                    {h.sub ? <T size={13} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
+                  </View>
+                </Bounce>
+              ))}
+            </ScrollView>
+            <T size={15} weight="black" style={{ marginTop: 6 }}>all {CAT[listSeg].title}</T>
+          </View>
+        ) : null}
         ListEmptyComponent={<Empty title="nothing here yet" />}
         renderItem={({ item }) =>
           listSeg === "tasks" ? <TaskCard task={item} /> :

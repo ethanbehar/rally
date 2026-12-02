@@ -59,6 +59,7 @@ const CSS = `
 .rs .listed .cn { font-size: 16px; font-family: Figtree_500Medium, Figtree, sans-serif; }
 .rs .lh { font-size: 13.5px; color: #7a6d66; margin: 6px 0 2px; }
 .rs .morebtn { margin-top: 8px; background: transparent; border: 0; font: inherit; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14.5px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 6px 0; }
+.rs .onrally { padding: 22px 22px 10px; border-radius: 22px; background: #FBE7E4; margin-bottom: 8px; }
 .rs .unclaimed { padding: 18px; border-radius: 18px; border: 2px dashed rgba(78,68,64,0.35); }
 @media (max-width: 860px) { .rs .club-grid { grid-template-columns: 1fr; } .rs .club-grid aside { position: static; } .rs .cr { display: none; } .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr); } }
 `;
@@ -114,6 +115,7 @@ export function ClubDirectory({ school }: { school: string }) {
   const order = [...secs.entries()].sort((a, b) => (a[0] === "__groups" ? 1 : 0) - (b[0] === "__groups" ? 1 : 0) || b[1].live.length - a[1].live.length || (b[1].live.length + b[1].listed.length) - (a[1].live.length + a[1].listed.length));
   for (const [, v] of order) v.live.sort((a, b) => (b.members ?? 0) - (a.members ?? 0) || a.name.localeCompare(b.name));
   const liveCount = clubs.filter(live).length;
+  const onRally = order.flatMap(([, v]) => v.live).sort((a, b) => (b.members ?? 0) - (a.members ?? 0) || a.name.localeCompare(b.name));
   const k = school.toLowerCase();
   const short = sch?.short ?? school.toUpperCase();
   const title = `${short} clubs and organizations · every club at ${sch?.name ?? short}`;
@@ -146,18 +148,28 @@ export function ClubDirectory({ school }: { school: string }) {
           ) : null}
           {!clubs.length ? (
             <div className="unclaimed"><p style={{ fontSize: 18 }}>no clubs here yet. officers: start your club's page in the rally app with your school email, and it shows up here for everyone.</p><p style={{ marginTop: 14 }}><Go to="/sign-in" className="btn small">start your club's page</Go></p></div>
-          ) : !shown.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no club matches "{q}". try a shorter word.</p> : order.map(([key, sec]) => (
-            <section key={key} className="catsec" aria-label={catLabel(key)}>
-              <h2 className="cath">{catLabel(key)}<span>{sec.live.length ? `${sec.live.length} on rally` : ""}</span></h2>
-              {sec.live.map((c) => (
-                <div key={c.slug}>
-                  <Row c={c} k={k} on />
-                  {(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="sub"><Row c={x} k={k} on={live(x)} /></div>)}
-                </div>
+          ) : !shown.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no club matches "{q}". try a shorter word.</p> : (
+            <>
+              {onRally.length ? (
+                <section className="catsec onrally" aria-label="On Rally">
+                  <h2 className="cath">on rally<span>{onRally.length} {onRally.length === 1 ? "club" : "clubs"} you can join today</span></h2>
+                  {onRally.map((c) => (
+                    <div key={c.slug}>
+                      <Row c={c} k={k} on />
+                      {(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="sub"><Row c={x} k={k} on={live(x)} /></div>)}
+                    </div>
+                  ))}
+                </section>
+              ) : null}
+              {order.filter(([, sec]) => sec.listed.length).length ? <h2 className="cath" style={{ marginTop: 40 }}>from the union's list<span>not on rally yet · some may be inactive</span></h2> : null}
+              {order.filter(([, sec]) => sec.listed.length).map(([key, sec]) => (
+                <section key={key} className="catsec" aria-label={catLabel(key)}>
+                  <h3 className="cath" style={{ fontSize: 18 }}>{catLabel(key)}<span>{sec.listed.length}</span></h3>
+                  <Listed list={sec.listed} k={k} committeesOf={committeesOf} open={!!term || !!cat} />
+                </section>
               ))}
-              {sec.listed.length ? <Listed list={sec.listed} k={k} committeesOf={committeesOf} open={!!term || !!cat} /> : null}
-            </section>
-          ))}
+            </>
+          )}
           <p style={{ marginTop: 48, color: "#6b5d55" }}>missing a club, or is one of these yours? officers can claim their club's page in the rally app. <a href="mailto:hello@rallyu.app?subject=Our club on Rally">tell us</a></p>
         </div>
       </SiteShell>

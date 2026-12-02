@@ -961,3 +961,22 @@ begin
   assert jsonb_typeof(j) = 'array', 'ideas list';
   delete from public.bucket_items where user_id = u;
 end $$;
+
+-- a club name that's close to a listing finds it, and picking it takes it over
+do $$
+declare s uuid; u uuid; o uuid; got uuid;
+begin
+  assert public.club_name_score('RPI Chess', 'Chess Club at RPI') >= 0.75, 'chess matches';
+  assert public.club_name_score('SWE', 'Society of Women Engineers') >= 0.75, 'acronym matches';
+  assert public.club_name_score('Chess Club', 'Rowing Club') < 0.5, 'different clubs dont';
+  select school_id, id into s, u from public.profiles where school_id is not null and verified limit 1;
+  if u is null then return; end if;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  insert into public.orgs (school_id, name, slug, initials, category, kind, join_policy, listed, status, unclaimed)
+  values (s, 'Origami Folding Society of RPI', 'origami-folding-society-of-rpi', 'OF', 'interest', 'club', 'open', true, 'active', true) returning id into o;
+  assert exists (select 1 from public.listing_matches('origami folding') where id = o), 'found as a match';
+  got := public.create_org('Origami Folders', 'we fold', claim_id => o);
+  assert got = o, 'took over the picked listing';
+  assert (select name from public.orgs where id = o) = 'Origami Folders', 'uses their name';
+  delete from public.orgs where id = o;
+end $$;

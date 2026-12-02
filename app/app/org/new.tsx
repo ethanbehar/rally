@@ -1,6 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, Row, Screen, Segmented, T, useToast } from "@/components/ui";
@@ -36,6 +37,13 @@ export default function NewOrg() {
   const [title, setTitle] = useState("president");
   const [busy, setBusy] = useState(false);
   const official = cat === "gov";
+  // the Union may already list this club under a slightly different name: offer to take that page over
+  const [typed, setTyped] = useState(name);
+  useEffect(() => { const t = setTimeout(() => setTyped(name.trim()), 350); return () => clearTimeout(t); }, [name]);
+  const matches = useQuery({ queryKey: ["listingMatches", typed], queryFn: () => api.listingMatches(typed), enabled: mode === "club" && typed.length >= 3 });
+  const [claim, setClaim] = useState<api.ListingMatch | null>(null);
+  const [notMine, setNotMine] = useState<string[]>([]);
+  const offer = (matches.data ?? []).filter((m) => !notMine.includes(m.id) && m.id !== claim?.id);
 
   const pick = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
@@ -47,8 +55,8 @@ export default function NewOrg() {
     setBusy(true);
     try {
       const path = logo ? await uploadImage("avatars", logo, "orgs") : null;
-      const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title });
-      toast("your org is up · it's in review, but members can join");
+      const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title, claim: claim?.id ?? null });
+      toast(claim ? `${claim.name} is yours now · it's in review, but members can join` : "your org is up · it's in review, but members can join");
       router.replace(`/org/${id}`);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -78,6 +86,25 @@ export default function NewOrg() {
         </Pressable>
         <View style={{ flex: 1 }}><Field value={name} onChangeText={setName} placeholder="org name" maxLength={60} /></View>
       </Row>
+      {claim ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.soft }}>
+          <Icon name="check" size={16} color={c.ink} stroke={2.6} />
+          <View style={{ flex: 1 }}><T size={14} weight="bold">taking over the union's page for</T><T size={14} asis>{claim.name}</T></View>
+          <T size={13} weight="bold" color={c.muted2} onPress={() => setClaim(null)}>undo</T>
+        </View>
+      ) : offer.length ? (
+        <View style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, borderStyle: "dashed" }}>
+          <T size={14} weight="bold">is this your club?</T>
+          <T size={12.5} color={c.muted2}>it's already on the union's list. claim it so its page, link and history come with you instead of starting over.</T>
+          {offer.map((m) => (
+            <Row key={m.id} gap={8}>
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.name}</T>{m.tagline ? <T size={12} color={c.muted2} asis lines={1}>{m.tagline}</T> : null}</View>
+              <Pressable onPress={() => setNotMine((x) => [...x, m.id])} style={{ height: 32, paddingHorizontal: 10, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.muted2}>no</T></Pressable>
+              <Pressable onPress={() => { setClaim(m); if (m.category && CATS.some(([k]) => k === m.category)) setCat(m.category); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: 9, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>yes, it's mine</T></Pressable>
+            </Row>
+          ))}
+        </View>
+      ) : null}
       {official && !logo ? <T size={12} weight="bold" color={c.roseInk}>official orgs need a logo so people recognize them</T> : null}
       <Field value={tag} onChangeText={setTag} placeholder="tagline · up to 40" maxLength={40} />
       <T size={13} weight="bold" color={c.muted2}>what kind</T>

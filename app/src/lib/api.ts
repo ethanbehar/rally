@@ -266,10 +266,12 @@ export async function myOrgStatus(id: string) {
 }
 export const joinOrg = async (id: string) => check(await supabase.rpc("join_org", { o: id }));
 export const leaveOrg = async (id: string) => check(await supabase.rpc("leave_org", { o: id }));
-export async function createOrg(a: { name: string; tagline?: string; category?: string; kind?: Org["kind"]; join?: Org["join_policy"]; listed?: boolean; logo?: string | null; title?: string }) {
+export type ListingMatch = { id: string; name: string; tagline: string | null; category: string; score: number };
+export const listingMatches = async (q: string) => (check(await supabase.rpc("listing_matches", { q })) ?? []) as ListingMatch[];
+export async function createOrg(a: { name: string; tagline?: string; category?: string; kind?: Org["kind"]; join?: Org["join_policy"]; listed?: boolean; logo?: string | null; title?: string; claim?: string | null }) {
   return check(await supabase.rpc("create_org", {
     org_name: a.name, org_tagline: a.tagline ?? null, org_category: a.category ?? "interest", org_kind: a.kind ?? "club",
-    org_join: a.join ?? "open", org_listed: a.listed ?? true, org_logo: a.logo ?? null, my_title: a.title ?? "president",
+    org_join: a.join ?? "open", org_listed: a.listed ?? true, org_logo: a.logo ?? null, my_title: a.title ?? "president", claim_id: a.claim ?? null,
   })) as string;
 }
 
