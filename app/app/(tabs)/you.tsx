@@ -2,7 +2,8 @@ import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { QR } from "@/components/QR";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unlinkCalendar } from "@/lib/calLink";
 import { Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ActionList, Avatar, BANNERS, Card, Hero, Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
@@ -55,6 +56,8 @@ export default function You() {
   const classes = useClassBlocks();
   const [wkOff, setWkOff] = useState(0);   // how many weeks ahead the calendar is showing
   const [exp, setExp] = useState(false);
+  const [calOn, setCalOn] = useState(false);
+  useEffect(() => { calendarLinked().then(setCalOn).catch(() => {}); }, []);
   const [prev, setPrev] = useState(false);
   const [allOrgs, setAllOrgs] = useState(false);
   const friends = useFriends();
@@ -197,6 +200,16 @@ export default function You() {
       <Sheet open={exp} onClose={() => setExp(false)} title="export & sync" sub="keep rally events in your other calendars">
         <ActionList items={[
           { label: "add these weeks to my calendar", icon: "cal", onPress: () => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready" : "nothing saved to export yet")); } },
+          ...(canLinkCalendar ? [calOn
+            ? { label: "unlink my phone's calendar", icon: "cal" as const, onPress: () => { setExp(false); unlinkCalendar().then(() => { setCalOn(false); qc.invalidateQueries({ queryKey: ["classBlocks"] }); toast("calendar unlinked"); }); } }
+            : { label: "link my phone's calendar", icon: "cal" as const, onPress: () => { setExp(false); linkCalendar().then(async (ok) => {
+                if (!ok) { toast("rally needs permission to use your calendar"); return; }
+                setCalOn(true);
+                await syncOut((week.data ?? []) as api.WeekItem[]).catch(() => {});
+                const n = await importBusy().catch(() => 0);
+                qc.invalidateQueries({ queryKey: ["classBlocks"] });
+                toast(n ? `linked · ${n} busy times added to your week` : "linked · saved events now go to your calendar");
+              }); } }] : []),
           { label: "share when i'm free", icon: "share", onPress: () => { setExp(false); router.push("/schedule"); } },
           { label: "edit classes and busy times", icon: "cap", onPress: () => { setExp(false); router.push("/schedule"); } },
         ]} />

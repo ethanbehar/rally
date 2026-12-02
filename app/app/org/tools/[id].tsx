@@ -9,7 +9,8 @@ import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
-import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
+import { Clip } from "@/components/Clip";
 import { useColors } from "@/lib/theme";
 
 const url = (u: string) => { const t = u.trim(); return !t ? "" : /^https?:\/\//i.test(t) ? t : "https://" + t; };
@@ -44,6 +45,7 @@ export default function OrgTools() {
   const [reply, setReply] = useState("");
   const [aTitle, setATitle] = useState("");
   const [aBody, setABody] = useState("");
+  const [vidBusy, setVidBusy] = useState(false);
   const o = q.data?.org as any;
   useEffect(() => { if (o) { setTagline(o.tagline ?? ""); setAbout(o.about ?? ""); setPage((o.page ?? {}) as api.OrgPage); } }, [o?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!o || !me.data) return <Screen title=""><Loading /></Screen>;
@@ -95,6 +97,22 @@ export default function OrgTools() {
               <Pressable accessibilityLabel="Add link" disabled={!link.label.trim() || !link.url.trim()} onPress={() => { setPage({ ...page, links: [...links, { label: link.label.trim(), url: url(link.url) }] }); setLink({ label: "", url: "" }); }} style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: !link.label.trim() || !link.url.trim() ? 0.35 : 1 }}><Icon name="plus" size={18} color={c.bg} /></Pressable>
             </Row>
           ) : null}
+          <T size={13} weight="black" color={c.muted2} style={label}>video</T>
+          {page.video_path ? (
+            <View style={{ gap: 6 }}>
+              <Clip uri={publicUrl("media", page.video_path)!} />
+              <Pressable onPress={() => setPage({ ...page, video_path: undefined })}><T size={13} weight="bold" color={c.muted2}>remove video</T></Pressable>
+            </View>
+          ) : (
+            <Button small kind="outline" icon="camera" label={vidBusy ? "uploading…" : "add a video · up to a minute"} loading={vidBusy} onPress={async () => {
+              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], videoMaxDuration: 60, quality: 0.7 });
+              if (r.canceled) return;
+              const a = r.assets[0];
+              if ((a.duration ?? 0) > 61_000) { toast("keep it under a minute"); return; }
+              setVidBusy(true);
+              try { const v = await uploadVideo(a.uri, "org-video", a.mimeType); setPage({ ...page, video_path: v }); toast("video added · save the page to publish it"); } catch (e) { toast(friendlyError(e)); } finally { setVidBusy(false); }
+            }} />
+          )}
           <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {gallery.map((g) => (

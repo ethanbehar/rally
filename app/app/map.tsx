@@ -13,6 +13,7 @@ import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
 import { useFeed, useFriendLocations, useMe, usePins, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { useRecents } from "@/lib/recents";
 import { ago, firstName, when } from "@/lib/format";
 import { askForLocation, currentSpot, stopSharing } from "@/lib/location";
 import { PIN_STOPS } from "@/lib/pins";
@@ -51,6 +52,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const map = useRef<any>(null);
   const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
   const [q, setQ] = useState("");
+  const rec = useRecents();
   const [ready, setReady] = useState(false);
   useEffect(() => { const t = setTimeout(() => setReady(true), 6000); return () => clearTimeout(t); }, []);   // never wait on the map forever
   const [whoSel, setWho] = useState<any | null>(null);
@@ -239,14 +241,20 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         <View {...handle} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.line }} /></View>
         <View style={{ marginHorizontal: 14, height: 48, borderRadius: 14, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, shadowColor: "#4E4440", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
           <Icon name="search" size={18} color={c.muted2} />
-          <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={() => rec.remember(q)} onBlur={() => rec.remember(q)} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
             : <Pressable accessibilityLabel="Filter the map" hitSlop={8} onPress={() => { clear(); setListAll(true); snap(true); }}><Icon name="menu" size={17} color={c.muted2} /></Pressable>}
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 60 + insets.bottom, gap: 12 }}>
+          {!q.trim() && rec.recent.length ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+              {rec.recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
+              <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={rec.clear} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
+            </View>
+          ) : null}
           {q.trim() ? (
             found.length ? found.map((f) => (
-              <Pressable key={f.key} onPress={() => { setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card })}>
+              <Pressable key={f.key} onPress={() => { rec.remember(q); setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card })}>
                 <T size={15} weight="bold" asis lines={1}>{f.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{f.sub}</T>
               </Pressable>
             )) : <T size={14} color={c.muted2}>nothing on the map matches that</T>

@@ -14,7 +14,8 @@ const UPDATED = "December 1, 2026";
 const SECTIONS: { title: string; parts: Part[] }[] = [
   { title: "the short version", parts: [[
     "we collect what you give us (your school email, your profile, what you post and send), your location if you turn it on, and basic information about your device.",
-    "we don't sell your information. we don't show ads. we don't use advertising trackers or outside analytics.",
+    "we don't sell your information. we don't show ads. we don't use advertising trackers or outside analytics companies.",
+    "Rally keeps its own record of how the app is used (screens opened, features used, searches, errors) to fix problems and decide what to build.",
     "we do learn from how Rally is used, in combined form, to make it better, and we may share statistics that can't be tied to any one person.",
     "students at your school can see your profile and what you post. chats are seen by the people in them. friends you choose see your location, only while you share it.",
     "payments and identity checks are handled by Stripe. card numbers and ID photos never reach Rally.",
@@ -33,8 +34,12 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
     "location, only if you turn it on. Rally uses your precise location to put you on the map for the friends you choose and to show what's near you. if you allow \"Always\", this continues while the app is closed. we keep only your latest position, not a history of where you've been, and it stops being shown two hours after it was last updated. you can limit who sees you to certain groups, share for a set time, or turn it off, which hides you immediately. a pin you drop is saved with the spot where you dropped it.",
     "payments and identity. Stripe processes payments, payouts and the verified check. Stripe collects your card or bank details and, for the verified check, a photo of your ID and a selfie, which it compares using face-matching technology under its own privacy policy (stripe.com/privacy). Rally receives only what it needs: whether a payment or payout went through, the amount, a reference number, whether your check passed, and the name on your ID.",
     "collected automatically: your device type, operating system and app version, your IP address and the time of each request (in the server logs our hosting providers keep), and a notification token if you allow notifications. the app also stores things on your own device so it works: your sign-in, your settings, drafts, and a copy of recent content so it opens quickly.",
-    "camera and photos: only the photos you take or pick in Rally.",
-    "what we don't collect: your contacts, microphone, text messages or calendar, and we don't ask for your race, ethnicity, religion, health, or sexual orientation. please don't put information like that about yourself or anyone else in your profile unless you want other students to see it.",
+    "how you use Rally: which screens you open and when, which features you use (for example that you saved an event or sent a message, never what the message says), what you type into search, and errors or crashes with the technical details needed to fix them. this is recorded with your account by Rally itself and kept in our own database for up to thirteen months. it is not sent to an analytics or advertising company, and we don't use it to follow you outside Rally.",
+    "camera, photos and videos: only the photos and videos you take or pick in Rally.",
+    "contacts, only if you choose to find friends from them. your phone turns each phone number into a one-way code before anything is sent. Rally compares those codes with people at your school who added their own number, shows you the matches, and does not keep your contacts or their codes. nobody in your contacts is messaged or invited.",
+    "your phone number, only if you add it so friends can find you. Rally keeps a one-way code made from the number, not the number itself. it isn't shown on your profile, and you can remove it at any time.",
+    "calendar, only if you link it. Rally adds events you save to a calendar called Rally on your phone, and reads the start and end times of your next seven days so your week shows when you're busy. the names, places and guests of your calendar events are never sent to Rally. unlinking removes the busy times and the Rally calendar.",
+    "what we don't collect: your microphone or text messages, and we don't ask for your race, ethnicity, religion, health, or sexual orientation. please don't put information like that about yourself or anyone else in your profile unless you want other students to see it.",
   ] },
   { title: "2. how we use it", parts: [[
     "to run Rally: your account, the feed, the map, chats, orgs, tasks and payments.",
@@ -75,7 +80,7 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
     "we do not sell your personal information, and we do not share it for targeted advertising. we have not done either in the past twelve months.",
   ] },
   { title: "4. cookies and tracking", parts: [
-    "Rally keeps your sign-in and preferences in your browser's or phone's storage so the app works. we don't use advertising cookies, third-party analytics, or anything that follows you across other sites and apps. because there is no tracking or sale to opt out of, signals like Do Not Track and Global Privacy Control don't change how Rally behaves.",
+    "Rally keeps your sign-in and preferences in your browser's or phone's storage so the app works. we don't use advertising cookies, third-party analytics, or anything that follows you across other sites and apps. the usage record described in section 1 is Rally's own and stays inside Rally. because there is no tracking or sale to opt out of, signals like Do Not Track and Global Privacy Control don't change how Rally behaves.",
   ] },
   { title: "5. how long we keep it", parts: [[
     "we keep your information while you have an account.",
@@ -92,13 +97,13 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
   ] },
   { title: "8. your choices and rights", parts: [[
     "edit your profile and privacy settings at any time in settings.",
-    "turn location sharing and notifications on or off in Rally or in your phone's settings.",
+    "turn location sharing, notifications, contacts and calendar access on or off in Rally or in your phone's settings.",
     "block or report anyone.",
     "delete your account in settings → delete account, or by emailing us from your account's email address.",
     "ask us for a copy of your information, or to correct something you can't change yourself, by emailing us.",
   ],
     "depending on the US state you live in, privacy law may give you the right to know what we hold about you, to get a copy, to correct it, to delete it, and to opt out of the sale of personal information, targeted advertising and certain profiling. Rally does none of those last three. to use any of these rights, email us from your account's email address so we can confirm it's you. we'll answer within 45 days, and we won't treat you differently for asking. someone you authorize in writing can ask on your behalf. if we turn a request down, you can appeal by replying to our answer, and if the appeal is denied you can contact your state's attorney general.",
-    "for those laws, the kinds of personal information we collect are: identifiers (name, email, IP address); profile details you add, which can include pronouns; education information (your school, class year and major); records of tasks and payments; precise location while you share it; photos and other content you post; messages; and activity in the app. precise location, your sign-in, and the contents of your messages count as sensitive under some laws; we use them only to provide the features you're using.",
+    "for those laws, the kinds of personal information we collect are: identifiers (name, email, IP address, and a one-way code of your phone number if you add it); profile details you add, which can include pronouns; education information (your school, class year and major); records of tasks and payments; precise location while you share it; photos and other content you post; messages; and activity in the app. precise location, your sign-in, and the contents of your messages count as sensitive under some laws; we use them only to provide the features you're using.",
   ] },
   { title: "9. where it's processed", parts: [
     "Rally is run from the United States for students at US schools, and your information is processed in the United States and wherever our providers operate.",

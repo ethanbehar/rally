@@ -20,7 +20,8 @@ import { registerForPush } from "@/lib/push";
 import { spotFor } from "@/lib/places";
 import { RichBar } from "@/components/Rich";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { friendlyError, uploadImage } from "@/lib/supabase";
+import { friendlyError, uploadImage, uploadVideo } from "@/lib/supabase";
+import { Clip } from "@/components/Clip";
 import { dollars } from "@/lib/taskFlow";
 import { fonts, heroGradient, useColors } from "@/lib/theme";
 import { LinearGradient } from "expo-linear-gradient";
@@ -252,6 +253,7 @@ function EventForm() {
   const [where, setWhere] = useState("");
   const [start, setStart] = useState(() => { const d = new Date(); d.setHours(d.getHours() + 2, 0, 0, 0); return d; });
   const [cover, setCover] = useState<string | null>(null);
+  const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);
   const [cap, setCap] = useState("");
   const [free, setFree] = useState("");
   const [signups, setSignups] = useState(false);
@@ -265,7 +267,8 @@ function EventForm() {
     setBusy(true);
     try {
       const cover_path = cover ? await uploadImage("media", cover, "events") : null;
-      const e = await api.createEvent({ title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host, signup_required: signups, ...(later ? ({ publish_at: goLive.toISOString() } as object) : {}), ...({ visibility: sees === "org" && !host ? "campus" : sees } as object) });
+      const video_path = clip ? await uploadVideo(clip.uri, "events", clip.mime) : null;
+      const e = await api.createEvent({ ...(video_path ? { video_path } : {}), title: title.trim(), description: desc.trim() || null, starts_at: start.toISOString(), location_name: where.trim() || null, cover_path, capacity: cap ? Number(cap) : null, free_note: free.trim() || null, org_id: host, signup_required: signups, ...(later ? ({ publish_at: goLive.toISOString() } as object) : {}), ...({ visibility: sees === "org" && !host ? "campus" : sees } as object) });
       qc.invalidateQueries({ queryKey: ["feed"] });
       toast(later ? `scheduled · goes up ${goLive.toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase()}` : "your event is up");
       router.replace(`/event/${(e as any).id}`);
@@ -292,6 +295,17 @@ function EventForm() {
         style={{ height: cover ? 180 : 62, borderRadius: 14, borderWidth: 1, borderStyle: cover ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
         {cover ? <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo or flyer</T></Row>}
       </Pressable>
+      {clip ? (
+        <View style={{ gap: 6 }}>
+          <Clip uri={clip.uri} />
+          <Pressable onPress={() => setClip(null)}><T size={13} weight="bold" color={c.muted2}>remove video</T></Pressable>
+        </View>
+      ) : (
+        <Pressable onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], videoMaxDuration: 60, quality: 0.7 }); if (!r.canceled) { const a = r.assets[0]; if ((a.duration ?? 0) > 61_000) { toast("keep it under a minute"); return; } setClip({ uri: a.uri, mime: a.mimeType }); } }}
+          style={{ height: 46, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>
+          <Row gap={8}><Icon name="camera" color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a video · up to a minute</T></Row>
+        </Pressable>
+      )}
       {/* one card, rows split by hairlines, the way the prototype's composer reads */}
       <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
         <Row style={{ backgroundColor: c.warm, borderTopLeftRadius: 13, borderTopRightRadius: 13, paddingRight: 16 }}>

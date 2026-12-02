@@ -543,3 +543,37 @@ begin
   if not exists (select 1 from public.org_members where org_id = og and user_id = uid and role = 'officer') then raise exception 'reviewer not an officer'; end if;
   raise notice 'ok: reviewer runs the demo org';
 end $$;
+
+-- contacts: only hashes, only my school, and a daily cap
+do $$
+declare a uuid; b uuid; n int; h text := repeat('ab', 32);
+begin
+  select p1.id, p2.id into a, b from public.profiles p1 join public.profiles p2 on p2.school_id = p1.school_id and p2.id <> p1.id
+   where p1.onboarded and p2.onboarded and p1.deleted_at is null and p2.deleted_at is null
+     and not public.is_blocked_between(p1.id, p2.id) limit 1;
+  perform set_config('request.jwt.claim.sub', b::text, false);
+  perform public.set_phone(h);
+  if not public.has_phone() then raise exception 'phone not saved'; end if;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  select count(*) into n from public.match_contacts(array[h, repeat('cd', 32)]);
+  if n <> 1 then raise exception 'expected one contact match, got %', n; end if;
+  begin perform public.set_phone('5185551234'); raise exception 'raw number accepted';
+  exception when others then if sqlerrm = 'raw number accepted' then raise; end if; end;
+  for i in 1..9 loop perform public.match_contacts(array[h]); end loop;
+  begin perform public.match_contacts(array[h]); raise exception 'no daily cap';
+  exception when others then if sqlerrm = 'no daily cap' then raise; end if; end;
+  raise notice 'ok: contact matching';
+end $$;
+
+-- analytics: students can write events but only admins can read the summary
+do $$
+declare a uuid;
+begin
+  select id into a from public.profiles where onboarded and deleted_at is null and not public.is_admin(id) limit 1;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  perform public.track('[{"name":"screen","screen":"/campus","session":"s1"},{"name":"search","props":{"q":"Pizza"}},{"name":""}]'::jsonb);
+  if (select count(*) from public.analytics_events where user_id = a) <> 2 then raise exception 'expected two analytics rows'; end if;
+  begin perform public.analytics_summary(7); raise exception 'student read analytics';
+  exception when others then if sqlerrm = 'student read analytics' then raise; end if; end;
+  raise notice 'ok: analytics';
+end $$;

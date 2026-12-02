@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
-import { useMyOrgs, useActiveTasks, useMe, useThreads } from "@/hooks/data";
+import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads } from "@/hooks/data";
+import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
 import { navGone, navPull, campusSearch, navHide, setNavHidden } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
@@ -158,6 +159,10 @@ export default function TabsLayout() {
     const t = setTimeout(() => { for (const m of ((myOrgsWarm.data ?? []) as any[]).slice(0, 8)) qcWarm.prefetchQuery({ queryKey: ["org", m.org.id], queryFn: () => api.org(m.org.id), staleTime: 5 * 60_000 }); }, 1500);
     return () => clearTimeout(t);
   }, [myOrgsWarm.data, qcWarm]);
+  // a linked phone calendar follows what you've saved, and your busy times are refreshed once per open
+  const weekSync = useMyWeek();
+  useEffect(() => { if (weekSync.data) syncOut(weekSync.data as api.WeekItem[]).catch(() => {}); }, [weekSync.data]);
+  useEffect(() => { if (me.data?.id) calendarLinked().then((on) => { if (on) return importBusy(); }).catch(() => {}); }, [me.data?.id]);
   const liveBar = !!me.data && (active.data ?? []).some((x) => x.status !== "open");
   return (
     <View style={{ flex: 1 }}>

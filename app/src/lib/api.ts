@@ -1,4 +1,5 @@
 // Data access. Screens call these through React Query hooks (src/hooks/data.ts).
+import { track } from "./track";
 import { supabase } from "./supabase";
 import type { PinKind } from "./pins";
 import type { TaskKind, TaskStatus } from "./taskFlow";
@@ -18,7 +19,7 @@ export type Org = {
 export type EventRow = {
   id: string; org_id: string | null; host_user_id: string | null; title: string; description: string | null;
   starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null;
-  is_online: boolean; link: string | null; cover_path: string | null; capacity: number | null;
+  is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; capacity: number | null;
   signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string;
   org?: Pick<Org, "id" | "name" | "initials" | "logo_path" | "color" | "kind"> | null;
   host?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
@@ -103,6 +104,10 @@ export async function friendRequests() {
     .eq("addressee_id", await uid()).eq("status", "pending"));
 }
 export const requestFriend = async (id: string) => check(await supabase.rpc("request_friend", { other: id }));
+export const setPhone = async (hash: string | null) => check(await supabase.rpc("set_phone", { h: hash ?? "" }));
+export const hasPhone = async () => !!check(await supabase.rpc("has_phone"));
+export type ContactMatch = { id: string; full_name: string; avatar_path: string | null; friend: "pending" | "accepted" | null };
+export const matchContacts = async (hashes: string[]) => (check(await supabase.rpc("match_contacts", { hashes })) ?? []) as ContactMatch[];
 export const removeFriend = async (id: string) => check(await supabase.rpc("remove_friend", { other: id }));
 export const blockUser = async (id: string) => check(await supabase.rpc("block_user", { other: id }));
 export async function suggestions() {
@@ -187,6 +192,7 @@ export async function unsave(id: string) {
   check(await supabase.from("event_rsvps").delete().eq("event_id", id).eq("user_id", await uid()));
 }
 export async function createEvent(e: Partial<EventRow> & { title: string; starts_at: string }) {
+  track("event_created", { org: !!e.org_id, cover: !!e.cover_path, video: !!e.video_path });
   const me_ = await uid();
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();
   return check(await supabase.from("events").insert({ ...e, school_id: p!.school_id, created_by: me_, host_user_id: e.org_id ? null : me_ }).select().single());
@@ -249,6 +255,7 @@ export async function messages(threadId: string, before?: string) {
   return (check(await q) as Message[]).reverse();
 }
 export async function sendMessage(threadId: string, body: string, imagePath?: string, replyTo?: string | null) {
+  track("message_sent", { photo: !!imagePath, reply: !!replyTo });
   check(await supabase.from("messages").insert({ thread_id: threadId, sender_id: await uid(), kind: imagePath ? "photo" : "text", body: body || null, image_path: imagePath ?? null, reply_to: replyTo ?? null }));
 }
 export const startDm = async (other: string) => check(await supabase.rpc("start_dm", { other })) as string;
@@ -787,7 +794,7 @@ export const answerGuest = async (id: string, reply: string) => check(await supa
 export const hideGuest = async (id: string) => check(await supabase.rpc("hide_guest_question", { q: id }));
 export const submitPhoto = async (path: string, caption: string) => check(await supabase.rpc("submit_photo", { path, caption })) as string;
 // ---------- org page designer, inbox, announcements, claiming ----------
-export type OrgPage = { cta_label?: string; cta_url?: string; video_url?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
+export type OrgPage = { cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
 export const updateOrgPage = async (orgId: string, tagline: string, about: string, page: OrgPage) => check(await supabase.rpc("update_org_page", { o: orgId, new_tagline: tagline, new_about: about, new_page: page }));
 export async function orgInbox(orgId: string) {
   const r = await supabase.from("org_inbox").select(`*, sender:profiles!org_inbox_from_user_fkey(${card})`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(50);
@@ -867,3 +874,6 @@ export async function allowedEmails() { return ((await supabase.rpc("allowed_ema
 export const createOrgRoom = async (orgId: string, name: string, members: string[], ends: string | null) => check(await supabase.rpc("create_org_room", { o: orgId, room_name: name, members, ends })) as string;
 export const sweepOrgRooms = async (orgId: string) => { await supabase.rpc("sweep_org_rooms", { o: orgId }); };
 export const setPlaceName = async (place: string) => check(await supabase.rpc("set_place_name", { place }));
+
+export type Usage = { people: number; today: number; sessions: number; daily: { day: string; people: number }[]; screens: { name: string; views: number; people: number }[]; actions: { name: string; count: number; people: number }[]; searches: { q: string; count: number; people: number }[]; errors: { message: string; count: number; people: number; last: string }[] };
+export const analyticsSummary = async (days: number) => check(await supabase.rpc("analytics_summary", { days })) as Usage;

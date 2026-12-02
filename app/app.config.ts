@@ -23,7 +23,8 @@ const config: ExpoConfig = {
       NSLocationAlwaysAndWhenInUseUsageDescription:
         "With “Always”, friends you share with still see you on the map when Rally is closed. You can turn this off anytime.",
       NSCameraUsageDescription: "Take a profile photo, a photo for a pin, or proof that a task is done.",
-      NSPhotoLibraryUsageDescription: "Pick photos for your profile, posts and chats.",
+      NSPhotoLibraryUsageDescription: "Pick photos and videos for your profile, posts, events and chats.",
+      NSContactsUsageDescription: "Rally checks your contacts to find friends who are already here. Numbers are scrambled on your phone first and are never stored.",
       UIBackgroundModes: ["location", "remote-notification"],
     },
     privacyManifests: {
@@ -39,6 +40,9 @@ const config: ExpoConfig = {
     "expo-font",
     ["expo-location", { isIosBackgroundLocationEnabled: true }],
     ["expo-image-picker", { cameraPermission: "Take a profile photo, a pin photo, or proof that a task is done." }],
+    ["expo-contacts", { contactsPermission: "Rally checks your contacts to find friends who are already here. Numbers are scrambled on your phone first and are never stored." }],
+    "expo-video",
+    ["expo-calendar", { calendarPermission: "Link your calendar so events you save in Rally show up there and your busy times show in your week." }],
     ["expo-notifications", { color: "#c8878b" }],
     ["@stripe/stripe-react-native", { merchantIdentifier: `merchant.${bundleId}`, enableGooglePay: false }],
   ],

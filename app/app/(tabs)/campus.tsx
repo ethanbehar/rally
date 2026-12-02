@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -52,7 +53,7 @@ export default function Campus() {
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => { AsyncStorage.getItem("rally.searches").then((v) => v && setRecent(JSON.parse(v))).catch(() => {}); }, []);
   const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem("rally.searches", JSON.stringify(list)).catch(() => {}); };
-  const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
+  const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1 && t !== recent[0]) track("search", { q: t.slice(0, 60) }); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
   const pageRef = useRef<ScrollView>(null);
   useEffect(() => { onCampusSearch(() => { pageRef.current?.scrollTo({ y: 0, animated: true }); setTimeout(() => searchRef.current?.focus(), 120); }); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());

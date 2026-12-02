@@ -6,7 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { persistCache } from "@/lib/cachePersist";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
-import { Stack, router, useSegments } from "expo-router";
+import { Stack, router, usePathname, useSegments } from "expo-router";
+import { trackScreen } from "@/lib/track";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -47,6 +48,8 @@ function Gate() {
   }, [ready, session, me.data, seg]);
 
   useEffect(() => listenForTaps(), []);
+  const path = usePathname();
+  useEffect(() => { if (session) trackScreen(path); }, [path, session]);
   const dark = useIsDark();
 
   return (

@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 import type { Database } from "./database.types";
+import { startTracking, track } from "./track";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
@@ -14,6 +15,21 @@ export const supabase = createClient<Database>(url, anon, {
     persistSession: true,
     detectSessionInUrl: Platform.OS === "web",
   },
+});
+
+// usage analytics: every action the app asks the server to do is counted by name (never its contents).
+// reads and background chatter are left out so the numbers show what people chose to do.
+const QUIET = /^(public_|is_|has_|my_|mod_|potw_(status|pair)|track$|analytics_|mark_read$|set_my_location$|spot_counts$|org_requests$|org_attendance$|allowed_emails$|open_to_meet$|photo_of_week$|election_|event_(checked_in|rating_summary)$|live_vote_results$|sweep_)/;
+const rawRpc = supabase.rpc.bind(supabase);
+(supabase as { rpc: unknown }).rpc = (fn: string, args?: unknown, opts?: unknown) => {
+  if (!QUIET.test(fn)) track(fn);
+  return (rawRpc as (...a: unknown[]) => unknown)(fn, args, opts);
+};
+startTracking(async (events) => {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("signed out");
+  const r = await rawRpc("track" as never, { events } as never);
+  if (r.error) throw r.error;
 });
 
 // keep the session fresh only while the app is in the foreground
@@ -48,6 +64,20 @@ export async function uploadImage(bucket: "avatars" | "media" | "chat" | "verify
     contentType: ext === "png" ? "image/png" : "image/jpeg",
     upsert: false,
   });
+  if (error) throw error;
+  return path;
+}
+
+/** Upload a short video to the public media bucket and return its path. */
+export async function uploadVideo(localUri: string, folder = "video", mime?: string | null): Promise<string> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("sign in first");
+  const body = await (await fetch(localUri)).arrayBuffer();
+  if (body.byteLength > 50 * 1024 * 1024) throw new Error("that video is too big · keep it under a minute");
+  const type = mime && /^video\//.test(mime) ? mime : /\.mov(\?|$)/i.test(localUri) ? "video/quicktime" : "video/mp4";
+  const ext = type === "video/quicktime" ? "mov" : type === "video/webm" ? "webm" : "mp4";
+  const path = `${u.user.id}/${folder}/${Date.now()}.${ext}`;
+  const { error } = await supabase.storage.from("media").upload(path, body, { contentType: type, upsert: false });
   if (error) throw error;
   return path;
 }

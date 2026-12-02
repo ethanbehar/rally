@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { UsagePanel } from "@/components/UsagePanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
@@ -23,7 +24,7 @@ export default function Admin() {
   const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const [tab, setTab] = useState<"reports" | "orgs">("reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "usage">("reports");
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const queue = useModQueue();
   const orgs = useModOrgs();
@@ -60,7 +61,7 @@ export default function Admin() {
         } catch (e) { toast(friendlyError(e)); }
       }} />
       <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`]]} value={tab} onChange={setTab} />
-      {tab === "reports" ? (
+      {tab === "usage" ? <UsagePanel /> : tab === "reports" ? (
         queue.isLoading ? <Loading /> : !reports.length ? <Empty title="all clear" sub="no open reports" /> : reports.map((r) => (
           <Card key={r.id} onPress={() => setPicked(r)}>
             <Row><T size={12.5} weight="black" color={c.roseInk} style={{ flex: 1 }}>{r.target_type} · {REASON[r.reason]}{r.report_count > 1 ? ` · ${r.report_count} reports` : ""}</T><T size={11.5} color={c.faint}>{ago(r.created_at)}</T></Row>

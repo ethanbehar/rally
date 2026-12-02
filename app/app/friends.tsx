@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { ContactsFind } from "@/components/ContactsFind";
 import { Icon } from "@/components/Icon";
 import { Avatar, Empty, Loading, Screen, T, useToast } from "@/components/ui";
 import { useFriends } from "@/hooks/data";
@@ -39,6 +40,7 @@ export default function Friends() {
         <Icon name="search" size={17} color={c.muted2} />
         <TextInput value={q} onChangeText={setQ} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       </View>
+      <ContactsFind />
       {((reqs.data ?? []) as any[]).length ? (
         <View style={{ gap: 2 }}>
           <T size={13} weight="bold" color={c.roseInk}>requests</T>
