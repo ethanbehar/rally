@@ -164,7 +164,14 @@ export async function feed(): Promise<FeedItem[]> {
   const likes = new Map<string, number>();
   try { for (const c of (await myInterests())?.categories ?? []) likes.set(c.name, c.score); } catch { /* the feed works without it */ }
   const top = Math.max(1, ...likes.values());
-  const lift = (e: EventRow) => { const s = likes.get(((e as any).org?.category ?? "") as string) ?? 0; return s ? new Date(new Date(e.created_at).getTime() + (s / top) * 12 * 3600e3).toISOString() : e.created_at; };
+  // and so does being free: events that don't clash with your classes or busy times come up a little sooner
+  let blocks: ClassBlock[] = [];
+  try { blocks = await classBlocks(me_); } catch { /* no schedule, no nudge */ }
+  const lift = (e: EventRow) => {
+    const s = likes.get(((e as any).org?.category ?? "") as string) ?? 0;
+    const hours = (s ? (s / top) * 12 : 0) + (blocks.length && freeFor(blocks, e.starts_at, e.ends_at) ? 6 : 0);
+    return hours ? new Date(new Date(e.created_at).getTime() + hours * 3600e3).toISOString() : e.created_at;
+  };
   const friendIds = new Map(fr.map((f) => [f.id, f.full_name]));
   const byEvent = new Map<string, { saved: string[]; total: number; mine: "saved" | "going" | null }>();
   for (const r of (rsvps.data ?? []) as { event_id: string; user_id: string; status: string }[]) {
@@ -891,4 +898,13 @@ export async function myInterests(fresh = false): Promise<Interests | null> {
   interestsCache = check(await supabase.rpc("my_interests")) as Interests | null;
   interestsAt = Date.now();
   return interestsCache;
+}
+
+/** True when nothing on my schedule overlaps this time (an event with no end is taken as an hour long). */
+export function freeFor(blocks: Pick<ClassBlock, "days" | "start_min" | "end_min">[], startsAt: string, endsAt?: string | null): boolean {
+  const st = new Date(startsAt);
+  const a = st.getHours() * 60 + st.getMinutes();
+  const en = endsAt ? new Date(endsAt) : null;
+  const b = en && en.toDateString() === st.toDateString() ? en.getHours() * 60 + en.getMinutes() : en ? 1440 : Math.min(a + 60, 1440);
+  return !blocks.some((k) => k.days.includes(st.getDay()) && k.start_min < b && k.end_min > a);
 }
