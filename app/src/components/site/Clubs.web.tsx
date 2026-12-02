@@ -17,6 +17,8 @@ const catLabel = (c: string) => (c === "__groups" ? "student groups" : CAT[c] ??
 /** The arrow at the end of every row: just the chevron, no stem. */
 const Chev = () => <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>;
 const shortWhen = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
+const SORORITIES = /\b(alpha chi omega|alpha delta pi|alpha gamma delta|alpha omicron pi|alpha phi|alpha sigma alpha|alpha sigma tau|alpha xi delta|chi omega|delta delta delta|delta gamma|delta phi epsilon|delta zeta|gamma phi beta|kappa alpha theta|kappa delta|kappa kappa gamma|phi mu|phi sigma sigma|pi beta phi|sigma delta tau|sigma kappa|sigma sigma sigma|theta phi alpha|zeta tau alpha|alpha omega epsilon|alpha kappa alpha|delta sigma theta|zeta phi beta|sigma gamma rho|lambda theta alpha|sigma lambda gamma|alpha nu delta)\b|sorority|sisterhood|women/i;
+const isSorority = (c: { name: string; tagline: string | null }) => SORORITIES.test(`${c.name} ${c.tagline ?? ""}`);
 const isGreek = (c: { category: string; kind?: string }) => c.category === "greek" || c.kind === "greek";
 const initials = (n: string) => n.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter((w) => !/^(of|the|and|at|for|rpi|rensselaer)$/i.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || n[0];
 
@@ -68,7 +70,7 @@ const CSS = `
 .rs .chev { flex: none; width: 18px; height: 18px; color: #9a8a80; }
 .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr) auto 18px; }
 .rs .listed .clubrow { grid-template-columns: 40px minmax(0, 1fr) auto 18px; }
-.rs .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-top: 6px; }
+.rs .cards { display: grid; width: 100%; align-self: stretch; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-top: 6px; }
 .rs .card { position: relative; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--card); text-decoration: none; color: var(--ink);
   box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 10px 22px rgba(60,38,18,0.08); transition: transform .18s ease, box-shadow .18s ease; }
 .rs .card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 18px 30px rgba(60,38,18,0.14); }
@@ -366,8 +368,8 @@ export function GreekPage({ school }: { school: string }) {
   const k = school.toLowerCase();
   const short = built?.short ?? school.toUpperCase();
   const all = ((liveData?.clubs ?? built?.clubs ?? []) as DirClub[]).filter(isGreek);
-  const frat = all.filter((c) => !/sorority|sisterhood|women/i.test(`${c.name} ${c.tagline ?? ""}`));
-  const soro = all.filter((c) => /sorority|sisterhood|women/i.test(`${c.name} ${c.tagline ?? ""}`));
+  const frat = all.filter((c) => !isSorority(c));
+  const soro = all.filter(isSorority);
   const title = `Fraternities and sororities at ${short} · Greek life at ${built?.name ?? short}`;
   const desc = `Every fraternity and sorority at ${built?.name ?? short}: what each chapter is about, its philanthropy, and how rush works. ${all.length ? all.length + " chapters." : ""}`;
   const sec = (h: string, list: DirClub[]) => list.length ? (
