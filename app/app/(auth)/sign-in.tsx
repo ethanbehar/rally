@@ -102,6 +102,11 @@ export default function SignIn() {
         ) : (
           <Button label="send code" onPress={send} loading={busy} />
         )}
+        <T size={12.5} color={c.muted2}>
+          by continuing you confirm you're 18 or older and agree to the{" "}
+          <T size={12.5} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/terms")}>terms</T> and{" "}
+          <T size={12.5} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/privacy")}>privacy policy</T>.
+        </T>
       </View>
       <Sheet open={why} onClose={() => setWhy(false)} title="rally is for students right now" sub="staff, faculty and alumni">
         <T size={14} color={c.muted2}>campus offices can run an official org account, like union programs. graduating students keep their account by adding a personal email in settings before their school email shuts off.</T>
