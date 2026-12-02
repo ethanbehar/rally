@@ -28,6 +28,10 @@ const CSS = [
 ].join("");
 
 const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has)return;var el=document.getElementById("rl-boot");el.style.display="flex";setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
+// After an update the code files have new names, so a copy of the app that was already open (a phone keeps the home
+// screen app in memory) asks for files that are gone and stops on a blank page. When that happens, load the page
+// again once; and if nothing has drawn after a while, do the same rather than leave a blank screen.
+const RECOVER = `(function(){try{var KEY="rl-reloaded";var again=function(){try{var t=+sessionStorage.getItem(KEY)||0;if(Date.now()-t<30000)return;sessionStorage.setItem(KEY,String(Date.now()))}catch(e){}location.reload()};var bad=function(m){return /Loading chunk|ChunkLoadError|dynamically imported module|Importing a module script failed|Requiring unknown module|error loading dynamically/i.test(String(m||""))};window.addEventListener("error",function(e){if(bad(e&&e.message)||(e&&e.target&&e.target.tagName==="SCRIPT"))again()},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(bad(r&&(r.message||r)))again()});setTimeout(function(){if(!window.__rlUp)again()},12000)}catch(e){}})();`;
 
 // Root HTML for the website (static export).
 export default function Root({ children }: PropsWithChildren) {
@@ -61,6 +65,7 @@ export default function Root({ children }: PropsWithChildren) {
         <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: "#faf6ee", display: "none", alignItems: "center", justifyContent: "center" }}>
           <img src="/goose.png" alt="" width={86} height={83} />
         </div>
+        <script dangerouslySetInnerHTML={{ __html: RECOVER }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
         {children}
       </body>

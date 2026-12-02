@@ -41,6 +41,7 @@ function Gate() {
     const t = setTimeout(() => {
       restoreCache(qc);
       // the logo that covered the prebuilt page can go once what was restored has been drawn
+      if (typeof window !== "undefined") (window as any).__rlUp = true;   // the page's own recovery check: the app started
       if (typeof document !== "undefined") requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("rl-boot")?.remove()));
     }, 0);
     return () => clearTimeout(t);
