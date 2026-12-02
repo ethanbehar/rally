@@ -342,7 +342,7 @@ export function logShareOpen(key: string, kind: "event" | "vote" | "org", ref?: 
 export const orgShareStats = async (o: string) => check(await supabase.rpc("org_share_stats", { o })) as ShareStats | null;
 export const eventShareStats = async (e: string) => check(await supabase.rpc("event_share_stats", { e })) as ShareStats | null;
 // ---------- the town side (admins only for now) ----------
-export type TownJob = { id: string; title: string; details: string | null; kind: string; pay_text: string | null; when_text: string | null; area: string | null; contact: string | null; status: "open" | "taken" | "done"; created_at: string };
+export type TownJob = { id: string; title: string; details: string | null; kind: string; pay_text: string | null; when_text: string | null; area: string | null; contact: string | null; status: "open" | "taken" | "done"; created_at: string; poster_name?: string | null; business?: boolean };
 export const townJobs = async () => (check(await supabase.from("town_jobs").select("*").neq("status", "done").order("created_at", { ascending: false }).limit(60)) ?? []) as TownJob[];
 export const addTownJob = async (j: Partial<TownJob>) => { const me = await uid(); const sch = (await supabase.from("profiles").select("school_id").eq("id", me).single()).data?.school_id; check(await supabase.from("town_jobs").insert({ ...j, school_id: sch })); };
 export const setTownJob = async (id: string, status: TownJob["status"]) => check(await supabase.from("town_jobs").update({ status }).eq("id", id));

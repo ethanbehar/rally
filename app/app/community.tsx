@@ -1,11 +1,12 @@
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
-import { Button, Empty, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useIsAdmin, useSchool } from "@/hooks/data";
+import { Avatar, Button, Empty, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { useSideSwipe } from "@/components/gestures";
+import { useIsAdmin, useSchool, useServices } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -15,43 +16,153 @@ import { fonts } from "@/lib/theme";
 const K = { bg: "#F3F1EA", forest: "#2F4A3A", moss: "#DCE5D2", mossInk: "#3E5A47", amber: "#E9B978", amberInk: "#7A4F14", card: "#FFFEF9", ink: "#24302A", muted: "#6B7A70", line: "#D4DBCF" };
 
 const TRADES: [string, string][] = [["painter", "painters"], ["plumber", "plumbers"], ["electrician", "electricians"], ["contractor", "contractors"], ["roofer", "roofers"], ["handyman", "handymen"], ["cleaner", "cleaners"], ["landscaper", "landscaping"], ["movers", "movers"], ["hvac", "heating & ac"], ["auto", "auto"], ["other", "other"]];
-const JOBS: [string, string, IconName][] = [["help", "a hand", "people"], ["yard", "yard & snow", "pin"], ["moving", "moving", "box"], ["painting", "painting", "edit"], ["cleaning", "cleaning", "star"], ["tutoring", "tutoring", "cap"], ["childcare", "babysitting", "smile"], ["tech", "tech help", "tool"], ["other", "other", "more"]];
+const JOBS: [string, string, IconName][] = [["help", "a hand", "people"], ["yard", "yard & snow", "pin"], ["moving", "moving", "box"], ["painting", "painting", "edit"], ["cleaning", "cleaning", "star"], ["tutoring", "tutoring", "cap"], ["childcare", "babysitting", "smile"], ["tech", "tech help", "tool"], ["parttime", "part-time shift", "bank"], ["other", "other", "more"]];
 const GUIDE: [string, string][] = [["holiday", "holidays"], ["outdoors", "beaches & outdoors"], ["market", "markets"], ["festival", "festivals"], ["club", "local clubs & leagues"], ["other", "other"]];
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-/** The Troy community, for admins while it takes shape: hire a student, find someone neighbors vouch for, and what's on this time of year. */
+type Page = "home" | "jobs" | "pros" | "guide";
+const PAGES: [Page, string, IconName][] = [["home", "home", "home"], ["jobs", "jobs", "dollar"], ["pros", "pros", "verified"], ["guide", "what's on", "cal"]];
+
+/** The Troy community, for admins while it takes shape. Same shape as the campus app (pages along a bar at the
+ *  bottom, swipe between them) in its own forest-and-moss look: home, jobs, trusted pros, and what's on. */
 export default function Community() {
   const insets = useSafeAreaInsets();
   const admin = useIsAdmin();
   const school = useSchool();
   const town = (school.data?.city ?? "troy").split(",")[0].toLowerCase();
-  const [tab, setTab] = useState<"hire" | "pros" | "guide">("hire");
+  const [page, setPage] = useState<Page>("home");
+  const i = PAGES.findIndex(([k]) => k === page);
+  const side = useSideSwipe(i < PAGES.length - 1 ? () => setPage(PAGES[i + 1][0]) : null, i > 0 ? () => setPage(PAGES[i - 1][0]) : () => (router.canGoBack() ? router.back() : router.replace("/")));
   if (admin.isLoading) return <View style={{ flex: 1, backgroundColor: K.bg }}><Loading /></View>;
   if (!admin.data) return <View style={{ flex: 1, backgroundColor: K.bg, paddingTop: insets.top + 40 }}><Empty title="not open yet" sub="the town side is coming later" /></View>;
+  const sub: Record<Page, string> = {
+    home: "the people next door: get a job done by a student, find someone your neighbors trust, and know what's on around here.",
+    jobs: "neighbors who need a hand, local shops with shifts, and students you can hire.",
+    pros: "painters, plumbers and contractors people around here would hire again.",
+    guide: "fireworks, beaches, festivals and leagues, all year.",
+  };
   return (
-    <View style={{ flex: 1, backgroundColor: K.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 140 }} stickyHeaderIndices={[1]}>
-        <View style={{ backgroundColor: K.forest, paddingTop: insets.top + 10, paddingHorizontal: 18, paddingBottom: 26, gap: 14, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+    <View style={{ flex: 1, backgroundColor: K.bg }} {...side.handlers}>
+      <ScrollView key={page} contentContainerStyle={{ paddingBottom: 140 + insets.bottom }}>
+        <View style={{ backgroundColor: K.forest, paddingTop: insets.top + 10, paddingHorizontal: 18, paddingBottom: page === "home" ? 26 : 20, gap: page === "home" ? 14 : 8, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
           <Row style={{ justifyContent: "space-between" }}>
-            <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color="#F3F1EA" /></Pressable>
+            <Pressable accessibilityLabel="Back to campus" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color="#F3F1EA" /></Pressable>
             <View style={{ paddingHorizontal: 10, height: 26, borderRadius: 8, backgroundColor: K.amber, justifyContent: "center" }}><T size={11.5} weight="black" color={K.amberInk}>admin preview</T></View>
           </Row>
-          <T size={44} weight="display" color="#F3F1EA" style={{ letterSpacing: -1.5 }}>{town}</T>
-          <T size={15} color="#C9D6CC">the people next door: get a job done by a student, find someone your neighbors trust, and know what's on around here.</T>
+          <T size={page === "home" ? 44 : 32} weight="display" color="#F3F1EA" style={{ letterSpacing: -1.2 }}>{page === "home" ? town : PAGES[i][1]}</T>
+          <T size={page === "home" ? 15 : 14} color="#C9D6CC">{sub[page]}</T>
         </View>
-        <View style={{ backgroundColor: K.bg, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 }}>
-          <Row gap={6}>
-            {([["hire", "hire a student"], ["pros", "trusted pros"], ["guide", "what's on"]] as const).map(([k, l]) => (
-              <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: tab === k ? K.forest : K.moss }}>
-                <T size={13.5} weight="bold" color={tab === k ? "#F3F1EA" : K.mossInk}>{l}</T>
-              </Pressable>
-            ))}
-          </Row>
-        </View>
-        <View style={{ paddingHorizontal: 14, paddingTop: 8, gap: 12 }}>
-          {tab === "hire" ? <Hire /> : tab === "pros" ? <Pros /> : <Guide />}
+        <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
+          {page === "home" ? <Home go={setPage} /> : page === "jobs" ? <Hire /> : page === "pros" ? <Pros /> : <Guide />}
         </View>
       </ScrollView>
+      {/* the page bar, like campus: a floating pill along the bottom */}
+      <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom - 16, 12), alignItems: "center" }}>
+        <View style={{ flexDirection: "row", padding: 5, gap: 2, borderRadius: 26, backgroundColor: "rgba(47,74,58,0.94)", shadowColor: "#0f1a14", shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object) : null) }}>
+          {PAGES.map(([k, l, ic]) => {
+            const on = k === page;
+            return (
+              <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={l} onPress={() => setPage(k)} style={{ width: 78, height: 54, borderRadius: 21, alignItems: "center", justifyContent: "center", gap: 3, backgroundColor: on ? "rgba(220,229,210,0.18)" : "transparent" }}>
+                <Icon name={ic} size={19} color={on ? "#F3F1EA" : "#A9BBAE"} />
+                <T size={11.5} weight="bold" color={on ? "#F3F1EA" : "#A9BBAE"}>{l}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Home: a little of everything, each with a way into its page. */
+function Home({ go }: { go: (p: Page) => void }) {
+  const jobs = useQuery({ queryKey: ["townJobs"], queryFn: api.townJobs });
+  const pros = useQuery({ queryKey: ["localPros"], queryFn: api.localPros });
+  const guide = useQuery({ queryKey: ["townGuide"], queryFn: api.townGuide });
+  const students = useServices();
+  const m = new Date().getMonth() + 1;
+  const soon = (guide.data ?? []).filter((g) => g.months.includes(m) || g.months.includes((m % 12) + 1)).slice(0, 3);
+  const neighbors = (jobs.data ?? []).filter((j) => !j.business && j.status === "open").slice(0, 3);
+  const shifts = (jobs.data ?? []).filter((j) => j.business && j.status === "open");
+  const head = (t: string, p: Page, n?: number) => (
+    <Row style={{ marginTop: 6 }}><T size={20} weight="display" color={K.ink} style={{ flex: 1 }}>{t}</T><T size={13} weight="bold" color={K.mossInk} onPress={() => go(p)}>{n ? `all ${n} ›` : "see all ›"}</T></Row>
+  );
+  if (jobs.isLoading) return <Loading />;
+  return (
+    <>
+      {head("neighbors need a hand", "jobs", (jobs.data ?? []).filter((j) => !j.business).length)}
+      {neighbors.map((j) => <JobCard key={j.id} j={j} compact />)}
+      {shifts.length ? (
+        <>
+          {head("shifts at local spots", "jobs", shifts.length)}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}>
+            {shifts.map((j) => (
+              <View key={j.id} style={[box, { width: 230, gap: 4 }]}>
+                <T size={12.5} weight="bold" color={K.mossInk} asis lines={1}>{j.poster_name}</T>
+                <T size={16} weight="black" color={K.ink} asis lines={2}>{j.title}</T>
+                <T size={18} weight="display" color={K.mossInk} asis>{j.pay_text}</T>
+                <T size={12.5} color={K.muted} asis lines={1}>{[j.when_text, j.area].filter(Boolean).join(" · ")}</T>
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+      {(students.data ?? []).length ? (
+        <>
+          {head("students you can hire", "jobs")}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}>
+            {(students.data ?? []).slice(0, 8).map((sv) => (
+              <Pressable key={sv.id} onPress={() => router.push(`/service/${sv.id}`)} style={[box, { width: 170, gap: 6 }]}>
+                <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} size={40} />
+                <T size={14} weight="black" color={K.ink} asis lines={2}>{sv.title}</T>
+                <T size={12.5} color={K.muted} asis lines={1}>{sv.provider?.full_name?.split(" ")[0]} · {sv.price_cents ? `$${Math.round(sv.price_cents / 100)}` : "ask"}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+      {head("neighbors trust", "pros", (pros.data ?? []).length)}
+      {(pros.data ?? []).slice(0, 3).map((p) => (
+        <Pressable key={p.id} onPress={() => go("pros")} style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
+          <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: K.moss, alignItems: "center", justifyContent: "center" }}><Icon name="verified" size={18} color={K.mossInk} /></View>
+          <View style={{ flex: 1 }}><T size={15} weight="black" color={K.ink} asis lines={1}>{p.name}</T><T size={12.5} color={K.muted} asis>{p.trade}{p.again != null ? ` · ${p.again}% would hire again` : ""}</T></View>
+          <T size={18} weight="display" color={K.mossInk}>{p.vouches}</T>
+        </Pressable>
+      ))}
+      {soon.length ? head("coming up around here", "guide") : null}
+      {soon.map((g) => (
+        <View key={g.id} style={[box, { gap: 4, borderColor: K.amber }]}>
+          <T size={16} weight="black" color={K.ink} asis>{g.title}</T>
+          <T size={12.5} weight="bold" color={K.mossInk} asis>{[g.when_text, g.where_text].filter(Boolean).join(" · ")}</T>
+        </View>
+      ))}
+    </>
+  );
+}
+
+/** One job: who's asking, what, the pay. Businesses show their name; everything sample says so. */
+function JobCard({ j, compact }: { j: api.TownJob; compact?: boolean }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const meta = JOBS.find(([k]) => k === j.kind) ?? JOBS[0];
+  return (
+    <View style={[box, { gap: 8 }]}>
+      <Row gap={10}>
+        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: j.business ? "#F5E6CC" : K.moss, alignItems: "center", justifyContent: "center" }}><Icon name={meta[2]} size={18} color={j.business ? K.amberInk : K.mossInk} /></View>
+        <View style={{ flex: 1 }}>
+          <T size={15.5} weight="black" color={K.ink} asis>{j.title}</T>
+          <T size={12.5} color={K.muted} asis>{[j.poster_name, j.area, ago(j.created_at)].filter(Boolean).join(" · ")}</T>
+        </View>
+        {j.pay_text ? <T size={16} weight="display" color={K.mossInk} asis>{j.pay_text}</T> : null}
+      </Row>
+      {j.details && !compact ? <T size={14} color={K.ink} asis>{j.details}</T> : null}
+      <Row gap={8} style={{ flexWrap: "wrap" }}>
+        {j.when_text ? <T size={12.5} weight="bold" color={K.muted} asis>{j.when_text}</T> : null}
+        {j.contact && !compact ? <T size={12.5} weight="bold" color={K.muted} asis>· {j.contact}</T> : null}
+        <View style={{ flex: 1 }} />
+        {j.status !== "open" ? <T size={12.5} weight="bold" color={K.amberInk}>taken</T> : null}
+        {!compact ? <T size={12.5} weight="bold" color={K.mossInk} onPress={async () => { try { await api.setTownJob(j.id, j.status === "open" ? "taken" : "done"); qc.invalidateQueries({ queryKey: ["townJobs"] }); } catch (e) { toast(friendlyError(e)); } }}>{j.status === "open" ? "mark taken" : "mark done"}</T> : null}
+      </Row>
     </View>
   );
 }
@@ -74,6 +185,8 @@ function Hire() {
   const toast = useToast();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["townJobs"], queryFn: api.townJobs });
+  const students = useServices();
+  const [who, setWho] = useState<"all" | "neighbors" | "shifts" | "students">("all");
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: "", details: "", kind: "help", pay_text: "", when_text: "", area: "", contact: "" });
   return (
@@ -83,25 +196,20 @@ function Hire() {
         <T size={14} color={K.mossInk}>raking, moving a couch, painting a room, helping with a laptop. post it and students nearby can pick it up, for a lot less than a company charges.</T>
         <Button label="post a job" onPress={() => setOpen(true)} />
       </View>
-      {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no jobs yet" sub="post the first one to see how it looks" /> : (q.data ?? []).map((j) => {
-        const meta = JOBS.find(([k]) => k === j.kind) ?? JOBS[0];
-        return (
-          <View key={j.id} style={[box, { gap: 8 }]}>
-            <Row gap={10}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: K.moss, alignItems: "center", justifyContent: "center" }}><Icon name={meta[2]} size={18} color={K.mossInk} /></View>
-              <View style={{ flex: 1 }}><T size={15.5} weight="black" color={K.ink} asis>{j.title}</T><T size={12.5} color={K.muted} asis>{[meta[1], j.area, ago(j.created_at)].filter(Boolean).join(" · ")}</T></View>
-              {j.pay_text ? <T size={16} weight="display" color={K.mossInk} asis>{j.pay_text}</T> : null}
-            </Row>
-            {j.details ? <T size={14} color={K.ink} asis>{j.details}</T> : null}
-            <Row gap={8} style={{ flexWrap: "wrap" }}>
-              {j.when_text ? <T size={12.5} weight="bold" color={K.muted} asis>{j.when_text}</T> : null}
-              {j.contact ? <T size={12.5} weight="bold" color={K.muted} asis>· {j.contact}</T> : null}
-              <View style={{ flex: 1 }} />
-              <T size={12.5} weight="bold" color={K.mossInk} onPress={async () => { try { await api.setTownJob(j.id, j.status === "open" ? "taken" : "done"); qc.invalidateQueries({ queryKey: ["townJobs"] }); } catch (e) { toast(friendlyError(e)); } }}>{j.status === "open" ? "mark taken" : "mark done"}</T>
-            </Row>
-          </View>
-        );
-      })}
+      <Chips list={[["neighbors", "neighbors"], ["shifts", "part-time shifts"], ["students", "students for hire"]] as ["neighbors" | "shifts" | "students", string][]} value={who} onChange={setWho} />
+      {who !== "shifts" && who !== "all" && who !== "neighbors" ? null : q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no jobs yet" sub="post the first one to see how it looks" /> : (q.data ?? []).filter((j) => who === "all" || (who === "shifts" ? j.business : !j.business)).map((j) => <JobCard key={j.id} j={j} />)}
+      {who === "students" || who === "all" ? (
+        <>
+          {who === "all" ? <T size={13} weight="black" color={K.muted}>students for hire</T> : null}
+          {(students.data ?? []).map((sv) => (
+            <Pressable key={sv.id} onPress={() => router.push(`/service/${sv.id}`)} style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
+              <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} size={44} />
+              <View style={{ flex: 1 }}><T size={15} weight="black" color={K.ink} asis lines={1}>{sv.title}</T><T size={12.5} color={K.muted} asis lines={1}>{sv.provider?.full_name} · {sv.category}</T></View>
+              <T size={16} weight="display" color={K.mossInk}>{sv.price_cents ? `$${Math.round(sv.price_cents / 100)}` : "ask"}</T>
+            </Pressable>
+          ))}
+        </>
+      ) : null}
       <Sheet open={open} onClose={() => setOpen(false)} title="post a job" sub="what needs doing, roughly what you'll pay, and how to reach you">
         <TextInput value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. rake the front yard" placeholderTextColor={K.muted} maxLength={80} style={input} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
