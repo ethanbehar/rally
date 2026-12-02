@@ -1,3 +1,4 @@
+import { IgChip } from "@/components/Instagram";
 import { Image } from "expo-image";
 import { Recs } from "@/components/Recs";
 import { router, useLocalSearchParams } from "expo-router";
@@ -48,7 +49,7 @@ export default function ProfileScreen() {
         </View>
       </Row>
       {u.bio ? <T size={15} asis>{u.bio}</T> : null}
-      {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="bold" asis>{x}</T></View>)}</View> : null}
+      {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="bold" asis>{x}</T></View>)}<IgChip handle={u.instagram} height={27} /></View> : u.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={u.instagram} height={27} /></View> : null}
       {u.interests?.length ? <View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>into</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(u.interests as string[]).map((x) => <View key={x} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: c.soft }}><T size={12.5} weight="bold">{x}</T></View>)}</View></View> : null}
       <Recs userId={u.id} own={isMe} />
       {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}

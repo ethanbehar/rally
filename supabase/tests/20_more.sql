@@ -855,3 +855,15 @@ begin
   assert not exists (select 1 from public.messages where thread_id = gen), 'reset clears history';
   delete from public.homes where id in (a, b) or name = 'Test Off';
 end $$;
+
+-- instagram handles
+do $$
+declare u uuid; ok boolean := false;
+begin
+  select id into u from public.profiles limit 1;
+  update public.profiles set instagram = 'rpi.outing_club' where id = u;
+  begin update public.profiles set instagram = 'not a handle!' where id = u; exception when others then ok := true; end;
+  assert ok, 'bad handles rejected';
+  assert (select instagram from public.profile_cards where id = u) = 'rpi.outing_club', 'handle on profile card';
+  update public.profiles set instagram = null where id = u;
+end $$;

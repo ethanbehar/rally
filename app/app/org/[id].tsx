@@ -1,3 +1,4 @@
+import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -122,6 +123,7 @@ export default function OrgScreen() {
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
       {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => Linking.openURL(pg.video_url!).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
+      {pg.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={pg.instagram} height={36} /></View> : null}
       {pg.links?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pg.links.map((l) => <Pressable key={l.url} onPress={() => Linking.openURL(l.url).catch(() => {})} style={{ height: 36, paddingHorizontal: 13, borderRadius: 18, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold" asis>{l.label}</T></Pressable>)}</View> : null}
       {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g) => <Image key={g} source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: 16, backgroundColor: c.soft }} contentFit="cover" />)}</ScrollView> : null}
       {!officers.length ? (

@@ -82,7 +82,7 @@ export async function me(): Promise<Profile> {
 export async function profile(id: string) {
   return check(await supabase.from("profile_cards").select("*").eq("id", id).single());
 }
-export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
+export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
 export async function setName(name: string) {
@@ -848,7 +848,7 @@ export const answerGuest = async (id: string, reply: string) => check(await supa
 export const hideGuest = async (id: string) => check(await supabase.rpc("hide_guest_question", { q: id }));
 export const submitPhoto = async (path: string, caption: string) => check(await supabase.rpc("submit_photo", { path, caption })) as string;
 // ---------- org page designer, inbox, announcements, claiming ----------
-export type OrgPage = { cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
+export type OrgPage = { instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
 export const updateOrgPage = async (orgId: string, tagline: string, about: string, page: OrgPage) => check(await supabase.rpc("update_org_page", { o: orgId, new_tagline: tagline, new_about: about, new_page: page }));
 export async function orgInbox(orgId: string) {
   const r = await supabase.from("org_inbox").select(`*, sender:profiles!org_inbox_from_user_fkey(${card})`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(50);

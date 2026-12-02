@@ -25,6 +25,7 @@ export function Recs({ userId, own, title = "recs" }: { userId: string; own?: bo
   const [find, setFind] = useState("");
   const [songs, setSongs] = useState<Awaited<ReturnType<typeof api.findSongs>>>([]);
   const [busy, setBusy] = useState(false);
+  const [w, setW] = useState(0);
   const town = useQuery({ queryKey: ["places"], queryFn: api.places, enabled: !!edit && (edit.kind === "place" || edit.kind === "order") });
   const rows = q.data ?? [];
   const tint = (k: api.RecKind) => ({ song: c.pink, place: c.tan, order: c.warm, watch: c.soft, class: c.tan, thing: c.soft })[k] ?? c.soft;
@@ -55,7 +56,6 @@ export function Recs({ userId, own, title = "recs" }: { userId: string; own?: bo
   const placeHits = (town.data ?? []).filter((p) => !find.trim() || p.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => b.likes - a.likes).slice(0, 6);
   const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center" as const, backgroundColor: on ? c.ink : "transparent", borderWidth: 1, borderColor: on ? c.ink : c.line });
   const kind = edit?.kind;
-  const [w, setW] = useState(0);
   const sq = w ? Math.floor((w - 16) / 3) : 0;
 
   return (

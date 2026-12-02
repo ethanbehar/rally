@@ -1,3 +1,4 @@
+import { IgChip } from "@/components/Instagram";
 import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { QR } from "@/components/QR";
@@ -119,7 +120,7 @@ export default function You() {
             <Icon name="eye" size={14} color={c.ink} /><T size={13} weight="bold">preview</T>
           </Pressable>
         </Row>
-        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}</View> : null}
+        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}<IgChip handle={(p as any).instagram} height={22} /></View> : (p as any).instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={(p as any).instagram} height={22} /></View> : null}
         <Row gap={8}>
           <SoftButton flex label="edit profile" onPress={() => router.push("/settings?edit=1")} />
           <SoftButton flex label="share profile" onPress={() => router.push(`/u/${p.id}?share=1`)} />
@@ -229,7 +230,7 @@ export default function You() {
           <Row gap={5} style={{ flex: 1, paddingBottom: 4 }}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
         </Row>
         {p.bio ? <T size={14.5} asis style={{ lineHeight: 20 }}>{p.bio}</T> : null}
-        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}</View> : null}
+        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}<IgChip handle={(p as any).instagram} height={22} /></View> : (p as any).instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={(p as any).instagram} height={22} /></View> : null}
         <Recs userId={p.id} />
         {myOrgs.length && !orgsHidden ? (
           <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>

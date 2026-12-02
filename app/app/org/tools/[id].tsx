@@ -1,3 +1,4 @@
+import { igHandle } from "@/components/Instagram";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -85,6 +86,8 @@ export default function OrgTools() {
           <Field value={page.cta_url ?? ""} onChangeText={(v) => setPage({ ...page, cta_url: v })} autoCapitalize="none" placeholder="where it goes · a link" />
           <T size={13} weight="black" color={c.muted2} style={label}>about-us video</T>
           <Field value={page.video_url ?? ""} onChangeText={(v) => setPage({ ...page, video_url: v })} autoCapitalize="none" placeholder="a youtube or other video link" />
+          <T size={13} weight="black" color={c.muted2} style={label}>instagram</T>
+          <Field value={page.instagram ?? ""} onChangeText={(v) => setPage({ ...page, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourclub" />
           <T size={13} weight="black" color={c.muted2} style={label}>links</T>
           {links.map((l, i) => (
             <Row key={l.url + i} gap={6} style={{ padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
@@ -125,7 +128,7 @@ export default function OrgTools() {
             {gallery.length < 9 ? <Pressable accessibilityLabel="Add gallery photo" onPress={async () => { try { const p = await photo("org-gallery"); if (p) setPage({ ...page, gallery: [...gallery, p] }); } catch (e) { toast(friendlyError(e)); } }} style={{ width: "31%", aspectRatio: 1, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.muted2} /></Pressable> : null}
           </View>
           {gallery.length ? <T size={12} color={c.muted2}>hold a photo to remove it</T> : null}
-          <Button label="save page" loading={busy} onPress={() => save({ ...page, cta_url: url(page.cta_url ?? ""), video_url: url(page.video_url ?? "") })} />
+          <Button label="save page" loading={busy} onPress={() => save({ ...page, cta_url: url(page.cta_url ?? ""), video_url: url(page.video_url ?? ""), instagram: igHandle(page.instagram) ?? undefined })} />
         </>
       ) : tab === "inbox" ? (
         inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty title="nothing in the inbox" sub="questions students send from your page land here" /> : (inbox.data ?? []).map((m) => (

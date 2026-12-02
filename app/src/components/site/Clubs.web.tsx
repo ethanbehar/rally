@@ -166,7 +166,7 @@ export function ClubDirectory({ school }: { school: string }) {
 }
 
 type Club = { id: string; slug: string; name: string; tagline: string | null; about: string | null; category: string; logo_path: string | null; color: string | null; unclaimed: boolean; source_url: string | null;
-  page: { banner_path?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
+  page: { instagram?: string; banner_path?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
   school: string; school_name: string; city: string | null; members: number; events: { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[]; parent?: { slug: string; name: string } | null; committees?: { slug: string; name: string; tagline: string | null }[] };
 
 const embed = (u?: string) => { if (!u) return null; const y = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/.exec(u); if (y) return `https://www.youtube-nocookie.com/embed/${y[1]}`; const v = /vimeo\.com\/(\d+)/.exec(u); if (v) return `https://player.vimeo.com/video/${v[1]}`; return null; };
@@ -244,6 +244,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               <Go to={`/join`} className={c?.page?.cta_label ? "btn paper" : "btn"}>join on rally</Go>
               <button type="button" className="btn paper" onClick={share}>{copied ? "link copied" : "share this club"}</button>
               {c?.members ? <p style={{ fontSize: 15, color: "#6b5d55" }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
+              {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer">instagram · @{c.page.instagram}</a> : null}
               {(c?.page?.links ?? []).filter((l) => safe(l.url)).map((l) => <a key={l.url} className="lnk" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
               {c?.unclaimed || (!c && b?.unclaimed) ? (
                 <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: "#6b5d55", marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on Rally`)}`}>ask for a claim code</a></p></div>
