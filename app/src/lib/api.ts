@@ -244,7 +244,7 @@ export async function addComment(type: "event" | "post" | "task" | "pin", id: st
 
 // ---------- orgs ----------
 export async function orgs() {
-  return check(await supabase.from("orgs").select("*").eq("status", "active").order("name")) as Org[];
+  return check(await supabase.from("orgs").select("*").eq("status", "active").eq("unclaimed", false).order("name")) as Org[];
 }
 export async function myOrgs() {
   return (check(await supabase.from("org_members").select(`role, status, title, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active")) as any[]).filter((m) => m.org);

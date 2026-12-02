@@ -888,3 +888,19 @@ begin
   delete from public.visits where place_id in (p1, p2);
   delete from public.places where id in (p1, p2);
 end $$;
+
+-- making a club that's on the Union's list takes over the listing
+do $$
+declare s uuid; u uuid; o uuid; got uuid;
+begin
+  select school_id, id into s, u from public.profiles where school_id is not null and verified limit 1;
+  if u is null then return; end if;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  insert into public.orgs (school_id, name, slug, initials, category, kind, join_policy, listed, status, unclaimed)
+  values (s, 'Underwater Basket Society', 'underwater-basket-society', 'UB', 'interest', 'club', 'open', true, 'active', true) returning id into o;
+  got := public.create_org('underwater basket society', 'we weave');
+  assert got = o, 'claimed the listing instead of duplicating';
+  assert not (select unclaimed from public.orgs where id = o), 'no longer unclaimed';
+  assert (select count(*) from public.orgs where lower(name) = 'underwater basket society') = 1, 'one club';
+  delete from public.orgs where id = o;
+end $$;
