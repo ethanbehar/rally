@@ -3,7 +3,7 @@ import SiteHome from "@/components/site/Home";
 import { SiteHead } from "@/components/site/SiteHead";
 import { NotifyPromptHost } from "@/components/NotifyPrompt";
 import { TownPostHost } from "@/components/Local";
-import { openTownPost, useScope } from "@/lib/scope";
+import { openCheckIn, openTownPost, useScope } from "@/lib/scope";
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -96,6 +96,7 @@ function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: 
 
 // what the + offers (tap it again to go straight to a task, as in the prototype)
 const QUICK: { label: string; icon: IconName; tint: "butter" | "soft" | "tan" | "pink"; to: string }[] = [
+  { label: "check in somewhere", icon: "check", tint: "pink", to: "#checkin" },
   { label: "drop a pin", icon: "pin", tint: "butter", to: "/compose?kind=pin" },
   { label: "post a task", icon: "plus", tint: "soft", to: "/compose?kind=task" },
   { label: "post an event", icon: "cal", tint: "tan", to: "/compose?kind=event" },
@@ -112,7 +113,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
     Animated.timing(turn, { toValue: open ? 1 : 0, duration: 500, easing: Easing.bezier(...ease.settle), useNativeDriver: false }).start();
     Animated.timing(fade, { toValue: open ? 1 : 0, duration: 200, useNativeDriver: false }).start();
   }, [open, turn, fade]);
-  const pick = (to: string) => { setOpen(false); router.push(to as never); };
+  const pick = (to: string) => { setOpen(false); if (to === "#checkin") openCheckIn(); else router.push(to as never); };
   const dock = { position: "absolute" as const, right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] };
   if (tab === "campus" && town) return null;   // the local page has its own search
   if (tab === "campus") {

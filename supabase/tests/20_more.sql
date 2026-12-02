@@ -867,3 +867,24 @@ begin
   assert (select instagram from public.profile_cards where id = u) = 'rpi.outing_club', 'handle on profile card';
   update public.profiles set instagram = null where id = u;
 end $$;
+
+-- passport and leaderboards
+do $$
+declare s uuid; u uuid; p1 uuid; p2 uuid; j jsonb;
+begin
+  select school_id, id into s, u from public.profiles where school_id is not null and onboarded limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  insert into public.places (school_id, name, category) values (s, 'Test Diner', 'food') returning id into p1;
+  insert into public.places (school_id, name, category) values (s, 'Test Park', 'outdoors') returning id into p2;
+  insert into public.place_likes (place_id, user_id) values (p2, u);
+  perform public.place_check_in(p1, 'got pancakes');
+  j := public.passport();
+  assert exists (select 1 from jsonb_array_elements(j -> 'been') b where (b ->> 'id')::uuid = p1 and b ->> 'activity' = 'got pancakes'), 'visit on passport';
+  assert exists (select 1 from jsonb_array_elements(j -> 'want') w where (w ->> 'id')::uuid = p2), 'saved place is want-to-go';
+  assert (j ->> 'semester')::int >= 1, 'counts this semester';
+  j := public.passport_board();
+  assert exists (select 1 from jsonb_array_elements(j -> 'students') x where (x ->> 'id')::uuid = u), 'on the leaderboard';
+  assert public.semester_start('2026-12-02'::timestamptz) = '2026-08-15'::timestamptz and public.semester_start('2027-03-01'::timestamptz) = '2027-01-01'::timestamptz, 'semesters';
+  delete from public.visits where place_id in (p1, p2);
+  delete from public.places where id in (p1, p2);
+end $$;

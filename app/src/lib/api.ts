@@ -909,7 +909,12 @@ export async function postVisit(a: { place: string; category: string; caption?: 
 export const likeVisit = (id: string, on: boolean) => flip("visit_likes", "visit_id", id, on);
 export async function deleteVisit(id: string) { check(await supabase.from("visits").delete().eq("id", id)); }
 // ---------- the local side: places with things to do, and check-ins ----------
-export type LocalPlace = { id: string; name: string; category: string; area: string | null; blurb: string | null; kind: string | null; tags: string[]; image_path: string | null; when_text: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; went: number; acts: { id: string; label: string; up: number; mine: boolean }[] };
+export type LocalPlace = { id: string; name: string; category: string; area: string | null; blurb: string | null; kind: string | null; tags: string[]; image_path: string | null; when_text: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; went: number; been?: number; friends?: { id: string; full_name: string; avatar_path: string | null; activity: string | null; at: string }[]; acts: { id: string; label: string; up: number; mine: boolean }[] };
+export type PassportStamp = { id: string; name: string; area: string | null; kind: string | null; place_image: string | null; visits: number; first_at: string; last_at: string; activity: string | null; photo: string | null; caption: string | null; verified: boolean };
+export type Passport = { been: PassportStamp[]; want: { id: string; name: string; area: string | null; kind: string | null; image_path: string | null }[]; total: number; semester: number; of: number };
+export const passport = async (userId?: string) => check(await supabase.rpc("passport", { uid: userId ?? null })) as Passport;
+export type PassportBoard = { since: string; students: { id: string; full_name: string; avatar_path: string | null; n: number; rank: number }[]; me: { n: number; rank: number | null; of: number }; clubs: { id: string; name: string; logo_path: string | null; color: string | null; n: number; people: number }[] };
+export const passportBoard = async () => check(await supabase.rpc("passport_board")) as PassportBoard;
 export const localPlaces = async () => (check(await supabase.rpc("local_places")) ?? []) as LocalPlace[];
 export const voteAct = async (id: string, on: boolean) => check(await supabase.rpc("vote_act", { a: id, on_: on }));
 export const addAct = async (placeId: string, label: string) => check(await supabase.rpc("add_act", { p: placeId, l: label }));

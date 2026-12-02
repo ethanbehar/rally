@@ -351,7 +351,6 @@ export default function Home() {
               <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 16, paddingBottom: 6 }}>your communities</T>
               {[
                 { key: "school", icon: "cap" as const, tint: c.pink, title: (school.data?.short_name ?? "your school").toLowerCase(), sub: "your school", on: !town, go: () => { setSpaceOpen(false); setScope("school"); toTop(); } },
-                { key: "town", icon: "pin" as const, tint: c.tan, title: (school.data?.city ?? "around town").split(",")[0].toLowerCase(), sub: "places, things to do and what's on in town", on: town, go: () => { setSpaceOpen(false); setScope("town"); toTop(); } },
                 { key: "alumni", icon: "star" as const, tint: c.blue, title: `${(school.data?.short_name ?? "").toLowerCase()} alumni`, sub: "opens when you graduate", on: false, go: () => { setSpaceOpen(false); router.push("/alumni"); } },
               ].map((r) => (
                 <Pressable key={r.key} onPress={r.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 58, paddingHorizontal: 10, borderRadius: 12, backgroundColor: r.on ? c.soft : pressed ? c.press : "transparent" })}>

@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
-import { LocalExplore } from "@/components/Local";
-import { setScope, useScope } from "@/lib/scope";
+import { LocalExplore, PassportStrip } from "@/components/Local";
+import { useScope } from "@/lib/scope";
 import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
@@ -22,9 +22,9 @@ import { dollars } from "@/lib/taskFlow";
 import { navHide, onCampusSearch, onNavScroll, onStatusTap } from "@/lib/nav";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
-type Seg = "home" | "events" | "orgs" | "tasks" | "people";
+type Seg = "home" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
-const SUBS = ["events", "orgs", "tasks", "people"] as const;
+const SUBS = ["events", "places", "orgs", "tasks", "people"] as const;
 
 export default function Campus() {
   const c = useColors();
@@ -154,7 +154,7 @@ export default function Campus() {
       <Logo height={42} />
       <View>
         <T size={30} weight="display" color={cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>campus</T>
-        <Pressable accessibilityLabel="Switch to local" hitSlop={10} onPress={() => setScope("town")}><Row gap={4}><T size={12} weight="regular" color="rgba(255,253,246,0.85)" style={{ lineHeight: 14 }}>everything at {(school.data?.short_name ?? "your school").toLowerCase()}</T><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color="rgba(255,253,246,0.85)" stroke={2.4} /></View></Row></Pressable>
+        <T size={12} weight="regular" color="rgba(255,253,246,0.85)" style={{ lineHeight: 14 }}>everything at {(school.data?.short_name ?? "your school").toLowerCase()}</T>
       </View>
     </Row>
   );
@@ -303,6 +303,10 @@ export default function Campus() {
             <T size={14} weight="bold" style={{ flex: 1 }}>{submitting ? "sending your photo…" : "enter a photo of the week"}</T>
             <T size={12} color={c.muted2}>voting fri–sun</T>
           </Pressable>
+          <View style={{ marginHorizontal: -16 }}><PassportStrip /></View>
+          <Pressable onPress={() => setSeg("places")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Icon name="pin" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>places</T><T size={13} color={c.muted2}>where students go</T><Icon name="chevron" size={14} color={c.muted} />
+          </Pressable>
           <Pressable onPress={() => setHoursOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Icon name="clock" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>hours on campus</T><T size={13} color={c.muted2}>what's open now</T><Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
@@ -330,9 +334,10 @@ export default function Campus() {
       <View style={{ paddingHorizontal: 12, paddingTop: 12 }}>
         <Row gap={8}>
           <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
-          <View style={{ flex: 1 }}><Segmented look="tabs" options={[["events", "events"], ["orgs", "orgs"], ["tasks", "tasks"], ["people", "people"]]} value={listSeg} onChange={setSeg} /></View>
+          <View style={{ flex: 1 }}><Segmented look="tabs" options={[["events", "events"], ["places", "places"], ["orgs", "orgs"], ["tasks", "tasks"], ["people", "people"]]} value={listSeg} onChange={setSeg} /></View>
         </Row>
       </View>
+      {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} /></View> : (
       <FlatList
         data={data as any[]}
         keyExtractor={(x) => x.id}
@@ -373,6 +378,7 @@ export default function Campus() {
           )
         }
       />
+      )}
       </View>
       </View>
       )}

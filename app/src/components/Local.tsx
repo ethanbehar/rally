@@ -7,12 +7,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Bounce, Button, Field, Loading, Logo, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Bounce, Button, Faces, Field, Loading, Logo, Row, Sheet, T, useToast } from "@/components/ui";
 import { useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { currentSpot } from "@/lib/location";
-import { onTownPost, openTownPost as onTownPostOpen, setScope } from "@/lib/scope";
+import { onCheckIn, onTownPost, openCheckIn } from "@/lib/scope";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 
@@ -29,6 +29,15 @@ const CATS: [string, string, string, string][] = [
   ["rain", "rainy day", "M3 12a9 9 0 0 1 18 0zM12 12v7a2 2 0 0 0 4 0", "indoors, cozy, and worth leaving your room for"],
   ["weekly", "every week", "M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4", "the regulars · always on"],
 ];
+/** "Maya got the buffalo flat · Leo and 2 more went" */
+function friendLine(fs: NonNullable<api.LocalPlace["friends"]>) {
+  const first = (n: string) => n.split(" ")[0];
+  const lead = fs[0];
+  const head = lead.activity ? `${first(lead.full_name)} · ${lead.activity}` : `${first(lead.full_name)} went`;
+  if (fs.length === 1) return head;
+  const rest = fs.slice(1);
+  return `${head} · ${rest.length === 1 ? first(rest[0].full_name) + " went too" : `${first(rest[0].full_name)} and ${rest.length - 1} more went`}`;
+}
 const pic = (p?: string | null) => (p ? publicUrl("media", p) : null);
 const usePlaces = () => useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
 
@@ -58,17 +67,23 @@ function PlaceCard({ p, width, onWent }: { p: api.LocalPlace; width?: number; on
       <View style={{ height: 118, backgroundColor: TOWN_FILL }}>
         {pic(p.image_path) ? <Image source={{ uri: pic(p.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
         {p.when_text ? <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 9, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}><T size={11.5} weight="bold" color="#4E4440">{p.when_text.split(" · ")[0]}</T></View> : null}
-        <Pressable accessibilityLabel={`I went to ${p.name}`} onPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#fffdf6" : "rgba(255,253,246,0.92)" })}>
-          <Icon name="camera" size={12} color="#4E4440" /><T size={12} weight="bold" color="#4E4440">i went</T>
+        <Pressable accessibilityLabel={`Check in at ${p.name}`} onPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#fffdf6" : "rgba(255,253,246,0.92)" })}>
+          <Icon name={p.been ? "check" : "camera"} size={12} color="#4E4440" /><T size={12} weight="bold" color="#4E4440">{p.been ? "been · again" : "check in"}</T>
         </Pressable>
       </View>
       <View style={{ padding: 12, gap: 3 }}>
         <Row gap={8} style={{ alignItems: "flex-start" }}>
           <T size={16.5} weight="display" asis style={{ flex: 1, lineHeight: 20 }}>{p.name}</T>
-          <Pressable accessibilityLabel={p.liked ? "Saved" : "Save this place"} hitSlop={8} onPress={() => act.save(p)}><Icon name="save" size={17} color={p.liked ? TOWN_INK : c.muted} fill={p.liked ? TOWN_INK : undefined} /></Pressable>
+          <Pressable accessibilityLabel={p.liked ? "On your want-to-go list" : "Want to go"} hitSlop={8} onPress={() => act.save(p)}><Icon name="save" size={17} color={p.liked ? TOWN_INK : c.muted} fill={p.liked ? TOWN_INK : undefined} /></Pressable>
         </Row>
         <T size={12.5} color={TOWN_INK} asis lines={1}>{[p.kind, p.area].filter(Boolean).join(" · ")}</T>
         {p.blurb ? <T size={13.5} color={c.muted2} asis lines={2} style={{ minHeight: width ? 36 : undefined }}>{p.blurb}</T> : null}
+        {p.friends?.length ? (
+          <Row gap={7} style={{ marginTop: 4 }}>
+            <Faces names={p.friends.slice(0, 3).map((f) => f.full_name)} paths={p.friends.slice(0, 3).map((f) => f.avatar_path)} size={20} />
+            <T size={12.5} color={c.ink} asis lines={2} style={{ flex: 1 }}>{friendLine(p.friends)}</T>
+          </Row>
+        ) : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
           {p.acts.slice(0, 4).map((a) => (
             <Pressable key={a.id} accessibilityLabel={`${a.label}, ${a.up} votes`} accessibilityState={{ selected: a.mine }} onPress={() => act.vote(p, a)} style={[chip, { borderColor: a.mine ? TOWN : c.line, backgroundColor: a.mine ? "rgba(221,150,69,0.14)" : "transparent" }]}>
@@ -107,7 +122,8 @@ export function CheckInSheet({ place, onClose }: { place: api.LocalPlace | null;
       const image_path = photo ? await uploadImage("media", photo, "visits") : null;
       await api.placeCheckIn({ place_id: place.id, activity: did, image_path, caption: cap, lat: spot?.lat, lng: spot?.lng });
       qc.invalidateQueries({ queryKey: ["localPlaces"] }); qc.invalidateQueries({ queryKey: ["visits"] });
-      toast("checked in · thanks for the tip"); onClose();
+      qc.invalidateQueries({ queryKey: ["passport"] }); qc.invalidateQueries({ queryKey: ["passportBoard"] });
+      toast(`stamped · ${place.name} is on your passport`); onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 14, borderRadius: 11, justifyContent: "center" as const, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" });
@@ -130,8 +146,8 @@ export function CheckInSheet({ place, onClose }: { place: api.LocalPlace | null;
       <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: photo ? 160 : 56, borderRadius: 14, borderWidth: 1, borderStyle: photo ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <T size={14} weight="bold" color={c.muted2}>add a photo</T>}
       </Pressable>
-      <Field value={cap} onChangeText={setCap} placeholder="a line for the next person · optional" maxLength={200} />
-      <Button label="check in" loading={busy} onPress={go} />
+      <Field value={cap} onChangeText={setCap} placeholder="a note for your passport · optional" maxLength={200} />
+      <Button label="save it to your passport" loading={busy} onPress={go} />
     </Sheet>
   );
 }
@@ -148,7 +164,7 @@ export function TownPostHost() {
   const [name, setName] = useState("");
   const [cat, setCat] = useState("food");
   const places = usePlaces();
-  useEffect(() => { onTownPost(() => { setFind(""); setStep("menu"); }); return () => onTownPost(null); }, []);
+  useEffect(() => { onTownPost(() => { setFind(""); setStep("menu"); }); onCheckIn(() => { setFind(""); setStep("pick"); }); return () => { onTownPost(null); onCheckIn(null); }; }, []);
   const hits = (places.data ?? []).filter((p) => !find.trim() || p.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 9);
   const rows: [string, string, Parameters<typeof Icon>[0]["name"], string, () => void][] = [
     ["post a visit", "a photo + a line about somewhere you went", "camera", TOWN_FILL, () => setStep("pick")],
@@ -166,8 +182,8 @@ export function TownPostHost() {
           </Bounce>
         ))}
       </Sheet>
-      <Sheet open={step === "pick"} onClose={() => setStep(null)} title="where'd you go?">
-        <Field value={find} onChangeText={setFind} placeholder={`search places in ${town.toLowerCase()}`} autoCapitalize="words" />
+      <Sheet open={step === "pick"} onClose={() => setStep(null)} title="where'd you go?" sub="it goes on your passport">
+        <Field value={find} onChangeText={setFind} placeholder="search places" autoCapitalize="words" />
         {hits.map((p, i) => (
           <Pressable key={p.id} onPress={() => { setStep(null); setWent(p); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", backgroundColor: TOWN_FILL }}>{pic(p.image_path) ? <Image source={{ uri: pic(p.image_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
@@ -207,7 +223,7 @@ export function TownFeed() {
   const card = { borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" } as const;
   return (
     <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, gap: 10, paddingBottom: 130 }}>
-      <Bounce onPress={() => onTownPostOpen()} style={{ ...card, flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }}>
+      <Bounce onPress={() => openCheckIn()} style={{ ...card, flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }}>
         <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: TOWN_FILL }}><Icon name="camera" size={19} color="#4E4440" /></View>
         <View style={{ flex: 1 }}><T size={15} weight="bold">been somewhere in {town.toLowerCase()}?</T><T size={12.5} color={c.muted2}>post a visit · it helps people find good spots</T></View>
         <T size={13.5} weight="bold" color={TOWN_INK}>post</T>
@@ -252,7 +268,7 @@ export function TownFeed() {
 }
 
 /** The explore page on the town side: search, kinds of places, this week's pick, then a row of cards for each kind. */
-export function LocalExplore({ top }: { top: number }) {
+export function LocalExplore({ top, header }: { top: number; header?: React.ReactNode }) {
   const c = useColors();
   const town = useTown();
   const places = usePlaces();
@@ -270,13 +286,9 @@ export function LocalExplore({ top }: { top: number }) {
   const order = ["weekly", ...CATS.map((x) => x[0]).filter((k) => k !== "weekly")];
   return (
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top, paddingBottom: 200, gap: 14 }}>
-      <Row gap={10} style={{ paddingHorizontal: 16 }}>
-        <Logo height={42} />
-        <View>
-          <T size={30} weight="display">local</T>
-          <Pressable accessibilityLabel="Switch back to your school" hitSlop={8} onPress={() => setScope("school")}><Row gap={4}><T size={12} color={c.muted2} style={{ lineHeight: 14 }}>everything in {town.toLowerCase()}</T><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.4} /></View></Row></Pressable>
-        </View>
-      </Row>
+      {header}
+      <PassportStrip />
+      <Board />
       <View style={{ marginHorizontal: 16, height: 46, borderRadius: 13, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.soft }}>
         <Icon name="search" size={17} color={TOWN_INK} />
         <TextInput accessibilityLabel="Search places" value={find} onChangeText={setFind} placeholder="search places and things to do" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
@@ -325,10 +337,81 @@ export function LocalExplore({ top }: { top: number }) {
               </View>
             );
           })}
-          {!all.length ? <T size={14} color={c.muted2} center style={{ padding: 30 }}>no places yet for {town}. add the first one with the + on home.</T> : null}
+          {!all.length ? <T size={14} color={c.muted2} center style={{ padding: 30 }}>no places here yet. add the first one with "check in somewhere" on the + button.</T> : null}
         </>
       )}
       <CheckInSheet place={went} onClose={() => setWent(null)} />
     </ScrollView>
+  );
+}
+
+/** Your passport at a glance: how many spots this semester, your latest stamps, and where you want to go. */
+export function PassportStrip() {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
+  const pp = q.data;
+  const stamps = (pp?.been ?? []).slice(0, 6);
+  return (
+    <Pressable accessibilityLabel="Open your passport" onPress={() => router.push("/passport")} style={({ pressed }) => ({ marginHorizontal: 16, padding: 14, borderRadius: 20, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 10 })}>
+      <Row gap={10}>
+        <View style={{ flex: 1 }}>
+          <T size={22} weight="display">your passport</T>
+          <T size={13} color={c.muted2}>{pp ? `${pp.semester} ${pp.semester === 1 ? "spot" : "spots"} this semester · ${pp.total} all time · ${pp.want.length} to go` : "every place you check in to, saved for you"}</T>
+        </View>
+        <Icon name="chevron" size={14} color={c.muted} />
+      </Row>
+      {stamps.length ? (
+        <Row gap={8}>
+          {stamps.map((b, k) => (
+            <View key={b.id} style={{ width: 46, height: 46, borderRadius: 23, overflow: "hidden", borderWidth: 2, borderColor: TOWN, backgroundColor: TOWN_FILL, transform: [{ rotate: `${(k % 3) * 5 - 5}deg` }] }}>
+              {pic(b.photo ?? b.place_image) ? <Image source={{ uri: pic(b.photo ?? b.place_image)! }} style={{ flex: 1 }} contentFit="cover" /> : <T size={15} weight="display" color={TOWN_INK} center asis style={{ lineHeight: 42 }}>{b.name[0]}</T>}
+            </View>
+          ))}
+        </Row>
+      ) : (
+        <T size={13.5} color={c.ink}>check in when you go somewhere and it's saved here, with what you did and your photos.</T>
+      )}
+    </Pressable>
+  );
+}
+
+/** This semester's explorers at your school, and the clubs that got around the most. */
+export function Board({ full }: { full?: boolean }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["passportBoard"], queryFn: api.passportBoard });
+  const b = q.data;
+  const school = useSchool().data?.short_name ?? "campus";
+  if (!b || (!b.students.length && !full)) return null;
+  const list = full ? b.students : b.students.slice(0, 3);
+  return (
+    <View style={{ marginHorizontal: 16, gap: 8 }}>
+      <Row>
+        <T size={20} weight="display" asis style={{ flex: 1 }}>most spots at {school} this semester</T>
+        {!full ? <Pressable hitSlop={8} onPress={() => router.push("/passport?tab=board")}><T size={13} weight="bold" color={TOWN_INK}>all ›</T></Pressable> : null}
+      </Row>
+      {list.map((s) => (
+        <Pressable key={s.id} onPress={() => router.push(`/u/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+          <T size={15} weight="display" color={s.rank === 1 ? TOWN_INK : c.muted2} style={{ width: 22 }}>{s.rank}</T>
+          <Avatar name={s.full_name} path={s.avatar_path} size={32} />
+          <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{s.full_name}</T>
+          <T size={14} weight="black">{s.n}</T>
+        </Pressable>
+      ))}
+      {!list.length ? <T size={13.5} color={c.muted2}>nobody's on the board yet this semester. check in somewhere to be first.</T> : null}
+      <T size={12.5} color={c.muted2}>{b.me.rank ? `you're #${b.me.rank} of ${b.me.of} with ${b.me.n}` : "check in somewhere to get on the board"} · counts places with a location check</T>
+      {full && b.clubs.length ? (
+        <>
+          <T size={20} weight="display" style={{ marginTop: 10 }}>clubs that got around</T>
+          {b.clubs.map((o, i) => (
+            <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 }}>
+              <T size={15} weight="display" color={c.muted2} style={{ width: 22 }}>{i + 1}</T>
+              <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color ?? undefined} />
+              <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{o.name}</T><T size={12} color={c.muted2}>{o.people} members checked in</T></View>
+              <T size={14} weight="black">{o.n}</T>
+            </Pressable>
+          ))}
+        </>
+      ) : null}
+    </View>
   );
 }
