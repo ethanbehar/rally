@@ -19,9 +19,11 @@ jobs:
       PROJECT_REF: fvxtnzuaihvntkzqzkko
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
+      # the Supabase tool comes from npm: looking up "latest" on GitHub gets rate-limited and fails the deploy
+      - name: Get the Supabase tool
+        run: |
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb" && npm init -y >/dev/null && npm install supabase@2 >/dev/null
+          echo "$RUNNER_TEMP/sb/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Link the project
         run: supabase link --project-ref "$PROJECT_REF"
       - name: Apply database changes
