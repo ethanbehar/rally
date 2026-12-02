@@ -86,7 +86,7 @@ export default function Settings() {
       {p.location_mode === "groups" ? <View style={{ gap: 10 }}><RowLink title="location groups" sub="choose who can see where you are" onPress={() => router.push("/location-groups")} /></View> : null}
 
       <View style={{ gap: 10 }}>
-        {admin.data ? <RowLink title="moderation" sub="reports and new orgs" onPress={() => router.push("/admin")} /> : null}
+        {admin.data ? <RowLink title="admin" sub="reports, orgs, news, school waitlists and usage" onPress={() => router.push("/admin")} /> : null}
         <RowLink title="notifications" sub="choose what you hear about" onPress={() => setNotifOpen(true)} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 62, paddingLeft: 16, paddingRight: 10, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
           <T size={15} weight="bold" style={{ flex: 1 }}>appearance</T>

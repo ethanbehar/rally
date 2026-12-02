@@ -593,7 +593,8 @@ end $$;
 do $$
 declare ev uuid; host uuid; a uuid; b uuid; d1 uuid; st text;
 begin
-  select e.id, e.created_by into ev, host from public.events e where e.created_by is not null and e.status = 'scheduled' and e.starts_at > now() limit 1;
+  select e.id, e.created_by into ev, host from public.events e where e.created_by is not null and e.status = 'scheduled' and e.starts_at > now()
+    and (select count(*) from public.profiles p where p.school_id = e.school_id and p.onboarded and p.deleted_at is null) >= 3 limit 1;
   select p.id into a from public.profiles p join public.events e on e.id = ev and e.school_id = p.school_id where p.onboarded and p.deleted_at is null and p.id <> host limit 1;
   select p.id into b from public.profiles p join public.events e on e.id = ev and e.school_id = p.school_id where p.onboarded and p.deleted_at is null and p.id not in (host, a) limit 1;
   perform set_config('request.jwt.claim.sub', host::text, false);
@@ -690,4 +691,46 @@ begin
   assert (j ->> 'went')::int = 1 and (j -> 'acts' -> 0 ->> 'up')::int = 1 and (j -> 'acts' -> 0 ->> 'mine')::boolean, 'check-in and vote show on the place';
   perform public.vote_act(a, false);
   delete from public.visits where id = v; delete from public.places where id = p;
+end $$;
+
+-- admin school switch: my_school follows the pick for admins only
+do $$
+declare u uuid; adm uuid; home uuid; other uuid;
+begin
+  insert into public.schools (name, short_name, email_domains, city) values ('Test U', 'TU', '{testu.edu}', 'Testville') returning id into other;
+  select id, school_id into u, home from public.profiles where school_id is not null and id not in (select user_id from public.admins) limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  perform set_config('rally.bypass', 'on', true); update public.profiles set view_school_id = other where id = u; perform set_config('rally.bypass', 'off', true);
+  assert public.my_school() = home, 'non-admins ignore the switch';
+  select user_id into adm from public.admins limit 1;
+  if adm is null then insert into public.admins (user_id) select id from public.profiles where id <> u and school_id is not null limit 1 returning user_id into adm; end if;
+  perform set_config('request.jwt.claim.sub', adm::text, false);
+  perform public.admin_view_school(other);
+  assert public.my_school() = other, 'admin sees the school they picked';
+  perform public.admin_view_school(null);
+  assert public.my_school() = (select school_id from public.profiles where id = adm), 'and can switch back';
+  update public.profiles set view_school_id = null where id = u;
+  delete from public.schools where id = other;
+end $$;
+
+-- waitlist: a school not on Rally gets a list; a school on Rally signs in as usual
+do $$
+declare j jsonb; k jsonb;
+begin
+  insert into public.edu_domains (domain, name, school_key) values ('testcornell.edu', 'Test Cornell', 'testcornell.edu') on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', '', false);
+  assert public.email_check('someone@rpi.edu') ->> 'state' = 'open', 'rpi is open';
+  assert public.email_check('someone@gmail.com') ->> 'state' = 'other', 'gmail goes to normal sign-in';
+  j := public.email_check('a@g.testcornell.edu');
+  assert j ->> 'state' = 'waitlist' and j ->> 'name' = 'Test Cornell', 'subdomain maps to the school';
+  j := public.join_waitlist('a@testcornell.edu');
+  k := public.join_waitlist('b@testcornell.edu', null, 'testcornell.edu');
+  assert (k ->> 'count')::int = 2 and (k ->> 'position')::int = 2, 'counted and placed';
+  perform public.join_waitlist('a@testcornell.edu');
+  assert (public.waitlist_count('testcornell.edu') ->> 'count')::int = 2, 'joining twice counts once';
+  j := public.join_waitlist('x@unknowncollege.edu', 'Unknown College');
+  assert j ->> 'name' = 'Unknown College', 'unknown .edu takes the typed name';
+  perform public.waitlist_rep('b@testcornell.edu', 'i run the biggest club here');
+  delete from public.waitlist where school_key in ('testcornell.edu', 'unknowncollege.edu');
+  delete from public.edu_domains where domain = 'testcornell.edu';
 end $$;

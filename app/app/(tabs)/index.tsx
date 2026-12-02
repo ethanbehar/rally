@@ -15,7 +15,7 @@ import { PhotoWeekSheet, PotwVoteCard } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { ActionList, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
-import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool } from "@/hooks/data";
+import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when, shortName } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
@@ -51,6 +51,8 @@ export default function Home() {
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
   const town = useScope() === "town";   // the town side: same page, the town's banner and feed
+  const isAdmin = useIsAdmin();
+  const schools = useQuery({ queryKey: ["adminSchools"], queryFn: api.adminSchools, enabled: !!isAdmin.data });
   const townName = (school.data?.city ?? "town").split(",")[0];
   // saving shows at once; the server catches up behind it, and it flips back only if that fails
   const saveRun = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
@@ -240,6 +242,7 @@ export default function Home() {
           <Icon name={town ? "pin" : "cap"} size={24} color={c.ink} />
           <Pressable accessibilityLabel="Sort and communities" accessibilityState={{ expanded: spaceOpen }} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             <T size={26} weight="display" asis>{town ? townName : school.data?.short_name ?? "campus"}</T>
+            {school.data && school.data.home === false ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.blue }}><T size={10.5} weight="black" color={c.ink}>admin view</T></View> : null}
             <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
@@ -356,6 +359,22 @@ export default function Home() {
                   {r.on ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
                 </Pressable>
               ))}
+              {isAdmin.data ? (
+                <>
+                  <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 16, paddingBottom: 6 }}>admin · switch school</T>
+                  {(schools.data ?? []).map((s2) => (
+                    <Pressable key={s2.id} onPress={async () => {
+                      setSpaceOpen(false);
+                      if (s2.viewing) return;
+                      try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); qc.clear(); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
+                    }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: s2.viewing ? c.soft : pressed ? c.press : "transparent" })}>
+                      <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
+                      <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}{s2.home ? " · your school" : ""}</T><T size={12} color={c.muted2}>{s2.people} {s2.people === 1 ? "person" : "people"}</T></View>
+                      {s2.viewing ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
+                    </Pressable>
+                  ))}
+                </>
+              ) : null}
               <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 8, marginTop: 4 }} />
               <Pressable onPress={() => { setSpaceOpen(false); setAddPlace(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 50, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ width: 38, alignItems: "center" }}><Icon name="plus" size={18} color={c.muted2} /></View>

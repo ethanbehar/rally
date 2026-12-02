@@ -8,6 +8,7 @@ import { useIsAdmin, useModOrgs, useModQueue } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import * as ImagePicker from "expo-image-picker";
+import * as Clipboard from "expo-clipboard";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
@@ -25,15 +26,19 @@ export default function Admin() {
   const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "usage">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" ? tabIn : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "usage">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" ? tabIn : "reports");
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
+  const wl = useQuery({ queryKey: ["waitlistAdmin"], queryFn: api.waitlistAdmin });
+  const [wlPick, setWlPick] = useState<api.WaitlistSchool | null>(null);
+  const wlPeople = useQuery({ queryKey: ["waitlistPeople", wlPick?.key], queryFn: () => api.waitlistPeople(wlPick!.key), enabled: !!wlPick });
+  const [launch, setLaunch] = useState<{ key: string; name: string; short: string; city: string } | null>(null);
   const [asCat, setAsCat] = useState<Record<string, string>>({});
   const openNews = (news.data?.requests ?? []).filter((r) => r.open).length;
   const queue = useModQueue();
   const orgs = useModOrgs();
-  if (admin.isLoading) return <Screen title="moderation"><Loading /></Screen>;
-  if (!admin.data) return <Screen title="moderation"><Empty title="admins only" /></Screen>;
+  if (admin.isLoading) return <Screen title="admin"><Loading /></Screen>;
+  if (!admin.data) return <Screen title="admin"><Empty title="admins only" /></Screen>;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["modQueue"] }); qc.invalidateQueries({ queryKey: ["modOrgs"] }); toast(ok); } catch (e) { toast(friendlyError(e)); }
     setPicked(null);
@@ -43,7 +48,7 @@ export default function Admin() {
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
   return (
-    <Screen title="moderation">
+    <Screen title="admin">
       <Button kind="soft" icon="addfriend" label="let someone in without a school email" onPress={() => setAllowOpen(true)} />
       <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
         <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
@@ -64,8 +69,28 @@ export default function Admin() {
           qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
         } catch (e) { toast(friendlyError(e)); }
       }} />
-      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["usage", "usage"]]} value={tab} onChange={setTab} />
-      {tab === "usage" ? <UsagePanel /> : tab === "news" ? (
+      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["usage", "usage"]]} value={tab} onChange={setTab} />
+      {tab === "usage" ? <UsagePanel /> : tab === "schools" ? (
+        wl.isLoading ? <Loading /> : (
+          <>
+            <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
+            {!(wl.data ?? []).length ? <Empty title="no waitlists yet" sub="they fill in as students from other schools try to sign up" /> : (wl.data ?? []).map((w) => (
+              <Card key={w.key} onPress={() => setWlPick(w)}>
+                <Row>
+                  <View style={{ flex: 1 }}><T size={16} weight="bold" asis lines={1}>{w.name}</T><T size={12} color={c.muted2} asis>{w.key}{w.open ? " · open" : ""}</T></View>
+                  <View style={{ alignItems: "flex-end" }}><T size={24} weight="display">{w.count}</T><T size={11.5} color={c.muted2}>waiting</T></View>
+                </Row>
+                <Row gap={14}>
+                  <T size={12.5} weight="bold" color={w.week ? c.roseInk : c.muted2}>+{w.week} this week</T>
+                  <T size={12.5} weight="bold" color={w.reps ? c.ink : c.muted2}>{w.reps} {w.reps === 1 ? "rep" : "reps"}</T>
+                  <T size={12.5} color={c.muted2}>{w.shares} shares</T>
+                  <T size={12.5} color={c.muted2}>last {ago(w.last)}</T>
+                </Row>
+              </Card>
+            ))}
+          </>
+        )
+      ) : tab === "news" ? (
         news.isLoading ? <Loading /> : (
           <>
             <T size={13} weight="black" color={c.muted2}>requests to post news</T>
@@ -136,6 +161,31 @@ export default function Admin() {
           { label: "remove and pause the account", danger: true, onPress: () => run(() => api.modResolve(picked!.id, "suspend"), "account paused") },
         ]} />
         <T size={12} color={c.muted2}>paused accounts can't post or message and are hidden from everyone · undo with mod_unsuspend in the database</T>
+      </Sheet>
+      <Sheet open={!!wlPick} onClose={() => setWlPick(null)} title={wlPick?.name ?? ""} sub={wlPick ? `${wlPick.count} waiting · ${wlPick.reps} ${wlPick.reps === 1 ? "rep" : "reps"} · since ${new Date(wlPick.first).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}` : ""}>
+        {wlPeople.isLoading ? <Loading /> : (
+          <>
+            <Row gap={8}>
+              <Button small kind="soft" label="copy all emails" style={{ flex: 1 }} onPress={async () => { const list = (wlPeople.data ?? []).map((x) => x.email).join(", "); try { await Clipboard.setStringAsync(list); toast(`copied ${(wlPeople.data ?? []).length} emails`); } catch { toast("couldn't copy"); } }} />
+              {wlPick && !wlPick.open ? <Button small label="open this school" style={{ flex: 1 }} onPress={() => { const w = wlPick; setWlPick(null); setLaunch({ key: w.key, name: w.name, short: w.name.split(/\s+/).filter((x) => /^[A-Z]/.test(x) && !/^(of|the|and|at)$/i.test(x)).map((x) => x[0]).join("").slice(0, 6), city: "" }); }} /> : null}
+            </Row>
+            {(wlPeople.data ?? []).map((x) => (
+              <View key={x.email} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.div, gap: 2 }}>
+                <Row><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{x.email}</T>{x.rep ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.butter }}><T size={10.5} weight="black" color={c.ink}>wants to be rep</T></View> : null}</Row>
+                <T size={12} color={c.muted2}>joined {ago(x.created_at)}{x.shares ? ` · shared ${x.shares}×` : ""}</T>
+                {x.rep_note ? <T size={13.5} asis>{x.rep_note}</T> : null}
+              </View>
+            ))}
+          </>
+        )}
+      </Sheet>
+      <Sheet open={!!launch} onClose={() => setLaunch(null)} title="open this school" sub="everyone with this school's email can sign in from now on. email the list yourself to tell them (copy all emails on the list).">
+        <Field value={launch?.name ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, name: v })} placeholder="full name" />
+        <Field value={launch?.short ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, short: v })} placeholder="short name · e.g. Cornell" maxLength={20} />
+        <Field value={launch?.city ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, city: v })} placeholder="town · e.g. Ithaca, NY" />
+        <Button label="open it" disabled={!launch || launch.name.trim().length < 2 || launch.short.trim().length < 2} onPress={async () => {
+          try { await api.launchSchool({ key: launch!.key, name: launch!.name.trim(), short: launch!.short.trim(), city: launch!.city.trim() }); setLaunch(null); wl.refetch(); qc.invalidateQueries({ queryKey: ["adminSchools"] }); toast(`${launch!.short.trim()} is open`); } catch (e) { toast(friendlyError(e)); }
+        }} />
       </Sheet>
     </Screen>
   );

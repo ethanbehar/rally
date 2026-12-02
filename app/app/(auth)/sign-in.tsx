@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Button, Field, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -24,7 +24,8 @@ export default function SignIn() {
   const [why, setWhy] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
-  const link = useLocalSearchParams<{ email?: string; code?: string }>();
+  const link = useLocalSearchParams<{ email?: string; code?: string; prefill?: string }>();
+  useEffect(() => { if (link.prefill && !link.email) setEmail(link.prefill.trim().toLowerCase()); }, [link.prefill]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const e = (link.email ?? "").trim().toLowerCase();
     const k = (link.code ?? "").replace(/\D/g, "").slice(0, 6);
@@ -56,6 +57,8 @@ export default function SignIn() {
   const send = async () => {
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { toast("that doesn't look like an email"); return; }
     setBusy(true);
+    // a school that isn't on rally yet goes to its waitlist instead of an error
+    try { const chk = (await supabase.rpc("email_check", { e: email.trim().toLowerCase() })).data as { state?: string } | null; if (chk?.state === "waitlist") { setBusy(false); router.push(`/join?email=${encodeURIComponent(email.trim().toLowerCase())}`); return; } } catch { /* fall through to the normal sign-in */ }
     try { await api.sendCode(email); setSent(true); AsyncStorage.setItem(PENDING, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })).catch(() => {}); }
     catch (e) { toast(friendlyError(e)); }
     finally { setBusy(false); }
