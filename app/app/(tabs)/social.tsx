@@ -42,6 +42,8 @@ export default function Social() {
   const friends = useFriends();
   const [q, setQ] = useState("");
   const [picker, setPicker] = useState(false);
+  const [projOpen, setProjOpen] = useState(true);
+  const [proj, setProj] = useState<{ name: string; people: string[]; orgs: string[] } | null>(null);
   const [space, setSpace] = useState<string | null>(null);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
@@ -93,7 +95,8 @@ export default function Social() {
   const requests = all.filter(isRequest);
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
   const folderNames = [...new Set(Object.values(folders.data ?? {}))].sort();
-  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const projects = all.filter((t) => t.project);
+  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
@@ -159,15 +162,18 @@ export default function Social() {
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
       <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: Math.max(insets.top - 12, 6) + 122, bottom: 0, transform: [{ translateY: drop.y }] }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
-          <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12 }]}>
+          <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
-            <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+            <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+            {/* the orgs you run live inside the search bar: a few logos tucked together and a dropdown for the rest */}
+            {run.length ? (
+              <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+                {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: 9, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} size={24} square bg={m.org.color} /></View>)}
+                {run.length > 3 ? <T size={11.5} weight="black" color={c.muted2} style={{ marginLeft: 2 }}>+{run.length - 3}</T> : null}
+                <View style={{ transform: [{ rotate: "90deg" }], marginLeft: 1 }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
+              </Pressable>
+            ) : null}
           </View>
-          {run.length && !space ? (
-            <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} style={({ pressed }) => [glassBox, { height: 42, paddingHorizontal: 7, flexDirection: "row", alignItems: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
-              {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -9 : 0, borderRadius: 10, borderWidth: 2, borderColor: c.card }}><Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /></View>)}
-            </Pressable>
-          ) : null}
           <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Icon name="edit" size={20} color={c.ink} /></Pressable>
         </Row>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
@@ -201,6 +207,22 @@ export default function Social() {
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
               </Pressable>
+            ) : null}
+            {!space && !q.trim() && !openFolder && projects.length ? (
+              <View style={{ marginBottom: 2 }}>
+                <Pressable onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <View style={{ width: 47, height: 47, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={20} color={c.ink} /></View>
+                  <View style={{ flex: 1 }}><T size={15} weight="black">projects</T><T size={13.5} color={c.muted2} asis lines={1}>{projects.map((t) => t.name).join(", ")}</T></View>
+                  {projects.filter((t) => t.unread).length ? <T size={13} weight="black">{projects.filter((t) => t.unread).length}</T> : null}
+                </Pressable>
+                {projOpen ? projects.map((t) => (
+                  <Pressable key={t.id} onPress={() => router.push(`/chat/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginLeft: 58, paddingVertical: 7, paddingRight: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                    <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: c.blueTint, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" color={c.blueInk}>{(t.name ?? "p").slice(0, 1).toUpperCase()}</T></View>
+                    <View style={{ flex: 1 }}><T size={14} weight={t.unread ? "black" : "semi"} color={t.unread ? c.ink : c.muted2} asis lines={1}>{t.name}</T><T size={13} color={t.unread ? c.ink : c.muted2} asis lines={1}>{preview(t)}</T></View>
+                    {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                  </Pressable>
+                )) : null}
+              </View>
             ) : null}
             {!space && !q.trim() && !openFolder ? folderNames.map((f) => {
               const inside = all.filter((t) => folderOf(t) === f);
@@ -277,14 +299,18 @@ export default function Social() {
             </Pressable>
           );
           return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, height: 60, marginBottom: 1, paddingHorizontal: 8, borderRadius: 11, backgroundColor: pressed ? c.press : "transparent" })}>
-              <View style={{ borderRadius: 24, borderWidth: 2, borderColor: c.bg, opacity: t.unread ? 1 : 0.86 }}>{t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={43} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} />}</View>
-              <View style={{ flex: 1 }}>
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 68, marginBottom: 2, paddingHorizontal: 9, borderRadius: 14, backgroundColor: pressed ? c.press : t.unread ? c.card : "transparent" })}>
+              <View style={{ borderRadius: 26, borderWidth: 2, borderColor: t.unread ? c.card : c.bg }}>{t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={47} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={47} />}</View>
+              <View style={{ flex: 1, gap: 1 }}>
                 <Row gap={6}>
-                  <T size={14} weight={t.unread ? "black" : "body"} color={t.unread ? c.ink : c.muted} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
-                  <T size={12} weight="regular" color={c.faint}>{ago(t.last_message_at)}</T>
+                  {/* unread: dark and heavy, like the prototype; read: soft brown */}
+                  <T size={15} weight={t.unread ? "black" : "semi"} color={t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
+                  <T size={12.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
-                <T size={13} weight="regular" asis lines={1} color={t.unread ? c.ink : c.muted}>{preview(t)}</T>
+                <Row gap={6}>
+                  <T size={14} weight={t.unread ? "semi" : "regular"} asis lines={1} color={t.unread ? c.ink : c.muted2} style={{ flex: 1 }}>{preview(t)}</T>
+                  {t.unread ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.rose }} /> : null}
+                </Row>
               </View>
             </Pressable>
           );
@@ -389,7 +415,34 @@ export default function Social() {
           </Pressable>
         ))}
         {!friends.data?.length ? <T size={14} color={c.muted2}>add friends from their profile to message them</T> : null}
+        <Button kind="soft" icon="folder" label="start a project chat" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
         <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); router.push("/friends"); }} />
+      </Sheet>
+      <Sheet open={!!proj} onClose={() => setProj(null)} title="new project" sub="a chat for getting one thing done. link your orgs and their members can find it and join.">
+        {proj ? (
+          <>
+            <View style={{ height: 48, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
+              <TextInput value={proj.name} onChangeText={(v) => setProj({ ...proj, name: v.slice(0, 60) })} placeholder="what's it for? · e.g. spring fest leads" placeholderTextColor={c.ph} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+            </View>
+            {(orgs.data ?? []).length ? <T size={13} weight="black" color={c.muted2}>link orgs · optional</T> : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {((orgs.data ?? []) as any[]).map((m) => { const on = proj.orgs.includes(m.org.id); return (
+                <Pressable key={m.org.id} onPress={() => setProj({ ...proj, orgs: on ? proj.orgs.filter((x) => x !== m.org.id) : [...proj.orgs, m.org.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card }}>
+                  <Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /><T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.org.name}</T>
+                </Pressable>
+              ); })}
+            </View>
+            <T size={13} weight="black" color={c.muted2}>add people</T>
+            {(friends.data ?? []).map((f) => { const on = proj.people.includes(f.id); return (
+              <Pressable key={f.id} onPress={() => setProj({ ...proj, people: on ? proj.people.filter((x) => x !== f.id) : [...proj.people, f.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5 }}>
+                <Avatar name={f.full_name} path={f.avatar_path} size={36} />
+                <T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T>
+                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+              </Pressable>
+            ); })}
+            <Button label="start the project" disabled={proj.name.trim().length < 2} onPress={async () => { try { const t = await api.createProject(proj.name.trim(), proj.people, proj.orgs); setProj(null); threads.refetch(); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
+          </>
+        ) : null}
       </Sheet>
     </TabIn>
   );

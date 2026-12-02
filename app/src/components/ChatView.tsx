@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, Share, TextInput, View } from "react-native";
 import { useEvent, useFriendLocations, useFriends, useMe, useMessages, usePoll } from "@/hooks/data";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
@@ -132,7 +132,10 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
   };
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const msgById = useMemo(() => new Map((msgs.data ?? []).map((m) => [m.id, m])), [msgs.data]);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["messages", threadId] });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["messages", threadId] }); qc.invalidateQueries({ queryKey: ["pins", threadId] }); };
+  const pinsQ = useQuery({ queryKey: ["pins", threadId], queryFn: () => api.pinnedMessages(threadId) });
+  const pins = pinsQ.data ?? [];
+  const [pinsOpen, setPinsOpen] = useState(false);
 
   const rows = useMemo(() => {
     let prev: string | null = null;
@@ -177,6 +180,15 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={8}>
       {top}
+      {pins.length ? (
+        <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
+          <View style={{ transform: [{ rotate: "45deg" }] }}><Icon name="pin" size={14} color={c.roseInk} /></View>
+          <View style={{ flex: 1 }}>
+            <T size={11.5} weight="black" color={c.roseInk}>pinned{pins.length > 1 ? ` · ${pins.length}` : ""}</T>
+            <T size={13.5} weight="semi" asis lines={1}>{pins[0].body ?? (pins[0].image_path ? "photo" : "message")}</T>
+          </View>
+        </Pressable>
+      ) : null}
       {pullHint ? (
         <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 5 }}>
           <View style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: "center", backgroundColor: pullHint === "go" ? c.ink : c.soft }}>
@@ -240,7 +252,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
-                  : m.body ? <T size={15} asis>{m.body}</T> : null}
+                  : m.body ? <Linked text={m.body} /> : null}
                 {counts.size ? (
                   <Row gap={6} style={{ flexWrap: "wrap" }}>
                     {[...counts.entries()].map(([r, x]) => (
@@ -277,6 +289,15 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         )}
       </View>
 
+      <Sheet open={pinsOpen} onClose={() => setPinsOpen(false)} title="pinned">
+        {pins.map((m) => (
+          <View key={m.id} style={{ padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
+            <Row><T size={12.5} weight="black" style={{ flex: 1 }} asis>{nameOf(m.sender_id)}</T><T size={11.5} color={c.muted2}>{new Date(m.created_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T></Row>
+            {m.body ? <Linked text={m.body} /> : <T size={13.5} color={c.muted2}>photo</T>}
+            <T size={12.5} weight="bold" color={c.muted2} onPress={() => run(() => api.pinMessage(m.id, false))}>unpin</T>
+          </View>
+        ))}
+      </Sheet>
       <Sheet open={!!picked} onClose={() => setPicked(null)}>
         <Row gap={8} style={{ justifyContent: "center" }}>
           {REACTIONS.map(([r, icon, label]) => {
@@ -290,6 +311,8 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         </Row>
         <ActionList items={[
           { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
+          { label: picked?.pinned_at ? "unpin" : "pin to the top", icon: "pin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
+          ...(picked?.body ? [{ label: "copy text", icon: "share" as IconName, onPress: async () => { const b = picked!.body!; setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
           ...(picked?.sender_id === myId
             ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }]
             : [{ label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
@@ -422,5 +445,18 @@ function LinkPreview({ url }: { url: string }) {
         {q.data.description ? <T size={12.5} color={c.muted2} asis lines={2}>{q.data.description}</T> : null}
       </View>
     </Pressable>
+  );
+}
+
+/** Message text with its links tappable. */
+function Linked({ text }: { text: string }) {
+  const c = useColors();
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <T size={15} asis>
+      {parts.map((p, i) => /^https?:\/\//.test(p)
+        ? <T key={i} size={15} asis color={c.blueInk} style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(p.replace(/[),.!?]+$/, ""))}>{p}</T>
+        : p)}
+    </T>
   );
 }

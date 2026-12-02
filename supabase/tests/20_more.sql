@@ -1004,3 +1004,23 @@ begin
   delete from public.analytics_events where user_id = a and session = 's1';
   delete from public.error_status;
 end $$;
+
+-- projects link orgs, members of a linked org can join, messages can be pinned
+do $$
+declare u uuid; v uuid; o uuid; t uuid; m uuid; j jsonb;
+begin
+  select m1.user_id, m1.org_id into u, o from public.org_members m1 where m1.status = 'active' limit 1;
+  select m2.user_id into v from public.org_members m2 where m2.org_id = o and m2.user_id <> u and m2.status = 'active' limit 1;
+  if v is null then return; end if;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  t := public.create_project('launch week', '{}', array[o]);
+  j := public.org_projects(o);
+  assert exists (select 1 from jsonb_array_elements(j) x where (x ->> 'id')::uuid = t), 'listed in the org';
+  perform set_config('request.jwt.claim.sub', v::text, false);
+  perform public.join_project(t);
+  assert public.is_thread_member(t, v), 'joined from the org';
+  insert into public.messages (thread_id, sender_id, body) values (t, v, 'plan doc') returning id into m;
+  perform public.pin_message(m, true);
+  assert (select pinned_at is not null from public.messages where id = m), 'pinned';
+  delete from public.threads where id = t;
+end $$;

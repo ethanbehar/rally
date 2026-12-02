@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { friendlyError } from "@/lib/supabase";
 import { Pressable, ScrollView, View } from "react-native";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -8,7 +9,7 @@ import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { Avatar, BANNERS, Faces, T } from "./ui";
+import { Avatar, BANNERS, Faces, T, useToast } from "./ui";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
@@ -22,6 +23,9 @@ export function OrgPane({ orgId }: { orgId: string }) {
   const officer = !!mine && mine.role !== "member";
   const inbox = useQuery({ queryKey: ["orgInbox", orgId], queryFn: () => api.orgInbox(orgId), enabled: officer });
   const fam = useQuery({ queryKey: ["orgFamily", orgId], queryFn: () => api.orgFamily(orgId) });
+  const projects = useQuery({ queryKey: ["orgProjects", orgId], queryFn: () => api.orgProjects(orgId), enabled: !!mine });
+  const qc = useQueryClient();
+  const toast = useToast();
   if (!o) return <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
@@ -93,6 +97,22 @@ export function OrgPane({ orgId }: { orgId: string }) {
             {officer ? <Pressable accessibilityLabel="New album" onPress={() => router.push(`/org/tools/${o.id}`)} style={{ width: 110, height: 130, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", gap: 4 }}><Icon name="plus" size={18} color={c.ink} /><T size={11.5} weight="bold">new album</T></Pressable> : null}
             {(page.gallery ?? []).map((g) => <Pressable key={g} onPress={() => router.push(`/org/${o.id}`)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 110, height: 130, borderRadius: 14, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}
           </ScrollView>
+        </>
+      ) : null}
+      {projects.data?.length ? (
+        <>
+          <T size={11} weight="bold" color={c.muted2} style={label}>projects</T>
+          {projects.data.map((p) => (
+            <Pressable key={p.id} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); }}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+              <View style={{ width: 16, alignItems: "center" }}><Icon name="folder" size={15} color={c.muted2} /></View>
+              <View style={{ flex: 1 }}>
+                <T size={15} asis lines={1}>{p.name}</T>
+                <T size={12} color={c.muted2} asis lines={1}>{p.people} people{p.orgs && p.orgs.length > 1 ? " · with " + p.orgs.filter((x) => x.id !== orgId).map((x) => x.name).join(", ") : ""}</T>
+              </View>
+              {p.mine ? null : <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1.5, borderColor: c.ink, justifyContent: "center" }}><T size={12} weight="bold">join</T></View>}
+            </Pressable>
+          ))}
         </>
       ) : null}
       <T size={11} weight="bold" color={c.muted2} style={label}>channels</T>
