@@ -30,7 +30,8 @@ jobs:
         run: supabase functions deploy --yes
       # New students get the "confirm signup" email, returning ones get "magic link". Both are the same six-digit
       # code email, set here from docs/email/sign-in-code.html. That file is sent exactly as written, so it carries
-      # no comments. It is kept deliberately plain for school mail filters: no links, no images, no hidden text.
+      # no comments. It is the designed email minus what school mail filters object to: no links at all (the old button put the
+      # address and code in a link, which reads as phishing), no hidden preview text. The one image is our own icon.
       - name: Set both sign-in emails to the code email
         run: |
           jq -n --rawfile body docs/email/sign-in-code.html \
@@ -41,7 +42,7 @@ jobs:
           echo "auth config update: HTTP $code"
           if [ "$code" != "200" ]; then head -c 400 /tmp/auth.out; exit 1; fi
           jq -r '"sign-up subject: " + .mailer_subjects_confirmation, "returning subject: " + .mailer_subjects_magic_link,
-                 "sign-up body has a link: " + (.mailer_templates_confirmation_content | test("<a |<img ") | tostring),
-                 "returning body has a link: " + (.mailer_templates_magic_link_content | test("<a |<img ") | tostring),
+                 "sign-up body has a link: " + (.mailer_templates_confirmation_content | test("<a ") | tostring),
+                 "returning body has a link: " + (.mailer_templates_magic_link_content | test("<a ") | tostring),
                  "bodies match: " + ((.mailer_templates_confirmation_content == .mailer_templates_magic_link_content) | tostring)' /tmp/auth.out
 
