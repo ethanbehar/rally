@@ -1,4 +1,5 @@
 import { IgChip } from "@/components/Instagram";
+import { BringRallySheet } from "@/components/BringRally";
 import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { QR } from "@/components/QR";
@@ -58,6 +59,7 @@ export default function You() {
   const classes = useClassBlocks();
   const [wkOff, setWkOff] = useState(0);   // how many weeks ahead the calendar is showing
   const [exp, setExp] = useState(false);
+  const [bring, setBring] = useState(false);
   const pageY = useRef(new Animated.Value(0)).current;   // pulled past the top, the banner stretches to fill the gap
   const [calOn, setCalOn] = useState(false);
   useEffect(() => { calendarLinked().then(setCalOn).catch(() => {}); }, []);
@@ -153,6 +155,11 @@ export default function You() {
           <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="upload" size={15} color={c.ink} /><T size={13} weight="bold">export & sync</T></Pressable>
           <Pressable onPress={() => router.push("/settings")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="gear" size={15} color={c.ink} /><T size={13} weight="bold">settings</T></Pressable>
         </Row>
+        <Pressable accessibilityLabel="Bring rally to another school" onPress={() => setBring(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.pink })}>
+          <Icon name="send" size={18} color={c.pinkInk} />
+          <View style={{ flex: 1 }}><T size={15} weight="black" color={c.pinkInk}>bring rally to another school</T><T size={12.5} color={c.pinkInk}>friends somewhere else? your link puts them on their school's list</T></View>
+          <Icon name="chevron" size={14} color={c.pinkInk} />
+        </Pressable>
 
         <View style={[bigCard, { gap: 12, marginTop: 8 }]}>
           <Row style={{ justifyContent: "space-between" }}><T size={13} weight="black">close friends</T><Pressable hitSlop={10} onPress={() => router.push("/location-groups")}><T size={12} weight="bold" color={c.muted2}>edit</T></Pressable></Row>
@@ -203,6 +210,7 @@ export default function You() {
       </View>
     </ScrollView>
       <DaySheet day={day} setDay={setDay} today={today} classesOn={classesOn} itemsOn={itemsOn} />
+      <BringRallySheet open={bring} onClose={() => setBring(false)} />
       <Sheet open={exp} onClose={() => setExp(false)} title="export & sync" sub="keep rally events in your other calendars">
         <ActionList items={[
           { label: "add these weeks to my calendar", icon: "cal", onPress: () => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready" : "nothing saved to export yet")); } },

@@ -82,9 +82,6 @@ export default function Home() {
   };
   const [cal, setCal] = useState<CalEvent | null>(null);
   const [sharing, setSharing] = useState<Shareable | null>(null);
-  const [addPlace, setAddPlace] = useState(false);
-  const refs = useQuery({ queryKey: ["myReferrals"], queryFn: api.myReferrals, enabled: addPlace, staleTime: 60_000 });
-  const [place, setPlace] = useState("");
   const [rep, setRep] = useState<{ type: "event" | "task" | "post"; id: string } | null>(null);
   const list = useRef<FlatList>(null);
   const toTop = () => list.current?.scrollToOffset({ offset: 0, animated: true });
@@ -240,17 +237,23 @@ export default function Home() {
           </View>
         </View>
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
-          <Icon name={town ? "pin" : "cap"} size={24} color={c.ink} />
-          <Pressable accessibilityLabel="Sort and communities" accessibilityState={{ expanded: spaceOpen }} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-            <T size={26} weight="display" asis>{town ? townName : school.data?.short_name ?? "campus"}</T>
+          <Icon name="cap" size={24} color={c.ink} />
+          <Pressable accessibilityLabel={isAdmin.data ? "Switch school (admin)" : undefined} disabled={!isAdmin.data} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+            <T size={26} weight="display" asis>{school.data?.short_name ?? "campus"}</T>
             {school.data && school.data.home === false ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.blue }}><T size={10.5} weight="black" color={c.ink}>admin view</T></View> : null}
-            <View style={{ transform: [{ rotate: spaceOpen ? "-90deg" : "90deg" }], marginTop: 4 }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
           {town ? null : <><Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
           <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable></>}
         </Row>
-        <View />
+        <Row gap={4} style={{ paddingHorizontal: 6, marginTop: -2 }}>
+          {([["you", "for you"], ["near", "nearby"]] as const).map(([k, label]) => (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
+              style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
+              <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
+            </Pressable>
+          ))}
+        </Row>
         {(town ? [] : hosting).map((h) => (
           <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: 18, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
             <View style={{ borderRadius: 15, borderWidth: 2, borderColor: c.card }}>
@@ -342,26 +345,9 @@ export default function Home() {
           <Pressable accessibilityLabel="Close" onPress={() => setSpaceOpen(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.25)" }} />
           <Pop style={{ position: "absolute", top: insets.top + 58, left: 12, width: 306 }}>
             <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
-              <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 8 }}>sort</T>
-              <Row gap={6} style={{ paddingHorizontal: 8 }}>
-                {([["you", "for you"], ["near", "nearby"]] as const).map(([k, label]) => (
-                  <Pressable key={k} onPress={() => setSort(k)} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent", borderWidth: 1, borderColor: sort === k ? c.ink : c.line }}><T size={13} weight="bold" color={sort === k ? c.bg : c.ink}>{label}</T></Pressable>
-                ))}
-              </Row>
-              <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 16, paddingBottom: 6 }}>your communities</T>
-              {[
-                { key: "school", icon: "cap" as const, tint: c.pink, title: (school.data?.short_name ?? "your school").toLowerCase(), sub: "your school", on: !town, go: () => { setSpaceOpen(false); setScope("school"); toTop(); } },
-                { key: "alumni", icon: "star" as const, tint: c.blue, title: `${(school.data?.short_name ?? "").toLowerCase()} alumni`, sub: "opens when you graduate", on: false, go: () => { setSpaceOpen(false); router.push("/alumni"); } },
-              ].map((r) => (
-                <Pressable key={r.key} onPress={r.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 58, paddingHorizontal: 10, borderRadius: 12, backgroundColor: r.on ? c.soft : pressed ? c.press : "transparent" })}>
-                  <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: r.tint, alignItems: "center", justifyContent: "center" }}><Icon name={r.icon} size={18} color={c.ink} /></View>
-                  <View style={{ flex: 1 }}><T size={15} weight="bold">{r.title}</T><T size={12} weight="regular" color={c.muted2}>{r.sub}</T></View>
-                  {r.on ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
-                </Pressable>
-              ))}
               {isAdmin.data ? (
                 <>
-                  <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 16, paddingBottom: 6 }}>admin · switch school</T>
+                  <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>admin · switch school</T>
                   {(schools.data ?? []).map((s2) => (
                     <Pressable key={s2.id} onPress={async () => {
                       setSpaceOpen(false);
@@ -375,11 +361,6 @@ export default function Home() {
                   ))}
                 </>
               ) : null}
-              <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 8, marginTop: 4 }} />
-              <Pressable onPress={() => { setSpaceOpen(false); setAddPlace(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 50, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
-                <View style={{ width: 38, alignItems: "center" }}><Icon name="plus" size={18} color={c.muted2} /></View>
-                <T size={14} weight="bold" color={c.muted}>bring rally to another school</T>
-              </Pressable>
             </View>
           </Pop>
         </View>
@@ -408,26 +389,6 @@ export default function Home() {
       </Sheet>
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />
       <OrgPeekHost />
-      <Sheet open={addPlace} onClose={() => setAddPlace(false)} title="bring rally to another school" sub="send your link to friends at other schools. it puts them on their school's list, and the longest lists open first.">
-        <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.pink, gap: 6 }}>
-          <T size={12.5} weight="bold" color={c.pinkInk}>your link</T>
-          <T size={15} weight="bold" color={c.pinkInk} asis>{refs.data ? api.inviteLink(refs.data.code).replace("https://", "") : "…"}</T>
-          {refs.data && (refs.data.joined || refs.data.waiting) ? <T size={12.5} color={c.pinkInk}>{[refs.data.joined ? `${refs.data.joined} joined` : "", refs.data.waiting ? `${refs.data.waiting} waiting at their school` : ""].filter(Boolean).join(" · ")} through you</T> : null}
-        </View>
-        <Button label="share to bring rally there faster" icon="send" disabled={!refs.data} onPress={async () => {
-          const url = api.inviteLink(refs.data!.code);
-          const msg = `get rally, the campus app for events, clubs and friends. if it's not at your school yet, this puts you on the list: ${url}`;
-          try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied"); } else await Share.share({ message: msg }); } catch { /* closed */ }
-        }} />
-        <Button kind="soft" label="look around other schools" onPress={() => { setAddPlace(false); router.push("/visit"); }} />
-        <Button kind="soft" label="see every campus on rally" onPress={() => { setAddPlace(false); router.push("/schools"); }} />
-        <View style={{ height: 1, backgroundColor: c.div, marginVertical: 2 }} />
-        <T size={13} weight="bold" color={c.muted2}>a place or neighborhood we should add?</T>
-        <View style={{ height: 48, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
-          <TextInput value={place} onChangeText={setPlace} placeholder="town or neighborhood" placeholderTextColor={c.ph} maxLength={80} autoCapitalize="words" style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-        </View>
-        {place.trim().length >= 2 ? <Button small kind="outline" label="ask for it" onPress={async () => { try { await api.requestCommunity(place); setPlace(""); setAddPlace(false); toast("got it · we'll tell you when it opens"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
-      </Sheet>
       <CalendarSheet event={cal} onClose={() => setCal(null)} />
       <ReportSheet target={rep} onClose={() => setRep(null)} />
     </TabIn>
