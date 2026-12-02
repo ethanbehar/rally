@@ -762,3 +762,21 @@ begin
   delete from public.schools where id = s;
   delete from public.edu_domains where domain = 'reftest.edu';
 end $$;
+
+-- club directory: listed clubs show, sample clubs don't, claiming clears "unclaimed"
+do $$
+declare s uuid; o uuid; u uuid; d jsonb;
+begin
+  select id into s from public.schools where short_name = 'RPI' limit 1;
+  insert into public.orgs (school_id, name, slug, category, status, listed, unclaimed) values (s, 'Test Kayak Club', 'test-kayak-club', 'sports', 'active', true, true) returning id into o;
+  insert into public.orgs (school_id, name, slug, category, status, listed) values (s, 'Demo Thing', 'demo-thing', 'sports', 'active', true);
+  d := public.public_club_directory('rpi');
+  assert exists (select 1 from jsonb_array_elements(d -> 'clubs') x where x ->> 'slug' = 'test-kayak-club'), 'club listed';
+  assert not exists (select 1 from jsonb_array_elements(d -> 'clubs') x where x ->> 'slug' = 'demo-thing'), 'sample clubs hidden';
+  assert (public.public_club('RPI', 'test-kayak-club') ->> 'unclaimed')::boolean, 'starts unclaimed';
+  select id into u from public.profiles where school_id = s limit 1;
+  insert into public.org_members (org_id, user_id, role) values (o, u, 'owner');
+  assert not (select unclaimed from public.orgs where id = o), 'claimed once it has an officer';
+  assert jsonb_array_length(public.public_site_index()) >= 1, 'site index';
+  delete from public.orgs where slug in ('test-kayak-club', 'demo-thing') and school_id = s;
+end $$;
