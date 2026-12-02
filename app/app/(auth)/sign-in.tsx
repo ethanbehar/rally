@@ -6,6 +6,7 @@ import * as api from "@/lib/api";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { router } from "expo-router";
+import { Icon } from "@/components/Icon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MailButton } from "@/components/MailButton";
 
@@ -21,7 +22,6 @@ export default function SignIn() {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [why, setWhy] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
   const link = useLocalSearchParams<{ email?: string; code?: string; prefill?: string }>();
@@ -74,11 +74,7 @@ export default function SignIn() {
     <Screen>
       <View style={{ gap: 14, paddingTop: 40 }}>
         <T size={30} weight="display">what's your school email?</T>
-        <T size={14} color={c.muted2}>
-          rally is students only. we'll send you a code.{" "}
-          <T size={14} weight="bold" style={{ textDecorationLine: "underline" }} onPress={() => setWhy(true)}>staff or alumni?</T>{"  ·  "}
-          <T size={14} weight="bold" color={c.muted2} onPress={() => router.push("/visit")}>not a student? take a look around</T>
-        </T>
+        <T size={14} color={c.muted2}>rally is students only. we'll send you a code.</T>
         <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" editable={!sent} />
         {review ? (
           <View style={{ gap: 10 }}>
@@ -111,10 +107,13 @@ export default function SignIn() {
           <T size={12.5} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/privacy")}>privacy policy</T>.
         </T>
       </View>
-      <Sheet open={why} onClose={() => setWhy(false)} title="rally is for students right now" sub="staff, faculty and alumni">
-        <T size={14} color={c.muted2}>campus offices can run an official org account, like union programs. graduating students keep their account by adding a personal email in settings before their school email shuts off.</T>
-        <Button label="see the privacy policy" kind="soft" onPress={() => { setWhy(false); router.push("/privacy"); }} />
-      </Sheet>
+      {!sent ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push("/visit")} style={({ pressed }) => ({ marginTop: 28, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+          <View style={{ width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.blue }}><Icon name="compass" size={19} color={c.ink} /></View>
+          <View style={{ flex: 1 }}><T size={15} weight="bold">not a student?</T><T size={13} color={c.muted2}>visiting, admitted or a parent: see what's on at a campus, no account needed</T></View>
+          <Icon name="chevron" size={15} color={c.muted2} />
+        </Pressable>
+      ) : null}
     </Screen>
   );
 }
