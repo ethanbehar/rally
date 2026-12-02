@@ -24,7 +24,7 @@ export default function Chat() {
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const chats = (all.data ?? []).filter((x) => x.kind !== "task" && !x.org_id);
   const here = chats.findIndex((x) => x.id === id);
-  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")));
+  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, undefined, true);
   const locs = useFriendLocations();
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
@@ -78,7 +78,7 @@ export default function Chat() {
         <IconButton name="cal" label="Events in this chat" size={17} square bg={c.soft} onPress={() => setEvents(true)} />
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
-      <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? `next unread: ${nextName}` : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+      <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? nextName : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
       </Animated.View>
 
       <Sheet open={events} onClose={() => setEvents(false)} title="events in this chat" sub="everything that's been shared here">

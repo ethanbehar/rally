@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, Share, TextInput, View } from "react-native";
+import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, TextInput, View } from "react-native";
 import { useEvent, useFriendLocations, useFriends, useMe, useMessages, usePoll } from "@/hooks/data";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
@@ -98,6 +98,9 @@ function EventShare({ id }: { id: string }) {
 const STICKERS = [["on my way", "blue"], ["running late", "tan"], ["yes!", "pink"], ["nope", "lav"], ["where are you", "blue"], ["food?", "tan"], ["study?", "lav"], ["good game", "pink"], ["congrats", "tan"], ["thank you", "pink"], ["same", "blue"], ["free tonight?", "lav"]] as const;
 const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$/)?.[1] ?? null;
 
+/** set when the last chat was pulled away, so the next one slides in from above */
+let cameByPull = false;
+
 export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked }: { ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
@@ -115,21 +118,38 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
   const [pq, setPq] = useState("");
   const [opts, setOpts] = useState(["", ""]);
   const list = useRef<FlatList>(null);
-  // pull the conversation down from its top to jump to the next unread chat
-  const pullAt = useRef({ y0: 0, top: true, far: 0, scroll: 0 });
-  const [pullHint, setPullHint] = useState<"" | "pull" | "go">("");
-  const pullTouch = !onPullNext ? {} : {
-    onTouchStart: (e: any) => { pullAt.current = { ...pullAt.current, y0: e.nativeEvent.touches?.[0]?.pageY ?? 0, top: pullAt.current.scroll <= 0, far: 0 }; },
-    onTouchMove: (e: any) => {
-      const p = pullAt.current; if (!p.top) return;
-      if (p.scroll > 0) { p.top = false; if (pullHint) setPullHint(""); return; }
-      p.far = (e.nativeEvent.touches?.[0]?.pageY ?? p.y0) - p.y0;
-      const want = p.far > 110 ? "go" : p.far > 30 ? "pull" : "";
-      if (want !== pullHint) { if (want === "go") thump(); setPullHint(want); }
-    },
-    onTouchEnd: () => { const p = pullAt.current; const go = p.top && p.far > 110; p.far = 0; setPullHint(""); if (go) onPullNext(); },
-    onTouchCancel: () => { pullAt.current.far = 0; setPullHint(""); },
-  };
+  // drag the little bar above the box down to slide this chat away and open the next one, like the prototype
+  const pullY = useRef(new Animated.Value(0)).current;
+  const fade = useRef(new Animated.Value(1)).current;
+  const nextRef = useRef(onPullNext); nextRef.current = onPullNext;
+  useEffect(() => {
+    if (!cameByPull) return;
+    cameByPull = false; pullY.setValue(-36); fade.setValue(0);
+    Animated.parallel([Animated.timing(pullY, { toValue: 0, duration: 320, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }), Animated.timing(fade, { toValue: 1, duration: 320, useNativeDriver: false })]).start();
+  }, [threadId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const grab = useMemo(() => {
+    let buzzed = false;
+    const ease = (d: number) => (d < 90 ? d * 0.6 : 54 + (d - 90) * 0.25);   // it gives, then resists past the point where letting go works
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => !!nextRef.current,
+      onMoveShouldSetPanResponder: (_, g) => !!nextRef.current && g.dy > 3,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => { buzzed = false; pullY.stopAnimation(); },
+      onPanResponderMove: (_, g) => {
+        const d = Math.max(0, g.dy);
+        pullY.setValue(ease(d));
+        if (!buzzed && d >= 90) { buzzed = true; thump(); } else if (buzzed && d < 90) buzzed = false;
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy >= 90 && nextRef.current) {
+          const go = nextRef.current;
+          Animated.parallel([Animated.timing(pullY, { toValue: 420, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }), Animated.timing(fade, { toValue: 0, duration: 220, useNativeDriver: false })])
+            .start(() => { cameByPull = true; go(); });
+        } else Animated.spring(pullY, { toValue: 0, useNativeDriver: false, speed: 16, bounciness: 6 }).start();
+      },
+      onPanResponderTerminate: () => Animated.spring(pullY, { toValue: 0, useNativeDriver: false }).start(),
+    });
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const msgById = useMemo(() => new Map((msgs.data ?? []).map((m) => [m.id, m])), [msgs.data]);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["messages", threadId] }); qc.invalidateQueries({ queryKey: ["pins", threadId] }); };
@@ -179,6 +199,14 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={8}>
+      {onPullNext ? (
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 10, left: 0, right: 0, zIndex: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
+          opacity: pullY.interpolate({ inputRange: [0, 70], outputRange: [0, 1], extrapolate: "clamp" }), transform: [{ translateY: pullY.interpolate({ inputRange: [0, 84], outputRange: [-40, 10], extrapolate: "clamp" }) }] }}>
+          <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
+          <T size={13} weight="semi" color={c.muted2} asis lines={1}>next: {pullLabel ?? "chat"}</T>
+        </Animated.View>
+      ) : null}
+      <Animated.View style={{ flex: 1, zIndex: 1, backgroundColor: c.bg, opacity: fade, transform: [{ translateY: pullY }] }}>
       {top}
       {pins.length ? (
         <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
@@ -189,20 +217,11 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           </View>
         </Pressable>
       ) : null}
-      {pullHint ? (
-        <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 5 }}>
-          <View style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: "center", backgroundColor: pullHint === "go" ? c.ink : c.soft }}>
-            <T size={12.5} weight="bold" color={pullHint === "go" ? c.bg : c.muted2} asis lines={1}>{pullHint === "go" ? "let go · " : "keep pulling · "}{pullLabel ?? "next unread"}</T>
-          </View>
-        </View>
-      ) : null}
-      <View style={{ flex: 1 }} {...pullTouch}>
+      <View style={{ flex: 1 }}>
       <FlatList
         ref={list}
         alwaysBounceVertical
         overScrollMode="always"
-        onScroll={(e) => { pullAt.current.scroll = e.nativeEvent.contentOffset.y; }}
-        scrollEventThrottle={16}
         data={rows}
         keyExtractor={(r) => r.m.id}
         contentContainerStyle={[{ padding: 14, gap: 2 }, BOUNCE]}
@@ -279,7 +298,10 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
             <IconButton name="close" label="Cancel reply" size={14} onPress={() => setReplyTo(null)} />
           </Row>
         ) : null}
-        <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: c.line, marginBottom: 8 }} />
+        <View {...grab.panHandlers} accessibilityRole={onPullNext ? "button" : undefined} accessibilityLabel={onPullNext ? `Pull down for the next chat, ${pullLabel ?? ""}` : undefined}
+          onAccessibilityTap={() => onPullNext?.()} style={[{ alignSelf: "stretch", height: 22, marginTop: -8, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ touchAction: "none", cursor: onPullNext ? "grab" : "default" } as object) : null]}>
+          <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} />
+        </View>
         {locked ? <View style={{ minHeight: 54, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
         <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
           {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.8, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /></View></Pressable> : null}
@@ -343,6 +365,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
 
       <ReportSheet target={rep ? { type: "message", id: rep.id } : null} onClose={() => setRep(null)} />
       <PersonSheet person={person} onClose={() => setPerson(null)} />
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }

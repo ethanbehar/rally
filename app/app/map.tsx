@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { taskPay } from "@/lib/taskFlow";
 import { LinearGradient } from "expo-linear-gradient";
 import { thump } from "@/lib/haptics";
@@ -72,6 +73,12 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const [group, setGroup] = useState<string | null>(null);
   const [groupMenu, setGroupMenu] = useState(false);
   const [listAll, setListAll] = useState(false);
+  // what's drawn on the map, picked from the menu button in the search bar and remembered on this phone
+  type Layer = "friends" | "events" | "tasks" | "pins";
+  const [layers, setLayers] = useState<Record<Layer, boolean>>({ friends: true, events: true, tasks: true, pins: true });
+  const [layerOpen, setLayerOpen] = useState(false);
+  useEffect(() => { AsyncStorage.getItem("rally.mapLayers").then((v) => v && setLayers((l) => ({ ...l, ...JSON.parse(v) }))).catch(() => {}); }, []);
+  const flip = (k: Layer) => setLayers((l) => { const n = { ...l, [k]: !l[k] }; AsyncStorage.setItem("rally.mapLayers", JSON.stringify(n)).catch(() => {}); return n; });
   const [seeOpen, setSeeOpen] = useState(false);
   const [plus, setPlus] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
@@ -92,7 +99,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
 
   // ---- the sheet: four rests (tucked, peek, half, full). drag it from the handle, the search bar or the content;
   // it follows your finger and settles on whichever rest a flick was heading for ----
-  const TUCK = 56, PEEK = 132 + insets.bottom, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64);
+  const TUCK = 70, PEEK = 132 + insets.bottom, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64);
   const RESTS = [TUCK, PEEK, OPEN, FULL];
   const CARD = 236 + insets.bottom;   // a person's card only needs this much
   const h = useRef(new Animated.Value(PEEK)).current;
@@ -186,7 +193,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   // opened from a task card: go to where the task is
   const flew = useRef(false);
   useEffect(() => { if (selectedTask?.lat && selectedTask?.lng && !flew.current) { flew.current = true; const t = setTimeout(() => fly(selectedTask.lat, selectedTask.lng), 600); return () => clearTimeout(t); } }, [selectedTask]);
-  useEffect(() => { if (taskIn) { const t = setTimeout(() => snap(true), 350); return () => clearTimeout(t); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // opening the map, the card settles down to just its search bar (and grab line) so the map gets the screen
+  useEffect(() => { const t = setTimeout(() => (taskIn ? snap(true) : at.current === PEEK && settle(TUCK)), 350); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const together = who?.place_name ? shown.filter((l) => l.place_name === who.place_name && l.user_id !== who.user_id) : [];
   const hit = (s?: string | null) => (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
   const found = q.trim() ? [
@@ -224,7 +232,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
       <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={away && !awayAt ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.03, longitudeDelta: 0.04 } : away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
-        {shown.map((l) => {
+        {(layers.friends ? shown : []).map((l) => {
           const focus = who?.user_id === l.user_id || nearLoc?.user_id === l.user_id;
           return (
             <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
@@ -250,7 +258,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </View>
           </Marker>
         ) : null}
-        {today.filter((e) => e.lat && e.lng).map((e) => (
+        {(layers.events ? today : []).filter((e) => e.lat && e.lng).map((e) => (
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)}>
             <View style={{ alignItems: "center" }}>
               <View style={{ width: 52, height: 52, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
@@ -258,7 +266,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </View>
           </Marker>
         ))}
-        {tasks.filter((t) => t.lat && t.lng).map((t) => (
+        {(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng).map((t) => (
           <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); snap(true); }}>
             <View style={{ alignItems: "center" }}>
               <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={22} color="#6B4A1A" /></View>
@@ -266,7 +274,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </View>
           </Marker>
         ))}
-        {(pins.data ?? []).map((p) => {
+        {(layers.pins ? pins.data ?? [] : []).map((p) => {
           const st = PIN_STOPS.find((s) => s.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind))!;
           return (
             <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onPress={() => { clear(); setPinSel(p.id); snap(true); }}>
@@ -324,7 +332,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
       <Animated.View style={{ position: "absolute", left: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), right: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), bottom: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, insets.bottom + 10] }), height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
         {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
         <LinearGradient pointerEvents="none" colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 46 }} />
-        <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 4] }), opacity: tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></Animated.View>
+        <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 16] }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></Animated.View>
         {/* something on the map is open: it takes the whole card (no search bar), with a round close button, the way Apple Maps does */}
         {detail ? (
           <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ position: "absolute", top: 10, right: 12, zIndex: 4, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
@@ -332,11 +340,18 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </Pressable>
         ) : null}
         <View {...grip} style={detail ? { display: "none" } : undefined}>
-        <Animated.View style={{ marginHorizontal: tuckP.interpolate({ inputRange: [0, 1], outputRange: [14, 4] }), height: 48, borderRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [14, 24] }), backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, shadowColor: "#4E4440", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
+        <Animated.View style={{ marginHorizontal: tuckP.interpolate({ inputRange: [0, 1], outputRange: [14, 6] }), height: 48, flexDirection: "row", alignItems: "center", gap: 8 }}>
+        {/* the search sits right on the glossy card, no box of its own */}
+        <View style={{ flex: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 8 }}>
           <Icon name="search" size={18} color={c.muted2} />
           <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={() => rec.remember(q)} onBlur={() => rec.remember(q)} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
-            : <Pressable accessibilityLabel="Filter the map" hitSlop={8} onPress={() => { clear(); setListAll(true); snap(true); }}><Icon name="menu" size={17} color={c.muted2} /></Pressable>}
+            : null}
+        </View>
+        <Pressable accessibilityLabel="Choose what shows on the map" onPress={() => setLayerOpen(true)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "rgba(78,68,64,0.16)" : "rgba(78,68,64,0.08)" })}>
+          <Icon name="layers" size={19} color={c.ink} />
+          {Object.values(layers).every(Boolean) ? null : <View style={{ position: "absolute", top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} />}
+        </Pressable>
         </Animated.View>
         </View>
         <View {...body} style={{ flex: 1 }}>
@@ -511,6 +526,16 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
       </Animated.View>
       </Animated.View>
 
+      <Sheet open={layerOpen} onClose={() => setLayerOpen(false)} title="on the map" sub="pick what shows up. your friends still see you either way.">
+        {([["friends", "friends", "people", "where your friends are right now"], ["events", "events", "cal", "what's on today"], ["tasks", "tasks", "dollar", "paid help wanted nearby"], ["pins", "pins", "pin", "lost and found, free stuff, notes"]] as const).map(([k, name, icon, sub]) => (
+          <Pressable key={k} accessibilityRole="switch" accessibilityState={{ checked: layers[k] }} onPress={() => flip(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+            <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
+            <View style={{ flex: 1 }}><T size={15} weight="bold">{name}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
+            <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: layers[k] ? c.ink : c.line, alignItems: layers[k] ? "flex-end" : "flex-start" }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#fffdf6" }} /></View>
+          </Pressable>
+        ))}
+        <Button kind="soft" label="see everything as a list" onPress={() => { setLayerOpen(false); clear(); setListAll(true); snap(true); }} />
+      </Sheet>
       <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="you pick how much. you can change it anytime and nobody's told.">
         {([
           { key: "friends", icon: "pin" as const, title: "everywhere", sub: "your real spot while rally is open. best for friends you'd share with anyway.", on: !hidden && me.data?.location_mode !== "groups", go: () => share("friends", null) },

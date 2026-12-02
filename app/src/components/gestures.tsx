@@ -377,12 +377,20 @@ if (web && typeof document !== "undefined") {
 }
 function holdScroll(_e?: GestureResponderEvent) { sideLock = true; }
 function freeScroll() { sideLock = false; }
+/** A sideways swipe ends with the finger lifting over whatever is under it; the browser would read that as a tap
+ *  and open it (a chat, an org) behind the page change. Eat the click that follows. */
+function swallowTap() {
+  if (!web || typeof window === "undefined") return;
+  const kill = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+  window.addEventListener("click", kill, true);
+  setTimeout(() => window.removeEventListener("click", kill, true), 450);
+}
 
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
  *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */
-export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }) {
+export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }, follow?: boolean) {
   const x = useRef(new Animated.Value(0)).current;
-  const fn = useRef({ next, prev, off, tabs }); fn.current = { next, prev, off, tabs };
+  const fn = useRef({ next, prev, off, tabs, follow }); fn.current = { next, prev, off, tabs, follow };
   const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0 });
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
@@ -408,10 +416,12 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         pagerMove(toward ? dx : 0);   // never the other way: that would show bare page behind
         return;
       }
-      // the page itself stays put: sliding it over would show a strip of bare background beside it
+      // a page on top of the tabs (a chat) slides with your finger; it gives only a little toward a side with nowhere to go
+      if (fn.current.follow) x.setValue((dx < 0 ? fn.current.next : fn.current.prev) ? dx : give(dx, 40, 120));
+      // tab pages themselves stay put: sliding one over would show a strip of bare background beside it
     },
     onTouchEnd: () => {
-      const c = g.current; if (!c.on) return; c.on = false; freeScroll();
+      const c = g.current; if (!c.on) return; c.on = false; freeScroll(); swallowTap();
       if (c.pager) {
         const W = Dimensions.get("window").width;
         const far = Math.abs(c.dx) > W * 0.3 || (Math.abs(c.v) > 0.45 && Math.abs(c.dx) > 30 && Math.sign(c.v) === Math.sign(c.dx));
@@ -419,8 +429,14 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         if (go) { go(); pagerEnd(c.dx < 0 ? 1 : -1); } else pagerEnd(0);
         return;
       }
+      const go = c.dx < -64 || (c.v < -0.45 && c.dx < -24) ? fn.current.next : c.dx > 64 || (c.v > 0.45 && c.dx > 24) ? fn.current.prev : null;
+      if (fn.current.follow && go) {
+        const W = Dimensions.get("window").width;
+        Animated.timing(x, { toValue: c.dx < 0 ? -W : W, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => { go(); setTimeout(() => x.setValue(0), 400); });
+        return;
+      }
       back();
-      if (c.dx < -64) fn.current.next?.(); else if (c.dx > 64) fn.current.prev?.();
+      go?.();
     },
     onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; freeScroll(); back(); },
   };
