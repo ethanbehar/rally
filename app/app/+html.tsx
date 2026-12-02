@@ -27,7 +27,7 @@ const CSS = [
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
 ].join("");
 
-const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","join","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has)return;var el=document.getElementById("rl-boot");el.style.display="flex";setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
+const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has)return;var el=document.getElementById("rl-boot");el.style.display="flex";setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
 
 // Root HTML for the website (static export).
 export default function Root({ children }: PropsWithChildren) {

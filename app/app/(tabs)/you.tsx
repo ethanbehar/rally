@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unlinkCalendar } from "@/lib/calLink";
 import { Animated, Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast } from "@/components/ui";
 import { DaySheet, WeekRows } from "@/components/ProfileWeek";
 import { Recs } from "@/components/Recs";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
@@ -113,7 +113,7 @@ export default function You() {
             <View style={{ position: "absolute", right: -1, bottom: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, borderWidth: 2.5, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={12} color={c.bg} /></View>
           </Pressable>
           <View style={{ flex: 1, paddingBottom: 2 }}>
-            <Row gap={5}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
+            <Row gap={5}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
           </View>
           <Pressable onPress={() => setPrev(true)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginBottom: 4 }}>
             <Icon name="eye" size={14} color={c.ink} /><T size={13} weight="bold">preview</T>
@@ -226,7 +226,7 @@ export default function You() {
         </View>
         <Row style={{ alignItems: "flex-end", marginTop: -46 }}>
           <View style={{ borderRadius: 42, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={74} /></View>
-          <Row gap={5} style={{ flex: 1, paddingBottom: 4 }}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
+          <Row gap={5} style={{ flex: 1, paddingBottom: 4 }}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
         </Row>
         {p.bio ? <T size={14.5} asis style={{ lineHeight: 20 }}>{p.bio}</T> : null}
         {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}</View> : null}

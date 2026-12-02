@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, Field, IconButton, Loading, Row, Screen, Sheet, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
+import { ActionList, Avatar, Button, Field, IconButton, Loading, Row, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen } from "@/components/ui";
 import { BANNERS } from "@/components/ui";
 import { useFriends, useMe, useProfile } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -43,7 +43,7 @@ export default function ProfileScreen() {
       <Row style={{ alignItems: "flex-end" }}>
         <View style={{ borderRadius: 46, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={84} /></View>
         <View style={{ flex: 1, paddingBottom: 6 }}>
-          <Row gap={5}><T size={23} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={17} /> : null}</Row>
+          <Row gap={5}><T size={23} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={17} /> : null}{u.founding ? <Founding /> : null}</Row>
           {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
         </View>
       </Row>

@@ -9,7 +9,7 @@ import { friendlyError, supabase } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 const SAVED = "rally.waitlist";
-type Status = { key: string; name: string | null; count: number; position?: number; open?: boolean };
+type Status = { key: string; name: string | null; count: number; position?: number; open?: boolean; code?: string; brought?: number };
 const TOUR: [string, string, string][] = [
   ["home", "everything happening on campus", "events, free food and what your friends saved, in one feed"],
   ["map", "see who's out", "friends who share their spot, and what's going on near you"],
@@ -25,7 +25,8 @@ export default function Join() {
   const c = useColors();
   const toast = useToast();
   const { width } = useWindowDimensions();
-  const p = useLocalSearchParams<{ email?: string; school?: string; ref?: string }>();
+  const p = useLocalSearchParams<{ email?: string; school?: string; ref?: string; r?: string }>();
+  const refCode = (p.r ?? p.ref ?? "").trim().toLowerCase();
   const [email, setEmail] = useState((p.email ?? "").trim().toLowerCase());
   const [nm, setNm] = useState("");
   const [st, setSt] = useState<Status | null>(null);
@@ -42,6 +43,7 @@ export default function Join() {
 
   // where we start: a shared link's school, this phone's earlier sign-up, or the email from sign-in
   useEffect(() => {
+    if (refCode) AsyncStorage.setItem("rally.ref", refCode).catch(() => {});
     (async () => {
       try {
         const saved = JSON.parse((await AsyncStorage.getItem(SAVED)) || "null") as { email: string } | null;
@@ -52,8 +54,16 @@ export default function Join() {
           if (r?.state === "open") { router.replace(`/sign-in?prefill=${encodeURIComponent(e)}`); return; }
           if (r?.state === "waitlist") {
             setSt({ key: r.key, name: r.name, count: r.count });
-            if (r.joined) setJoined(true); else if (!r.name) setNeedName(true);
+            if (r.joined) {
+              const m = (await supabase.rpc("waitlist_me", { e })).data as any;
+              if (m) { setSt({ key: m.key, name: m.name, count: m.count, position: m.position, code: m.code, brought: m.brought }); setRepDone(!!m.rep); }
+              setJoined(true);
+            } else if (!r.name) setNeedName(true);
           }
+        } else if (refCode) {
+          const r = (await supabase.rpc("ref_info", { code: refCode })).data as any;
+          // a friend's link: their school's list if they're waiting; if they're already on rally we don't know your school yet
+          if (r?.key) setSt({ key: r.key, name: r.name, count: r.count ?? 0 });
         } else if (p.school) {
           const r = (await supabase.rpc("waitlist_count", { k: p.school })).data as any;
           if (r) setSt({ key: r.key, name: r.name, count: r.count, open: r.open });
@@ -72,16 +82,17 @@ export default function Join() {
       if (chk?.state === "open") { router.replace(`/sign-in?prefill=${encodeURIComponent(e)}`); return; }
       if (chk?.state !== "waitlist") { toast("use your school email so we count you for your school"); return; }
       if (!chk.name && nm.trim().length < 2) { setSt({ key: chk.key, name: null, count: chk.count }); setNeedName(true); return; }
-      const { data, error } = await supabase.rpc("join_waitlist", { e, nm: nm.trim() || null, r: p.ref ?? null });
+      const { data, error } = await supabase.rpc("join_waitlist", { e, nm: nm.trim() || null, r: refCode || null });
       if (error) throw error;
       const r = data as any;
-      setSt({ key: r.key, name: r.name, count: r.count, position: r.position }); setJoined(true); setNeedName(false);
+      setSt({ key: r.key, name: r.name, count: r.count, position: r.position, code: r.code, brought: r.brought }); setJoined(true); setNeedName(false);
       AsyncStorage.setItem(SAVED, JSON.stringify({ email: e })).catch(() => {});
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
 
   const short = (st?.name ?? "your school").replace(/^(the )?university of /i, "").replace(/ university$/i, "");
-  const link = st ? `https://rallyu.app/join?school=${encodeURIComponent(st.key)}&ref=${encodeURIComponent(st.key)}` : "https://rallyu.app";
+  // your own link: whoever joins through it counts as someone you brought
+  const link = st?.code ? `https://rallyu.app/join?r=${st.code}` : st ? `https://rallyu.app/join?school=${encodeURIComponent(st.key)}` : "https://rallyu.app";
   const share = async () => {
     const msg = `${st?.count ?? ""} of us at ${short} are waiting for Rally, the campus app for events, clubs and friends. join the list so it opens here: ${link}`;
     try {
@@ -107,7 +118,8 @@ export default function Join() {
             <View style={[card, { backgroundColor: c.pink, borderColor: c.pink }]}>
               <T size={17} weight="display" color={c.pinkInk}>share to bring rally here faster</T>
               <T size={14} color={c.pinkInk}>the schools with the longest lists open first. a group chat or two goes a long way.</T>
-              <Button label="share the list" icon="send" onPress={share} />
+              <Button label="share your link" icon="send" onPress={share} />
+              <T size={12.5} color={c.pinkInk} asis>{link.replace("https://", "")}{st.brought ? ` · ${st.brought} joined through you` : ""}</T>
             </View>
             <Pressable onPress={() => setRepOpen(true)} disabled={repDone} style={({ pressed }) => [card, { flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.8 : 1 }]}>
               <View style={{ width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.butter }}><Icon name="star" size={19} color={c.ink} /></View>
@@ -118,6 +130,7 @@ export default function Join() {
         ) : (
           <>
             <View style={{ gap: 6 }}>
+              {refCode && st && !st.open ? <T size={14} weight="bold" color={c.roseInk}>a friend sent you this</T> : null}
               {st?.open ? <T size={32} weight="display" asis>rally is open at {short}</T> : st && st.count > 0 ? (
                 <T size={32} weight="display" asis style={{ lineHeight: 36 }}>{st.count} {st.count === 1 ? "student" : "students"} at {short} {st.count === 1 ? "is" : "are"} waiting for rally</T>
               ) : <T size={32} weight="display" asis style={{ lineHeight: 36 }}>{st?.name ? `rally isn't at ${short} yet` : "bring rally to your school"}</T>}

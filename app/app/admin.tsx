@@ -83,7 +83,7 @@ export default function Admin() {
                 <Row gap={14}>
                   <T size={12.5} weight="bold" color={w.week ? c.roseInk : c.muted2}>+{w.week} this week</T>
                   <T size={12.5} weight="bold" color={w.reps ? c.ink : c.muted2}>{w.reps} {w.reps === 1 ? "rep" : "reps"}</T>
-                  <T size={12.5} color={c.muted2}>{w.shares} shares</T>
+                  <T size={12.5} color={c.muted2}>{w.referred} via links · {w.shares} shares</T>
                   <T size={12.5} color={c.muted2}>last {ago(w.last)}</T>
                 </Row>
               </Card>
@@ -167,24 +167,37 @@ export default function Admin() {
           <>
             <Row gap={8}>
               <Button small kind="soft" label="copy all emails" style={{ flex: 1 }} onPress={async () => { const list = (wlPeople.data ?? []).map((x) => x.email).join(", "); try { await Clipboard.setStringAsync(list); toast(`copied ${(wlPeople.data ?? []).length} emails`); } catch { toast("couldn't copy"); } }} />
+              {wlPick && wlPick.open && wlPick.unnotified ? <Button small label={`email ${wlPick.unnotified} it's open`} style={{ flex: 1 }} onPress={async () => {
+                const r = await api.notifyWaitlist(wlPick.key);
+                if (r.reason === "not set up") toast("email isn't connected yet · copy the emails and send it yourself");
+                else if (r.error) toast(r.error); else { toast(`emailed ${r.sent}`); wl.refetch(); setWlPick(null); }
+              }} /> : null}
               {wlPick && !wlPick.open ? <Button small label="open this school" style={{ flex: 1 }} onPress={() => { const w = wlPick; setWlPick(null); setLaunch({ key: w.key, name: w.name, short: w.name.split(/\s+/).filter((x) => /^[A-Z]/.test(x) && !/^(of|the|and|at)$/i.test(x)).map((x) => x[0]).join("").slice(0, 6), city: "" }); }} /> : null}
             </Row>
             {(wlPeople.data ?? []).map((x) => (
               <View key={x.email} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.div, gap: 2 }}>
-                <Row><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{x.email}</T>{x.rep ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.butter }}><T size={10.5} weight="black" color={c.ink}>wants to be rep</T></View> : null}</Row>
-                <T size={12} color={c.muted2}>joined {ago(x.created_at)}{x.shares ? ` · shared ${x.shares}×` : ""}</T>
+                <Row gap={6}><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{x.email}</T>{x.first ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.pink }}><T size={10.5} weight="black" color={c.pinkInk}>started the list</T></View> : null}{x.rep ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.butter }}><T size={10.5} weight="black" color={c.ink}>wants to be rep</T></View> : null}</Row>
+                <T size={12} color={c.muted2}>joined {ago(x.created_at)}{x.brought ? ` · brought ${x.brought}` : ""}{x.shares ? ` · shared ${x.shares}×` : ""}</T>
+                <Pressable hitSlop={6} onPress={async () => { try { await api.makeFounding(x.email, !x.founding); wlPeople.refetch(); toast(x.founding ? "founding member removed" : "founding member · they get the badge when they sign up"); } catch (e) { toast(friendlyError(e)); } }} style={{ alignSelf: "flex-start" }}>
+                  <T size={12.5} weight="bold" color={x.founding ? c.butterInk : c.muted2}>{x.founding ? "founding member ✓" : "make founding member"}</T>
+                </Pressable>
                 {x.rep_note ? <T size={13.5} asis>{x.rep_note}</T> : null}
               </View>
             ))}
           </>
         )}
       </Sheet>
-      <Sheet open={!!launch} onClose={() => setLaunch(null)} title="open this school" sub="everyone with this school's email can sign in from now on. email the list yourself to tell them (copy all emails on the list).">
+      <Sheet open={!!launch} onClose={() => setLaunch(null)} title="open this school" sub="everyone with this school's email can sign in from now on. everyone on the list gets an email that it's open, and the person who started the list and the top referrers become founding members.">
         <Field value={launch?.name ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, name: v })} placeholder="full name" />
         <Field value={launch?.short ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, short: v })} placeholder="short name · e.g. Cornell" maxLength={20} />
         <Field value={launch?.city ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, city: v })} placeholder="town · e.g. Ithaca, NY" />
         <Button label="open it" disabled={!launch || launch.name.trim().length < 2 || launch.short.trim().length < 2} onPress={async () => {
-          try { await api.launchSchool({ key: launch!.key, name: launch!.name.trim(), short: launch!.short.trim(), city: launch!.city.trim() }); setLaunch(null); wl.refetch(); qc.invalidateQueries({ queryKey: ["adminSchools"] }); toast(`${launch!.short.trim()} is open`); } catch (e) { toast(friendlyError(e)); }
+          try {
+            await api.launchSchool({ key: launch!.key, name: launch!.name.trim(), short: launch!.short.trim(), city: launch!.city.trim() });
+            const r = await api.notifyWaitlist(launch!.key);
+            setLaunch(null); wl.refetch(); qc.invalidateQueries({ queryKey: ["adminSchools"] });
+            toast(r.sent ? `${launch!.short.trim()} is open · emailed ${r.sent}` : `${launch!.short.trim()} is open · email isn't connected, copy the list to tell them`);
+          } catch (e) { toast(friendlyError(e)); }
         }} />
       </Sheet>
     </Screen>

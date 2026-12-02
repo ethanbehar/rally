@@ -379,6 +379,11 @@ export function Hero({ children, height = 150, photo, background, stretch }: { c
 /** Campus photos that ship with the app, used until a school or person sets their own banner. */
 export const BANNERS = { campus: require("../../assets/banner-campus.jpg") as number, profile: require("../../assets/banner-profile.jpg") as number };
 
+/** The founding member badge: given to whoever started their school's waitlist and its top referrers. */
+export function Founding() {
+  const c = useColors();
+  return <View accessibilityLabel="Founding member" style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.butter }}><T size={10.5} weight="black" color={c.butterInk}>founding member</T></View>;
+}
 /** The goose. */
 export function Logo({ height = 44 }: { height?: number }) {
   return <Image source={require("../../assets/goose.png")} style={{ height, width: height * (400 / 388) }} contentFit="contain" />;

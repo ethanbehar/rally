@@ -4,6 +4,7 @@ import Head from "expo-router/head";
 import { useLocalSearchParams } from "expo-router";
 import { Linking, ScrollView, View } from "react-native";
 import { Button, Loading, T } from "@/components/ui";
+import { GetRally } from "@/components/GetRally";
 import { useSession } from "@/hooks/session";
 import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
@@ -35,7 +36,7 @@ export default function PublicEvent() {
         <T size={15}>hosted by <T size={15} weight="bold" asis>{e.host_name}</T> · {e.school}</T>
         {e.description ? <T size={16} asis>{e.description}</T> : null}
         {e.going_count ? <T size={14} weight="bold" color={c.roseInk}>{e.going_count} going</T> : null}
-        {session ? <Button label="open in rally" onPress={() => router.push(`/event/${e.id}`)} /> : <Button label="rsvp in the rally app" onPress={() => Linking.openURL(process.env.EXPO_PUBLIC_APP_STORE_URL ?? "/welcome")} />}
+        <GetRally open={`/event/${e.id}`} label="get rally to rsvp" />
       </View>
     </ScrollView>
   );

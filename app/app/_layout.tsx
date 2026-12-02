@@ -1,3 +1,5 @@
+import * as api from "@/lib/api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
 import { Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { Caveat_700Bold } from "@expo-google-fonts/caveat";
@@ -24,7 +26,7 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcT
 persistCache(qc);
 
 // pages anyone can open on the website without an account
-const PUBLIC = new Set(["e", "join", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);
+const PUBLIC = new Set(["e", "o", "v", "join", "schools", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);
 
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
 
@@ -50,9 +52,14 @@ function Gate() {
     if (top && PUBLIC.has(top)) return;
     const inAuth = top === "(auth)";
     if (!session) {
+      // a shared link to an event, club or vote opens its public page instead of the sign-in wall
+      const m = Platform.OS === "web" && typeof location !== "undefined" ? /^\/(event|org|vote)\/([0-9a-f-]{36})/.exec(location.pathname) : null;
+      if (m) { router.replace(`/${{ event: "e", org: "o", vote: "v" }[m[1] as "event" | "org" | "vote"]}/${m[2]}` as never); return; }
       if (!inAuth) router.replace(Platform.OS === "web" ? "/welcome" : "/sign-in");
       return;
     }
+    // someone who came in on a friend's link: credit the friend once
+    if (me.data?.onboarded) AsyncStorage.getItem("rally.ref").then((code) => { if (code) { AsyncStorage.removeItem("rally.ref").catch(() => {}); api.claimReferral(code).catch(() => {}); } }).catch(() => {});
     if (me.data && !me.data.onboarded && seg[1] !== "onboarding") router.replace("/onboarding");
     else if (me.data?.onboarded && inAuth) router.replace("/");
   }, [ready, session, me.data, seg]);

@@ -53,6 +53,7 @@ export default function Welcome() {
             ))}
           </View>
           <T size={15} weight="black" color={c.blueInk} center onPress={() => router.push("/features")}>see everything rally does  ›</T>
+          <T size={15} weight="black" color={c.blueInk} center onPress={() => router.push("/schools")}>see every campus on rally  ›</T>
         </View>
 
         <View style={{ width: "100%", maxWidth: 1080, gap: 22 }}>

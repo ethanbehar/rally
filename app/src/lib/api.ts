@@ -124,9 +124,21 @@ export async function suggestions() {
 export async function mySchool() {
   return check(await supabase.rpc("current_school")) as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null; home: boolean };
 }
-export type WaitlistSchool = { key: string; name: string; count: number; reps: number; shares: number; week: number; last: string; first: string; open: boolean };
+// ---------- referral links, founding members, public pages ----------
+export const myReferrals = async () => check(await supabase.rpc("my_referrals")) as { code: string; joined: number; waiting: number };
+export const claimReferral = async (code: string) => check(await supabase.rpc("claim_referral", { code }));
+export const makeFounding = async (email: string, on: boolean) => check(await supabase.rpc("make_founding", { e: email, on_: on }));
+export async function notifyWaitlist(key: string): Promise<{ sent: number; reason?: string; error?: string }> {
+  const { data, error } = await supabase.functions.invoke("notify-waitlist", { body: { k: key } });
+  if (error) return { sent: 0, error: error.message };
+  return data as { sent: number; reason?: string; error?: string };
+}
+export type Communities = { open: { short: string; name: string; city: string | null; people: number; orgs: number; created_at: string }[]; waiting: { name: string; key: string; count: number }[]; students: number; waiting_total: number };
+export const publicCommunities = async () => check(await supabase.rpc("public_communities")) as Communities;
+export const inviteLink = (code: string) => `https://rallyu.app/join?r=${code}`;
+export type WaitlistSchool = { key: string; name: string; count: number; reps: number; shares: number; referred: number; week: number; last: string; first: string; open: boolean; unnotified: number };
 export const waitlistAdmin = async () => (check(await supabase.rpc("waitlist_admin")) ?? []) as WaitlistSchool[];
-export const waitlistPeople = async (key: string) => (check(await supabase.rpc("waitlist_people", { k: key })) ?? []) as { email: string; created_at: string; shares: number; rep: boolean; rep_note: string | null; ref: string | null }[];
+export const waitlistPeople = async (key: string) => (check(await supabase.rpc("waitlist_people", { k: key })) ?? []) as { email: string; created_at: string; shares: number; rep: boolean; rep_note: string | null; ref: string | null; brought: number; first: boolean; founding: boolean }[];
 export const launchSchool = async (a: { key: string; name: string; short: string; city?: string }) => check(await supabase.rpc("launch_school", { k: a.key, nm: a.name, short_: a.short, city_: a.city ?? null, la: null, ln: null })) as string;
 export type AdminSchool = { id: string; name: string; short_name: string; home: boolean; viewing: boolean; people: number };
 export const adminSchools = async () => (check(await supabase.rpc("admin_schools")) ?? []) as AdminSchool[];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Animated, AppState, Easing, Text, View } from "react-native";
+import { Animated, Platform, AppState, Easing, Text, View } from "react-native";
 import { fonts, useColors } from "@/lib/theme";
 import { Logo, T } from "./ui";
 
@@ -10,7 +10,17 @@ const AWAY_MS = 4 * 60 * 1000;   // how long away before coming back counts as o
 
 /** The opening beat, timed like the prototype's: the goose pops in, the words under "rally" roll quickly through
  *  what it does (events, clubs, side tasks) and land on "campus", "all in one place" fades up, then the app shows. */
+// the website's ordinary pages (welcome, privacy, a shared event...) open straight away, without the app's opening
+const SITE = new Set(["", "e", "o", "v", "join", "schools", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);
+const onSitePage = () => { try { if (Platform.OS !== "web" || typeof location === "undefined") return false; const top = location.pathname.split("/")[1] || ""; if (top) return SITE.has(top); return !Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch { return false; } };
 export function Splash() {
+  // decided after the first render, so the prebuilt web page and the first render in the browser match
+  const [mounted, setMounted] = useState(Platform.OS !== "web");
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted || onSitePage()) return null;
+  return <AppSplash />;
+}
+function AppSplash() {
   const c = useColors();
   const qc = useQueryClient();
   const [gone, setGone] = useState(false);

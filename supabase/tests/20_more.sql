@@ -734,3 +734,31 @@ begin
   delete from public.waitlist where school_key in ('testcornell.edu', 'unknowncollege.edu');
   delete from public.edu_domains where domain = 'testcornell.edu';
 end $$;
+
+-- referrals and founding members
+do $$
+declare a jsonb; b jsonb; adm uuid; s uuid; nu uuid := gen_random_uuid();
+begin
+  insert into public.edu_domains (domain, name, school_key) values ('reftest.edu', 'Ref Test College', 'reftest.edu') on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', '', false);
+  a := public.join_waitlist('first@reftest.edu');
+  b := public.join_waitlist('friend@reftest.edu', null, a ->> 'code');
+  perform public.join_waitlist('friend2@reftest.edu', null, a ->> 'code');
+  assert (public.waitlist_me('first@reftest.edu') ->> 'brought')::int = 2, 'two came in on the first link';
+  assert (public.ref_info(a ->> 'code') ->> 'name') = 'Ref Test College', 'link knows its school';
+  select user_id into adm from public.admins limit 1;
+  perform set_config('request.jwt.claim.sub', adm::text, false);
+  assert (select count(*) from public.waitlist_people('reftest.edu') where first and email = 'first@reftest.edu') = 1, 'admin sees who started it';
+  s := public.launch_school('reftest.edu', 'Ref Test College', 'RTC', 'Testville');
+  assert exists (select 1 from public.founding_members where email = 'first@reftest.edu'), 'starter is a founding member';
+  perform set_config('request.jwt.claim.sub', '', false);
+  assert public.email_check('first@reftest.edu') ->> 'state' = 'open', 'school is open now';
+  insert into auth.users (id, email) values (nu, 'first@reftest.edu');
+  assert (select founding from public.profiles where id = nu), 'badge on sign-up';
+  delete from auth.users where id = nu;
+  delete from public.profiles where id = nu;
+  delete from public.founding_members where school_key = 'reftest.edu';
+  delete from public.waitlist where school_key = 'reftest.edu';
+  delete from public.schools where id = s;
+  delete from public.edu_domains where domain = 'reftest.edu';
+end $$;
