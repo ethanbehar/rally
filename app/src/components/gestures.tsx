@@ -188,7 +188,11 @@ export function useEdgeBack(onBack: () => void) {
     },
     onPanResponderTerminate: () => Animated.timing(x, { toValue: 0, duration: 200, useNativeDriver: false }).start(),
   }), [x]);
-  const strip: ReactNode = !web ? null : <View {...pan.panHandlers} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 22, zIndex: 20 }} />;
+  // phones already have their own swipe-from-the-edge to go back, in the browser and in a home-screen web app.
+  // a second one of ours on top of it moved the page twice (the contents slid off their own background) and went
+  // back two pages, so there is no strip any more: the phone's own gesture does it.
+  void pan;
+  const strip: ReactNode = null;
   return { x, strip };
 }
 

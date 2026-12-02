@@ -92,7 +92,8 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                         ) : null}
                       </View>
                     ) : null}
-                    {!list.length && !cls.length ? <View style={{ height: 36, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="bold" color={c.muted}>free</T></View> : null}
+                    {/* an empty day is just a faint dot, the way the prototype marks it */}
+                    {!list.length && !cls.length ? <View accessibilityLabel="Nothing on" style={{ alignSelf: "center", width: 4, height: 4, marginTop: 6, borderRadius: 2, backgroundColor: c.faint }} /> : null}
                   </Pressable>
                 );
               })}

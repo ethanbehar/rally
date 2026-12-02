@@ -98,8 +98,8 @@ export default function You() {
               await api.updateMe({ banner_path: await uploadImage("media", r.assets[0].uri, "banners") });
               await qc.invalidateQueries({ queryKey: ["me"] }); toast("banner updated");
             } catch (e) { toast(friendlyError(e)); }
-          }} style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: "rgba(255,251,242,0.28)", flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <Icon name="camera" size={13} color="#FFFBF2" /><T size={12} weight="bold" color="#FFFBF2">{p.banner_path ? "banner" : "add banner"}</T>
+          }} style={{ height: 28, minWidth: 28, paddingHorizontal: p.banner_path ? 0 : 10, borderRadius: 14, backgroundColor: p.banner_path ? "rgba(255,251,242,0.2)" : "rgba(255,251,242,0.28)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 }}>
+            <Icon name="camera" size={13} color="#FFFBF2" />{p.banner_path ? null : <T size={12} weight="bold" color="#FFFBF2">add banner</T>}
           </Pressable>
           <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} hitSlop={10} style={{ padding: 6 }}><Icon name="menu" size={24} color="#FFFBF2" /></Pressable>
         </Row>

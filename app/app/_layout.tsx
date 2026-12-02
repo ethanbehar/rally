@@ -35,7 +35,14 @@ function Gate() {
   const c = useColors();
   // the last screen you saw comes back the moment the page is up, so reopening rally doesn't sit on loading cards
   // (any earlier and it disagrees with the prebuilt page, which makes the whole thing redraw)
-  useEffect(() => { const t = setTimeout(() => restoreCache(qc), 0); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      restoreCache(qc);
+      // the logo that covered the prebuilt page can go once what was restored has been drawn
+      if (typeof document !== "undefined") requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("rl-boot")?.remove()));
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
