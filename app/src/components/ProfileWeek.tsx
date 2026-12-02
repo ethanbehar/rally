@@ -49,6 +49,9 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
   const { width } = useWindowDimensions();
   const colW = Math.floor((Math.min(width, 520) - 28 - 12) / 3);
   const [at, setAt] = useState<Record<string, number>>({});
+  // both weeks share one height (the taller one's), so the rows line up and don't jump as you page
+  const [hs, setHs] = useState<Record<string, number>>({});
+  const rowH = Math.max(150, hs[`${offset}`] ?? 0, hs[`${offset + 1}`] ?? 0);
   return (
     <View style={{ gap: 10, marginHorizontal: -16 }}>
       {[0, 1].map((wk) => {
@@ -59,7 +62,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
         return (
           <View key={k} style={{ gap: 4 }}>
             <Row gap={8} style={{ paddingHorizontal: 16 }}><T size={11.5} weight="black" color={c.muted2}>{k === 0 ? "this week" : k === 1 ? "next week" : "week of " + mon.toLocaleDateString("en", { month: "short", day: "numeric" })}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></Row>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }} contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "flex-start" }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }} contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
               {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                 const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
                 const key = d.toDateString();
@@ -70,10 +73,12 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                 const n = list.length ? (at[key] ?? 0) % list.length : 0;
                 const inner = colW - 8;
                 return (
-                  <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} style={({ pressed }) => ({ width: colW, gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent", opacity: past ? 0.5 : 1 })}>
+                  <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > (hs[`${k}`] ?? 0) && h !== rowH) setHs((x) => ({ ...x, [`${k}`]: Math.max(x[`${k}`] ?? 0, h) })); }} style={{ width: colW, minHeight: rowH, gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, opacity: past ? 0.5 : 1 }}>
+                    {({ pressed }) => (<>
+                    {/* the whole column is the button; only the date circle lights up */}
                     <View style={{ alignItems: "center", gap: 1 }}>
                       <T size={11} weight="black" color={isToday ? c.roseInk : c.muted2}>{d.toLocaleDateString("en", { weekday: "short" })}</T>
-                      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={15} weight="black" style={{ lineHeight: 18 }}>{d.getDate()}</T></View>
+                      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: pressed ? (isToday ? c.rose : c.press) : isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 1.08 : 1 }] }}><T size={15} weight="black" style={{ lineHeight: 18 }}>{d.getDate()}</T></View>
                     </View>
                     {cls.map((b) => (
                       <View key={b.id} style={{ gap: 1, paddingTop: 5, paddingRight: 7, paddingBottom: 6, paddingLeft: 8, borderLeftWidth: 3, borderLeftColor: b.busy ? c.grey2 : c.blueInk, borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRightRadius: 10, borderBottomRightRadius: 10, backgroundColor: b.busy ? c.grey3 : c.blueTint }}>
@@ -94,6 +99,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                     ) : null}
                     {/* an empty day is just a faint dot, the way the prototype marks it */}
                     {!list.length && !cls.length ? <View accessibilityLabel="Nothing on" style={{ alignSelf: "center", width: 4, height: 4, marginTop: 6, borderRadius: 2, backgroundColor: c.faint }} /> : null}
+                    </>)}
                   </Pressable>
                 );
               })}

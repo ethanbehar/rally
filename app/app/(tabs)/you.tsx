@@ -92,9 +92,9 @@ export default function You() {
 
   return (
     <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={null}>
-    <HeroBack y={pageY} height={112} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile} />
+    <HeroBack y={pageY} height={150} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile} />
     <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 200 }}>
-      <Hero height={112} stretch={pageY} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
+      <Hero height={150} stretch={pageY} fade={c.bg} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
         <Row style={{ justifyContent: "flex-end" }} gap={4}>
           <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
             try {
@@ -109,9 +109,9 @@ export default function You() {
           <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} hitSlop={10} style={{ padding: 6 }}><Icon name="menu" size={24} color="#FFFBF2" /></Pressable>
         </Row>
       </Hero>
-      <View style={{ paddingHorizontal: 16, marginTop: -52, gap: 11 }}>
+      <View style={{ paddingHorizontal: 16, marginTop: -72, gap: 11 }}>
         {/* solid page under the banner, so nothing behind can show through on a fast scroll */}
-        <View pointerEvents="none" style={{ position: "absolute", top: 52, left: 0, right: 0, bottom: -400, backgroundColor: c.bg }} />
+        <View pointerEvents="none" style={{ position: "absolute", top: 72, left: 0, right: 0, bottom: -400, backgroundColor: c.bg }} />
         <Row style={{ alignItems: "flex-end" }}>
           <Pressable onPress={() => router.push("/settings?edit=1")}>
             <View style={{ borderRadius: 42, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={74} /></View>

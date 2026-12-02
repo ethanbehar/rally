@@ -361,7 +361,7 @@ export function HeroBack({ y, height = 150, photo }: { y: Animated.Value; height
     </BannerBack>
   );
 }
-export function Hero({ children, height = 150, photo, background, stretch }: { children?: ReactNode; height?: number; photo?: string | number | null; background?: ReactNode; stretch?: Animated.Value }) {
+export function Hero({ children, height = 150, photo, background, stretch, fade }: { children?: ReactNode; height?: number; photo?: string | number | null; background?: ReactNode; stretch?: Animated.Value; fade?: string }) {
   const insets = useSafeAreaInsets();
   const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
   const art = (
@@ -369,7 +369,10 @@ export function Hero({ children, height = 150, photo, background, stretch }: { c
       <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
       {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={fill} contentFit="cover" transition={250} /> : null}
       {background ? <View pointerEvents="none" style={fill}>{background}</View> : null}
-      {photo || background ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.3)"]} locations={[0, 0.5, 1]} style={fill} /> : null}
+      {fade ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.4)", "rgba(30,20,15,0)"]} locations={[0, 0.4]} style={fill} />
+        : photo || background ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.3)"]} locations={[0, 0.5, 1]} style={fill} /> : null}
+      {/* melts into the page instead of ending on a hard edge */}
+      {fade ? <LinearGradient pointerEvents="none" colors={[fade + "00", fade + "B3", fade]} locations={[0.35, 0.75, 1]} style={fill} /> : null}
     </>
   );
   return (
