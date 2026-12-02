@@ -22,6 +22,7 @@ export type EventRow = {
   starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null;
   is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; dates?: EventDate[]; capacity: number | null;
   signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string;
+  what_to_bring?: string | null; guests_max?: number;
   org?: Pick<Org, "id" | "name" | "initials" | "logo_path" | "color" | "kind"> | null;
   host?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
 };
@@ -937,3 +938,34 @@ export const setEventDates = async (eventId: string, dates: { id?: string; start
   check(await supabase.rpc("set_event_dates", { e: eventId, dates }));
 /** An event's dates in order. */
 export const sortedDates = (e: { dates?: EventDate[] }) => [...(e.dates ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+
+// ---- signing up for an event, and bringing guests ----
+export type Guest = { id: string; event_id: string; host_user_id: string; name: string; guest_user_id: string | null; status: "unconfirmed" | "confirmed" | "declined" };
+export const signUp = async (eventId: string, note: string, firstTime: boolean, canMessage: boolean) => check(await supabase.rpc("sign_up", { e: eventId, note, first_time: firstTime, can_message: canMessage }));
+export const cancelSignup = async (eventId: string) => check(await supabase.rpc("cancel_signup", { e: eventId }));
+export const addGuest = async (eventId: string, name: string, guestId?: string | null) => check(await supabase.rpc("add_guest", { e: eventId, guest_name: name, guest: guestId ?? null })) as string;
+export const answerGuestInvite = async (guestRowId: string, yes: boolean) => check(await supabase.rpc("answer_guest", { g: guestRowId, yes }));
+export const removeGuest = async (guestRowId: string) => check(await supabase.rpc("remove_guest", { g: guestRowId }));
+export const findPeople = async (q: string) => (check(await supabase.rpc("find_people", { q })) ?? []) as { id: string; full_name: string; avatar_path: string | null }[];
+/** My sign-up for an event (or null) and the guests I'm bringing. */
+export async function mySignup(eventId: string) {
+  const me_ = await uid();
+  const [s, g] = await Promise.all([
+    supabase.from("event_signups").select("*").eq("event_id", eventId).eq("user_id", me_).maybeSingle(),
+    supabase.from("event_guests").select("*").eq("event_id", eventId).eq("host_user_id", me_).order("created_at"),
+  ]);
+  return { signup: (s.data ?? null) as { note: string | null; first_time: boolean; can_message: boolean } | null, guests: (g.data ?? []) as Guest[] };
+}
+/** A guest invite addressed to me. */
+export async function guestInvite(rowId: string) {
+  const r = await supabase.from("event_guests").select(`*, host:profiles!event_guests_host_user_id_fkey(${card})`).eq("id", rowId).maybeSingle();
+  return r.data as (Guest & { host: { id: string; full_name: string; avatar_path: string | null } }) | null;
+}
+/** For organizers: everyone signed up, with their note and guests. */
+export async function eventSignups(eventId: string) {
+  const [s, g] = await Promise.all([
+    supabase.from("event_signups").select(`*, user:profiles(${card}, class_year, school_email)`).eq("event_id", eventId).order("created_at"),
+    supabase.from("event_guests").select("*").eq("event_id", eventId).neq("status", "declined").order("created_at"),
+  ]);
+  return { signups: (s.data ?? []) as any[], guests: (g.data ?? []) as Guest[] };
+}

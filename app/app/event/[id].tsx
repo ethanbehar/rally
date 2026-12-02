@@ -13,18 +13,23 @@ import { QR } from "@/components/QR";
 import { Rich } from "@/components/Rich";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
 import { EventSchedule } from "@/components/EventSchedule";
+import { SignUpSheet } from "@/components/SignUpSheet";
+import { maybeAskNotify } from "@/components/NotifyPrompt";
 import { useColors } from "@/lib/theme";
 
 export default function EventScreen() {
   const c = useColors();
   const toast = useToast();
-  const { id, code: scanned, comments: toComments } = useLocalSearchParams<{ id: string; code?: string; comments?: string }>();
+  const { id, code: scanned, comments: toComments, guest: guestRow } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string }>();
+  const [signOpen, setSignOpen] = useState(false);
+  const invite = useQuery({ queryKey: ["guestInvite", guestRow], queryFn: () => api.guestInvite(guestRow!), enabled: !!guestRow });
+  const qcEv = useQueryClient();
   const ev = useEvent(id);
   const people = useEventPeople(id);
   const me = useMe();
@@ -68,7 +73,9 @@ export default function EventScreen() {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
 
   const set = async (st: "saved" | "going" | null) => {
-    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); } catch (er) { toast(friendlyError(er)); }
+    // an event that takes sign-ups asks its few questions first (and shows your spot if you already have one)
+    if (e.signup_required && (st === "going" || mine === "going")) { setSignOpen(true); return; }
+    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st) maybeAskNotify(); } catch (er) { toast(friendlyError(er)); }
   };
 
   return (
@@ -89,6 +96,16 @@ export default function EventScreen() {
       </View>
       {/* opened from the comment button on a card: the conversation comes first */}
       {toComments ? <Comments type="event" id={e.id} /> : null}
+      {invite.data && invite.data.status === "unconfirmed" && invite.data.guest_user_id === me.data?.id ? (
+        <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.pink, gap: 10 }}>
+          <T size={15} weight="bold" asis>{invite.data.host.full_name.split(" ")[0]} added you as their guest</T>
+          <T size={13.5} color={c.pinkInk}>confirm so the organizers know you're really coming</T>
+          <Row gap={8}>
+            <Button small label="i'm coming" style={{ flex: 1 }} onPress={async () => { try { await api.answerGuestInvite(invite.data!.id, true); toast("confirmed · it's in your plans"); invite.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["feed"] }); } catch (er) { toast(friendlyError(er)); } }} />
+            <Button small kind="outline" label="can't make it" style={{ flex: 1 }} onPress={async () => { try { await api.answerGuestInvite(invite.data!.id, false); toast("okay · they've been told"); invite.refetch(); } catch (er) { toast(friendlyError(er)); } }} />
+          </Row>
+        </View>
+      ) : null}
       {e.video_path ? <Clip uri={publicUrl("media", e.video_path)!} /> : null}
       <View style={{ gap: 3, marginTop: 6 }}>
         <T size={26} weight="display" asis style={{ marginBottom: 6 }}>{e.title}</T>
@@ -162,6 +179,7 @@ export default function EventScreen() {
           }} /> : null}
         </Card>
       ) : null}
+      {canEdit && e.signup_required ? <HostSignups eventId={e.id} /> : null}
       {canEdit ? (
         <Card>
           <T size={13} weight="black" color={c.muted2}>host tools</T>
@@ -203,6 +221,7 @@ export default function EventScreen() {
         </Card>
       ) : null}
       {toComments ? null : <Comments type="event" id={e.id} />}
+      <SignUpSheet event={e} open={signOpen} onClose={() => { setSignOpen(false); people.refetch(); }} />
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
       <CalendarSheet event={cal ? e : null} onClose={() => setCal(false)} />
       <Sheet open={voteOpen} onClose={() => setVoteOpen(false)} title="live vote" sub="everyone at the event votes from this page · ballots are secret">
@@ -245,5 +264,32 @@ export default function EventScreen() {
         <Button label="post update" onPress={async () => { try { await api.postEventUpdate(e.id, updText.trim()); setUpd(false); setUpdText(""); toast("update posted"); } catch (er) { toast(friendlyError(er)); } }} disabled={!updText.trim()} />
       </Sheet>
     </SheetScreen>
+  );
+}
+
+/** For organizers: who signed up, their note, and the guests they're bringing (confirmed or not). */
+function HostSignups({ eventId }: { eventId: string }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["eventSignups", eventId], queryFn: () => api.eventSignups(eventId) });
+  const rows = q.data?.signups ?? [], guests = q.data?.guests ?? [];
+  const conf = guests.filter((g) => g.status === "confirmed" || !g.guest_user_id).length;
+  return (
+    <Card>
+      <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>sign-ups · {rows.length}</T>{guests.length ? <T size={12.5} color={c.muted2}>{guests.length} {guests.length === 1 ? "guest" : "guests"} · {guests.length - conf} unconfirmed</T> : null}</Row>
+      {!rows.length ? <T size={13.5} color={c.muted2}>nobody yet. share the event to get it moving.</T> : rows.map((r: any) => {
+        const gs = guests.filter((g) => g.host_user_id === r.user_id);
+        return (
+          <View key={r.user_id} style={{ gap: 3, paddingVertical: 6, borderTopWidth: 1, borderColor: c.div }}>
+            <Row gap={8}>
+              <Avatar name={r.user?.full_name ?? "?"} path={r.user?.avatar_path} size={30} />
+              <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.user?.full_name}</T>
+              {r.first_time ? <View style={{ height: 20, paddingHorizontal: 7, borderRadius: 10, justifyContent: "center", backgroundColor: c.pink }}><T size={11} weight="bold" color={c.pinkInk}>first time</T></View> : null}
+            </Row>
+            {r.note ? <T size={13} color={c.muted2} asis>{r.note}</T> : null}
+            {gs.map((g) => <T key={g.id} size={13} asis color={c.muted2}>+ {g.name} · <T size={13} weight="bold" color={g.guest_user_id && g.status !== "confirmed" ? c.roseInk : c.money}>{!g.guest_user_id ? "guest, not on rally" : g.status === "confirmed" ? "confirmed" : "unconfirmed"}</T></T>)}
+          </View>
+        );
+      })}
+    </Card>
   );
 }

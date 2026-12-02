@@ -16,6 +16,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
 import { peekOrg } from "./OrgPeek";
+import { SignUpSheet } from "./SignUpSheet";
+import { maybeAskNotify } from "./NotifyPrompt";
 import { MapWindow } from "./MiniMap";
 import { placed } from "@/lib/places";
 
@@ -191,12 +193,14 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
   const cream = "#FFFBF2";
   const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
   const pop = useRef(new Animated.Value(1)).current;
+  const [signOpen, setSignOpen] = useState(false);
   const save = () => {
     if (!item.mine) Animated.sequence([
       Animated.timing(pop, { toValue: 1.08, duration: 110, useNativeDriver: Platform.OS !== "web" }),
       Animated.spring(pop, { toValue: 1, useNativeDriver: Platform.OS !== "web", speed: 22, bounciness: 14 }),
     ]).start();
     onSave(e, item.mine ? null : "saved");
+    if (!item.mine) maybeAskNotify();
   };
   // the prototype's event card: a tall poster with the details and glass buttons laid over it, then the caption below
   const glass = { height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
@@ -224,9 +228,9 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
             </Row>
             {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={8} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.7 : 1 })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row></Pressable> : null}
             <Row gap={6}>
-              <Animated.View style={{ transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
-                {item.mine ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name="save" size={14} color={cream} />}
-                <T size={13} weight="black" color={cream}>{item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
+              <Animated.View style={{ transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
+                {item.mine ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} />}
+                <T size={13} weight="black" color={cream}>{e.signup_required ? (item.mine === "going" ? "signed up" : "sign up") : item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
               </Pressable></Animated.View>
               {item.mine ? <Appear from={0}><Pressable accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14 }]}><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
               <View style={{ flex: 1 }} />
@@ -241,6 +245,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
         <T size={12} color={c.muted}>{agoLabel(e.created_at)}</T>
       </View>
     </Bounce>
+    {e.signup_required ? <SignUpSheet event={e} open={signOpen} onClose={() => setSignOpen(false)} /> : null}
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
     </>
   );

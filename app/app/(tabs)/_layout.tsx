@@ -1,4 +1,5 @@
 import { tap } from "@/lib/haptics";
+import { NotifyPromptHost } from "@/components/NotifyPrompt";
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -191,6 +192,7 @@ export default function TabsLayout() {
           <T size={12} color={c.pinkInk} center onPress={() => router.push("/support")}>contact support</T>
         </View>
       ) : null}
+      <NotifyPromptHost />
       <Tabs
         {...({ detachInactiveScreens: false } as object)}
         screenOptions={{
