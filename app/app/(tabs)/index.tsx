@@ -48,7 +48,14 @@ export default function Home() {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
-  const save = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
+  // saving shows at once; the server catches up behind it, and it flips back only if that fails
+  const saveRun = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
+  const save = { mutate: ([id, next]: [string, "saved" | null]) => {
+    qc.cancelQueries({ queryKey: ["feed"] });
+    const before = qc.getQueryData(["feed"]);
+    qc.setQueryData(["feed"], (old: any) => Array.isArray(old) ? old.map((i: any) => i.type === "event" && i.event.id === id && (i.mine ?? null) !== next ? { ...i, mine: next, total: Math.max(0, (i.total ?? 0) + (next ? 1 : -1)) } : i) : old);
+    saveRun.mutate([id, next], { onError: (er) => { qc.setQueryData(["feed"], before); toast(friendlyError(er)); } });
+  } };
 
   const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]), 96);
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -292,7 +299,7 @@ export default function Home() {
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
              item.type === "potw" ? <PotwVoteCard pair={pair.data as { id: string; image_path: string }[]} onDone={() => pair.refetch()} /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
-             item.type === "event" ? <EventCard item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next], { onError: (er) => toast(friendlyError(er)) })} /> :
+             item.type === "event" ? <EventCard item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount ? (
                  <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingLeft: 14, paddingRight: 8, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>

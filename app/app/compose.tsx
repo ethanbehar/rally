@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import { MapView, Marker } from "@/components/Map";
-import { DragNumber, StopSlider, useDragDown, useDragPick } from "@/components/gestures";
+import { DragNumber, StopSlider, useDragDown, useSlidePick } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
@@ -34,29 +34,36 @@ export default function Compose() {
   const drag = useDragDown(() => (router.canGoBack() ? router.back() : router.replace("/")));
   const [kind, setKind] = useState<Kind>(params.kind ?? "task");
   const TABS: [Kind, string, "dollar" | "star" | "pin"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"]];
-  const kindDrag = useDragPick((i) => { const k = TABS[i]?.[0]; if (k) setKind(k); });
+  const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === kind), (i) => { const k = TABS[i]?.[0]; if (k) setKind(k); });
+  const [rowW, setRowW] = useState(0);
+  const inTabs = useRef(false);
   // a sheet riding over the gradient, with the three kinds as icon tabs (as in the prototype)
   return (
     <View style={[{ flex: 1, backgroundColor: "rgba(40,20,10,0.16)" }, Platform.OS === "web" ? ({ backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)" } as object) : null, Platform.OS === "web" ? ({ animationName: "rl-fabopen", animationDuration: "0.5s", animationTimingFunction: "cubic-bezier(0.32,0.72,0,1)", animationFillMode: "both" } as object) : null]}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         {/* the page you came from shows through above the sheet; tapping there closes it */}
         <Pressable accessibilityLabel="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ height: 84 }} />
-        <Animated.View style={{ flex: 1, marginHorizontal: 10, marginBottom: -60, paddingBottom: 60, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 }, transform: [{ translateY: drag.y }] }}>
-          <View {...drag.handlers} style={{ height: 24, justifyContent: "center" }}><View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 4 }} /></View>
+        <Animated.View style={{ flex: 1, marginHorizontal: 10, marginBottom: -60, paddingBottom: 60, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 }, transform: [{ translateY: drag.y }, { translateX: drag.x }] }}>
+          <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)}>
+          <View style={{ height: 24, justifyContent: "center" }}><View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 4 }} /></View>
           <Row style={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 10 }}>
-            <View {...kindDrag.row} style={{ flex: 1, flexDirection: "row", padding: 4, borderRadius: 14, backgroundColor: c.soft }}>
+            <View style={{ flex: 1, padding: 4, borderRadius: 14, backgroundColor: c.soft }}>
+            <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row" }}>
+              {rowW ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: rowW / TABS.length, borderRadius: 11, backgroundColor: c.card, shadowColor: "#4E4440", shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: Animated.multiply(slide.pos, rowW / TABS.length) }] }} /> : null}
               {TABS.map(([k, label, icon]) => {
                 const on = kind === k;
                 return (
-                  <Pressable key={k} {...kindDrag.item(TABS.findIndex((x) => x[0] === k))} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setKind(k)} style={{ flex: 1, height: 50, borderRadius: 11, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", shadowColor: "#4E4440", shadowOpacity: on ? 0.1 : 0, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
+                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setKind(k)} style={{ flex: 1, height: 50, borderRadius: 11, alignItems: "center", justifyContent: "center", gap: 2 }}>
                     <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : "transparent" }}><Icon name={icon} size={15} color={on ? c.pinkInk : c.muted2} /></View>
                     <T size={12} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted2}>{label}</T>
                   </Pressable>
                 );
               })}
             </View>
+            </View>
             <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} bg={c.soft} />
           </Row>
+          </View>
           <View style={{ flex: 1 }} {...drag.body}><ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, gap: 12, paddingBottom: 80, ...BOUNCE }}>
             {kind === "task" ? <TaskForm /> : kind === "event" ? <EventForm /> : <PinForm />}
           </ScrollView></View>

@@ -1,8 +1,8 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -23,7 +23,18 @@ export default function Town() {
   const deals = useDeals();
   const q = useQuery({ queryKey: ["visits"], queryFn: api.visits });
   const [cat, setCat] = useState<string>("all");
-  const [find, setFind] = useState("");
+  const params = useLocalSearchParams<{ find?: string }>();
+  const [find, setFind] = useState(params.find ?? "");
+  const qc = useQueryClient();
+  const pl = useQuery({ queryKey: ["places"], queryFn: api.places });
+  const [allPlaces, setAllPlaces] = useState(false);
+  // a thumbs up shows at once and the server catches up; it flips back only if that fails
+  const thumb = (p: api.Place) => {
+    const on = !p.liked;
+    const before = qc.getQueryData(["places"]);
+    qc.setQueryData(["places"], (old: api.Place[] | undefined) => (old ?? []).map((x) => x.id === p.id ? { ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) } : x));
+    api.likePlace(p.id, on).catch((e) => { qc.setQueryData(["places"], before); toast(friendlyError(e)); });
+  };
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [savedOnly, setSavedOnly] = useState(false);
   const [add, setAdd] = useState(false);
@@ -38,6 +49,15 @@ export default function Town() {
   const counts = new Map<string, number>();
   for (const v of q.data ?? []) counts.set(v.place, (counts.get(v.place) ?? 0) + 1);
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const term = find.trim().toLowerCase();
+  const spots = (pl.data ?? []).filter((p) => (cat === "all" || p.category === cat) && (!term || `${p.name} ${p.blurb ?? ""} ${p.area ?? ""}`.toLowerCase().includes(term)) && (!savedOnly || p.liked))
+    .sort((a, b) => b.friend_count - a.friend_count || b.likes - a.likes || a.name.localeCompare(b.name));
+  const shown = allPlaces || term || cat !== "all" || savedOnly ? spots : spots.slice(0, 8);
+  const proof = (p: api.Place) => {
+    const others = p.likes - p.friends.length - (p.liked && !p.friends.length ? 0 : 0);
+    if (p.friends.length) return `${p.friends.slice(0, 2).join(", ")}${p.likes - Math.min(2, p.friends.length) > 0 ? ` + ${p.likes - Math.min(2, p.friends.length)}` : ""} like it`;
+    return others > 0 ? `${others} ${others === 1 ? "student likes" : "students like"} it` : "";
+  };
   const post = async () => {
     setBusy(true);
     try {
@@ -56,8 +76,28 @@ export default function Town() {
       </View>
       <View accessibilityLabel="Categories" style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {CATS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={chip(cat === k)}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{label}</T></Pressable>)}
-        <Pressable accessibilityLabel="Saved places" accessibilityState={{ selected: savedOnly }} onPress={() => setSavedOnly(!savedOnly)} style={chip(savedOnly)}><T size={13} weight="bold" color={savedOnly ? c.bg : c.ink}>saved</T></Pressable>
+        <Pressable accessibilityLabel="Places I like or saved" accessibilityState={{ selected: savedOnly }} onPress={() => setSavedOnly(!savedOnly)} style={chip(savedOnly)}><T size={13} weight="bold" color={savedOnly ? c.bg : c.ink}>mine</T></Pressable>
       </View>
+      {shown.length ? (
+        <View style={{ gap: 6 }}>
+          <T size={13} weight="black" color={c.muted2}>places</T>
+          <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+            {shown.map((p, i) => (
+              <Row key={p.id} gap={10} style={{ minHeight: 58, paddingLeft: 13, paddingRight: 8, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <T size={15.5} weight="display" asis lines={1}>{p.name}</T>
+                  <T size={12.5} color={c.muted2} asis lines={1}>{[p.area, p.blurb].filter(Boolean).join(" · ")}</T>
+                  {proof(p) ? <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{proof(p)}{p.recs ? ` · on ${p.recs} ${p.recs === 1 ? "profile" : "profiles"}` : ""}</T> : null}
+                </View>
+                <Pressable accessibilityLabel={p.liked ? "Take back thumbs up" : "Thumbs up"} accessibilityState={{ selected: p.liked }} hitSlop={6} onPress={() => thumb(p)} style={({ pressed }) => ({ height: 36, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: p.liked ? c.pink : pressed ? c.press : c.soft })}>
+                  <Icon name="thumb" size={15} color={p.liked ? c.pinkInk : c.ink} fill={p.liked ? c.pinkInk : undefined} />{p.likes ? <T size={13} weight="bold" color={p.liked ? c.pinkInk : c.ink}>{p.likes}</T> : null}
+                </Pressable>
+              </Row>
+            ))}
+          </View>
+          {shown.length < spots.length ? <Pressable hitSlop={8} onPress={() => setAllPlaces(true)} style={{ alignSelf: "center", paddingVertical: 4 }}><T size={13} weight="bold" color={c.muted2}>show all {spots.length}</T></Pressable> : null}
+        </View>
+      ) : null}
       {top.length && cat === "all" && !find && !savedOnly ? (
         <View style={{ gap: 6 }}>
           <T size={13} weight="black" color={c.muted2}>where people go</T>
@@ -71,8 +111,8 @@ export default function Town() {
           <View style={{ flex: 1 }}><T size={15} weight="black">{(deals.data ?? []).length} student deals nearby</T><T size={12.5} color={c.muted2}>show your rally card</T></View><Icon name="chevron" size={15} color={c.ink} />
         </Pressable>
       ) : null}
-      <Button kind="soft" icon="camera" label="post a visit" onPress={() => setAdd(true)} />
-      {q.isLoading ? <Loading /> : !rows.length ? <Empty title={savedOnly ? "nothing saved yet" : "no visits yet"} sub="been somewhere good? post it so the next student finds it" /> : rows.map((v) => (
+      <Row style={{ justifyContent: "space-between", marginTop: 4 }}><T size={13} weight="black" color={c.muted2}>visits</T><Pressable hitSlop={10} onPress={() => setAdd(true)}><Row gap={5}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="bold">post a visit</T></Row></Pressable></Row>
+      {q.isLoading ? <Loading /> : !rows.length ? shown.length ? <T size={13} color={c.muted2}>no visits here yet. been somewhere good? post it.</T> : <Empty title={savedOnly ? "nothing here yet" : "no visits yet"} sub="been somewhere good? post it so the next student finds it" /> : rows.map((v) => (
         <View key={v.id} style={{ borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {v.image_path ? <Image source={{ uri: publicUrl("media", v.image_path)! }} style={{ height: 190, backgroundColor: c.soft }} contentFit="cover" /> : null}
           <View style={{ padding: 12, gap: 6 }}>

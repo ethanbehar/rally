@@ -1,7 +1,7 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
 import { pagerBegin, pagerEnd, pagerMove } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Dimensions, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/lib/theme";
@@ -80,8 +80,12 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
  * Drag something down by its handle to send it away. Past a third of a screen-thumb (or a quick flick) it closes;
  * short of that it springs back.
  */
+const give = (d: number, max: number, soft: number) => Math.sign(d) * max * (1 - Math.exp(-Math.abs(d) / soft));   // resists more the further it goes
 export function useDragDown(onClose: () => void) {
   const y = useRef(new Animated.Value(0)).current;
+  const x = useRef(new Animated.Value(0)).current;   // a slight sway sideways while it's held
+  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
+  const settleX = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 18, bounciness: 9 }).start();
   const close = useRef(onClose);
   close.current = onClose;
   const pan = useMemo(() => PanResponder.create({
@@ -98,7 +102,7 @@ export function useDragDown(onClose: () => void) {
     onPanResponderTerminate: () => Animated.timing(y, { toValue: 0, duration: 200, useNativeDriver: false }).start(),
   }), [y]);
   // the body of the sheet: once its own scrolling is at the top, pulling down anywhere moves the whole sheet
-  const st = useRef({ y0: 0, on: false, base: 0, last: 0, t: 0, scroll: 0 });
+  const st = useRef({ x0: 0, y0: 0, on: false, base: 0, last: 0, t: 0, scroll: 0 });
   const [locked, setLocked] = useState(false);   // the inner list holds still while the sheet is being dragged
   const finish = (d: number, fast: boolean) => {
     setLocked(false);
@@ -106,18 +110,38 @@ export function useDragDown(onClose: () => void) {
     else Animated.timing(y, { toValue: 0, duration: 300, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
   };
   const body = {
-    onTouchStart: (e: GestureResponderEvent) => { st.current = { ...st.current, y0: pageY(e), on: false, base: 0, last: 0, t: Date.now() }; },
+    onTouchStart: (e: GestureResponderEvent) => { st.current = { ...st.current, x0: px(e), y0: pageY(e), on: false, base: 0, last: 0, t: Date.now() }; },
     onTouchMove: (e: GestureResponderEvent) => {
       const c = st.current, dy = pageY(e) - c.y0;
       if (!c.on) { if (dy > 8 && c.scroll <= 0) { c.on = true; c.base = dy; setLocked(true); } else return; }
       c.last = Math.max(0, dy - c.base);
       y.setValue(c.last);
+      x.setValue(give(px(e) - c.x0, 12, 140));
     },
-    onTouchEnd: () => { const c = st.current; if (!c.on) return; c.on = false; finish(c.last, c.last > 40 && c.last / Math.max(1, Date.now() - c.t) > 0.9); },
-    onTouchCancel: () => { const c = st.current; if (!c.on) return; c.on = false; finish(0, false); },
+    onTouchEnd: () => { const c = st.current; if (!c.on) return; c.on = false; settleX(); finish(c.last, c.last > 40 && c.last / Math.max(1, Date.now() - c.t) > 0.9); },
+    onTouchCancel: () => { const c = st.current; if (!c.on) return; c.on = false; settleX(); finish(0, false); },
   };
+  // the top of the sheet (handle, tabs): pull down to close, pull up and it gives then springs back, and it sways
+  // a touch sideways. `skipSide` says a sideways drag that began here belongs to something else (the tab slider).
+  const hd = useRef({ x0: 0, y0: 0, mode: "" as "" | "v" | "h" | "no", last: 0, t: 0 });
+  const head = (skipSide?: (e: GestureResponderEvent) => boolean) => ({
+    onTouchStart: (e: GestureResponderEvent) => { hd.current = { x0: px(e), y0: pageY(e), mode: "", last: 0, t: Date.now() }; },
+    onTouchMove: (e: GestureResponderEvent) => {
+      const c = hd.current, dx = px(e) - c.x0, dy = pageY(e) - c.y0;
+      if (!c.mode) {
+        if (Math.abs(dy) > 7 && Math.abs(dy) >= Math.abs(dx)) c.mode = "v";
+        else if (Math.abs(dx) > 9) c.mode = skipSide?.(e) ? "no" : "h";
+        else return;
+      }
+      if (c.mode === "no") return;
+      if (c.mode === "v") { c.last = dy; y.setValue(dy > 0 ? dy : give(dy, 46, 130)); x.setValue(give(dx, 12, 140)); }
+      else x.setValue(give(dx, 14, 110));
+    },
+    onTouchEnd: () => { const c = hd.current; const m = c.mode; c.mode = ""; if (m !== "v" && m !== "h") return; settleX(); if (m === "v") { if (c.last > 0) finish(c.last, c.last > 40 && c.last / Math.max(1, Date.now() - c.t) > 0.9); else Animated.spring(y, { toValue: 0, useNativeDriver: false, speed: 16, bounciness: 10 }).start(); } },
+    onTouchCancel: () => { const c = hd.current; const m = c.mode; c.mode = ""; if (m === "v" || m === "h") { settleX(); finish(0, false); } },
+  });
   const onScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => { st.current.scroll = e.nativeEvent.contentOffset.y; };
-  return { y, handlers: pan.panHandlers, body, onScroll, locked };
+  return { y, x, head, handlers: pan.panHandlers, body, onScroll, locked };
 }
 
 /** A knob on a line with a few stops: tap a stop or drag the knob and it snaps to the nearest. */
@@ -278,6 +302,39 @@ export function useDragPick(onPick: (i: number) => void) {
 }
 
 
+/** A row of tabs with one pill that slides under your finger, like the bar at the bottom. `pos` runs 0..n-1. */
+export function useSlidePick(n: number, index: number, onPick: (i: number) => void) {
+  const pos = useRef(new Animated.Value(index)).current;
+  const pick = useRef(onPick); pick.current = onPick;
+  const ref = useRef<View>(null);
+  const g = useRef({ left: 0, w: 0, x0: 0, y0: 0, on: false, dead: false, last: index });
+  const px = (e: GestureResponderEvent) => { const n_ = e.nativeEvent as any; return (n_.touches?.[0]?.pageX ?? n_.changedTouches?.[0]?.pageX ?? n_.pageX) as number; };
+  useEffect(() => { if (!g.current.on) Animated.spring(pos, { toValue: index, useNativeDriver: false, speed: 20, bounciness: 6 }).start(); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const end = () => { const c = g.current; if (!c.on) return; c.on = false; Animated.spring(pos, { toValue: c.last, useNativeDriver: false, speed: 20, bounciness: 7 }).start(); };
+  const row = {
+    ref,
+    onLayout: (e: { nativeEvent: { layout: { width: number } } }) => { g.current.w = e.nativeEvent.layout.width; },
+    onTouchStart: (e: GestureResponderEvent) => { g.current = { ...g.current, x0: px(e), y0: pageY(e), on: false, dead: false }; ref.current?.measureInWindow((x) => { g.current.left = x; }); },
+    onTouchMove: (e: GestureResponderEvent) => {
+      const c = g.current, x = px(e); if (c.dead || !c.w) return;
+      if (!c.on) {
+        const dx = Math.abs(x - c.x0), dy = Math.abs(pageY(e) - c.y0);
+        if (dy > 7 && dy >= dx) { c.dead = true; return; }
+        if (dx < 9) return;
+        c.on = true;
+      }
+      const seg = c.w / n;
+      const at = Math.max(-0.12, Math.min(n - 1 + 0.12, (x - c.left) / seg - 0.5));
+      pos.setValue(at);
+      const i = Math.max(0, Math.min(n - 1, Math.round(at)));
+      if (i !== c.last) { c.last = i; pick.current(i); }
+    },
+    onTouchEnd: end, onTouchCancel: end,
+  };
+  g.current.last = g.current.on ? g.current.last : index;
+  return { row, pos };
+}
+
 /** True when a touch began inside something that scrolls sideways (a row of cards, a week strip), so a sideways
  *  swipe there belongs to that row and not to the page. Web only; elsewhere it answers no. */
 function inSideScroller(e: GestureResponderEvent) {
@@ -289,6 +346,22 @@ function inSideScroller(e: GestureResponderEvent) {
     if (el.classList?.contains("leaflet-container") || el.getAttribute?.("role") === "slider") return true;
   }
   return false;
+}
+
+// Up-and-down scrollers under a touch, frozen while that touch drags sideways and let go when it lifts. Web only.
+let held: { el: HTMLElement; top: number }[] = [];
+function holdScroll(e: GestureResponderEvent) {
+  if (!web || typeof window === "undefined") return;
+  freeScroll();
+  let el = (e.nativeEvent as any).target as HTMLElement | null;
+  for (let i = 0; el && el !== document.body && i < 40; i++, el = el.parentElement) {
+    const st = window.getComputedStyle(el);
+    if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) { held.push({ el, top: el.scrollTop }); el.style.overflowY = "hidden"; }
+  }
+}
+function freeScroll() {
+  for (const h of held) h.el.style.overflowY = "";
+  held = [];
 }
 
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
@@ -308,6 +381,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; }
         if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
         c.on = true;
+        holdScroll(e);   // the page under the finger stops scrolling up and down while it slides sideways
         // toward another tab: the two pages travel together under the finger. anywhere else: this page just leans.
         c.pager = !!(dx < 0 ? fn.current.tabs?.next && fn.current.next : fn.current.tabs?.prev && fn.current.prev);
         if (c.pager) pagerBegin(Dimensions.get("window").width);
@@ -323,7 +397,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       // the page itself stays put: sliding it over would show a strip of bare background beside it
     },
     onTouchEnd: () => {
-      const c = g.current; if (!c.on) return; c.on = false;
+      const c = g.current; if (!c.on) return; c.on = false; freeScroll();
       if (c.pager) {
         const W = Dimensions.get("window").width;
         const far = Math.abs(c.dx) > W * 0.3 || (Math.abs(c.v) > 0.45 && Math.abs(c.dx) > 30 && Math.sign(c.v) === Math.sign(c.dx));
@@ -334,7 +408,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       back();
       if (c.dx < -64) fn.current.next?.(); else if (c.dx > 64) fn.current.prev?.();
     },
-    onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; back(); },
+    onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; freeScroll(); back(); },
   };
   return { x, handlers };
 }

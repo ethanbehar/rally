@@ -866,6 +866,26 @@ export async function visits() {
 export async function postVisit(a: { place: string; category: string; caption?: string; image_path?: string | null }) { check(await supabase.from("visits").insert({ place: a.place.trim(), category: a.category, caption: a.caption?.trim() || null, image_path: a.image_path ?? null })); }
 export const likeVisit = (id: string, on: boolean) => flip("visit_likes", "visit_id", id, on);
 export async function deleteVisit(id: string) { check(await supabase.from("visits").delete().eq("id", id)); }
+// ---------- places around town (thumbs up) and the recs on a profile ----------
+export type Place = { id: string; name: string; category: string; area: string | null; blurb: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; recs: number; friends: string[]; friend_count: number };
+export const places = async () => (check(await supabase.rpc("town_places")) ?? []) as Place[];
+export const likePlace = async (id: string, on: boolean) => check(await supabase.rpc("like_place", { p: id, on_: on }));
+export const addPlace = async (name: string, category: string) => check(await supabase.rpc("add_place", { n: name, cat: category })) as string;
+export const REC_KINDS = [["song", "song"], ["place", "place"], ["order", "my order"], ["watch", "watch"], ["class", "class"], ["thing", "anything"]] as const;
+export type RecKind = (typeof REC_KINDS)[number][0];
+export type Rec = { id: string; user_id: string; kind: RecKind; title: string; sub: string | null; place_id: string | null; url: string | null; image_url: string | null; position: number };
+export const recs = async (userId: string) => ((await supabase.from("profile_recs").select("*").eq("user_id", userId).order("position")).data ?? []) as Rec[];
+export const setRec = async (r: { id?: string; kind: RecKind; title: string; sub?: string | null; place_id?: string | null; url?: string | null; image_url?: string | null }) =>
+  check(await supabase.rpc("set_rec", { k: r.kind, t: r.title, s: r.sub ?? null, p: r.place_id ?? null, u: r.url ?? null, img: r.image_url ?? null, rec: r.id ?? null })) as string;
+export async function deleteRec(id: string) { check(await supabase.from("profile_recs").delete().eq("id", id)); }
+/** Songs matching what you typed, from Apple's public music search (title, artist, cover, link). */
+export async function findSongs(q: string): Promise<{ title: string; artist: string; art: string; url: string }[]> {
+  try {
+    const r = await fetch(`https://itunes.apple.com/search?media=music&entity=song&limit=6&term=${encodeURIComponent(q)}`);
+    const j = await r.json();
+    return ((j.results ?? []) as any[]).map((x) => ({ title: String(x.trackName ?? ""), artist: String(x.artistName ?? ""), art: String(x.artworkUrl100 ?? "").replace("100x100", "300x300"), url: String(x.trackViewUrl ?? "") })).filter((x) => x.title);
+  } catch { return []; }
+}
 export const setOrgClaimCode = async (orgId: string, code: string) => check(await supabase.rpc("set_org_claim_code", { o: orgId, code }));
 export async function recapPhotos(eventId: string) {
   const rows = ((await supabase.from("posts").select(`id, title, image_paths, created_at, author:profiles(${card})`).eq("event_id", eventId).eq("kind", "recap").is("deleted_at", null).order("created_at")).data ?? []) as any[];

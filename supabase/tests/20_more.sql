@@ -636,3 +636,22 @@ begin
   if exists (select 1 from public.event_guests where event_id = ev and host_user_id = a) then raise exception 'guests not cleared on cancel'; end if;
   raise notice 'ok: sign-ups and guests';
 end $$;
+
+-- places and profile recs
+do $$
+declare s uuid; u uuid; p uuid; r uuid; n int;
+begin
+  select school_id, id into s, u from public.profiles where school_id is not null limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  p := public.add_place('Test Diner', 'food');
+  assert public.add_place('test diner', 'food') = p, 'same name gives the same place';
+  r := public.set_rec('place', 'Test Diner', 'the pancakes', p);
+  select likes into n from public.town_places() where id = p;
+  assert n = 1, 'a place rec counts as a thumbs up';
+  perform public.like_place(p, false);
+  select likes into n from public.town_places() where id = p;
+  assert n = 0, 'thumbs up taken back';
+  perform public.set_rec('song', 'A song', 'someone', null, 'javascript:alert(1)');
+  assert (select url from public.profile_recs where user_id = u and kind = 'song') is null, 'only https links are kept';
+  delete from public.profile_recs where user_id = u; delete from public.places where id = p;
+end $$;
