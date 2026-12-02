@@ -413,6 +413,23 @@ export function Avatar({ name, path, size = 38, square = false, uri, bg }: { nam
   );
 }
 
+/** A group chat's picture when it has none of its own: its members' photos gathered into one circle. */
+export function GroupAvatar({ people, size = 43 }: { people: { full_name: string; avatar_path?: string | null }[]; size?: number }) {
+  const c = useColors();
+  const ps = people.slice(0, 4), n = ps.length;
+  if (n <= 1) return <Avatar name={ps[0]?.full_name ?? "group"} path={ps[0]?.avatar_path} size={size} />;
+  // each small photo's size and where its middle sits, as fractions of the big circle
+  const lay: [number, number, number][] = n === 2 ? [[0.5, 0.34, 0.36], [0.5, 0.66, 0.64]]
+    : n === 3 ? [[0.44, 0.5, 0.3], [0.44, 0.29, 0.69], [0.44, 0.71, 0.69]]
+    : [[0.4, 0.3, 0.3], [0.4, 0.7, 0.3], [0.4, 0.3, 0.7], [0.4, 0.7, 0.7]];
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.soft, overflow: "hidden" }}>
+      {ps.map((p, i) => { const [k, x, y] = lay[i]; const d = Math.round(size * k); return (
+        <View key={i} style={{ position: "absolute", left: size * x - d / 2, top: size * y - d / 2 }}><Avatar name={p.full_name} path={p.avatar_path} size={d} /></View>
+      ); })}
+    </View>
+  );
+}
 export function Faces({ names, paths, size = 22 }: { names: string[]; paths?: (string | null)[]; size?: number }) {
   const c = useColors();
   return (

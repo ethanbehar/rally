@@ -313,11 +313,10 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       if (c.pager) {
         // only toward the side the swipe started for; pulling back past the start gives a little and no more
         const toward = dx < 0 ? !!fn.current.tabs?.next : !!fn.current.tabs?.prev;
-        pagerMove(toward ? dx : dx * 0.25);
+        pagerMove(toward ? dx : 0);   // never the other way: that would show bare page behind
         return;
       }
-      const has = dx < 0 ? fn.current.next : fn.current.prev;
-      x.setValue(Math.max(-44, Math.min(44, dx * (has ? 0.1 : 0.3))));
+      // the page itself stays put: sliding it over would show a strip of bare background beside it
     },
     onTouchEnd: () => {
       const c = g.current; if (!c.on) return; c.on = false;

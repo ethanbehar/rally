@@ -5,14 +5,15 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, TextInput, View } from "react-native";
-import { useEvent, useMe, useMessages, usePoll } from "@/hooks/data";
+import { useEvent, useFriendLocations, useFriends, useMe, useMessages, usePoll } from "@/hooks/data";
+import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
 import { clock, when } from "@/lib/format";
-import { friendlyError, signedUrl, uploadImage } from "@/lib/supabase";
+import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { ReportSheet } from "./ReportSheet";
-import { ActionList, Appear, Avatar, Button, Field, IconButton, Row, Sheet, T, useToast } from "./ui";
+import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast } from "./ui";
 
 type Person = { id: string; full_name: string; avatar_path: string | null };
 
@@ -97,7 +98,7 @@ function EventShare({ id }: { id: string }) {
 const STICKERS = [["on my way", "blue"], ["running late", "tan"], ["yes!", "pink"], ["nope", "lav"], ["where are you", "blue"], ["food?", "tan"], ["study?", "lav"], ["good game", "pink"], ["congrats", "tan"], ["thank you", "pink"], ["same", "blue"], ["free tonight?", "lav"]] as const;
 const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$/)?.[1] ?? null;
 
-export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true }: { threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel }: { onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -108,11 +109,27 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
   const [picked, setPicked] = useState<api.Message | null>(null);
   const [replyTo, setReplyTo] = useState<api.Message | null>(null);
   const [rep, setRep] = useState<api.Message | null>(null);
+  const [person, setPerson] = useState<Person | null>(null);
   const [add, setAdd] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
   const [pq, setPq] = useState("");
   const [opts, setOpts] = useState(["", ""]);
   const list = useRef<FlatList>(null);
+  // pull the conversation down from its top to jump to the next unread chat
+  const pullAt = useRef({ y0: 0, top: true, far: 0, scroll: 0 });
+  const [pullHint, setPullHint] = useState<"" | "pull" | "go">("");
+  const pullTouch = !onPullNext ? {} : {
+    onTouchStart: (e: any) => { pullAt.current = { ...pullAt.current, y0: e.nativeEvent.touches?.[0]?.pageY ?? 0, top: pullAt.current.scroll <= 0, far: 0 }; },
+    onTouchMove: (e: any) => {
+      const p = pullAt.current; if (!p.top) return;
+      if (p.scroll > 0) { p.top = false; if (pullHint) setPullHint(""); return; }
+      p.far = (e.nativeEvent.touches?.[0]?.pageY ?? p.y0) - p.y0;
+      const want = p.far > 110 ? "go" : p.far > 30 ? "pull" : "";
+      if (want !== pullHint) { if (want === "go") thump(); setPullHint(want); }
+    },
+    onTouchEnd: () => { const p = pullAt.current; const go = p.top && p.far > 110; p.far = 0; setPullHint(""); if (go) onPullNext(); },
+    onTouchCancel: () => { pullAt.current.far = 0; setPullHint(""); },
+  };
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const msgById = useMemo(() => new Map((msgs.data ?? []).map((m) => [m.id, m])), [msgs.data]);
   const refresh = () => qc.invalidateQueries({ queryKey: ["messages", threadId] });
@@ -160,11 +177,23 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={8}>
       {top}
+      {pullHint ? (
+        <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 5 }}>
+          <View style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: "center", backgroundColor: pullHint === "go" ? c.ink : c.soft }}>
+            <T size={12.5} weight="bold" color={pullHint === "go" ? c.bg : c.muted2} asis lines={1}>{pullHint === "go" ? "let go · " : "keep pulling · "}{pullLabel ?? "next unread"}</T>
+          </View>
+        </View>
+      ) : null}
+      <View style={{ flex: 1 }} {...pullTouch}>
       <FlatList
         ref={list}
+        alwaysBounceVertical
+        overScrollMode="always"
+        onScroll={(e) => { pullAt.current.scroll = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={16}
         data={rows}
         keyExtractor={(r) => r.m.id}
-        contentContainerStyle={{ padding: 14, gap: 2 }}
+        contentContainerStyle={[{ padding: 14, gap: 2 }, BOUNCE]}
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
           <View {...rest}>
             {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 14, paddingBottom: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="bold" color={c.muted2}>{item.day}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
@@ -198,9 +227,9 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
             <Pressable onLongPress={() => { thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
-              {first ? <Avatar name={who.full_name} path={who.avatar_path} size={38} /> : <View style={{ width: 38 }} />}
+              {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
-                {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis>{who.full_name}</T><T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
+                {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T><T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
                 {m.reply_to ? (
                   <Row gap={6} style={{ paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: c.line }}>
                     <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>{parent?.body ? "  " + parent.body : parent?.image_path ? "  photo" : ""}</T>
@@ -228,6 +257,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           );
         }}
       />
+      </View>
       <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
         {bottom}
         {replyTo ? (
@@ -287,12 +317,86 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
       </Sheet>
 
       <ReportSheet target={rep ? { type: "message", id: rep.id } : null} onClose={() => setRep(null)} />
+      <PersonSheet person={person} onClose={() => setPerson(null)} />
     </KeyboardAvoidingView>
   );
 }
 
 
 /** Every photo sent in a chat, newest first: the prototype's "shared in this chat". */
+/** Tap someone in a chat: who they are, where they are if they share it with you, and the quick things to do. */
+function PersonSheet({ person, onClose }: { person: Person | null; onClose: () => void }) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const prof = useQuery({ queryKey: ["profile", person?.id], queryFn: () => api.profile(person!.id), enabled: !!person?.id });
+  const friends = useFriends();
+  const locs = useLive(useFriendLocations().data as any[] | undefined);
+  if (!person) return <Sheet open={false} onClose={onClose}><View /></Sheet>;
+  const p = prof.data as any;
+  const isFriend = (friends.data ?? []).some((f) => f.id === person.id);
+  const loc = (locs as any[]).find((l) => l.user_id === person.id);
+  const first = person.full_name.split(" ")[0];
+  const bits = [p?.class_year ? `class of '${String(p.class_year).slice(2)}` : null, p?.major].filter(Boolean).join(" · ");
+  const say = async (text: string, ok: string) => {
+    try { const th = await api.startDm(person.id); await api.sendMessage(th, text); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["messages", th] }); toast(ok); onClose(); }
+    catch (e) { toast(friendlyError(e)); }
+  };
+  const tile = { flex: 1, height: 62, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 4 } as const;
+  return (
+    <Sheet open onClose={onClose}>
+      <Row gap={14}>
+        <View style={{ borderRadius: 40, borderWidth: 3, borderColor: loc ? c.rose : c.div }}><Avatar name={person.full_name} path={person.avatar_path} size={66} /></View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Row gap={7}>
+            <T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{person.full_name}</T>
+            {isFriend ? <View style={{ height: 20, paddingHorizontal: 8, borderRadius: 10, justifyContent: "center", backgroundColor: c.soft }}><T size={11} weight="bold" color={c.muted2}>friend</T></View> : null}
+          </Row>
+          {bits ? <T size={13.5} color={c.muted2} asis lines={1}>{bits}</T> : null}
+          {loc ? <Row gap={5}><Icon name={loc.heading ? "walk" : "pin"} size={12} color={c.roseInk} stroke={2.4} /><T size={13.5} weight="bold" color={c.roseInk} asis lines={1}>{whereText(loc)}</T></Row> : null}
+        </View>
+      </Row>
+      <Row gap={8}>
+        <Pressable onPress={async () => { try { const th = await api.startDm(person.id); onClose(); router.push(`/chat/${th}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="chat" size={18} color={c.ink} /><T size={12.5} weight="bold">message</T></Pressable>
+        <Pressable onPress={() => { onClose(); router.push(`/u/${person.id}`); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="people" size={18} color={c.ink} /><T size={12.5} weight="bold">profile</T></Pressable>
+        {loc ? <Pressable onPress={() => { onClose(); router.push("/map"); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="map" size={18} color={c.ink} /><T size={12.5} weight="bold">on the map</T></Pressable>
+          : !isFriend ? <Pressable onPress={async () => { try { await api.requestFriend(person.id); toast("friend request sent"); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={18} color={c.ink} /><T size={12.5} weight="bold">add friend</T></Pressable> : null}
+      </Row>
+      {loc ? (
+        <Row gap={8}>
+          <Button small style={{ flex: 1 }} label="omw now" onPress={() => say("omw now", `sent · ${first} knows you're on the way`)} />
+          <Button small kind="soft" style={{ flex: 1 }} label="there in 30" onPress={() => say("i'll be there in 30", `sent · ${first} knows you're coming in 30`)} />
+        </Row>
+      ) : null}
+    </Sheet>
+  );
+}
+
+/** Events that people have sent into this chat. */
+export function SharedEvents({ threadId, onOpen }: { threadId: string; onOpen?: () => void }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["threadEvents", threadId], queryFn: () => api.threadEvents(threadId) });
+  if (q.isLoading) return <T size={14} color={c.muted2}>looking…</T>;
+  const evs = q.data ?? [];
+  if (!evs.length) return <T size={14} color={c.muted2}>events sent in this chat show up here. share one from its page, or make a plan below.</T>;
+  const now = Date.now();
+  return (
+    <View style={{ gap: 6 }}>
+      {evs.map((e) => (
+        <Pressable key={e.id} onPress={() => { onOpen?.(); router.push(`/event/${e.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, opacity: new Date(e.starts_at).getTime() < now - 3 * 3600e3 ? 0.55 : 1 })}>
+          <View style={{ width: 52, height: 52, borderRadius: 12, overflow: "hidden", backgroundColor: c.blue }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+          <View style={{ flex: 1 }}>
+            <T size={15} weight="bold" asis lines={1}>{e.title}</T>
+            <T size={12.5} weight="bold" color={c.roseInk}>{when(e.starts_at)}</T>
+            {e.location_name ? <T size={12.5} color={c.muted2} asis lines={1}>{e.location_name}</T> : null}
+          </View>
+          <Icon name="chevron" size={14} color={c.muted2} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function SharedPhotos({ threadId }: { threadId: string }) {
   const c = useColors();
   const msgs = useMessages(threadId);

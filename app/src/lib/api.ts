@@ -915,3 +915,12 @@ export async function orgFriends(orgId: string, friendIds: string[]): Promise<st
   const r = await supabase.from("org_members").select("user_id").eq("org_id", orgId).eq("status", "active").in("user_id", friendIds.slice(0, 200));
   return ((r.data ?? []) as { user_id: string }[]).map((x) => x.user_id);
 }
+
+/** Events that were sent into a chat (as links), soonest first. */
+export async function threadEvents(threadId: string): Promise<EventRow[]> {
+  const r = await supabase.from("messages").select("body").eq("thread_id", threadId).is("deleted_at", null).ilike("body", "%/event/%").order("created_at", { ascending: false }).limit(100);
+  const ids = Array.from(new Set(((r.data ?? []) as { body: string | null }[]).flatMap((m) => Array.from((m.body ?? "").matchAll(/\/event\/([0-9a-f-]{36})/gi)).map((x) => x[1]))));
+  if (!ids.length) return [];
+  const e = await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card})`).in("id", ids.slice(0, 40)).neq("status", "cancelled").order("starts_at");
+  return (e.data ?? []) as EventRow[];
+}

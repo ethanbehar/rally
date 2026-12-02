@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
-import { Avatar, BOUNCE, Button, Empty, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
+import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
 import { useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
@@ -271,7 +271,7 @@ export default function Social() {
           );
           return (
             <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, height: 60, marginBottom: 1, paddingHorizontal: 8, borderRadius: 11, backgroundColor: pressed ? c.press : "transparent" })}>
-              <View style={{ borderRadius: 24, borderWidth: 2, borderColor: c.bg, opacity: t.unread ? 1 : 0.86 }}><Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} /></View>
+              <View style={{ borderRadius: 24, borderWidth: 2, borderColor: c.bg, opacity: t.unread ? 1 : 0.86 }}>{t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={43} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={43} />}</View>
               <View style={{ flex: 1 }}>
                 <Row gap={6}>
                   <T size={14} weight={t.unread ? "black" : "body"} color={t.unread ? c.ink : c.muted} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>

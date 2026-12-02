@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Alert, Animated, Pressable, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChatView, SharedPhotos } from "@/components/ChatView";
+import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Field, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, GroupAvatar, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import { useFriendLocations, useFriends, useMe, useThread, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -21,15 +21,16 @@ export default function Chat() {
   const me = useMe();
   const friends = useFriends();
   const all = useThreads();
-  // swipe left for the next chat, right to go back to the list (always the list, never the chat before)
+  // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const chats = (all.data ?? []).filter((x) => x.kind !== "task" && !x.org_id);
   const here = chats.findIndex((x) => x.id === id);
-  const side = useSideSwipe(here >= 0 && chats.length > 1 ? () => router.replace(`/chat/${chats[(here + 1) % chats.length].id}`) : null, () => (router.canGoBack() ? router.back() : router.replace("/social")));
+  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")));
   const locs = useFriendLocations();
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const [rename, setRename] = useState(false);
   const [shared, setShared] = useState(false);
+  const [events, setEvents] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
@@ -40,6 +41,7 @@ export default function Chat() {
   const title = t.name ? (t.kind === "org_channel" ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");
   const dm = t.kind === "dm" ? others[0] : null;
   const next = (all.data ?? []).find((x) => x.unread && x.id !== t.id && x.kind !== "task");
+  const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
   const group = t.kind === "group" && !(t as any).class_year;
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
   const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : t.org_id ? router.push(`/org/${t.org_id}`) : setMenu(true));
@@ -60,29 +62,23 @@ export default function Chat() {
         </Pressable>
         <Pressable onPress={openInfo} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 9 }}>
           {group && others.length > 1 ? (
-            <View style={{ width: 44, height: 40 }}>
-              <View style={{ position: "absolute", left: 0, top: 0 }}><Avatar name={others[0].full_name} path={others[0].avatar_path} size={28} /></View>
-              <View style={{ position: "absolute", right: 0, bottom: 0, borderRadius: 17, borderWidth: 2, borderColor: c.bg }}><Avatar name={others[1].full_name} path={others[1].avatar_path} size={28} /></View>
-            </View>
+            <GroupAvatar people={others} size={40} />
           ) : <Avatar name={title} path={dm?.avatar_path} size={40} square={t.kind === "org_channel"} />}
           <View style={{ flex: 1 }}>
             <T size={15} weight="bold" asis lines={1}>{title}</T>
             <T size={12} color={group ? c.muted2 : c.roseInk} asis lines={1}>{t.kind === "dm" ? "direct message" : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
           </View>
         </Pressable>
-        <IconButton name="cal" label="Make a plan" size={17} square bg={c.soft} onPress={() => router.push("/compose?kind=event")} />
+        <IconButton name="cal" label="Events in this chat" size={17} square bg={c.soft} onPress={() => setEvents(true)} />
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
-      {next ? (
-        <Pressable accessibilityLabel="Next unread chat" onPress={() => router.replace(`/chat/${next.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 12, marginBottom: 4, height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.warm : c.soft })}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.rose }} />
-          <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>next: {next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")}</T>
-          <View><T size={12} weight="bold" color={c.muted2}>open</T></View>
-        </Pressable>
-      ) : null}
-      <ChatView threadId={t.id} people={people} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+      <ChatView threadId={t.id} people={people} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? `next unread: ${nextName}` : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
       </Animated.View>
 
+      <Sheet open={events} onClose={() => setEvents(false)} title="events in this chat" sub="everything that's been shared here">
+        {events ? <SharedEvents threadId={t.id} onOpen={() => setEvents(false)} /> : null}
+        <Button kind="soft" icon="plus" label="make a plan" onPress={() => { setEvents(false); router.push("/compose?kind=event"); }} />
+      </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <View style={{ alignItems: "center", gap: 6, paddingTop: 2 }}>
           <Row gap={0}>{(group ? people.slice(0, 3) : people.slice(0, 1)).map((p, i) => <View key={p.id} style={{ marginLeft: i ? -16 : 0, borderRadius: 34, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={60} /></View>)}</Row>
