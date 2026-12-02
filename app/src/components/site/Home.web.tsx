@@ -130,6 +130,7 @@ export default function SiteHome() {
                 <span className="lbl">on rally now</span>
                 {(open.length ? open.map((x) => x.short) : ["RPI"]).map((n) => <Go key={n} to={`/visit/${n.toLowerCase()}`} className="chip"><i />{n}</Go>)}
                 {(d?.waiting ?? []).slice(0, 2).map((w) => <Go key={w.key} to={`/join?school=${encodeURIComponent(w.key)}`} className="chip wait">{w.name.replace(/^(the )?university of /i, "").replace(/ university$/i, "")}, {w.count} waiting</Go>)}
+                <Go to="/clubs/rpi" className="chip">RPI clubs</Go>
                 <Go to="/schools" className="chip more">all schools</Go>
               </div>
               <p className="live">students only, with your school email.</p>
@@ -212,7 +213,7 @@ export default function SiteHome() {
               <li>announcements that reach members, not a group chat</li>
               <li>flyers made from your event in a minute</li>
             </ul>
-            <Go to="/for-orgs" className="btn">see what officers get</Go>
+            <span style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}><Go to="/for-orgs" className="btn">see what officers get</Go><Go to="/clubs/rpi" className="t" label="Every RPI club">every RPI club</Go></span>
           </div>
           <figure className="sheet print" style={{ transform: "rotate(3deg)", margin: 0 }}>
             <span className="tape blue" />

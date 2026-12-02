@@ -1,17 +1,114 @@
 {
-  "buildCommand": "npx expo export --platform web",
+  "buildCommand": "node scripts/site-data.mjs && npx expo export --platform web",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/e/:id", "destination": "/e/[id]" },
-    { "source": "/u/:id", "destination": "/u/[id]" },
-    { "source": "/event/:id", "destination": "/event/[id]" },
-    { "source": "/org/:id", "destination": "/org/[id]" },
-    { "source": "/task/:id", "destination": "/task/[id]" },
-    { "source": "/chat/:id", "destination": "/chat/[id]" },
-    { "source": "/post/:id", "destination": "/post/[id]" }
+    {
+      "source": "/clubs/:school",
+      "destination": "/clubs/[school]"
+    },
+    {
+      "source": "/clubs/:school/:slug",
+      "destination": "/clubs/[school]/[slug]"
+    },
+    {
+      "source": "/org/elections/:id",
+      "destination": "/org/elections/[id]"
+    },
+    {
+      "source": "/org/house/:id",
+      "destination": "/org/house/[id]"
+    },
+    {
+      "source": "/org/manage/:id",
+      "destination": "/org/manage/[id]"
+    },
+    {
+      "source": "/org/news/:id",
+      "destination": "/org/news/[id]"
+    },
+    {
+      "source": "/org/notes/:id",
+      "destination": "/org/notes/[id]"
+    },
+    {
+      "source": "/org/tools/:id",
+      "destination": "/org/tools/[id]"
+    },
+    {
+      "source": "/bid/:id",
+      "destination": "/bid/[id]"
+    },
+    {
+      "source": "/chat/:id",
+      "destination": "/chat/[id]"
+    },
+    {
+      "source": "/e/:id",
+      "destination": "/e/[id]"
+    },
+    {
+      "source": "/event/:id",
+      "destination": "/event/[id]"
+    },
+    {
+      "source": "/flyer/:id",
+      "destination": "/flyer/[id]"
+    },
+    {
+      "source": "/o/:id",
+      "destination": "/o/[id]"
+    },
+    {
+      "source": "/org/:id",
+      "destination": "/org/[id]"
+    },
+    {
+      "source": "/organize/:id",
+      "destination": "/organize/[id]"
+    },
+    {
+      "source": "/post/:id",
+      "destination": "/post/[id]"
+    },
+    {
+      "source": "/recap/:id",
+      "destination": "/recap/[id]"
+    },
+    {
+      "source": "/service/:id",
+      "destination": "/service/[id]"
+    },
+    {
+      "source": "/task/:id",
+      "destination": "/task/[id]"
+    },
+    {
+      "source": "/u/:id",
+      "destination": "/u/[id]"
+    },
+    {
+      "source": "/v/:id",
+      "destination": "/v/[id]"
+    },
+    {
+      "source": "/visit/:school",
+      "destination": "/visit/[school]"
+    },
+    {
+      "source": "/vote/:id",
+      "destination": "/vote/[id]"
+    }
   ],
   "headers": [
-    { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] }
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    }
   ]
 }

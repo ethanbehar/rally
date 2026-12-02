@@ -26,7 +26,7 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcT
 persistCache(qc);
 
 // pages anyone can open on the website without an account
-const PUBLIC = new Set(["e", "o", "v", "join", "schools", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);
+const PUBLIC = new Set(["e", "o", "v", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "features", "for-orgs", "safety", "about", "contact"]);
 
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
 
@@ -56,7 +56,9 @@ function Gate() {
       // a shared link to an event, club or vote opens its public page instead of the sign-in wall
       const m = Platform.OS === "web" && typeof location !== "undefined" ? /^\/(event|org|vote)\/([0-9a-f-]{36})/.exec(location.pathname) : null;
       if (m) { router.replace(`/${{ event: "e", org: "o", vote: "v" }[m[1] as "event" | "org" | "vote"]}/${m[2]}` as never); return; }
-      if (!inAuth) router.replace(Platform.OS === "web" ? "/welcome" : "/sign-in");
+      // on the website "/" is the front page for signed-out visitors; any other app page goes there
+      if (Platform.OS === "web" && top === "(tabs)" && typeof location !== "undefined" && location.pathname === "/") return;
+      if (!inAuth) router.replace(Platform.OS === "web" ? "/" : "/sign-in");
       return;
     }
     // someone who came in on a friend's link: credit the friend once

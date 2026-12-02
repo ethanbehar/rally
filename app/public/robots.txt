@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /settings
+Disallow: /chat/
+Disallow: /compose
+Sitemap: https://rallyu.app/sitemap.xml

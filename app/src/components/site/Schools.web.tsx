@@ -24,7 +24,7 @@ export default function Schools() {
               <li key={s.short}>
                 <b>{s.short}</b>
                 <span className="nm">{s.name}<span className="meta">{[s.city, `open since ${since(s.created_at)}`, s.people >= 25 ? `${s.people.toLocaleString()} students` : null, s.orgs >= 5 ? `${s.orgs} clubs` : null].filter(Boolean).join(" · ")}</span></span>
-                <Go to={`/visit/${s.short.toLowerCase()}`} className="st">look around</Go>
+                <span style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}><Go to={`/clubs/${s.short.toLowerCase()}`} className="st">clubs</Go><Go to={`/visit/${s.short.toLowerCase()}`} className="st">what's on</Go></span>
               </li>
             ))}
           </ul>

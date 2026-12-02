@@ -1,4 +1,6 @@
 import { tap } from "@/lib/haptics";
+import SiteHome from "@/components/site/Home";
+import { SiteHead } from "@/components/site/SiteHead";
 import { NotifyPromptHost } from "@/components/NotifyPrompt";
 import { TownPostHost } from "@/components/Local";
 import { openTownPost, useScope } from "@/lib/scope";
@@ -168,7 +170,19 @@ const pagedScene = (progress: Animated.AnimatedInterpolation<number> | Animated.
     Animated.multiply(off, progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] })),
   ) }],
 } });
+// On the website, "/" is also the front page. Signed out (and in the prebuilt page every visitor and search engine gets
+// first), it's the front page; signed in, the app takes over right after the first draw, under the logo cover.
+const hasSession = () => { try { return Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch { return false; } };
 export default function TabsLayout() {
+  const [client, setClient] = useState(Platform.OS !== "web");
+  useEffect(() => { setClient(true); }, []);
+  if (Platform.OS === "web" && (!client || !hasSession())) return <FrontPage />;
+  return <AppTabs />;
+}
+function FrontPage() {
+  return <><SiteHead /><SiteHome /></>;
+}
+function AppTabs() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const me = useMe();

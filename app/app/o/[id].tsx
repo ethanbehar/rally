@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import Head from "expo-router/head";
 import { router, useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Avatar, Loading, Row, T } from "@/components/ui";
 import { GetRally } from "@/components/GetRally";
@@ -15,6 +16,8 @@ export default function PublicOrg() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ["publicOrg", id], queryFn: async () => (await supabase.rpc("public_org", { o: id })).data as any });
   const o = q.data;
+  // clubs now live at /clubs/<school>/<slug>; send old links there
+  useEffect(() => { supabase.rpc("public_org_home", { o: id }).then(({ data }) => { const h = data as { school: string; slug: string } | null; if (h?.slug) router.replace(`/clubs/${h.school}/${h.slug}` as never); }, () => {}); }, [id]);
   if (q.isLoading) return <Loading />;
   if (!o) return <View style={{ flex: 1, backgroundColor: c.bg, padding: 24, gap: 12 }}><T size={18} weight="bold">this club isn't public</T><T size={14} weight="bold" color={c.muted2} onPress={() => router.replace("/welcome")}>what's rally?</T></View>;
   const banner = publicUrl("media", o.banner_path);

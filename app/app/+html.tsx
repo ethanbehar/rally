@@ -27,11 +27,11 @@ const CSS = [
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
 ].join("");
 
-const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has)return;var el=document.getElementById("rl-boot");el.style.display="flex";setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
+const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","clubs","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has){if(seg==="")return;var p=location.pathname.split("/"),to={event:"e",org:"o",vote:"v"}[p[1]];location.replace(to&&p[2]&&p[2].length===36?"/"+to+"/"+p[2]:"/");return}var el=document.getElementById("rl-boot");el.style.display="flex";setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
 // After an update the code files have new names, so a copy of the app that was already open (a phone keeps the home
 // screen app in memory) asks for files that are gone and stops on a blank page. When that happens, load the page
 // again once; and if nothing has drawn after a while, do the same rather than leave a blank screen.
-const RECOVER = `(function(){try{var KEY="rl-reloaded";var again=function(){try{var t=+sessionStorage.getItem(KEY)||0;if(Date.now()-t<30000)return;sessionStorage.setItem(KEY,String(Date.now()))}catch(e){}location.reload()};var bad=function(m){return /Loading chunk|ChunkLoadError|dynamically imported module|Importing a module script failed|Requiring unknown module|error loading dynamically/i.test(String(m||""))};window.addEventListener("error",function(e){if(bad(e&&e.message)||(e&&e.target&&e.target.tagName==="SCRIPT"))again()},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(bad(r&&(r.message||r)))again()});setTimeout(function(){if(!window.__rlUp)again()},12000)}catch(e){}})();`;
+const RECOVER = `(function(){try{var KEY="rl-reloaded";var again=function(){try{var t=+sessionStorage.getItem(KEY)||0;if(Date.now()-t<30000)return;sessionStorage.setItem(KEY,String(Date.now()))}catch(e){}location.reload()};var bad=function(m){return /Loading chunk|ChunkLoadError|dynamically imported module|Importing a module script failed|Requiring unknown module|error loading dynamically/i.test(String(m||""))};window.addEventListener("error",function(e){var t=e&&e.target;if(bad(e&&e.message)||(t&&t.tagName==="SCRIPT"&&String(t.src||"").indexOf("/_expo/")>=0))again()},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(bad(r&&(r.message||r)))again()});setTimeout(function(){if(!window.__rlUp)again()},12000)}catch(e){}})();`;
 
 // Root HTML for the website (static export).
 export default function Root({ children }: PropsWithChildren) {
@@ -45,15 +45,16 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Rally" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
-        <title>Rally by Sidetask LLC · everything happening on campus</title>
         <meta name="author" content="Sidetask LLC" />
-        <meta name="description" content="Rally, by Sidetask LLC, is the campus app for events, student orgs, friends on the map and paid tasks. Made for students, by students. Live at RPI." />
-        <meta property="og:title" content="Rally · everything happening on campus" />
-        <meta property="og:description" content="Events, your orgs and their chats, friends on the map, and paid tasks from students nearby." />
+        <meta property="og:site_name" content="Rally" />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://rallyu.app" />
+        <meta property="og:locale" content="en_US" />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="theme-color" content="#faf6ee" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
