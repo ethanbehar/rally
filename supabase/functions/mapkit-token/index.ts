@@ -25,6 +25,15 @@ Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   if (!ALLOWED.some((r) => r.test(origin))) return json({ token: null, reason: "not allowed here" }, 403);
   try {
+    // a still picture of the map (the strip on a task card): the address is signed here and the browser loads it as an image
+    const want = req.method === "POST" ? ((await req.json().catch(() => ({}))) as { snapshot?: { lat: number; lng: number; z: number; w: number; h: number; dark?: boolean } }).snapshot : undefined;
+    if (want) {
+      const lat = Number(want.lat), lng = Number(want.lng), z = Math.round(Number(want.z)), w = Math.round(Number(want.w)), h = Math.round(Number(want.h));
+      if (!(Math.abs(lat) <= 85 && Math.abs(lng) <= 180 && z >= 3 && z <= 20 && w >= 50 && w <= 640 && h >= 50 && h <= 640)) return json({ url: null, reason: "bad request" }, 400);
+      const path = `/api/v1/snapshot?center=${lat.toFixed(5)},${lng.toFixed(5)}&z=${z}&size=${w}x${h}&scale=2&colorScheme=${want.dark === false ? "light" : "dark"}&poi=0&teamId=${team}&keyId=${kid}`;
+      const sg = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, await signingKey(pem), new TextEncoder().encode(path)));
+      return json({ url: `https://snapshot.apple-mapkit.com${path}&signature=${b64url(sg)}` });
+    }
     const now = Math.floor(Date.now() / 1000), ttl = 30 * 60;
     const head = b64url(JSON.stringify({ alg: "ES256", kid, typ: "JWT" }));
     const body = b64url(JSON.stringify({ iss: team, iat: now, exp: now + ttl, origin }));

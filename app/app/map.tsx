@@ -197,7 +197,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   return (
     <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
-      <MapView ref={map} style={{ flex: 1 }} showsUserLocation minZoomLevel={away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
         {shown.map((l) => (
           <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
             <View style={{ alignItems: "center" }}>

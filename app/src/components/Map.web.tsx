@@ -1,12 +1,12 @@
 // The map on the website. With an Apple Maps token (EXPO_PUBLIC_MAPKIT_TOKEN) it's Apple's map via
 // MapKit JS; without one it falls back to OpenStreetMap tiles drawn with Leaflet. Either way it has the same
 // MapView / Marker shape the phone app gets from Apple Maps, so screens don't care which they're on.
-import { createContext, forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { View } from "react-native";
 
 type Region = { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number };
-type Ctx = { L?: any; mk?: any; map: any } | null;
+type Ctx = { L?: any; mk?: any; map?: any; still?: boolean; host?: any; at?: any; z?: number } | null;
 const MapCtx = createContext<Ctx>(null);
 
 let loading: Promise<any> | null = null;
@@ -44,6 +44,23 @@ function appleToken(): Promise<string | null> {
     }).catch(() => { noApple = true; return null; }).finally(() => { clearTimeout(timer); asking = null; });
   return asking;
 }
+// Still pictures of Apple's map, for the small previews. A feed can hold dozens of them and a phone only allows a
+// handful of live maps at once, so a preview is one image, not a map. The server signs each picture's address.
+const snaps = new Map<string, Promise<string | null>>();
+function appleSnapshot(lat: number, lng: number, z: number, w: number, h: number, dark: boolean): Promise<string | null> {
+  const key = `${lat.toFixed(4)},${lng.toFixed(4)},${z},${w},${h},${dark ? 1 : 0}`;
+  const had = snaps.get(key); if (had) return had;
+  const base = process.env.EXPO_PUBLIC_SUPABASE_URL, anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  const p = fetch(`${base}/functions/v1/mapkit-token`, { method: "POST", headers: { apikey: anon!, Authorization: `Bearer ${anon}`, "Content-Type": "application/json" }, body: JSON.stringify({ snapshot: { lat, lng, z, w, h, dark } }) })
+    .then((r) => r.json()).then((d: { url?: string | null }) => d?.url ?? null).catch(() => null);
+  snaps.set(key, p);
+  return p;
+}
+/** Where a coordinate lands in a still picture centred on `c` at zoom `z`, in pixels from its middle. */
+function offsetPx(c: { latitude: number; longitude: number }, z: number, at: { latitude: number; longitude: number }) {
+  const world = 256 * Math.pow(2, z), y = (la: number) => Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360));
+  return { x: ((at.longitude - c.longitude) / 360) * world, y: -((y(at.latitude) - y(c.latitude)) / (2 * Math.PI)) * world };
+}
 let appleLoading: Promise<any> | null = null;
 /** Apple Maps in the browser (MapKit JS). Resolves only when there is a token to run it with. */
 function loadApple(): Promise<any> {
@@ -66,7 +83,7 @@ function loadApple(): Promise<any> {
 const zoomFor = (r: Region) => Math.max(3, Math.min(19, Math.round(Math.log2(360 / (r.longitudeDelta || 0.012))) + 1));
 
 export const MapView = forwardRef(function MapView(
-  { style, children, initialRegion, region, scrollEnabled, zoomEnabled, dark, onRegionChangeComplete, onMapReady, keepTo }: { keepTo?: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null; style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; dark?: boolean; onRegionChangeComplete?: (r: Region) => void; onMapReady?: () => void; [k: string]: unknown },
+  { style, children, initialRegion, region, scrollEnabled, zoomEnabled, dark, onRegionChangeComplete, onMapReady, keepTo, mapPadding }: { mapPadding?: { top?: number; right?: number; bottom?: number; left?: number }; keepTo?: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null; style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; dark?: boolean; onRegionChangeComplete?: (r: Region) => void; onMapReady?: () => void; [k: string]: unknown },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -77,7 +94,14 @@ export const MapView = forwardRef(function MapView(
 
   useEffect(() => {
     let dead = false, map: any = null;
-    const apple = loadApple().then((mk) => {
+    // a map nobody can move is a preview: with Apple Maps set up it's a still picture (see appleSnapshot)
+    const preview = scrollEnabled === false && zoomEnabled === false;
+    const apple = preview ? appleToken().then((t) => {
+      if (!t || dead || !host.current) return !!t;
+      setCtx({ still: true, host: host.current });
+      setTimeout(() => cb.current.ready?.(), 50);
+      return true;
+    }) : loadApple().then((mk) => {
       if (dead || !host.current) return true;
       const span = start.longitudeDelta || 0.012;
       map = new mk.Map(host.current, {
@@ -88,6 +112,10 @@ export const MapView = forwardRef(function MapView(
         ...(dark ? { colorScheme: mk.Map.ColorSchemes.Dark } : {}),
       });
       map.__apple = true;
+      // the friends map is about people and places you put there, not every shop: leave Apple's own pins off it,
+      // and keep Apple's logo clear of the sheet at the bottom
+      try { if (dark) map.pointOfInterestFilter = mk.PointOfInterestFilter.excludingAllCategories; } catch { /* older MapKit */ }
+      try { if (mapPadding) map.padding = new mk.Padding(mapPadding.top ?? 0, mapPadding.right ?? 0, mapPadding.bottom ?? 0, mapPadding.left ?? 0); } catch { /* older MapKit */ }
       map.addEventListener("region-change-end", () => { const r = map.region; cb.current.move?.({ latitude: r.center.latitude, longitude: r.center.longitude, latitudeDelta: r.span.latitudeDelta, longitudeDelta: r.span.longitudeDelta }); });
       setTimeout(() => cb.current.ready?.(), 350);
       setCtx({ mk, map });
@@ -127,16 +155,28 @@ export const MapView = forwardRef(function MapView(
     return () => { dead = true; if (map) (map.__apple ? map.destroy() : map.remove()); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the still picture follows the region it's given (the pin composer recentres on your spot)
+  const centre = region ?? start;
+  const [snap, setSnap] = useState<{ url: string; z: number; lat: number; lng: number } | null>(null);
+  useEffect(() => {
+    if (!ctx?.still || !host.current) return;
+    let off = false;
+    const w = Math.min(640, Math.max(50, Math.round(host.current.clientWidth || 390))), h = Math.min(640, Math.max(50, Math.round(host.current.clientHeight || 140)));
+    const z = zoomFor(centre as Region);
+    appleSnapshot(centre.latitude, centre.longitude, z, w, h, !!dark).then((url) => { if (!off && url) setSnap({ url, z, lat: centre.latitude, lng: centre.longitude }); });
+    return () => { off = true; };
+  }, [ctx, centre.latitude, centre.longitude, centre.longitudeDelta, dark]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // follow a controlled region (the pin composer recenters on your spot)
   useEffect(() => {
-    if (!ctx || !region) return;
+    if (!ctx || !region || ctx.still) return;
     if (ctx.mk) ctx.map.setCenterAnimated(new ctx.mk.Coordinate(region.latitude, region.longitude), true);
     else ctx.map.setView([region.latitude, region.longitude], zoomFor(region));
   }, [ctx, region?.latitude, region?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep the map to an area (the campus and the town around it); lifting it lets you go see a friend who is away
   useEffect(() => {
-    if (!ctx) return;
+    if (!ctx || ctx.still) return;
     if (ctx.mk) {
       try {
         ctx.map.cameraBoundary = keepTo ? new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate(keepTo.latitude, keepTo.longitude), new ctx.mk.CoordinateSpan(keepTo.latitudeDelta, keepTo.longitudeDelta)) : null;
@@ -150,20 +190,24 @@ export const MapView = forwardRef(function MapView(
     } else { ctx.map.setMaxBounds(null); ctx.map.setMinZoom(3); }
   }, [ctx, keepTo?.latitude, keepTo?.longitude, keepTo?.latitudeDelta, keepTo?.longitudeDelta]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const provided = useMemo<Ctx>(() => (ctx?.still ? { ...ctx, at: snap ? { latitude: snap.lat, longitude: snap.lng } : { latitude: centre.latitude, longitude: centre.longitude }, z: snap?.z ?? zoomFor(centre as Region) } : ctx),
+    [ctx, snap?.lat, snap?.lng, snap?.z, centre.latitude, centre.longitude, centre.longitudeDelta]); // eslint-disable-line react-hooks/exhaustive-deps
   useImperativeHandle(ref, () => ({
     fitToCoordinates: (pts: { latitude: number; longitude: number }[]) => {
-      if (!ctx || !pts.length) return;
+      if (!ctx || !pts.length || ctx.still) return;
       const la = pts.map((p) => p.latitude), lo = pts.map((p) => p.longitude);
       if (ctx.mk) ctx.map.setRegionAnimated(new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate((Math.max(...la) + Math.min(...la)) / 2, (Math.max(...lo) + Math.min(...lo)) / 2), new ctx.mk.CoordinateSpan((Math.max(...la) - Math.min(...la)) * 1.5 + 0.004, (Math.max(...lo) - Math.min(...lo)) * 1.5 + 0.004)), true);
       else ctx.map.flyToBounds([[Math.min(...la), Math.min(...lo)], [Math.max(...la), Math.max(...lo)]], { padding: [60, 120], duration: 0.7, maxZoom: 17 });
     },
-    animateToRegion: (r: Region) => (ctx?.mk ? ctx.map.setRegionAnimated(new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate(r.latitude, r.longitude), new ctx.mk.CoordinateSpan(r.latitudeDelta || r.longitudeDelta || 0.008, r.longitudeDelta || 0.008)), true) : ctx?.map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 })),
+    animateToRegion: (r: Region) => (ctx?.still ? undefined : ctx?.mk ? ctx.map.setRegionAnimated(new ctx.mk.CoordinateRegion(new ctx.mk.Coordinate(r.latitude, r.longitude), new ctx.mk.CoordinateSpan(r.latitudeDelta || r.longitudeDelta || 0.008, r.longitudeDelta || 0.008)), true) : ctx?.map.flyTo([r.latitude, r.longitude], zoomFor(r), { duration: 0.6 })),
   }), [ctx]);
 
   return (
     <View style={[{ backgroundColor: dark ? "#3f4a5c" : "#e8e4dc", overflow: "hidden" }, style]}>
-      <div ref={host} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 }} />
-      <MapCtx.Provider value={ctx}>{ctx ? children : null}</MapCtx.Provider>
+      <div ref={host} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 }}>
+        {ctx?.still && snap ? <img src={snap.url} alt="" draggable={false} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+      </div>
+      <MapCtx.Provider value={provided}>{ctx ? children : null}</MapCtx.Provider>
     </View>
   );
 });
@@ -177,6 +221,14 @@ export function Marker({ coordinate, onPress, children }: { coordinate: { latitu
   const made = useRef<{ mk?: any; an?: any } | null>(null);
   useEffect(() => {
     if (!ctx) return;
+    if (ctx.still) {
+      // on a still picture the marker is simply placed where its coordinate falls
+      el.style.cssText = "position:absolute;left:50%;top:50%;width:0;height:0;z-index:2";
+      if (onPress) el.addEventListener("click", () => press.current?.());
+      ctx.host.appendChild(el);
+      made.current = {};
+      return () => { made.current = null; el.remove(); };
+    }
     if (ctx.mk) {
       const wrap = document.createElement("div");
       wrap.style.cssText = "width:0;height:0;position:relative";
@@ -196,6 +248,7 @@ export function Marker({ coordinate, onPress, children }: { coordinate: { latitu
   useEffect(() => {
     const m = made.current;
     if (!m || !ctx) return;
+    if (ctx.still) { const o = offsetPx(ctx.at, ctx.z ?? 15, coordinate); el.style.transform = `translate(${o.x}px, ${o.y}px)`; return; }
     if (m.mk) m.mk.setLatLng([coordinate.latitude, coordinate.longitude]);
     else if (m.an && ctx.mk) m.an.coordinate = new ctx.mk.Coordinate(coordinate.latitude, coordinate.longitude);
   }, [ctx, coordinate.latitude, coordinate.longitude]);
