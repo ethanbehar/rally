@@ -329,14 +329,28 @@ function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
 // ---------- tab header ----------
 /** The gradient header every tab opens with. Content sits on the wash in cream text; the page
  *  below starts as a rounded sheet that overlaps it (use <HeroSheet>). */
-export function Hero({ children, height = 150, photo, background }: { children?: ReactNode; height?: number; photo?: string | number | null; background?: ReactNode }) {
+/** How a banner fills the gap when its page is pulled down past the top: it grows upward from its bottom edge.
+ *  `y` is the page's scroll position (negative while pulled); `h` is the banner's height. */
+export function stretchUp(y: Animated.Value, h: number) {
+  return { transform: [
+    { translateY: y.interpolate({ inputRange: [-400, 0], outputRange: [-200, 0], extrapolateRight: "clamp" }) },
+    { scale: y.interpolate({ inputRange: [-400, 0], outputRange: [1 + 400 / Math.max(h, 1), 1], extrapolateRight: "clamp" }) },
+  ] };
+}
+export function Hero({ children, height = 150, photo, background, stretch }: { children?: ReactNode; height?: number; photo?: string | number | null; background?: ReactNode; stretch?: Animated.Value }) {
   const insets = useSafeAreaInsets();
+  const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+  const art = (
+    <>
+      <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
+      {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={fill} contentFit="cover" transition={250} /> : null}
+      {background ? <View pointerEvents="none" style={fill}>{background}</View> : null}
+      {photo || background ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.3)"]} locations={[0, 0.5, 1]} style={fill} /> : null}
+    </>
+  );
   return (
-    <View style={{ minHeight: height + insets.top, overflow: "hidden" }}>
-      <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
-      {background ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{background}</View> : null}
-      {photo || background ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.3)"]} locations={[0, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+    <View style={{ minHeight: height + insets.top, overflow: stretch ? "visible" : "hidden" }}>
+      {stretch ? <Animated.View pointerEvents="none" style={[fill, stretchUp(stretch, height + insets.top)]}>{art}</Animated.View> : art}
       <View style={{ minHeight: height + insets.top, paddingTop: insets.top + 20, paddingHorizontal: 16, paddingBottom: 34 }}>{children}</View>
     </View>
   );
