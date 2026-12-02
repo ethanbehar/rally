@@ -22,7 +22,7 @@ import { ease, fonts, shadow, useColors } from "@/lib/theme";
 const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: "index", label: "home", icon: "home" },
   { name: "social", label: "social", icon: "social" },
-  { name: "campus", label: "campus", icon: "compass" },
+  { name: "campus", label: "campus", icon: "pin" },
   { name: "you", label: "you", icon: "people" },
 ];
 
