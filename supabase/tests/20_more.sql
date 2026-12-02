@@ -613,3 +613,26 @@ begin
   if (select status from public.event_date_rsvps where date_id = d1 and user_id = b) <> 'going' then raise exception 'waitlist did not move up'; end if;
   raise notice 'ok: event dates and waitlist';
 end $$;
+
+-- signing up with a guest who is on rally: they're unconfirmed until they say yes
+do $$
+declare ev uuid; host uuid; a uuid; b uuid; g uuid;
+begin
+  select e.id, e.created_by into ev, host from public.events e where e.created_by is not null and e.status = 'scheduled' and e.starts_at > now() and e.capacity is null and e.signups_close_at is null limit 1;
+  update public.events set guests_max = 1, signup_required = true where id = ev;
+  select p.id into a from public.profiles p join public.events e on e.id = ev and e.school_id = p.school_id where p.onboarded and p.deleted_at is null and p.id <> host limit 1;
+  select p.id into b from public.profiles p join public.events e on e.id = ev and e.school_id = p.school_id where p.onboarded and p.deleted_at is null and p.id not in (host, a) and not public.is_blocked_between(a, p.id) limit 1;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  perform public.sign_up(ev, 'arriving a bit late', true, true);
+  g := public.add_guest(ev, 'ignored', b);
+  begin perform public.add_guest(ev, 'Second Guest'); raise exception 'guest limit ignored';
+  exception when others then if sqlerrm = 'guest limit ignored' then raise; end if; end;
+  if (select status from public.event_guests where id = g) <> 'unconfirmed' then raise exception 'guest should start unconfirmed'; end if;
+  perform set_config('request.jwt.claim.sub', b::text, false);
+  perform public.answer_guest(g, true);
+  if (select status from public.event_guests where id = g) <> 'confirmed' then raise exception 'guest did not confirm'; end if;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  perform public.cancel_signup(ev);
+  if exists (select 1 from public.event_guests where event_id = ev and host_user_id = a) then raise exception 'guests not cleared on cancel'; end if;
+  raise notice 'ok: sign-ups and guests';
+end $$;
