@@ -6,7 +6,7 @@ import type { TaskKind, TaskStatus } from "./taskFlow";
 
 export type Profile = {
   id: string; school_id: string; full_name: string; class_year: number | null; major: string | null;
-  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null;
+  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
   interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
@@ -206,9 +206,9 @@ export async function feed(): Promise<FeedItem[]> {
   const mySaved = new Set([...byEvent.entries()].filter(([, v]) => v.mine).map(([k]) => k));
   const items: FeedItem[] = [
     ...((ev.data ?? []) as EventRow[]).map((e) => ({ type: "event" as const, at: lift(e), event: e, ...(byEvent.get(e.id) ?? { saved: [], total: 0, mine: null }) })),
-    ...((tasks.data ?? []) as Task[]).map((t) => ({ type: "task" as const, at: t.created_at, task: t })),
-    ...(posts.data ?? []).map((p: any) => ({ type: "post" as const, at: p.created_at, post: p })),
-    ...(updates.data ?? []).filter((u: any) => mySaved.has(u.event_id)).map((u: any) => ({ type: "update" as const, at: u.created_at, update: u })),
+    ...((tasks.data ?? []) as Task[]).filter((t: any) => t.poster).map((t) => ({ type: "task" as const, at: t.created_at, task: t })),
+    ...(posts.data ?? []).filter((p: any) => p.author || p.org).map((p: any) => ({ type: "post" as const, at: p.created_at, post: p })),
+    ...(updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)).map((u: any) => ({ type: "update" as const, at: u.created_at, update: u })),
   ];
   return items.sort((a, b) => b.at.localeCompare(a.at));
 }
@@ -218,7 +218,7 @@ export async function event(id: string) {
   return check(await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`).eq("id", id).single()) as EventRow;
 }
 export async function eventPeople(id: string) {
-  return check(await supabase.from("event_rsvps").select(`status, checked_in_at, user:profiles(${card})`).eq("event_id", id).neq("status", "not_going"));
+  return (check(await supabase.from("event_rsvps").select(`status, checked_in_at, user:profiles(${card})`).eq("event_id", id).neq("status", "not_going")) as any[]).filter((r) => r.user);
 }
 export const rsvp = async (id: string, status: "saved" | "going" | "not_going") => check(await supabase.rpc("rsvp", { e: id, st: status }));
 export async function unsave(id: string) {
@@ -247,7 +247,7 @@ export async function orgs() {
   return check(await supabase.from("orgs").select("*").eq("status", "active").order("name")) as Org[];
 }
 export async function myOrgs() {
-  return check(await supabase.from("org_members").select(`role, status, title, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active"));
+  return (check(await supabase.from("org_members").select(`role, status, title, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active")) as any[]).filter((m) => m.org);
 }
 export async function org(id: string) {
   const [o, members, events] = await Promise.all([
@@ -255,7 +255,7 @@ export async function org(id: string) {
     supabase.from("org_members").select(`role, title, status, user:profiles(${card})`).eq("org_id", id).eq("status", "active"),
     supabase.from("events").select("*").eq("org_id", id).gte("starts_at", new Date().toISOString()).order("starts_at").limit(10),
   ]);
-  return { org: check(o) as Org, members: check(members) as any[], events: check(events) as EventRow[] };
+  return { org: check(o) as Org, members: (check(members) as any[]).filter((m) => m.user), events: check(events) as EventRow[] };
 }
 export async function myOrgStatus(id: string) {
   return (check(await supabase.from("org_members").select("status").eq("org_id", id).eq("user_id", await uid()).maybeSingle()) as { status: "active" | "requested" | "invited" } | null)?.status ?? null;
@@ -274,13 +274,15 @@ export type ThreadRow = { id: string; kind: string; name: string | null; org_id:
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
   const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, thread:threads(id, kind, name, org_id, task_id, home_id, last_message_at, members:thread_members(user:profiles(${card})))`).eq("user_id", me_)) as any[];
-  const ts = rows.map((r) => ({ ...r.thread, unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned })) as ThreadRow[];
+  // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
+  const ts = rows.filter((r) => r.thread).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));
   ts.forEach((t, i) => (t.last = lasts[i].data as Message | null));
   return ts.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
 }
 export async function thread(id: string) {
-  return check(await supabase.from("threads").select(`*, members:thread_members(user:profiles(${card}))`).eq("id", id).single()) as ThreadRow;
+  const t = check(await supabase.from("threads").select(`*, members:thread_members(user:profiles(${card}))`).eq("id", id).single()) as ThreadRow;
+  return { ...t, members: (t.members ?? []).filter((m) => m.user) };
 }
 export async function messages(threadId: string, before?: string) {
   let q = supabase.from("messages").select("*, reactions:message_reactions(user_id, reaction)").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: false }).limit(50);
