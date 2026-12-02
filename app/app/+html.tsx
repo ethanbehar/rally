@@ -8,7 +8,9 @@ const CSS = [
   "*{-webkit-tap-highlight-color:transparent}",
   // phones must not enlarge text on their own: it breaks every measured layout
   "html,body,body *{-webkit-text-size-adjust:100%;text-size-adjust:100%}",
-  "body{touch-action:manipulation}",
+  // no pinch or double-tap zoom anywhere: the app is one fixed screen, like a native one
+  "html,body{touch-action:pan-x pan-y;overflow:hidden;width:100%;max-width:100%}",
+  "#root{overflow:hidden;width:100%;max-width:100vw}",
   "[role=button]:not([aria-disabled=true]):active,[role=tab]:active,[role=link]:active,[tabindex=\"0\"]:not(input):not(textarea):active{filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
   "svg{stroke-linecap:round;stroke-linejoin:round}",
   "input:focus,textarea:focus{outline:none}",
@@ -32,7 +34,7 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

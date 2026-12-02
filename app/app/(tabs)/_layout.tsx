@@ -40,6 +40,9 @@ function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: 
   const dragBar = useRef({ x0: 0, on: false, at: index });
   const cellNow = (W - 28 - 14) / TABS.length;
   const fx = (e: any) => (e.nativeEvent.touches?.[0]?.pageX ?? e.nativeEvent.changedTouches?.[0]?.pageX ?? 0) as number;
+  const settle = () => Animated.timing(navPull, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  // whatever happened to the last drag, a page that has just been switched to sits straight
+  useEffect(() => { const t = setTimeout(() => { if (!dragBar.current.on) settle(); }, 320); return () => clearTimeout(t); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   const barTouch = {
     onTouchStart: (e: any) => { dragBar.current = { x0: fx(e), on: false, at: index }; },
     onTouchMove: (e: any) => {
@@ -52,11 +55,13 @@ function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: 
       if (i !== d.at) { d.at = i; tap(); }
     },
     onTouchEnd: () => {
-      const d = dragBar.current; if (!d.on) return; d.on = false;
-      Animated.timing(navPull, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+      const d = dragBar.current; if (!d.on) { settle(); return; } d.on = false;
+      settle();
       if (d.at !== index) go(TABS[d.at].name);
       else Animated.timing(x, { toValue: index, duration: 220, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start();
     },
+    // the phone can take a touch away mid-drag (a system swipe, a call banner); never leave the page leaning
+    onTouchCancel: () => { dragBar.current.on = false; settle(); Animated.timing(x, { toValue: index, duration: 220, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); },
   };
   if (!W) return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 0, right: 0, bottom, height: 1 }} />;
   return (
