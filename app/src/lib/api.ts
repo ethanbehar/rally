@@ -532,9 +532,9 @@ export const modReviewOrg = async (orgId: string, approve: boolean) => check(awa
 
 // ---------- deals, class space, class schedule ----------
 // These read tables added in a later database update; until it's applied they quietly return nothing.
-export type CampusHours = { id: string; name: string; kind: "food" | "study" | "gym" | "other"; days: number[]; open_min: number; close_min: number };
+export type CampusHours = { id: string; name: string; kind: "food" | "study" | "gym" | "services" | "shops" | "other"; days: number[]; open_min: number; close_min: number; building?: string | null; note?: string | null };
 export async function campusHours(): Promise<CampusHours[]> {
-  const r = await supabase.from("campus_hours").select("id, name, kind, days, open_min, close_min").order("name");
+  const r = await supabase.from("campus_hours").select("id, name, kind, days, open_min, close_min, building, note").order("name");
   return r.error ? [] : (r.data as CampusHours[]);
 }
 export async function addCampusHours(h: Omit<CampusHours, "id">) {

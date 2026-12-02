@@ -11,6 +11,7 @@ import { useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
+import { hoursAlert } from "@/lib/holidays";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 const WASH: [string, string, string][] = [["#8E9AB8", "#8FA89A", "#B9A083"], ["#9CB7A6", "#A9A58F", "#C79A8F"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#B79A8E", "#A3A79B", "#8FB0B5"]];
@@ -55,10 +56,9 @@ export function FreshSheet({ items, at, onClose }: { items: Fresh[]; at: number 
 }
 
 const lbl = (m: number) => { const x = m % 1440; const h = Math.floor(x / 60), mm = x % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
-const KINDS = ["food", "study", "gym", "other"] as const;
-const ICON: Record<string, IconName> = { food: "smile", study: "cap", gym: "heart", other: "pin" };
-
-/** Is this place open at `now`? Handles places that close after midnight. */
+const KINDS = ["food", "study", "gym", "services", "shops", "other"] as const;
+const ICON: Record<string, IconName> = { food: "smile", study: "cap", gym: "heart", services: "tool", shops: "box", other: "pin" };
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 export function openState(h: api.CampusHours, now = new Date()) {
   const m = now.getHours() * 60 + now.getMinutes();
   const today = h.days.includes(now.getDay()), yest = h.days.includes((now.getDay() + 6) % 7);
@@ -67,32 +67,99 @@ export function openState(h: api.CampusHours, now = new Date()) {
   return { open: false, note: today && m < h.open_min ? `opens ${lbl(h.open_min)}` : "closed" };
 }
 
+type Place = { name: string; kind: api.CampusHours["kind"]; building: string | null; note: string | null; rows: api.CampusHours[] };
+/** Is this place open now, and when does that change? A place can have different hours on different days. */
+function placeState(p: Place, now = new Date()) {
+  for (const r of p.rows) { const s = openState(r, now); if (s.open) {
+    const left = (r.close_min >= now.getHours() * 60 + now.getMinutes() ? r.close_min : r.close_min - 1440) - (now.getHours() * 60 + now.getMinutes());
+    return { open: true, soon: left <= 45, note: left <= 45 ? `closes in ${left} min` : `open till ${lbl(r.close_min)}` };
+  } }
+  const m = now.getHours() * 60 + now.getMinutes();
+  const later = p.rows.filter((r) => r.days.includes(now.getDay()) && r.open_min > m).sort((a, b) => a.open_min - b.open_min)[0];
+  if (later) return { open: false, soon: later.open_min - m <= 45, note: `opens ${lbl(later.open_min)}` };
+  for (let k = 1; k <= 6; k++) {
+    const d = (now.getDay() + k) % 7;
+    const r = p.rows.filter((x) => x.days.includes(d)).sort((a, b) => a.open_min - b.open_min)[0];
+    if (r) return { open: false, soon: false, note: `opens ${k === 1 ? "tomorrow" : DAYS[d]} ${lbl(r.open_min)}` };
+  }
+  return { open: false, soon: false, note: "closed" };
+}
+/** The week for one place, with days that share hours folded together: "mon–thu 8 am – 2 am". */
+function week(p: Place) {
+  const out: { days: string; hours: string; today: boolean }[] = [];
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const per = order.map((d) => { const r = p.rows.find((x) => x.days.includes(d)); return { d, h: r ? `${lbl(r.open_min)} – ${lbl(r.close_min)}` : "closed" }; });
+  for (let i = 0; i < per.length; ) {
+    let j = i; while (j + 1 < per.length && per[j + 1].h === per[i].h) j++;
+    const today = per.slice(i, j + 1).some((x) => x.d === new Date().getDay());
+    out.push({ days: i === j ? DAYS[per[i].d] : `${DAYS[per[i].d]}–${DAYS[per[j].d]}`, hours: per[i].h, today });
+    i = j + 1;
+  }
+  return out;
+}
+
 export function HoursSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const q = useQuery({ queryKey: ["campusHours"], queryFn: api.campusHours });
+  const q = useQuery({ queryKey: ["campusHours"], queryFn: api.campusHours, enabled: open });
   const [kind, setKind] = useState<"all" | api.CampusHours["kind"]>("all");
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ name: "", kind: "food" as api.CampusHours["kind"], open: "8", close: "22" });
-  const all = (q.data ?? []).filter((h) => kind === "all" || h.kind === kind).map((h) => ({ h, s: openState(h) }));
+  const alert = hoursAlert();
+  const places = new Map<string, Place>();
+  for (const h of q.data ?? []) { const p = places.get(h.name) ?? { name: h.name, kind: h.kind, building: h.building ?? null, note: h.note ?? null, rows: [] }; p.rows.push(h); p.note = p.note ?? h.note ?? null; places.set(h.name, p); }
+  const kinds = KINDS.filter((k) => [...places.values()].some((p) => p.kind === k));
+  const all = [...places.values()].filter((p) => kind === "all" || p.kind === kind).map((p) => ({ p, s: placeState(p) })).filter((x) => !onlyOpen || x.s.open);
   const openNow = all.filter((x) => x.s.open), shut = all.filter((x) => !x.s.open);
   const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" as const });
-  const row = ({ h, s }: (typeof all)[number]) => (
-    <Pressable key={h.id} disabled={!admin.data} onLongPress={() => Alert.alert("remove these hours?", h.name, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.removeCampusHours(h.id); qc.invalidateQueries({ queryKey: ["campusHours"] }); } catch (e) { toast(friendlyError(e)); } } }])} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, opacity: s.open ? 1 : 0.6 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: s.open ? c.blueTint : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={ICON[h.kind]} size={18} color={s.open ? c.blueInk : c.muted2} /></View>
-      <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{h.name}</T><T size={12.5} color={c.muted2}>{lbl(h.open_min)} – {lbl(h.close_min)}</T></View>
-      <T size={12.5} weight="bold" color={s.open ? c.blueInk : c.muted2}>{s.note}</T>
+  const row = ({ p, s }: (typeof all)[number]) => (
+    <Pressable key={p.name} onPress={() => setOpenRow(openRow === p.name ? null : p.name)}
+      onLongPress={admin.data ? () => Alert.alert("remove these hours?", p.name, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { for (const r of p.rows) await api.removeCampusHours(r.id); qc.invalidateQueries({ queryKey: ["campusHours"] }); } catch (e) { toast(friendlyError(e)); } } }]) : undefined}
+      style={{ gap: 8, paddingVertical: 8 }}>
+      <Row gap={12}>
+        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: s.open ? c.blueTint : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={ICON[p.kind] ?? "pin"} size={18} color={s.open ? c.blueInk : c.muted2} /></View>
+        <View style={{ flex: 1, opacity: s.open ? 1 : 0.7 }}>
+          <T size={15} weight="bold" asis lines={1}>{p.name}</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>{[p.building && p.building !== p.name ? p.building : null, p.note].filter(Boolean).join(" · ") || p.kind}</T>
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: s.open ? (s.soon ? "#D9A441" : "#4E9A6B") : c.faint }} />
+            <T size={12.5} weight="bold" color={s.open ? (s.soon ? "#9A6A12" : c.blueInk) : c.muted2}>{s.open ? "open" : "closed"}</T>
+          </View>
+          <T size={11.5} color={c.muted2}>{s.note}</T>
+        </View>
+      </Row>
+      {openRow === p.name ? (
+        <View style={{ marginLeft: 52, padding: 10, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
+          {week(p).map((w) => (
+            <Row key={w.days}><T size={13} weight={w.today ? "black" : "semi"} style={{ width: 80 }}>{w.days}</T><T size={13} weight={w.today ? "black" : "regular"} color={w.hours === "closed" ? c.muted2 : c.ink}>{w.hours}</T></Row>
+          ))}
+        </View>
+      ) : null}
     </Pressable>
   );
   const num = (v: string, d: number) => { const n = parseFloat(v); return isNaN(n) ? d : Math.round(n * 60); };
   return (
-    <Sheet open={open} onClose={onClose} title="hours on campus" sub={new Date().toLocaleDateString("en", { weekday: "long" }).toLowerCase() + " · right now"}>
+    <Sheet open={open} onClose={onClose} title="hours on campus" sub={new Date().toLocaleDateString("en", { weekday: "long" }).toLowerCase() + " · " + (openNow.length ? `${openNow.length} open right now` : "right now")}>
+      {alert ? (
+        <View style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.butter }}>
+          <Icon name="bell" size={16} color={c.butterInk} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T size={14} weight="black" color={c.butterInk}>{alert.now ? alert.title : `${alert.title} is coming up`} · hours may change</T>
+            <T size={12.5} color={c.butterInk}>{alert.body}</T>
+          </View>
+        </View>
+      ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        {(["all", "food", "study", "gym"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={chip(kind === k)}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{k}</T></Pressable>)}
+        <Pressable accessibilityState={{ selected: onlyOpen }} onPress={() => setOnlyOpen(!onlyOpen)} style={[chip(onlyOpen), { flexDirection: "row", alignItems: "center", gap: 5 }]}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#4E9A6B" }} /><T size={13} weight="bold" color={onlyOpen ? c.bg : c.ink}>open now</T></Pressable>
+        {(["all", ...kinds] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k as never)} style={chip(kind === k)}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{k}</T></Pressable>)}
       </ScrollView>
-      {!all.length ? <T size={13.5} color={c.muted2} center style={{ paddingVertical: 22 }}>{q.isLoading ? "loading…" : "no hours have been added yet"}</T> : (
+      {!all.length ? <T size={13.5} color={c.muted2} center style={{ paddingVertical: 22 }}>{q.isLoading ? "loading…" : onlyOpen ? "nothing in this list is open right now" : "no hours have been added yet"}</T> : (
         <>
           {openNow.length ? <T size={13} weight="black" color={c.blueInk}>open now · {openNow.length}</T> : null}
           {openNow.map(row)}
@@ -100,10 +167,11 @@ export function HoursSheet({ open, onClose }: { open: boolean; onClose: () => vo
           {shut.map(row)}
         </>
       )}
+      <T size={12} color={c.muted2} center>tap a place for the week. these are typical hours, so check before a long trip</T>
       {admin.data ? adding ? (
         <View style={{ gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
           <Field label="place" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder="e.g. Commons Dining Hall" autoCapitalize="words" maxLength={60} />
-          <Row gap={6}>{KINDS.map((k) => <Pressable key={k} onPress={() => setF({ ...f, kind: k })} style={chip(f.kind === k)}><T size={13} weight="bold" color={f.kind === k ? c.bg : c.ink}>{k}</T></Pressable>)}</Row>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{KINDS.map((k) => <Pressable key={k} onPress={() => setF({ ...f, kind: k })} style={chip(f.kind === k)}><T size={13} weight="bold" color={f.kind === k ? c.bg : c.ink}>{k}</T></Pressable>)}</View>
           <Row gap={8}>
             <View style={{ flex: 1 }}><Field label="opens (hour, 0–24)" value={f.open} onChangeText={(v) => setF({ ...f, open: v })} keyboardType="decimal-pad" maxLength={5} /></View>
             <View style={{ flex: 1 }}><Field label="closes (26 = 2 am)" value={f.close} onChangeText={(v) => setF({ ...f, close: v })} keyboardType="decimal-pad" maxLength={5} /></View>

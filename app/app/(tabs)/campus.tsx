@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
 import { openCheckIn, useScope } from "@/lib/scope";
+import { hoursAlert } from "@/lib/holidays";
 import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
@@ -177,7 +178,7 @@ export default function Campus() {
       <Icon name="search" size={18} color={c.muted2} />
       <TextInput ref={searchRef} value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={remember} onBlur={remember} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       {q ? <Pressable accessibilityLabel="Clear search" onPress={() => { remember(); setQ(""); }} hitSlop={8}><Icon name="close" size={16} color={c.muted2} /></Pressable> : null}
-      <Pressable accessibilityLabel="Your week" onPress={() => router.push("/schedule")} hitSlop={6}><Icon name="clock" size={18} color={c.ink} /></Pressable>
+      <Pressable accessibilityLabel={hoursAlert() ? "Hours on campus, hours may change soon" : "Hours on campus"} onPress={() => setHoursOpen(true)} hitSlop={6}><Icon name="clock" size={18} color={c.ink} />{hoursAlert() ? <View style={{ position: "absolute", top: -2, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: "#D9A441", borderWidth: 1.5, borderColor: cream }} /> : null}</Pressable>
       <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
     </View>
       {!q && recent.length ? (
