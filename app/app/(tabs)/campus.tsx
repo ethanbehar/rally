@@ -74,7 +74,7 @@ export default function Campus() {
   const tasks = items.filter((i) => i.type === "task").map((i: any) => i.task);
   const weekAgo = Date.now() - 7 * 864e5;
   const fresh = [
-    ...(orgs.data ?? []).filter((o) => new Date(o.created_at).getTime() > weekAgo).map((o) => ({ key: "o" + o.id, tag: "org", title: o.name, go: `/org/${o.id}` })),
+    ...(orgs.data ?? []).filter((o) => new Date(o.created_at).getTime() > weekAgo).map((o) => ({ key: "o" + o.id, tag: "org", title: o.name, go: `/org/${o.id}`, photo: publicUrl("media", ((o as any).page as api.OrgPage | null)?.banner_path) })),
     ...events.filter((e: any) => new Date(e.created_at).getTime() > weekAgo).map((e: any) => ({ key: "e" + e.id, tag: "new", title: e.title, go: `/event/${e.id}`, photo: publicUrl("media", e.cover_path) })),
     ...(services.data ?? []).slice(0, 4).map((x) => ({ key: "s" + x.id, tag: x.category, title: x.title, go: `/service/${x.id}` })),
   ].slice(0, 10) as { key: string; tag: string; title: string; go: string; photo?: string | null }[];

@@ -144,7 +144,7 @@ export async function myWeek() {
 
 // ---------- feed ----------
 export type FeedItem =
-  | { type: "event"; at: string; event: EventRow; saved: string[]; total: number; mine: "saved" | "going" | null }
+  | { type: "event"; at: string; event: EventRow; saved: string[]; savedIds?: string[]; total: number; mine: "saved" | "going" | null }
   | { type: "task"; at: string; task: Task }
   | { type: "post"; at: string; post: any }
   | { type: "update"; at: string; update: any };
@@ -173,13 +173,13 @@ export async function feed(): Promise<FeedItem[]> {
     return hours ? new Date(new Date(e.created_at).getTime() + hours * 3600e3).toISOString() : e.created_at;
   };
   const friendIds = new Map(fr.map((f) => [f.id, f.full_name]));
-  const byEvent = new Map<string, { saved: string[]; total: number; mine: "saved" | "going" | null }>();
+  const byEvent = new Map<string, { saved: string[]; savedIds: string[]; total: number; mine: "saved" | "going" | null }>();
   for (const r of (rsvps.data ?? []) as { event_id: string; user_id: string; status: string }[]) {
     if (r.status === "not_going") continue;
-    const e = byEvent.get(r.event_id) ?? { saved: [], total: 0, mine: null };
+    const e = byEvent.get(r.event_id) ?? { saved: [], savedIds: [], total: 0, mine: null };
     e.total += 1;
     if (r.user_id === me_) e.mine = r.status as "saved" | "going";
-    else if (friendIds.has(r.user_id)) e.saved.push(friendIds.get(r.user_id)!);
+    else if (friendIds.has(r.user_id)) { e.saved.push(friendIds.get(r.user_id)!); e.savedIds.push(r.user_id); }
     byEvent.set(r.event_id, e);
   }
   const mySaved = new Set([...byEvent.entries()].filter(([, v]) => v.mine).map(([k]) => k));
@@ -907,4 +907,11 @@ export function freeFor(blocks: Pick<ClassBlock, "days" | "start_min" | "end_min
   const en = endsAt ? new Date(endsAt) : null;
   const b = en && en.toDateString() === st.toDateString() ? en.getHours() * 60 + en.getMinutes() : en ? 1440 : Math.min(a + 60, 1440);
   return !blocks.some((k) => k.days.includes(st.getDay()) && k.start_min < b && k.end_min > a);
+}
+
+/** Which of these people (my friends) are members of an org. */
+export async function orgFriends(orgId: string, friendIds: string[]): Promise<string[]> {
+  if (!friendIds.length) return [];
+  const r = await supabase.from("org_members").select("user_id").eq("org_id", orgId).eq("status", "active").in("user_id", friendIds.slice(0, 200));
+  return ((r.data ?? []) as { user_id: string }[]).map((x) => x.user_id);
 }

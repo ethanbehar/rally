@@ -166,7 +166,7 @@ export default function Social() {
           <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Icon name="edit" size={20} color={c.ink} /></Pressable>
         </Row>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
-        <ScrollView style={{ width: 68, flexGrow: 0 }} contentContainerStyle={{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ width: 68, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 200 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
@@ -241,7 +241,24 @@ export default function Social() {
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : <Empty title={space ? "no channels yet" : "no chats yet"} sub={space ? undefined : "message a friend or join an org to get its chat"} />}
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : (space ? <Empty title="no channels yet" /> : (
+            <View style={{ gap: 10, paddingTop: 18, paddingHorizontal: 6 }}>
+              <View style={{ alignItems: "center", gap: 3, marginBottom: 6 }}>
+                <T size={16} weight="bold">no chats yet</T>
+                <T size={13.5} color={c.muted2} center>start one, or jump into a space you're already in</T>
+              </View>
+              <Button label="message a friend" onPress={() => setPicker(true)} />
+              {cls.data ? <Button kind="soft" label={me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)} chat` : "your class chat"} onPress={() => router.push("/class")} /> : null}
+              {((orgs.data ?? []) as any[]).slice(0, 3).map((m) => (
+                <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
+                  <Avatar name={m.org.name} path={m.org.logo_path} size={34} bg={m.org.color} />
+                  <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.org.name}</T>
+                  <T size={13} weight="bold" color={c.muted2}>channels</T>
+                </Pressable>
+              ))}
+              <Button kind="outline" label="find friends" onPress={() => router.push("/friends")} />
+            </View>
+          ))}
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
           if (space) return (

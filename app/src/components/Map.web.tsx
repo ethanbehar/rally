@@ -84,7 +84,10 @@ export const MapView = forwardRef(function MapView(
         const Night = L.GridLayer.extend({
           createTile(coords: { x: number; y: number; z: number }) {
             const d = document.createElement("div");
-            d.style.cssText = `background-image:url(https://tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png);background-size:cover;background-color:#46506c;background-blend-mode:multiply`;
+            // the tile is laid over itself before the tint: that deepens buildings and parks against the ground and roads,
+            // so they read as shapes instead of melting into one slate
+            const u = `url(https://tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png)`;
+            d.style.cssText = `background-image:${u},${u},${u};background-size:cover;background-color:#6f7ea8;background-blend-mode:multiply,multiply,multiply`;
             return d;
           },
         });

@@ -23,7 +23,7 @@ import { useColors } from "@/lib/theme";
 export default function EventScreen() {
   const c = useColors();
   const toast = useToast();
-  const { id, code: scanned } = useLocalSearchParams<{ id: string; code?: string }>();
+  const { id, code: scanned, comments: toComments } = useLocalSearchParams<{ id: string; code?: string; comments?: string }>();
   const ev = useEvent(id);
   const people = useEventPeople(id);
   const me = useMe();
@@ -84,6 +84,8 @@ export default function EventScreen() {
           : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
         {e.free_note ? <View style={{ position: "absolute", left: 12, bottom: 12, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
       </View>
+      {/* opened from the comment button on a card: the conversation comes first */}
+      {toComments ? <Comments type="event" id={e.id} /> : null}
       {e.video_path ? <Clip uri={publicUrl("media", e.video_path)!} /> : null}
       <View style={{ gap: 3, marginTop: 6 }}>
         <T size={26} weight="display" asis style={{ marginBottom: 6 }}>{e.title}</T>
@@ -194,7 +196,7 @@ export default function EventScreen() {
           ))}
         </Card>
       ) : null}
-      <Comments type="event" id={e.id} />
+      {toComments ? null : <Comments type="event" id={e.id} />}
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
       <CalendarSheet event={cal ? e : null} onClose={() => setCal(false)} />
       <Sheet open={voteOpen} onClose={() => setVoteOpen(false)} title="live vote" sub="everyone at the event votes from this page · ballots are secret">

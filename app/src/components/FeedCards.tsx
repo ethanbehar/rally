@@ -11,8 +11,9 @@ import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useFriendLocations, useMe } from "@/hooks/data";
-import { Avatar, Bounce, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
+import { useFriendLocations, useFriends, useMe } from "@/hooks/data";
+import { useQuery } from "@tanstack/react-query";
+import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
 import { MapWindow } from "./MiniMap";
 import { placed } from "@/lib/places";
@@ -20,7 +21,7 @@ import { placed } from "@/lib/places";
 function Author({ name, path, square, verified, sub, onPress, right }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
   const c = useColors();
   return (
-    <Row>
+    <Row gap={7}>
       <Pressable onPress={onPress}><Avatar name={name} path={path} size={34} square={square} /></Pressable>
       <View style={{ flex: 1, gap: 1 }}>
         <Row gap={6}>
@@ -45,11 +46,37 @@ function Cover({ path, h = 180, children }: { path?: string | null; h?: number; 
   );
 }
 
-export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void }) {
+/** Who you know around an event: friends who saved it, and friends in the org hosting it. */
+function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; onClose: () => void; event: EventRow; savedIds: string[]; total: number }) {
+  const c = useColors();
+  const friends = useFriends();
+  const all = friends.data ?? [];
+  const inOrg = useQuery({ queryKey: ["orgFriends", event.org_id, all.length], queryFn: () => api.orgFriends(event.org_id!, all.map((f) => f.id)), enabled: open && !!event.org_id && all.length > 0 });
+  const saved = all.filter((f) => savedIds.includes(f.id));
+  const members = all.filter((f) => (inOrg.data ?? []).includes(f.id));
+  const others = total - saved.length;
+  const person = (f: { id: string; full_name: string; avatar_path: string | null }) => (
+    <Pressable key={f.id} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+      <Avatar name={f.full_name} path={f.avatar_path} size={40} />
+      <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{f.full_name}</T>
+    </Pressable>
+  );
+  return (
+    <Sheet open={open} onClose={onClose} title="people you know" sub={event.title}>
+      {saved.length ? <View style={{ gap: 2 }}><T size={13} weight="bold" color={c.muted2}>saved this</T>{saved.map(person)}</View> : null}
+      {members.length ? <View style={{ gap: 2 }}><T size={13} weight="bold" color={c.muted2} asis>in {event.org?.name}</T>{members.map(person)}</View> : null}
+      {!saved.length && !members.length ? <T size={14} color={c.muted2}>none of your friends have saved this yet. send it to someone.</T> : null}
+      {others > 0 ? <T size={13} color={c.muted2}>{saved.length ? `+ ${others} other${others === 1 ? "" : "s"} saved it` : `${others} ${others === 1 ? "person has" : "people have"} saved it`}</T> : null}
+    </Sheet>
+  );
+}
+
+export function EventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   const c = useColors();
   const e = item.event;
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
   const proof = proofLine(item.saved, item.total, "saved");
+  const [who, setWho] = useState(false);
   const uri = publicUrl("media", e.cover_path);
   const cream = "#FFFBF2";
   const goHost = () => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`));
@@ -64,14 +91,15 @@ export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { 
   // the prototype's event card: a tall poster with the details and glass buttons laid over it, then the caption below
   const glass = { height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   return (
+    <>
     <Bounce scale={0.975} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       <View style={{ height: uri ? 470 : 300, backgroundColor: c.blue }}>
         {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
         <LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: 1, padding: 16, justifyContent: "space-between" }}>
-          <Row>
-            <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} /></Pressable>
+          <Row gap={7}>
+            <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
             <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
             {e.org?.kind === "official" ? <VerifiedBadge /> : null}
             <View style={{ flex: 1 }} />
@@ -84,16 +112,16 @@ export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { 
               <Row gap={6}><Icon name="cal" size={14} color={cream} /><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
               {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}</T></Row> : null}
             </Row>
-            {proof ? <Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={12.5} weight="semi" color={cream} asis>{proof}</T></Row> : null}
+            {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={8} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.7 : 1 })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row></Pressable> : null}
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
                 {item.mine ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name="save" size={14} color={cream} />}
                 <T size={13} weight="black" color={cream}>{item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
               </Pressable></Animated.View>
-              <Pressable accessibilityRole="button" onPress={() => router.push(`/event/${e.id}?share=1`)} style={[glass, { minWidth: 84, paddingHorizontal: 14 }]}><T size={13} weight="bold" color={cream}>invite</T></Pressable>
+              {item.mine ? <Appear from={0}><Pressable accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14 }]}><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
               <View style={{ flex: 1 }} />
               <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
-              <Pressable accessibilityLabel="Send to friends" onPress={() => router.push(`/event/${e.id}?share=1`)} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
+              <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
             </Row>
           </View>
         </View>
@@ -103,6 +131,8 @@ export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { 
         <T size={12} color={c.muted}>{agoLabel(e.created_at)}</T>
       </View>
     </Bounce>
+    <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
+    </>
   );
 }
 
@@ -131,7 +161,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         : { marginTop: 92, borderTopLeftRadius: 12, borderTopRightRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>
       {big ? <View style={{ position: "absolute", left: 14, top: -18, paddingHorizontal: 13, height: 32, borderRadius: 16, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butter, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Icon name="pin" size={13} color="#4E4440" /><T size={14} weight="bold" color="#4E4440" asis>{soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · nearby</T></View> : null}
       <Row>
-        <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
+        <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
           <Avatar name={name} path={task.poster?.avatar_path} size={34} />
           <T size={15} weight="bold" asis lines={1}>{name}</T>
         </Pressable>

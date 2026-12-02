@@ -3,7 +3,7 @@ import { Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { Caveat_700Bold } from "@expo-google-fonts/caveat";
 import { StripeProvider } from "@/lib/pay";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { persistCache } from "@/lib/cachePersist";
+import { persistCache, restoreCache } from "@/lib/cachePersist";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
 import { Stack, router, usePathname, useSegments } from "expo-router";
@@ -33,6 +33,9 @@ function Gate() {
   const me = useMe();
   const seg = useSegments();
   const c = useColors();
+  // the last screen you saw comes back the moment the page is up, so reopening rally doesn't sit on loading cards
+  // (any earlier and it disagrees with the prebuilt page, which makes the whole thing redraw)
+  useEffect(() => { const t = setTimeout(() => restoreCache(qc), 0); return () => clearTimeout(t); }, []);
 
   useEffect(() => {
     if (!ready) return;

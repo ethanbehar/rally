@@ -30,13 +30,13 @@ export function Splash() {
     Animated.timing(fade, { toValue: 0, duration: 350, delay: 1550, easing: Easing.out(Easing.quad), useNativeDriver: n }).start(() => setGone(true));
   }, [run, pop, name, roll, tag, fade]);
   // coming back to the app: a short hop away changes nothing. after a few minutes away the opening plays again
-  // over the top while everything is quietly brought up to date underneath, the way other apps do it.
+  // over the top while the feed, chats and map are quietly brought up to date underneath (nothing else is refetched), the way other apps do it.
   useEffect(() => {
     let leftAt = 0;
     const sub = AppState.addEventListener("change", (st) => {
       if (st !== "active") { if (!leftAt) leftAt = Date.now(); return; }
       const away = leftAt ? Date.now() - leftAt : 0; leftAt = 0;
-      if (away > AWAY_MS) { setGone(false); setRun((r) => r + 1); qc.invalidateQueries(); }
+      if (away > AWAY_MS) { setGone(false); setRun((r) => r + 1); for (const k of ["feed", "threads", "notifications", "friendLocations", "myWeek"]) qc.invalidateQueries({ queryKey: [k] }); }
     });
     return () => sub.remove();
   }, [qc]);

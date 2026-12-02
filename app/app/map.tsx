@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Linking, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -53,6 +53,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
   const [q, setQ] = useState("");
   const rec = useRecents();
+  const qcMap = useQueryClient();
   const [ready, setReady] = useState(false);
   useEffect(() => { const t = setTimeout(() => setReady(true), 6000); return () => clearTimeout(t); }, []);   // never wait on the map forever
   const [whoSel, setWho] = useState<any | null>(null);
@@ -143,7 +144,15 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { clear(); setPinSel(p.id); fly(p.lat, p.lng); snap(true); } })),
   ].slice(0, 8) : [];
 
-  const say = async (l: any, text: string, ok: string) => { try { await api.sendMessage(await api.startDm(l.user_id), text); toast(ok); } catch (e) { toast(friendlyError(e)); } };
+  const say = async (l: any, text: string, ok: string) => {
+    try {
+      const th = await api.startDm(l.user_id);
+      await api.sendMessage(th, text);
+      // the chat list and that chat are told straight away, so the message is there when you look
+      qcMap.invalidateQueries({ queryKey: ["threads"] }); qcMap.invalidateQueries({ queryKey: ["messages", th] }); qcMap.invalidateQueries({ queryKey: ["thread", th] });
+      toast(ok);
+    } catch (e) { toast(friendlyError(e)); }
+  };
   const share = async (mode: "friends" | "groups" | "off", hours: number | null) => {
     try {
       await api.updateMe({ location_mode: mode, privacy: { ...priv, loc_until: hours ? Date.now() + hours * 3600e3 : 0 } } as never);
