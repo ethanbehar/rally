@@ -18,7 +18,7 @@ export function setNavHidden(h: boolean) {
   Animated.timing(navHide, { toValue: h ? 1 : 0, duration: 300, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }).start();
 }
 
-export function onNavScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
+export function onNavScroll(e: NativeSyntheticEvent<NativeScrollEvent>, loose?: boolean) {
   const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
   const y = contentOffset.y;
   const dy = y - (lastY ?? y);
@@ -28,8 +28,9 @@ export function onNavScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
   acc += dy;
   if (Date.now() - flippedAt < 350) return;
   const atBottom = y + layoutMeasurement.height >= contentSize.height - 48;
-  if (y < 60 || atBottom) setNavHidden(false);
-  else if (!hidden && acc > 70) setNavHidden(true);
+  // `loose` is for a list inside a card that doesn't move (the chats): it tucks sooner, and the end of the list doesn't bring the bar back
+  if (y < (loose ? 12 : 60) || (atBottom && !loose)) setNavHidden(false);
+  else if (!hidden && acc > (loose ? 28 : 70)) setNavHidden(true);
   else if (hidden && acc < -45) setNavHidden(false);
 }
 

@@ -256,22 +256,23 @@ export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
     Animated.timing(y, { toValue: to ? max : 0, duration: 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
   };
   const touch = {
-    onTouchStart: (e: GestureResponderEvent) => { at.current.start = !isDown.current && at.current.scroll <= 0 ? pageY(e) : null; at.current.d = 0; },
+    // whichever list the finger is on (the chats or the rail) has to be at its own top for the pull to be the card's
+    onTouchStart: (e: GestureResponderEvent) => { const top = web ? touch0.top : at.current.scroll; at.current.scroll = top; at.current.start = !isDown.current && top <= 0 ? pageY(e) : null; at.current.d = 0; if (at.current.start != null) downGuard = () => !isDown.current; },
     onTouchMove: (e: GestureResponderEvent) => {
       const s = at.current;
       if (s.start == null) return;
       s.d = pageY(e) - s.start;
-      if (s.scroll <= 0 && s.d > 0) y.setValue(Math.min(max, s.d));
+      if (s.d > 0) y.setValue(Math.min(max, s.d)); else if (s.d < -6) { s.start = null; y.setValue(0); }   // going up instead: it's a scroll, let it be
     },
     onTouchEnd: () => {
       const s = at.current;
       if (s.start == null) return;
       s.start = null;
-      snap(s.scroll <= 0 && s.d > 90);
+      snap(s.d > 90);
       s.d = 0;
     },
   };
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { at.current.scroll = e.nativeEvent.contentOffset.y; };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { if (!web) at.current.scroll = e.nativeEvent.contentOffset.y; };
   /** For a control that drags the card back up by hand: p is 0 (down) to 1 (back up). */
   const drag = (p: number) => y.setValue(max * (1 - Math.max(0, Math.min(1, p))));
   return { y, touch, onScroll, down, max, raise: () => snap(false), lower: () => snap(true), drag, settle: (up: boolean) => snap(!up) };
@@ -351,9 +352,27 @@ function inSideScroller(e: GestureResponderEvent) {
 // While a touch is dragging a page sideways, the page under it must not also scroll up and down. One listener on the
 // document (it has to be able to cancel the move, so it can't be a passive one) holds scrolling for just that drag.
 let sideLock = false;
+// A card that is pulled down by its contents (the social card over the map): while that pull is the card's, the lists
+// inside it must not also scroll or bounce. The card sets `downGuard` on touch start; the document listener checks it on
+// the very first move, which is the only one the browser lets us cancel.
+let downGuard: (() => boolean) | null = null;
+let touch0 = { x: 0, y: 0, top: 0 };
+function scrollTopUnder(el: HTMLElement | null) {
+  for (let i = 0; el && el !== document.body && i < 40; i++, el = el.parentElement) {
+    const st = window.getComputedStyle(el);
+    if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) return el.scrollTop;
+  }
+  return 0;
+}
 if (web && typeof document !== "undefined") {
-  document.addEventListener("touchmove", (e) => { if (sideLock && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
-  const free = () => { sideLock = false; };
+  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (t) touch0 = { x: t.clientX, y: t.clientY, top: scrollTopUnder(e.target as HTMLElement) }; }, { passive: true, capture: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!e.cancelable) return;
+    if (sideLock) { e.preventDefault(); return; }
+    const t = e.touches[0];
+    if (downGuard && t && touch0.top <= 0 && t.clientY - touch0.y > 0 && t.clientY - touch0.y >= Math.abs(t.clientX - touch0.x) && downGuard()) e.preventDefault();
+  }, { passive: false, capture: true });
+  const free = () => { sideLock = false; downGuard = null; };
   document.addEventListener("touchend", free, { capture: true }); document.addEventListener("touchcancel", free, { capture: true });
 }
 function holdScroll(_e?: GestureResponderEvent) { sideLock = true; }

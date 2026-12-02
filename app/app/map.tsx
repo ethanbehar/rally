@@ -85,9 +85,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
 
   // ---- the sheet: four rests (tucked, peek, half, full). drag it from the handle, the search bar or the content;
   // it follows your finger and settles on whichever rest a flick was heading for ----
-  const TUCK = 86 + insets.bottom, PEEK = 132 + insets.bottom, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64);
+  const TUCK = 56, PEEK = 132 + insets.bottom, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64);
   const RESTS = [TUCK, PEEK, OPEN, FULL];
   const h = useRef(new Animated.Value(PEEK)).current;
+  const tuckP = useMemo(() => h.interpolate({ inputRange: [TUCK, PEEK], outputRange: [1, 0], extrapolate: "clamp" }), [h, TUCK, PEEK]);   // 1 when the card is down to just its search pill
   const at = useRef(PEEK);                       // where the sheet is resting
   const isOpen = useRef(false);
   const [full, setFull] = useState(false);       // the list inside only scrolls once the sheet is all the way up
@@ -317,10 +318,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         </Animated.View>
       ) : null}
       {/* the sheet */}
-      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
+      <Animated.View style={{ position: "absolute", left: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), right: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), bottom: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, insets.bottom + 10] }), height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
         {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
         <LinearGradient pointerEvents="none" colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 46 }} />
-        <View {...handle} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></View>
+        <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 4] }), opacity: tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></Animated.View>
         {/* something on the map is open: it takes the whole card (no search bar), with a round close button, the way Apple Maps does */}
         {detail ? (
           <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { clear(); settle(PEEK); }} style={({ pressed }) => ({ position: "absolute", top: 10, right: 12, zIndex: 4, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
@@ -328,12 +329,12 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </Pressable>
         ) : null}
         <View {...grip} style={detail ? { display: "none" } : undefined}>
-        <View style={{ marginHorizontal: 14, height: 48, borderRadius: 14, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, shadowColor: "#4E4440", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
+        <Animated.View style={{ marginHorizontal: tuckP.interpolate({ inputRange: [0, 1], outputRange: [14, 4] }), height: 48, borderRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [14, 24] }), backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, shadowColor: "#4E4440", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
           <Icon name="search" size={18} color={c.muted2} />
           <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={() => rec.remember(q)} onBlur={() => rec.remember(q)} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
             : <Pressable accessibilityLabel="Filter the map" hitSlop={8} onPress={() => { clear(); setListAll(true); snap(true); }}><Icon name="menu" size={17} color={c.muted2} /></Pressable>}
-        </View>
+        </Animated.View>
         </View>
         <View {...body} style={{ flex: 1 }}>
         <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 60 + insets.bottom, gap: 12 }}>

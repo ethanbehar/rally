@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
@@ -35,6 +35,8 @@ export default function Social() {
   const gone = (to: number) => Animated.timing(navGone, { toValue: to, duration: 320, useNativeDriver: false }).start();
   const drop = useDrop(FULL, () => { setMapOpen(true); gone(1); }, () => { setMapOpen(false); gone(0); });
   useEffect(() => () => navGone.setValue(0), []);
+  const dropRef = useRef(drop); dropRef.current = drop;
+  useFocusEffect(useCallback(() => () => { if (dropRef.current.down) dropRef.current.raise(); navGone.setValue(0); }, []));
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
@@ -166,7 +168,7 @@ export default function Social() {
           <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Icon name="edit" size={20} color={c.ink} /></Pressable>
         </Row>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
-        <ScrollView style={{ width: 68, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 200 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ width: 68, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
@@ -185,7 +187,7 @@ export default function Social() {
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
-          onScroll={(e) => { drop.onScroll(e); onNavScroll(e); const u = e.nativeEvent.contentOffset.y > 2; if (u !== under) setUnder(u); }}
+          onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const u = e.nativeEvent.contentOffset.y > 2; if (u !== under) setUnder(u); }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
           ListHeaderComponent={<View>
