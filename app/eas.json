@@ -6,6 +6,6 @@
     "production": { "autoIncrement": true }
   },
   "submit": {
-    "production": { "ios": { "ascAppId": "YOUR_APP_STORE_CONNECT_APP_ID" } }
+    "production": { "ios": { "ascAppId": "6841739738" } }
   }
 }
