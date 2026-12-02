@@ -205,11 +205,16 @@ export function Chip({ label, on, onPress, icon, asis }: { label: string; on?: b
 }
 
 /** A pressable that sinks slightly under the finger and springs back. */
-export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, disabled, label }: { children: ReactNode; onPress?: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; scale?: number; disabled?: boolean; label?: string }) {
+export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, disabled, label, delayLongPress = 320 }: { children: ReactNode; onPress?: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; scale?: number; disabled?: boolean; label?: string; delayLongPress?: number }) {
   const v = useRef(new Animated.Value(1)).current;
-  const to = (n: number) => Animated.spring(v, { toValue: n, useNativeDriver: native, speed: 40, bounciness: n === 1 ? 10 : 0 }).start();
+  const held = useRef(false);
+  const to = (n: number, bounce = n === 1 ? 10 : 0) => Animated.spring(v, { toValue: n, useNativeDriver: native, speed: 40, bounciness: bounce }).start();
+  // pressing sinks the card a little; holding long enough for the menu lifts it up past its size, the way a picked-up card feels
+  const hold = onLongPress ? () => { held.current = true; thump(); to(1.035, 12); onLongPress(); } : undefined;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} onLongPress={onLongPress ? () => { thump(); onLongPress(); } : undefined} onPressIn={() => to(scale)} onPressOut={() => to(1)}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} delayLongPress={delayLongPress}
+      onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} onLongPress={hold}
+      onPressIn={() => { held.current = false; to(scale); }} onPressOut={() => { if (held.current) setTimeout(() => to(1), 140); else to(1); }}>
       <Animated.View style={[style, { transform: [{ scale: v }] }]}>{children}</Animated.View>
     </Pressable>
   );

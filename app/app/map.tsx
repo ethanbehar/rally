@@ -165,8 +165,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
             <View style={{ alignItems: "center" }}>
               <View style={{ borderRadius: 28, borderWidth: 3, borderColor: who?.user_id === l.user_id || nearLoc?.user_id === l.user_id ? c.rose : "#f3ece0", transform: [{ scale: nearLoc?.user_id === l.user_id ? 1.18 : 1 }] }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
-              {label(firstName(l.user?.full_name))}
-              {l.heading && who?.user_id !== l.user_id ? <View style={{ marginTop: 2, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.78)" }}><T size={10} weight="bold" color="#fffdf6" asis>→ {l.heading}</T></View> : null}
+              {open ? label(firstName(l.user?.full_name)) : null}
+              {open && l.heading && who?.user_id !== l.user_id ? <View style={{ marginTop: 2, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.78)" }}><T size={10} weight="bold" color="#fffdf6" asis>→ {l.heading}</T></View> : null}
               {who?.user_id === l.user_id && l.heading ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>heading to {l.heading}</T></View> : null}
               {who?.user_id === l.user_id && l.place_name ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>at {l.place_name} · {ago(l.updated_at)}</T></View> : null}
             </View>

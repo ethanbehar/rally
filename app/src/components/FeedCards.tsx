@@ -12,7 +12,7 @@ import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { useFriendLocations, useMe } from "@/hooks/data";
-import { Avatar, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
+import { Avatar, Bounce, Button, Card, Faces, Name, Row, T, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
 import { MapWindow } from "./MiniMap";
 import { placed } from "@/lib/places";
@@ -64,7 +64,7 @@ export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { 
   // the prototype's event card: a tall poster with the details and glass buttons laid over it, then the caption below
   const glass = { height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   return (
-    <Pressable onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} delayLongPress={320} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+    <Bounce scale={0.975} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: 14, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       <View style={{ height: uri ? 470 : 300, backgroundColor: c.blue }}>
         {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
@@ -102,7 +102,7 @@ export function EventCard({ item, onSave, onMenu }: { item: Extract<FeedItem, { 
         {e.description ? <T size={14} weight="regular" lines={2} asis><Name>{hostName}</Name> {e.description}</T> : null}
         <T size={12} color={c.muted}>{agoLabel(e.created_at)}</T>
       </View>
-    </Pressable>
+    </Bounce>
   );
 }
 

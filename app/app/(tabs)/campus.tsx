@@ -165,7 +165,7 @@ export default function Campus() {
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 250 + insets.top }}>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
             <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
-            <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 1]} style={FILL} />
+            <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
           </View>
           <View style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
             <View style={{ height: 42 }} />

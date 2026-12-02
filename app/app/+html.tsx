@@ -9,7 +9,7 @@ const CSS = [
   // phones must not enlarge text on their own: it breaks every measured layout
   "html,body,body *{-webkit-text-size-adjust:100%;text-size-adjust:100%}",
   "body{touch-action:manipulation}",
-  "[role=button]:not([aria-disabled=true]):active,[role=tab]:active,[role=link]:active{filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
+  "[role=button]:not([aria-disabled=true]):active,[role=tab]:active,[role=link]:active,[tabindex=\"0\"]:not(input):not(textarea):active{filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
   "svg{stroke-linecap:round;stroke-linejoin:round}",
   "input:focus,textarea:focus{outline:none}",
   "img{-webkit-user-drag:none;-webkit-touch-callout:none}",
