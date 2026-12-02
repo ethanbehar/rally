@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
-import { Avatar, Button, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Row, Sheet, T, useToast } from "@/components/ui";
 import { placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
@@ -81,17 +82,41 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     }
   }, [until, me.data?.location_mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- the sheet: a low "peek" and a half-screen "open", dragged by its handle ----
-  const PEEK = 118 + insets.bottom, OPEN = Math.round((winH || 800) * 0.62);
+  // ---- the sheet: four rests (tucked, peek, half, full). drag it from the handle, the search bar or the content;
+  // it follows your finger and settles on whichever rest a flick was heading for ----
+  const TUCK = 86 + insets.bottom, PEEK = 132 + insets.bottom, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64);
+  const RESTS = [TUCK, PEEK, OPEN, FULL];
   const h = useRef(new Animated.Value(PEEK)).current;
+  const at = useRef(PEEK);                       // where the sheet is resting
   const isOpen = useRef(false);
-  const drag = useRef({ y: 0, from: PEEK });
-  const snap = (open: boolean) => { isOpen.current = open; Animated.timing(h, { toValue: open ? OPEN : PEEK, duration: 360, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); };
-  const handle = {
-    onTouchStart: (e: any) => { drag.current = { y: pageY(e), from: isOpen.current ? OPEN : PEEK }; },
-    onTouchMove: (e: any) => { h.setValue(Math.max(PEEK, Math.min(OPEN + 40, drag.current.from + (drag.current.y - pageY(e))))); },
-    onTouchEnd: (e: any) => { const d = drag.current.y - (e.nativeEvent?.changedTouches?.[0]?.pageY ?? drag.current.y); snap(Math.abs(d) < 6 ? !isOpen.current : d > 0); },
+  const [full, setFull] = useState(false);       // the list inside only scrolls once the sheet is all the way up
+  const settle = (to: number) => { at.current = to; isOpen.current = to >= OPEN; setFull(to >= FULL); Animated.spring(h, { toValue: to, useNativeDriver: false, speed: 16, bounciness: 5 }).start(); };
+  const snap = (open: boolean) => settle(open ? Math.max(OPEN, at.current) : PEEK);
+  const drag = useRef({ y: 0, t: 0, from: PEEK, on: false, last: 0, lastT: 0, v: 0, top: true });
+  const scrollTop = useRef(0);
+  const begin = (e: any) => { const y = pageY(e); drag.current = { y, t: Date.now(), from: at.current, on: false, last: y, lastT: Date.now(), v: 0, top: scrollTop.current <= 0 }; };
+  const moveBy = (e: any, always: boolean) => {
+    const d = drag.current, y = pageY(e), dy = y - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) < 6) return;
+      // from the content: pulling down only takes over at the top of the list; pushing up only until the sheet is full
+      if (!always && ((dy > 0 && !d.top) || (dy < 0 && d.from >= FULL))) return;
+      d.on = true;
+    }
+    const now = Date.now(); if (now > d.lastT) d.v = (y - d.last) / (now - d.lastT); d.last = y; d.lastT = now;
+    const raw = d.from - dy;
+    h.setValue(raw > FULL ? FULL + (raw - FULL) * 0.25 : raw < TUCK ? TUCK - (TUCK - raw) * 0.25 : raw);
   };
+  const endDrag = (tapToggles: boolean) => {
+    const d = drag.current;
+    if (!d.on) { if (tapToggles) settle(at.current >= OPEN ? PEEK : OPEN); return; }
+    d.on = false;
+    const here = d.from - (d.last - d.y), aim = here - d.v * 220;   // a flick carries about a fifth of a second further
+    settle(RESTS.reduce((b, r) => (Math.abs(r - aim) < Math.abs(b - aim) ? r : b), RESTS[0]));
+  };
+  const handle = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, true), onTouchEnd: () => endDrag(true), onTouchCancel: () => endDrag(false) };
+  const grip = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, true), onTouchEnd: () => endDrag(false), onTouchCancel: () => endDrag(false) };
+  const body = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, false), onTouchEnd: () => endDrag(false), onTouchCancel: () => endDrag(false) };
   const close = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace("/social")));
   const { width: winW } = useWindowDimensions(); winRef.current = winW || 390;
   const backPan = useMemo(() => PanResponder.create({
@@ -122,6 +147,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const [away, setAway] = useState(false);
   const offCampus = out.filter((l) => Math.hypot((l.lat - CAMPUS.latitude) * 111, (l.lng - CAMPUS.longitude) * 81.5) > 2.2);
   const seeAway = () => { setAway(true); flying.current = Date.now(); setTimeout(() => map.current?.fitToCoordinates?.([CAMPUS, ...offCampus.map((l) => ({ latitude: l.lat, longitude: l.lng }))], { edgePadding: { top: 120, right: 60, bottom: 220, left: 60 }, animated: true }), 60); };
+  // jump straight to a friend who's off the map: the campus limit lifts, then the map lands on them with their card up
+  const jumpTo = (l: any) => { setAway(true); setEv(null); setPinSel(null); setTaskSel(null); setWho(l); flying.current = Date.now(); setTimeout(() => { map.current?.animateToRegion?.({ latitude: l.lat, longitude: l.lng, latitudeDelta: 0.012, longitudeDelta: 0.012 }, 0); snap(true); }, 80); };
   const backHome = () => { flying.current = Date.now(); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
   const nearLoc = near && !whoSel && !ev && !pinSel && !taskSel ? out.find((l) => l.user_id === near) ?? null : null;
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
@@ -138,7 +165,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const together = who?.place_name ? shown.filter((l) => l.place_name === who.place_name && l.user_id !== who.user_id) : [];
   const hit = (s?: string | null) => (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
   const found = q.trim() ? [
-    ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.heading ? "heading to " + l.heading : l.place_name ?? "on campus", go: () => openFriend(l) })),
+    ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.heading ? "near " + l.heading : l.place_name ?? "on campus", go: () => openFriend(l) })),
     ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.id, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),
     ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${dollars(t.pay_cents)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
     ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { clear(); setPinSel(p.id); fly(p.lat, p.lng); snap(true); } })),
@@ -162,6 +189,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     } catch (e) { toast(friendlyError(e)); }
   };
   const glass = { backgroundColor: "rgba(210,220,224,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) };
+  const glossy = Platform.OS === "web";
   const round = { width: 46, height: 46, borderRadius: 23, alignItems: "center" as const, justifyContent: "center" as const, ...glass };
   const label = (text: string) => <T size={12} weight="bold" color="#fffdf6" asis lines={1} style={{ marginTop: 3, textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{text}</T>;
   const tile = { height: 62, borderRadius: 18, alignItems: "center" as const, justifyContent: "center" as const, gap: 3, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
@@ -175,8 +203,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             <View style={{ alignItems: "center" }}>
               <View style={{ borderRadius: 28, borderWidth: 3, borderColor: who?.user_id === l.user_id || nearLoc?.user_id === l.user_id ? c.rose : "#f3ece0", transform: [{ scale: nearLoc?.user_id === l.user_id ? 1.18 : 1 }] }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
               {open ? label(firstName(l.user?.full_name)) : null}
-              {open && l.heading && who?.user_id !== l.user_id ? <View style={{ marginTop: 2, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.78)" }}><T size={10} weight="bold" color="#fffdf6" asis>→ {l.heading}</T></View> : null}
-              {who?.user_id === l.user_id && l.heading ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>heading to {l.heading}</T></View> : null}
+              {open && l.heading && who?.user_id !== l.user_id ? <View style={{ marginTop: 2, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.78)" }}><Row gap={3}><Icon name="walk" size={10} color="#fffdf6" stroke={2.4} /><T size={10} weight="bold" color="#fffdf6" asis>near {l.heading}</T></Row></View> : null}
+              {who?.user_id === l.user_id && l.heading ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><Row gap={4}><Icon name="walk" size={11} color="#4E4440" stroke={2.4} /><T size={11} weight="bold" color="#4E4440" asis>near {l.heading}</T></Row></View> : null}
               {who?.user_id === l.user_id && l.place_name ? <View style={{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color="#4E4440" asis>at {l.place_name} · {ago(l.updated_at)}</T></View> : null}
             </View>
           </Marker>
@@ -228,11 +256,30 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           <T size={14} weight="bold" color="#e9edf5">finding everyone…</T>
         </View>
       ) : null}
-      {/* friends who are sharing from off campus, and the way back */}
-      {ready && (offCampus.length || away) ? (
-        <Pressable accessibilityLabel={away ? "Back to campus" : "See friends who are off campus"} onPress={away ? backHome : seeAway} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: away ? 12 : 5, paddingRight: 12, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
-          {away ? <Icon name="back" size={13} color="#4E4440" /> : <View style={{ flexDirection: "row" }}>{offCampus.slice(0, 3).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 13, borderWidth: 1.5, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={22} /></View>)}</View>}
-          <T size={12.5} weight="bold" color="#4E4440">{away ? "back to campus" : `${offCampus.length} ${offCampus.length === 1 ? "friend" : "friends"} off campus`}</T>
+      {/* friends sharing from further away sit on the edge of the map, on the side they're actually on.
+          tap one and the map jumps to them; "back to campus" brings you home. */}
+      {ready && open && !away ? offCampus.slice(0, 6).map((l, i) => {
+        const dx = (l.lng - CAMPUS.longitude) * 81.5, dy = (l.lat - CAMPUS.latitude) * 111;   // km east and north of campus
+        const km = Math.hypot(dx, dy), ux = dx / km, uy = -dy / km;                             // screen y runs downward
+        const W = winRef.current, top = insets.top + 118, bot = winH - 240, cx = W / 2, cy = (top + bot) / 2;
+        const hw = W / 2 - 34, hh = (bot - top) / 2;
+        const k = Math.min(hw / Math.max(Math.abs(ux), 0.001), hh / Math.max(Math.abs(uy), 0.001));
+        const x = cx + ux * k, y = cy + uy * k + (i % 2 ? 26 : -26) * Math.floor((i + 1) / 2) * (Math.abs(ux) > Math.abs(uy) ? 1 : 0);
+        const mi = km * 0.621;
+        return (
+          <Pressable key={l.user_id} accessibilityLabel={`Jump to ${l.user?.full_name ?? "friend"}`} onPress={() => jumpTo(l)}
+            style={({ pressed }) => ({ position: "absolute", left: x - 27, top: y - 27, alignItems: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            <View style={{ borderRadius: 28, borderWidth: 3, borderColor: "#f3ece0", shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
+            <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.96)" }}>
+              <T size={10.5} weight="bold" color="#4E4440" asis>{mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi {Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? "→" : "←") : (uy > 0 ? "↓" : "↑")}</T>
+            </View>
+          </Pressable>
+        );
+      }) : null}
+      {ready && away ? (
+        <Pressable accessibilityLabel="Back to campus" onPress={backHome} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: 12, paddingRight: 12, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+          <Icon name="back" size={13} color="#4E4440" />
+          <T size={12.5} weight="bold" color="#4E4440">back to campus</T>
         </Pressable>
       ) : null}
       {/* whoever the map is centred nearest: tap for their card */}
@@ -246,20 +293,30 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         </Animated.View>
       ) : null}
       {/* the sheet */}
-      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden" }}>
-        <View {...handle} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.line }} /></View>
+      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
+        {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
+        <LinearGradient pointerEvents="none" colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 46 }} />
+        <View {...handle} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></View>
+        <View {...grip}>
         <View style={{ marginHorizontal: 14, height: 48, borderRadius: 14, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, shadowColor: "#4E4440", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
           <Icon name="search" size={18} color={c.muted2} />
           <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={() => rec.remember(q)} onBlur={() => rec.remember(q)} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
             : <Pressable accessibilityLabel="Filter the map" hitSlop={8} onPress={() => { clear(); setListAll(true); snap(true); }}><Icon name="menu" size={17} color={c.muted2} /></Pressable>}
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 60 + insets.bottom, gap: 12 }}>
+        </View>
+        <View {...body} style={{ flex: 1 }}>
+        <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 60 + insets.bottom, gap: 12 }}>
           {!q.trim() && rec.recent.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
               {rec.recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
               <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={rec.clear} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
             </View>
+          ) : null}
+          {!q.trim() && (who || ev || selectedTask || pinSel) ? (
+            <Pressable accessibilityLabel="Back" hitSlop={8} onPress={() => { clear(); settle(PEEK); }} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingRight: 10, opacity: pressed ? 0.6 : 1 })}>
+              <Icon name="back" size={14} color={c.muted2} stroke={2.4} /><T size={14} weight="bold" color={c.muted2}>back</T>
+            </Pressable>
           ) : null}
           {q.trim() ? (
             found.length ? found.map((f) => (
@@ -395,7 +452,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                       <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ width: 70, alignItems: "center", gap: 2 }}>
                         <View style={{ borderRadius: 36, borderWidth: 3, borderColor: "#f3e6d6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={58} /></View>
                         <T size={13} weight="bold" asis lines={1}>{firstName(l.user?.full_name)}</T>
-                        <T size={11.5} color={c.muted2} asis lines={1}>{l.heading ? "→ " + l.heading : l.place_name ?? "on campus"}</T>
+                        <T size={11.5} color={c.muted2} asis lines={1}>{whereText(l)}</T>
                       </Pressable>
                     ))}
                   </ScrollView>
@@ -423,6 +480,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </>
           )}
         </ScrollView>
+        </View>
       </Animated.View>
       </Animated.View>
 
