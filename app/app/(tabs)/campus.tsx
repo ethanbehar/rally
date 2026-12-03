@@ -208,6 +208,27 @@ export default function Campus() {
     </Row>
   );
 
+  /** "trending this week": big cards across the top of every category, the same as on deals */
+  const trendRow = (<View style={{ gap: 10, marginBottom: 4 }}>
+            <Row gap={6}><Icon name="star" size={14} color={c.roseInk} /><T size={15} weight="black">trending this week</T></Row>
+            <ScrollView ref={hotRef} key={listSeg} horizontal showsHorizontalScrollIndicator={false} snapToInterval={hotW + 10} decelerationRate="fast" onLayout={() => { if (hotStart) setTimeout(() => hotRef.current?.scrollTo({ x: hotStart * (hotW + 10), animated: false }), 0); }} contentOffset={{ x: hotStart * (hotW + 10), y: 0 }} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
+              {hot.map((h) => (
+                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => h.go && router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+                  <LinearGradient colors={WASH[h.wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
+                  {h.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
+                  <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.7)"]} locations={[0, 0.45, 1]} style={FILL} />
+                  <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
+                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: 7, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color="#4E4440">{h.tag}</T></View> : null}
+                  <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
+                    <T size={22} weight="display" color={cream} asis lines={2}>{h.title}</T>
+                    {h.sub ? <T size={13} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
+                  </View>
+                </Bounce>
+              ))}
+            </ScrollView>
+            {listSeg === "activities" ? null : <T size={15} weight="black" style={{ marginTop: 6 }}>all {CAT[listSeg].title}</T>}
+          </View>
+  );
   if (town) return (
     <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/you")} prev={() => router.navigate("/social")} nextTab prevTab>
       <LocalExplore top={Math.max(insets.top - 12, 6)} />
@@ -217,7 +238,7 @@ export default function Campus() {
     <WentHost>
     <TabIn style={{ backgroundColor: c.bg }}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
-      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + SUBS.length - 1) % SUBS.length])} nextTab={seg === "home"} prevTab={seg === "home"}>
+      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + SUBS.length - 1) % SUBS.length])} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"}>
       {showHome ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <>
@@ -370,13 +391,9 @@ export default function Campus() {
         </>
       ) : (
       <View style={{ flex: 1 }}>
-      <Hero height={150} photo={publicUrl("media", banner) ?? BANNERS.campus}>
-        {titleBlock}
-        <View style={{ height: 14 }} />
-        {searchBar}
-      </Hero>
-      <View style={{ flex: 1, marginTop: -22, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, overflow: "hidden" }}>
-      <View style={{ paddingHorizontal: 12, paddingTop: 12, zIndex: 5 }}>
+      {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
+      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 6, zIndex: 5 }}>
         <Row gap={8}>
           <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
           {/* the title is the switcher: tap it to jump to another category */}
@@ -389,6 +406,7 @@ export default function Campus() {
             <Icon name={CAT[listSeg].icon} size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{CAT[listSeg].action}</T>
           </Pressable>
         </Row>
+        {q.trim() ? <View style={{ marginTop: 10 }}>{searchBar}</View> : null}
         {listSeg === "orgs" && orgCats.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
             {["all", ...orgCats].map((k) => (
@@ -409,33 +427,13 @@ export default function Campus() {
           </View>
         ) : null}
       </View>
-      {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} /></View> : listSeg === "activities" ? <View style={{ flex: 1 }}><ActivitiesPage focus={hotFor("activities")[hotStart]?.id} /></View> : (
+      {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} /></View> : listSeg === "activities" ? <View style={{ flex: 1 }}><ActivitiesPage focus={hotFor("activities")[hotStart]?.id} header={hot.length ? trendRow : null} /></View> : (
       <FlatList
         data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => o.category === orgCat) : data) as any[]}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 120 }}
         onScrollBeginDrag={() => setMenu(false)}
-        ListHeaderComponent={hot.length && !q.trim() ? (
-          <View style={{ gap: 10, marginBottom: 4 }}>
-            <Row gap={6}><Icon name="star" size={14} color={c.roseInk} /><T size={15} weight="black">trending this week</T></Row>
-            <ScrollView ref={hotRef} key={listSeg} horizontal showsHorizontalScrollIndicator={false} snapToInterval={hotW + 10} decelerationRate="fast" onLayout={() => { if (hotStart) setTimeout(() => hotRef.current?.scrollTo({ x: hotStart * (hotW + 10), animated: false }), 0); }} contentOffset={{ x: hotStart * (hotW + 10), y: 0 }} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
-              {hot.map((h) => (
-                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => h.go && router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
-                  <LinearGradient colors={WASH[h.wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
-                  {h.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
-                  <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.7)"]} locations={[0, 0.45, 1]} style={FILL} />
-                  <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
-                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: 7, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color="#4E4440">{h.tag}</T></View> : null}
-                  <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
-                    <T size={22} weight="display" color={cream} asis lines={2}>{h.title}</T>
-                    {h.sub ? <T size={13} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
-                  </View>
-                </Bounce>
-              ))}
-            </ScrollView>
-            <T size={15} weight="black" style={{ marginTop: 6 }}>all {CAT[listSeg].title}</T>
-          </View>
-        ) : null}
+        ListHeaderComponent={hot.length && !q.trim() ? trendRow : null}
         ListEmptyComponent={<Empty title="nothing here yet" />}
         renderItem={({ item }) =>
           listSeg === "tasks" ? <TaskCard task={item} /> :

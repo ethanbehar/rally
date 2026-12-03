@@ -432,7 +432,13 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       const go = c.dx < -64 || (c.v < -0.45 && c.dx < -24) ? fn.current.next : c.dx > 64 || (c.v > 0.45 && c.dx > 24) ? fn.current.prev : null;
       if (fn.current.follow && go) {
         const W = Dimensions.get("window").width;
-        Animated.timing(x, { toValue: c.dx < 0 ? -W : W, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => { go(); setTimeout(() => x.setValue(0), 400); });
+        const out = c.dx < 0 ? -W : W;
+        Animated.timing(x, { toValue: out, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
+          go();
+          // the next page comes in from the other side, so it feels like pulling one page over to the next
+          x.setValue(-out);
+          requestAnimationFrame(() => Animated.timing(x, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start());
+        });
         return;
       }
       back();

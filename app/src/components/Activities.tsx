@@ -204,7 +204,7 @@ function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
 const FILTERS: [string, string][] = [["all", "all"], ["mine", "on my list"], ["done", "crossed off"], ["farm", "farms"], ["outdoors", "outdoors"], ["gym", "gyms"], ["food", "food"], ["date", "date ideas"], ["rain", "rainy day"], ["fun", "nights out"]];
 
 /** The activities page on campus: your nudge, then everything to do, most popular first. */
-export function ActivitiesPage({ focus }: { focus?: string | null }) {
+export function ActivitiesPage({ focus, header }: { focus?: string | null; header?: React.ReactNode }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["activities"], queryFn: api.activities });
   const [f, setF] = useState("all");
@@ -219,8 +219,9 @@ export function ActivitiesPage({ focus }: { focus?: string | null }) {
   const chips = FILTERS.filter(([k]) => k === "all" || k === "mine" || k === "done" || all.some((a) => a.tags.includes(k) || a.category === k));
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 130 }}>
+      {header}
       <WentNudge />
-      <QuestBanner />
+      <T size={15} weight="black" style={{ marginTop: 4 }}>all activities</T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
         {chips.map(([k, l]) => (
           <Pressable key={k} accessibilityState={{ selected: f === k }} onPress={() => setF(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 999, justifyContent: "center", borderWidth: 1.5, borderColor: f === k ? c.ink : c.line, backgroundColor: f === k ? c.ink : "transparent" }}>

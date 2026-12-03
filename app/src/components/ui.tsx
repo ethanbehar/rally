@@ -119,9 +119,9 @@ function PushIn({ children }: { children: ReactNode }) {
 }
 
 /** A tab's content fades up a few points each time the tab is opened. */
-export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean }) {
+export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab, follow }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean; follow?: boolean }) {
   // swipe sideways to the page next door; at either end the page gives a little and springs back
-  const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab });
+  const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab }, follow);
   const path = usePathname();
   const at = TAB_PAGES.findIndex((t) => (t.path === "/" ? path === "/" : path.startsWith(t.path)));
   return (
