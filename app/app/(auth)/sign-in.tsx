@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Button, Field, Screen, Sheet, T, useToast, Row } from "@/components/ui";
 import * as api from "@/lib/api";
@@ -32,8 +32,18 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
+  const emailNow = email;
   const link = useLocalSearchParams<{ email?: string; code?: string; prefill?: string }>();
-  useEffect(() => { if (link.prefill && !link.email) setEmail(link.prefill.trim().toLowerCase()); }, [link.prefill]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // arriving from "get rally" with the email already typed and checked: send the code straight away, rather than
+  // asking for the same email a second time (the review address signs in with a password, so it just fills in)
+  const prefilled = useRef(false);
+  useEffect(() => {
+    const e = (link.prefill ?? "").trim().toLowerCase();
+    if (!e || link.email || prefilled.current) return;
+    prefilled.current = true;
+    setEmail(e);
+    if (e !== REVIEW && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e)) void send(e);
+  }, [link.prefill]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const e = (link.email ?? "").trim().toLowerCase();
     const k = (link.code ?? "").replace(/\D/g, "").slice(0, 6);
@@ -62,7 +72,8 @@ export default function SignIn() {
     try { await api.signInPassword(email, pass); } catch { toast("that password didn't work"); } finally { setBusy(false); }
   };
 
-  const send = async () => {
+  const send = async (to?: string) => {
+    const email = (to ?? emailNow).trim();
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { toast("that doesn't look like an email"); return; }
     setBusy(true);
     // a school that isn't on rally yet goes to its waitlist instead of an error
@@ -129,13 +140,13 @@ export default function SignIn() {
             </View>
             {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
             <MailButton email={email} />
-            <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={send} style={({ pressed }) => ({ height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+            <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={() => send()} style={({ pressed }) => ({ height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
               <T size={14} weight="bold" color={wait ? c.muted : c.ink}>{wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
             </Pressable>
             <Pressable onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
           </View>
         ) : (
-          <Button label="send code" onPress={send} loading={busy} />
+          <Button label="send code" onPress={() => send()} loading={busy} />
         )}
         <T size={12.5} color={c.muted2}>
           by continuing you confirm you're 18 or older and agree to the{" "}
