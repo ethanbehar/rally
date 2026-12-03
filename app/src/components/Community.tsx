@@ -23,7 +23,7 @@ const GUIDE: [string, string][] = [["holiday", "holidays"], ["outdoors", "beache
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 type Page = "home" | "jobs" | "pros" | "guide";
-const PAGES: [Page, string, IconName][] = [["home", "home", "home"], ["jobs", "jobs", "dollar"], ["pros", "pros", "verified"], ["guide", "what's on", "cal"]];
+const PAGES: [Page, string, IconName][] = [["home", "home", "home"], ["pros", "pros", "verified"], ["jobs", "jobs", "dollar"], ["guide", "what's on", "cal"]];
 
 /** The Troy community, for admins while it takes shape. Same shape as the campus app (pages along a bar at the
  *  bottom, swipe between them) in its own forest-and-moss look: home, jobs, trusted pros, and what's on. */
@@ -33,6 +33,7 @@ export function CommunityApp() {
   const school = useSchool();
   const town = (school.data?.city ?? "troy").split(",")[0].toLowerCase();
   const [page, setPage] = useState<Page>("home");
+  const [trade0, setTrade0] = useState("all");
   const [menu, setMenu] = useState(false);
   const i = PAGES.findIndex(([k]) => k === page);
   const side = useSideSwipe(i < PAGES.length - 1 ? () => setPage(PAGES[i + 1][0]) : null, i > 0 ? () => setPage(PAGES[i - 1][0]) : null);
@@ -41,9 +42,9 @@ export function CommunityApp() {
   if (admin.isLoading) return <View style={{ flex: 1, backgroundColor: K.bg }}><Loading /></View>;
   if (!admin.data) return <View style={{ flex: 1, backgroundColor: K.bg, paddingTop: insets.top + 40 }}><Empty title="not open yet" sub="the town side is coming later" /></View>;
   const sub: Record<Page, string> = {
-    home: "the people next door: get a job done by a student, find someone your neighbors trust, and know what's on around here.",
+    home: "who your neighbors actually hire, students who'll help out, and what's on around here.",
     jobs: "neighbors who need a hand, local shops with shifts, and students you can hire.",
-    pros: "painters, plumbers and contractors people around here would hire again.",
+    pros: "painters, plumbers and contractors neighbors have used and would hire again.",
     guide: "fireworks, beaches, festivals and leagues, all year.",
   };
   return (
@@ -62,7 +63,7 @@ export function CommunityApp() {
           <T size={page === "home" ? 15 : 14} color="#C9D6CC">{sub[page]}</T>
         </View>
         <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
-          {page === "home" ? <Home go={setPage} /> : page === "jobs" ? <Hire /> : page === "pros" ? <Pros /> : <Guide />}
+          {page === "home" ? <Home go={(p, t) => { setTrade0(t ?? "all"); setPage(p); }} /> : page === "jobs" ? <Hire /> : page === "pros" ? <Pros trade0={trade0} /> : <Guide />}
         </View>
       </ScrollView>
       {/* the page bar, like campus: a floating pill along the bottom */}
@@ -85,7 +86,7 @@ export function CommunityApp() {
 }
 
 /** Home: a little of everything, each with a way into its page. */
-function Home({ go }: { go: (p: Page) => void }) {
+function Home({ go }: { go: (p: Page, trade?: string) => void }) {
   const jobs = useQuery({ queryKey: ["townJobs"], queryFn: api.townJobs });
   const pros = useQuery({ queryKey: ["localPros"], queryFn: api.localPros });
   const guide = useQuery({ queryKey: ["townGuide"], queryFn: api.townGuide });
@@ -100,6 +101,19 @@ function Home({ go }: { go: (p: Page) => void }) {
   if (jobs.isLoading) return <Loading />;
   return (
     <>
+      {head("who's good around here", "pros", (pros.data ?? []).length)}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {TRADES.slice(0, 8).map(([k, l]) => (
+          <Pressable key={k} onPress={() => go("pros", k)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: pressed ? K.line : K.moss })}><T size={13} weight="bold" color={K.mossInk}>{l}</T></Pressable>
+        ))}
+      </View>
+      {(pros.data ?? []).slice(0, 3).map((p) => (
+        <Pressable key={p.id} onPress={() => go("pros", p.trade)} style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
+          <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: K.moss, alignItems: "center", justifyContent: "center" }}><Icon name="verified" size={18} color={K.mossInk} /></View>
+          <View style={{ flex: 1 }}><T size={15} weight="black" color={K.ink} asis lines={1}>{p.name}</T><T size={12.5} color={K.muted} asis>{p.trade}{p.again != null ? ` · ${p.again}% would hire again` : ""}</T></View>
+          <T size={18} weight="display" color={K.mossInk}>{p.vouches}</T>
+        </Pressable>
+      ))}
       {head("neighbors need a hand", "jobs", (jobs.data ?? []).filter((j) => !j.business).length)}
       {neighbors.map((j) => <JobCard key={j.id} j={j} compact />)}
       {shifts.length ? (
@@ -131,14 +145,6 @@ function Home({ go }: { go: (p: Page) => void }) {
           </ScrollView>
         </>
       ) : null}
-      {head("neighbors trust", "pros", (pros.data ?? []).length)}
-      {(pros.data ?? []).slice(0, 3).map((p) => (
-        <Pressable key={p.id} onPress={() => go("pros")} style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-          <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: K.moss, alignItems: "center", justifyContent: "center" }}><Icon name="verified" size={18} color={K.mossInk} /></View>
-          <View style={{ flex: 1 }}><T size={15} weight="black" color={K.ink} asis lines={1}>{p.name}</T><T size={12.5} color={K.muted} asis>{p.trade}{p.again != null ? ` · ${p.again}% would hire again` : ""}</T></View>
-          <T size={18} weight="display" color={K.mossInk}>{p.vouches}</T>
-        </Pressable>
-      ))}
       {soon.length ? head("coming up around here", "guide") : null}
       {soon.map((g) => (
         <View key={g.id} style={[box, { gap: 4, borderColor: K.amber }]}>
@@ -238,22 +244,27 @@ function Hire() {
   );
 }
 
-function Pros() {
+function Pros({ trade0 = "all" }: { trade0?: string }) {
   const toast = useToast();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["localPros"], queryFn: api.localPros });
-  const [trade, setTrade] = useState<string>("all");
+  const [trade, setTrade] = useState<string>(trade0);
+  const [find, setFind] = useState("");
   const [add, setAdd] = useState(false);
   const [f, setF] = useState({ name: "", trade: "painter", area: "", phone: "", website: "", about: "" });
   const [vouch, setVouch] = useState<api.LocalPro | null>(null);
   const [v, setV] = useState({ again: true, fair: 2 as number | null, note: "", job: "" });
   const [openId, setOpenId] = useState<string | null>(null);
-  const list = (q.data ?? []).filter((p) => trade === "all" || p.trade === trade);
+  const term = find.trim().toLowerCase();
+  const list = (q.data ?? []).filter((p) => (trade === "all" || p.trade === trade) && (!term || `${p.name} ${p.trade} ${p.area ?? ""} ${p.about ?? ""} ${p.notes.map((n) => `${n.job ?? ""} ${n.note ?? ""}`).join(" ")}`.toLowerCase().includes(term)));
+  // the quick way: you've hired them and would again. details are optional
+  const quick = async (p: api.LocalPro) => { try { await api.vouchPro(p.id, { again: true, fair: null, note: null, job: null }); qc.invalidateQueries({ queryKey: ["localPros"] }); toast(`vouched for ${p.name}`); } catch (e) { toast(friendlyError(e)); } };
   return (
     <>
-      <View style={[box, { backgroundColor: K.forest, borderColor: K.forest, gap: 6 }]}>
-        <T size={18} weight="black" color="#F3F1EA">who did your neighbors hire?</T>
-        <T size={14} color="#C9D6CC">painters, plumbers, contractors that people around here have actually used, would hire again, and say charged a fair price.</T>
+      <View style={{ minHeight: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: K.card, borderWidth: 1, borderColor: K.line }}>
+        <Icon name="search" size={17} color={K.mossInk} />
+        <TextInput accessibilityLabel="Search pros" value={find} onChangeText={setFind} placeholder="painter, basement leak, movers…" placeholderTextColor={K.muted} style={{ flex: 1, minHeight: 46, fontSize: 16, color: K.ink, fontFamily: fonts.body }} />
+        {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={K.muted} /></Pressable> : null}
       </View>
       <Chips list={TRADES} value={trade as never} onChange={setTrade} />
       {q.isLoading ? <Loading /> : !list.length ? <Empty title="no one here yet" sub="add someone you've hired and vouch for them" /> : list.map((p) => (
@@ -268,6 +279,12 @@ function Pros() {
           <Row gap={6} style={{ flexWrap: "wrap" }}>
             {p.again != null ? <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 8, backgroundColor: K.moss, justifyContent: "center" }}><T size={12} weight="bold" color={K.mossInk}>{p.again}% would hire again</T></View> : null}
             {p.fair != null ? <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 8, backgroundColor: "#F5E6CC", justifyContent: "center" }}><T size={12} weight="bold" color={K.amberInk}>{p.fair >= 2.5 ? "a good deal" : p.fair >= 1.6 ? "fair price" : "on the pricey side"}</T></View> : null}
+            <View style={{ flex: 1 }} />
+            {p.mine ? <Row gap={4}><Icon name="check" size={13} color={K.mossInk} stroke={2.8} /><T size={12.5} weight="bold" color={K.mossInk}>you vouched</T></Row> : (
+              <Pressable accessibilityLabel={`I've hired ${p.name} and would again`} onPress={(e) => { e.stopPropagation?.(); quick(p); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#253b2e" : K.forest })}>
+                <Icon name="check" size={12} color="#F3F1EA" stroke={2.8} /><T size={12.5} weight="bold" color="#F3F1EA">hired them</T>
+              </Pressable>
+            )}
           </Row>
           {openId === p.id ? (
             <View style={{ gap: 8 }}>
@@ -276,7 +293,7 @@ function Pros() {
               <Row gap={8}>
                 {p.phone ? <Button small kind="outline" icon="phone" label="call" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${p.phone}`)} /> : null}
                 {p.website ? <Button small kind="outline" label="website" style={{ flex: 1 }} onPress={() => Linking.openURL(/^https?:/.test(p.website!) ? p.website! : `https://${p.website}`)} /> : null}
-                <Button small label={p.mine ? "update your vouch" : "vouch for them"} style={{ flex: 1 }} onPress={() => { setVouch(p); setV({ again: true, fair: 2, note: "", job: "" }); }} />
+                <Button small label={p.mine ? "add details" : "vouch with details"} style={{ flex: 1 }} onPress={() => { setVouch(p); setV({ again: true, fair: 2, note: "", job: "" }); }} />
               </Row>
             </View>
           ) : null}
