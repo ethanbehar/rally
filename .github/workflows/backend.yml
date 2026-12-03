@@ -34,9 +34,11 @@ jobs:
       # code email, set here from docs/email/sign-in-code.html. That file is sent exactly as written, so it carries
       # no comments. It is the designed email minus what school mail filters object to: no links at all (the old button put the
       # address and code in a link, which reads as phishing), no hidden preview text, and no images (a picture loaded from a website is another thing filters count against a message).
-      # RPI's mail silently dropped the code email while its subject was "your rally code"; with "welcome to rally!"
-      # it arrives. The designed card version (table layout, colours, big code box) is dropped too, even with the new
-      # subject, so the body stays a few plain lines.
+      # What RPI's mail lets through was found one change at a time (Dec 2026). It silently drops the email (Resend
+      # still says "delivered") when the subject is "your rally code", when the body is the designed card (table
+      # layout, code in a bordered box, image), and when a coloured "rally" wordmark sits at the top. It accepts
+      # "welcome to rally!" with plain lines, a large code, and a cream rounded background. Change one thing at a time
+      # and test with a real RPI inbox before adding anything else.
       - name: Set both sign-in emails to the code email
         run: |
           jq -n --rawfile body docs/email/sign-in-code.html \
