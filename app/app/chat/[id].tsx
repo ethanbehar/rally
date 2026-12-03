@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Alert, Animated, Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Animated, Dimensions, Easing, Pressable, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
@@ -11,6 +11,7 @@ import { useFriendLocations, useFriends, useMe, useThread, useThreads } from "@/
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
+import { taskPay } from "@/lib/taskFlow";
 
 export default function Chat() {
   const c = useColors();
@@ -26,6 +27,10 @@ export default function Chat() {
   const here = chats.findIndex((x) => x.id === id);
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, undefined, true);
   const locs = useFriendLocations();
+  const aboutId = (th.data as any)?.about_task as string | null | undefined;
+  const about = useQuery({ queryKey: ["task", aboutId], queryFn: () => api.task(aboutId!), enabled: !!aboutId });
+  // the chat slides in from the right when it opens (it used to just appear)
+  useEffect(() => { const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const homeId = (th.data as any)?.home_id as string | null | undefined;
@@ -43,6 +48,18 @@ export default function Chat() {
   if (t.kind === "task" && t.task_id) return <Redirect href={`/task/${t.task_id}`} />;
   const title = t.name ? (t.kind === "org_channel" || homeId ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");
   const dm = t.kind === "dm" ? others[0] : null;
+  // a chat that began with "ask" on a task keeps that task at the top for both of you
+  const aboutCard = about.data ? (
+    <Pressable accessibilityLabel="Open the task" onPress={() => router.push(`/task/${about.data!.id}`)} style={({ pressed }) => ({ margin: 12, marginBottom: 0, padding: 12, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+      <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(about.data as any).startsWith("$") ? "dollar" : "heart"} size={17} color="#6B4A1A" /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T size={11.5} weight="bold" color={c.muted2}>{about.data.poster_id === me.data?.id ? "asking about your task" : "you asked about this task"}{about.data.status !== "open" ? " · no longer open" : ""}</T>
+        <T size={14.5} weight="bold" asis lines={1}>{about.data.title}</T>
+      </View>
+      <T size={14} weight="black" color={c.money}>{taskPay(about.data as any)}</T>
+      <Icon name="chevron" size={12} color={c.muted} />
+    </Pressable>
+  ) : null;
   const next = (all.data ?? []).find((x) => x.unread && x.id !== t.id && x.kind !== "task");
   const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
   const group = t.kind === "group" && !(t as any).class_year && !homeId;
@@ -79,7 +96,7 @@ export default function Chat() {
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
       <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
-        top={dm && (t as api.ThreadRow).request ? (
+        top={<>{aboutCard}{dm && (t as api.ThreadRow).request ? (
           // a request to you: nothing is shared back until you answer. replying accepts it too.
           <View style={{ margin: 12, padding: 12, gap: 9, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <T size={14} weight="bold" asis>{dm.full_name.split(" ")[0]} isn't someone you know yet</T>
@@ -95,7 +112,7 @@ export default function Chat() {
             <T size={13} weight="bold" asis>this goes to {dm.full_name.split(" ")[0]} as a message request</T>
             <T size={12.5} color={c.muted2}>you can send up to 3 messages until they accept.</T>
           </View>
-        ) : undefined}
+        ) : null}</>}
         onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? nextName : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
       </Animated.View>
 

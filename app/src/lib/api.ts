@@ -365,10 +365,11 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 // ---------- chat ----------
 export type ThreadRow = { id: string; kind: string; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
   /** a message request to me that i haven't answered */ request?: boolean;
-  /** i messaged them and they haven't accepted yet */ pending?: boolean };
+  /** i messaged them and they haven't accepted yet */ pending?: boolean;
+  /** the chat began as a question about this task */ about_task?: string | null };
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, kind, name, org_id, task_id, home_id, project, org_ids, last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, kind, name, org_id, task_id, home_id, project, org_ids, about_task, last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const ts = rows.filter((r) => r.thread).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));
