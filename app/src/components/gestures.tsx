@@ -1,6 +1,6 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
 import { pagerBegin, pagerEnd, pagerMove } from "@/lib/nav";
-import { GooseBoat } from "./GooseBoat";
+import { GooseRun } from "./GooseRun";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Dimensions, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -65,11 +65,12 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
     } else y.setValue(0);
   };
   const note: ReactNode = !web ? null : (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 12, 34], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 84], outputRange: [-8, 22] }) }, { scale: y.interpolate({ inputRange: [0, 50, 84], outputRange: [0.9, 1, 1.04] }) }] }}>
-      <View style={{ paddingHorizontal: 14, height: 26, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)", shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
-        <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 19, lineHeight: 22, color: c.ink }}>{label}</Text>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 10, 30], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 84], outputRange: [-14, 14] }) }] }}>
+      {/* the goose gets ready as you pull, and runs while the new stuff loads */}
+      <GooseRun pull={y} running={label === "getting new stuff…"} />
+      <View style={{ marginTop: 2, paddingHorizontal: 12, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}>
+        <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 18, lineHeight: 21, color: c.ink }}>{label}</Text>
       </View>
-      {label === "getting new stuff…" ? <View style={{ marginTop: 6 }}><GooseBoat size={46} /></View> : null}
     </Animated.View>
   );
   // `shift` moves the list itself: by hand where the browser won't bounce, and only to hold it open where it does
