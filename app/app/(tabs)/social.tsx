@@ -101,12 +101,10 @@ export default function Social() {
   const clsId = cls.data ?? null;
   const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && t.id !== clsId && (orgId ? t.org_id === orgId : !t.org_id)).length;
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
-  const isRequest = (t: api.ThreadRow) => {
-    if (t.kind !== "dm" || !friends.data) return false;
-    const other = t.members.find((m) => m.user.id !== myId)?.user.id;
-    return !!other && !friendIds.has(other) && !!t.last && t.last.sender_id !== myId && t.last.kind !== "system";
-  };
+  // a first message from someone you don't know (the server decides who that is) waits here until you answer it
+  const isRequest = (t: api.ThreadRow) => t.kind === "dm" && !!t.request;
   const requests = all.filter(isRequest);
+  const waiting = all.filter((t) => t.kind === "dm" && t.pending && !!t.last);   // ones i sent that they haven't accepted
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
   const folderNames = [...new Set(Object.values(folders.data ?? {}))].sort();
   const projects = all.filter((t) => t.project);
@@ -255,14 +253,14 @@ export default function Social() {
                 </Pressable>
               );
             }) : null}
-            {!space && requests.length ? (
+            {!space && (requests.length || waiting.length) ? (
               <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
                 <View style={{ flex: 1 }}>
                   <T size={14.5} weight="black">message requests</T>
-                  <T size={13} color={c.muted2} asis lines={1}>{firstName(requests[0].members.find((m) => m.user.id !== myId)?.user.full_name)}{requests.length > 1 ? ` and ${requests.length - 1} other${requests.length > 2 ? "s" : ""}` : ""} want{requests.length > 1 ? "" : "s"} to message you</T>
+                  <T size={13} color={c.muted2} asis lines={1}>{requests.length ? <>{firstName(requests[0].members.find((m) => m.user.id !== myId)?.user.full_name)}{requests.length > 1 ? ` and ${requests.length - 1} other${requests.length > 2 ? "s" : ""}` : ""} want{requests.length > 1 ? "" : "s"} to message you</> : `${waiting.length} you sent ${waiting.length === 1 ? "hasn't" : "haven't"} been answered`}</T>
                 </View>
-                <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11.5} weight="black" color="#fffdf6">{requests.length}</T></View>
+                {requests.length ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11.5} weight="black" color="#fffdf6">{requests.length}</T></View> : null}
               </Pressable>
             ) : null}
             {!space && live.length ? (
@@ -419,12 +417,29 @@ export default function Social() {
               <Pressable onPress={() => { setReqOpen(false); router.push(`/u/${u.id}`); }}><Row><Avatar name={u.full_name} path={u.avatar_path} size={38} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{u.full_name}</T><T size={13} color={c.muted2} asis lines={2}>{t.last?.kind === "photo" ? "sent a photo" : t.last?.body}</T></View></Row></Pressable>
               <Row>
                 <Button small kind="outline" label="block" style={{ flex: 1 }} onPress={async () => { try { await api.blockUser(u.id); threads.refetch(); toast("blocked"); } catch (e) { toast(friendlyError(e)); } }} />
-                <Button small label="open" style={{ flex: 1 }} onPress={() => { setReqOpen(false); router.push(`/chat/${t.id}`); }} />
+                <Button small kind="outline" label="delete" style={{ flex: 1 }} onPress={async () => { try { await api.declineRequest(t.id); threads.refetch(); toast("request deleted · they aren't told"); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button small label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.acceptRequest(t.id); threads.refetch(); setReqOpen(false); router.push(`/chat/${t.id}`); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
             </View>
           );
         })}
         {!requests.length ? <T size={14} color={c.muted2}>no requests</T> : null}
+        {waiting.length ? (
+          <View style={{ gap: 6 }}>
+            <T size={13} weight="bold" color={c.muted2}>sent · waiting on them</T>
+            {waiting.map((t) => {
+              const u = t.members.find((m) => m.user.id !== myId)?.user;
+              if (!u) return null;
+              return (
+                <Pressable key={t.id} onPress={() => { setReqOpen(false); router.push(`/chat/${t.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.card })}>
+                  <Avatar name={u.full_name} path={u.avatar_path} size={34} />
+                  <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{u.full_name}</T><T size={12.5} color={c.muted2} asis lines={1}>{t.last?.body ?? "sent"}</T></View>
+                  <T size={12} weight="bold" color={c.muted2}>not answered</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {(friends.data ?? []).map((f) => (

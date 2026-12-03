@@ -78,7 +78,25 @@ export default function Chat() {
         <IconButton name="cal" label="Events in this chat" size={17} square bg={c.soft} onPress={() => setEvents(true)} />
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
-      <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked} onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? nextName : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+      <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+        top={dm && (t as api.ThreadRow).request ? (
+          // a request to you: nothing is shared back until you answer. replying accepts it too.
+          <View style={{ margin: 12, padding: 12, gap: 9, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <T size={14} weight="bold" asis>{dm.full_name.split(" ")[0]} isn't someone you know yet</T>
+            <T size={12.5} color={c.muted2}>accept to chat (replying does the same), or delete it and they won't be told.</T>
+            <Row gap={8}>
+              <Button small kind="outline" label="delete" style={{ flex: 1 }} onPress={async () => { try { await api.declineRequest(t.id); qc.invalidateQueries({ queryKey: ["threads"] }); router.back(); } catch (e) { toast(friendlyError(e)); } }} />
+              <Button small kind="outline" label="block" style={{ flex: 1 }} onPress={async () => { try { await api.blockUser(dm.id); qc.invalidateQueries({ queryKey: ["threads"] }); router.back(); } catch (e) { toast(friendlyError(e)); } }} />
+              <Button small label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.acceptRequest(t.id); th.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } }} />
+            </Row>
+          </View>
+        ) : dm && (t as api.ThreadRow).pending ? (
+          <View style={{ margin: 12, padding: 12, borderRadius: 14, backgroundColor: c.soft }}>
+            <T size={13} weight="bold" asis>this goes to {dm.full_name.split(" ")[0]} as a message request</T>
+            <T size={12.5} color={c.muted2}>you can send up to 3 messages until they accept.</T>
+          </View>
+        ) : undefined}
+        onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? nextName : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
       </Animated.View>
 
       <Sheet open={events} onClose={() => setEvents(false)} title="events in this chat" sub="everything that's been shared here">

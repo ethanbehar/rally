@@ -363,19 +363,23 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 }
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean };
+export type ThreadRow = { id: string; kind: string; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
+  /** a message request to me that i haven't answered */ request?: boolean;
+  /** i messaged them and they haven't accepted yet */ pending?: boolean };
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, thread:threads(id, kind, name, org_id, task_id, home_id, project, org_ids, last_message_at, members:thread_members(user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, kind, name, org_id, task_id, home_id, project, org_ids, last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
-  const ts = rows.filter((r) => r.thread).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned })) as ThreadRow[];
+  const ts = rows.filter((r) => r.thread).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));
   ts.forEach((t, i) => (t.last = lasts[i].data as Message | null));
   return ts.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
 }
 export async function thread(id: string) {
-  const t = check(await supabase.from("threads").select(`*, members:thread_members(user:profiles(${card}))`).eq("id", id).single()) as ThreadRow;
-  return { ...t, members: (t.members ?? []).filter((m) => m.user) };
+  const me_ = await uid();
+  const t = check(await supabase.from("threads").select(`*, members:thread_members(request, user_id, user:profiles(${card}))`).eq("id", id).single()) as ThreadRow;
+  const ms = (t.members ?? []) as any[];
+  return { ...t, members: ms.filter((m) => m.user), request: ms.some((m) => m.user_id === me_ && m.request), pending: t.kind === "dm" && ms.some((m) => m.user_id !== me_ && m.request) };
 }
 export async function messages(threadId: string, before?: string) {
   let q = supabase.from("messages").select("*, reactions:message_reactions(user_id, reaction)").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: false }).limit(50);
@@ -445,7 +449,10 @@ export const vouchPro = async (pro: string, v: { again: boolean; fair: number | 
 export type GuideItem = { id: string; title: string; kind: string; when_text: string | null; where_text: string | null; blurb: string | null; months: number[]; link: string | null };
 export const townGuide = async () => (check(await supabase.from("town_guide").select("*").order("title")) ?? []) as GuideItem[];
 export const addGuideItem = async (g: Partial<GuideItem>) => { const me = await uid(); const sch = (await supabase.from("profiles").select("school_id").eq("id", me).single()).data?.school_id; check(await supabase.from("town_guide").insert({ ...g, school_id: sch })); };
-export const startDm = async (other: string) => check(await supabase.rpc("start_dm", { other })) as string;
+/** `aboutTask`: asking the poster about their open task goes straight to their chats, not their requests. */
+export const startDm = async (other: string, aboutTask?: string) => check(await supabase.rpc("start_dm", aboutTask ? { other, about_task: aboutTask } : { other })) as string;
+export const acceptRequest = async (threadId: string) => check(await supabase.rpc("accept_request", { t: threadId }));
+export const declineRequest = async (threadId: string) => check(await supabase.rpc("decline_request", { t: threadId }));
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
 
 // ---------- tasks ----------

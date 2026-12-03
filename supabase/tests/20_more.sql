@@ -1187,3 +1187,27 @@ begin
   delete from public.reports where target_id = t;
   delete from public.tasks where id = t;
 end $$;
+
+-- message requests: a stranger's first message is a request with a cap; answering accepts it; friends go straight through
+do $$
+declare a uuid; b uuid; t uuid; ok boolean;
+begin
+  select p.id into a from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming order by p.created_at limit 1;
+  select p.id into b from public.profiles p where p.school_id = (select school_id from public.profiles where id = a) and p.id <> a and p.onboarded and not p.incoming
+     and not public.knows(a, p.id) and not public.is_blocked_between(a, p.id)
+     and not exists (select 1 from public.thread_members x join public.thread_members y on y.thread_id = x.thread_id join public.threads th on th.id = x.thread_id and th.kind = 'dm' where x.user_id = a and y.user_id = p.id) limit 1;
+  if b is null then return; end if;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  t := public.start_dm(b);
+  assert (select request from public.thread_members where thread_id = t and user_id = b), 'a stranger lands in requests';
+  assert not (select request from public.thread_members where thread_id = t and user_id = a), 'the sender sees it as a chat';
+  insert into public.messages (thread_id, sender_id, body) values (t, a, 'hi'), (t, a, 'are you selling the bike'), (t, a, 'hello?');
+  begin insert into public.messages (thread_id, sender_id, body) values (t, a, 'one more'); ok := false; exception when others then ok := true; end;
+  assert ok, 'three messages until they answer';
+  perform set_config('request.jwt.claim.sub', b::text, false);
+  insert into public.messages (thread_id, sender_id, body) values (t, b, 'yes still have it');
+  assert not (select request from public.thread_members where thread_id = t and user_id = b), 'answering accepts';
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  insert into public.messages (thread_id, sender_id, body) values (t, a, 'great');
+  delete from public.threads where id = t;
+end $$;

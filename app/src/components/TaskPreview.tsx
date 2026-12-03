@@ -33,7 +33,7 @@ export function TaskPreviewHost() {
   const close = () => setT(null);
   const ask = async () => {
     setAsking(true);
-    try { const id = await api.startDm(t.poster_id); close(); router.push(`/chat/${id}`); } catch (e) { toast(friendlyError(e)); } finally { setAsking(false); }
+    try { const id = await api.startDm(t.poster_id, t.id); close(); router.push(`/chat/${id}`); } catch (e) { toast(friendlyError(e)); } finally { setAsking(false); }
   };
   return (
     <Sheet open onClose={close}>
