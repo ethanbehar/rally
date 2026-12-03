@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, TextInput, View } from "react-native";
+import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, Text, TextInput, View } from "react-native";
 import { usePull } from "@/components/gestures";
 import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -201,8 +201,10 @@ export default function Home() {
           card until you pull the card down */}
       {town ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(214,140,60,0.42)" }} /> : null}
       {!town && potw.data?.image_path ? (
-        <View accessibilityLabel="Photo of the week" style={{ position: "absolute", right: 12, top: insets.top + 210, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.5)", flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <Icon name="camera" size={11} color="#fffdf6" /><T size={11.5} weight="bold" color="#fffdf6" asis lines={1}>photo of the week · {potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
+        // signed like a print: a small caption, then the name in handwriting, straight on the photo
+        <View accessibilityLabel="Photo of the week" style={{ position: "absolute", right: 18, top: insets.top + 196, alignItems: "flex-end" }}>
+          <T size={10.5} weight="bold" color="rgba(255,253,246,0.88)" style={{ letterSpacing: 0.4, textShadowColor: "rgba(20,14,10,0.6)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>photo of the week</T>
+          <Text numberOfLines={1} style={{ marginTop: -3, fontFamily: "Caveat_700Bold", fontSize: 25, lineHeight: 28, paddingHorizontal: 6, marginRight: -6, color: "#fffdf6", transform: [{ rotate: "-3deg" }], textShadowColor: "rgba(20,14,10,0.6)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</Text>
         </View>
       ) : null}
     </Animated.View>

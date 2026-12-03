@@ -130,7 +130,7 @@ export function WentNudge({ style, slim }: { style?: object; slim?: boolean }) {
         </Row>
       </View>
       <Pressable accessibilityLabel={`Cross ${n.name} off your list`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "#3a302c" : c.ink })}>
-        <Icon name="check" size={14} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>did it</T>
+        <Icon name="check" size={14} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>went</T>
       </Pressable>
     </View>
   );
@@ -167,33 +167,20 @@ function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
           </Row>
         ) : meta ? <T size={12.5} color={c.muted2}>{meta}</T> : null}
         <Row gap={8} style={{ marginTop: 8 }}>
+          {/* the two buttons never trade places: save on the left, went on the right. saving it turns "went" brown */}
+          <Pressable accessibilityLabel={a.saved ? "Saved. Take it off your list" : "Add to saved"} accessibilityState={{ selected: a.saved }} onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: a.saved ? TOWN : c.line, backgroundColor: pressed ? c.press : a.saved ? "rgba(221,150,69,0.14)" : "transparent" })}>
+            {a.saved ? null : <T size={13.5} weight="bold">add to</T>}
+            <Icon name="save" size={14} color={a.saved ? TOWN_INK : c.ink} solid={a.saved} />
+            <T size={13.5} weight="bold" color={a.saved ? TOWN_INK : c.ink}>saved</T>
+          </Pressable>
           {a.done && !a.saved ? (
-            <>
-              <View style={{ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.soft }}>
-                <Icon name="check" size={15} color={TOWN_INK} stroke={2.8} /><T size={14} weight="bold" color={TOWN_INK}>crossed off</T>
-              </View>
-              <Pressable accessibilityLabel="Add it to your list again" onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 14, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
-                <T size={14} weight="bold">again</T>
-              </Pressable>
-            </>
-          ) : a.saved ? (
-            <>
-              <Pressable accessibilityLabel="On your list. Take it off" onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: TOWN, backgroundColor: pressed ? c.press : "rgba(221,150,69,0.14)" })}>
-                <Icon name="save" size={14} color={TOWN_INK} fill={TOWN_INK} /><T size={13.5} weight="bold" color={TOWN_INK}>on your list</T>
-              </Pressable>
-              <Pressable accessibilityLabel="Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? "#3a302c" : c.ink })}>
-                <Icon name="check" size={15} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>cross it off</T>
-              </Pressable>
-            </>
+            <View accessibilityLabel="You went" style={{ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.soft }}>
+              <T size={14} weight="bold" color={TOWN_INK}>went</T><Icon name="check" size={15} color={TOWN_INK} stroke={2.8} />
+            </View>
           ) : (
-            <>
-              <Pressable accessibilityLabel="Add to your list" onPress={() => w.save(a)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? "#3a302c" : c.ink })}>
-                <Icon name="plus" size={15} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>add to my list</T>
-              </Pressable>
-              <Pressable accessibilityLabel="Already did it" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
-                <T size={13.5} weight="bold">already did it</T>
-              </Pressable>
-            </>
+            <Pressable accessibilityLabel="Went. Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1.5, borderColor: a.saved ? c.ink : c.line, backgroundColor: a.saved ? (pressed ? "#3a302c" : c.ink) : pressed ? c.press : "transparent" })}>
+              <T size={14} weight="bold" color={a.saved ? c.bg : c.ink}>went</T><Icon name="close" size={14} color={a.saved ? c.bg : c.ink} stroke={2.8} />
+            </Pressable>
           )}
         </Row>
       </View>

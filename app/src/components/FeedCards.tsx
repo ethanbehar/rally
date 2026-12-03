@@ -60,21 +60,31 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   const all = friends.data ?? [];
   const inOrg = useQuery({ queryKey: ["orgFriends", event.org_id, all.length], queryFn: () => api.orgFriends(event.org_id!, all.map((f) => f.id)), enabled: open && !!event.org_id && all.length > 0 });
   const saved = all.filter((f) => savedIds.includes(f.id));
-  const members = all.filter((f) => (inOrg.data ?? []).includes(f.id));
+  // someone who saved it and is in the org is listed once, under saved
+  const members = all.filter((f) => (inOrg.data ?? []).includes(f.id) && !savedIds.includes(f.id));
   const others = total - saved.length;
   useWarmProfiles([...saved, ...members].map((f) => f.id), open);   // so tapping a name here opens at once
-  const person = (f: { id: string; full_name: string; avatar_path: string | null }) => (
-    <Pressable key={f.id} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
-      <Avatar name={f.full_name} path={f.avatar_path} size={40} />
-      <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{f.full_name}</T>
-    </Pressable>
+  const group = (label: string, list: typeof all, tag?: string) => (
+    <View style={{ gap: 7 }}>
+      <Row gap={6} style={{ alignItems: "baseline" }}><T size={15} weight="black" asis>{label}</T><T size={13} weight="bold" color={c.muted2}>{list.length}</T></Row>
+      <View style={{ borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        {list.map((f, i) => (
+          <Pressable key={f.id} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Avatar name={f.full_name} path={f.avatar_path} size={36} />
+            <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{f.full_name}</T>
+            {tag ? <T size={12} weight="bold" color={c.roseInk}>{tag}</T> : null}
+            <Icon name="chevron" size={12} color={c.muted} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
   return (
-    <Sheet open={open} onClose={onClose} title="people you know" sub={event.title}>
-      {saved.length ? <View style={{ gap: 2 }}><T size={13} weight="bold" color={c.muted2}>saved this</T>{saved.map(person)}</View> : null}
-      {members.length ? <View style={{ gap: 2 }}><T size={13} weight="bold" color={c.muted2} asis>in {event.org?.name}</T>{members.map(person)}</View> : null}
+    <Sheet open={open} onClose={onClose} title="people you know" sub={event.title} max="70%">
+      {saved.length ? group("saved this", saved) : null}
+      {members.length ? group(`in ${event.org?.name ?? "the org"}`, members, "member") : null}
       {!saved.length && !members.length ? <T size={14} color={c.muted2}>none of your friends have saved this yet. send it to someone.</T> : null}
-      {others > 0 ? <T size={13} color={c.muted2}>{saved.length ? `+ ${others} other${others === 1 ? "" : "s"} saved it` : `${others} ${others === 1 ? "person has" : "people have"} saved it`}</T> : null}
+      {others > 0 ? <T size={13} color={c.muted2} center>{saved.length ? `and ${others} other${others === 1 ? "" : "s"} saved it` : `${others} ${others === 1 ? "person has" : "people have"} saved it`}</T> : null}
     </Sheet>
   );
 }
@@ -317,7 +327,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ width: 48, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: 11, borderWidth: 1, borderColor: c.line, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={16} color={c.ink} /><T size={13.5} weight="bold">ask</T></Pressable>
         <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       {task.details ? <T size={14.5} lines={3} asis><Name>{name}</Name> {task.details.replace(/==|\*\*/g, "")}</T> : null}

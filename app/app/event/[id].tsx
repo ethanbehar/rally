@@ -169,21 +169,21 @@ export default function EventScreen() {
             </Row>
           ) : (
             <Pressable accessibilityRole="button" disabled={podBusy} onPress={async () => { setPodBusy(true); try { await api.joinEventPod(e.id); await pod.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); toast("you're in a group · say hi in the chat"); } catch (er) { toast(friendlyError(er)); } finally { setPodBusy(false); } }}
-              style={({ pressed }) => ({ height: 38, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
+              style={({ pressed }) => ({ height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
               <T size={13} weight="bold">join a small group</T>
             </Pressable>
           )}
         </View>
       ) : null}
       {/* the link: opens this event for anyone, with or without the app */}
-      <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 10 }}>
+      <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 9 }}>
         <Row gap={8}><Icon name="link" size={15} color={c.muted2} /><T size={13} asis lines={1} style={{ flex: 1 }}><T size={13} weight="bold" asis>{link.replace("https://", "").split("?")[0]}</T></T><T size={12} color={c.muted2}>works without the app</T></Row>
         <Row gap={8}>
-          <Pressable accessibilityRole="button" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.line : c.soft })}>
-            <Icon name="link" size={15} color={c.ink} /><T size={14} weight="bold">copy link</T>
+          <Pressable accessibilityRole="button" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">copy link</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "#3a302c" : c.ink })}>
-            <T size={14} weight="bold" color={c.bg}>send to friends</T>
+          <Pressable accessibilityRole="button" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+            <Icon name="send" size={13} color={c.bg} /><T size={13} weight="bold" color={c.bg}>send to friends</T>
           </Pressable>
         </Row>
       </View>

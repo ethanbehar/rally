@@ -543,22 +543,30 @@ export function VerifiedBadge({ size = 15 }: { size?: number }) {
 }
 
 // ---------- sheets ----------
-export function Sheet({ open, onClose, children, title, sub }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string }) {
+/** `max` caps how far up the screen it can reach (a short list shouldn't fill the phone). */
+export function Sheet({ open, onClose, children, title, sub, max = "92%" }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string; max?: `${number}%` }) {
   const c = useColors();
   // the backdrop fades while the sheet itself springs up from the bottom
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(onClose);
   const [tall, setTall] = useState(0);   // the content's own height, so even a short sheet rubber-bands
+  // it rises from the bottom and sinks back down; only the dim behind it fades. on the way out it keeps what it
+  // was showing (the caller has usually cleared its state by then)
+  const [shown, setShown] = useState(open);
+  const kept = useRef({ children, title, sub });
+  if (open) kept.current = { children, title, sub };
+  else ({ children, title, sub } = kept.current);
   useEffect(() => {
-    if (open) { up.setValue(0); Animated.timing(up, { toValue: 1, duration: 420, easing: bez(ease.sheet), useNativeDriver: false }).start(); }
+    if (open) { setShown(true); up.setValue(0); Animated.timing(up, { toValue: 1, duration: 420, easing: bez(ease.sheet), useNativeDriver: false }).start(); }
+    else Animated.timing(up, { toValue: 0, duration: 230, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
   }, [open, up]);
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={open || shown} transparent animationType="none" onRequestClose={onClose}>
       {/* a popup's touches end here: they never reach the page underneath (its pull to refresh, its swipes) */}
       <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim }} />
-        <Animated.View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 30, gap: 12, maxHeight: "92%", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [640, 0] }), drag.y) }] }}>
+        <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
+        <Animated.View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 30, gap: 12, maxHeight: max, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [640, 0] }), drag.y) }] }}>
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -16, paddingHorizontal: 16 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
