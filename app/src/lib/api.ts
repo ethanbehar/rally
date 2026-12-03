@@ -103,22 +103,36 @@ export async function deleteAccount() {
   await supabase.auth.signOut();
 }
 
+// ---------- an admin looking at another school ----------
+// An admin can switch which school the app shows. Their own chats, friends, orgs and friends-on-the-map belong to
+// the school they were made in, so each list keeps to the school on screen: RPI's stay in RPI. For everyone else
+// (one school, no switching) this is null and nothing is filtered.
+let keeping: Promise<string | null> | null = null;
+const keepTo = () => (keeping ??= (async () => {
+  try { const [a, sc] = await Promise.all([supabase.rpc("is_admin"), supabase.rpc("current_school")]); return a.data ? ((sc.data as any)?.id as string) ?? null : null; } catch { return null; }
+})());
+supabase.auth.onAuthStateChange(() => { keeping = null; });
+
 // ---------- friends ----------
 export async function friends(): Promise<Pick<Profile, "id" | "full_name" | "avatar_path">[]> {
   const me_ = await uid();
   const rows = check(await supabase.from("friendships").select("requester_id, addressee_id").eq("status", "accepted")) as { requester_id: string; addressee_id: string }[];
   const ids = rows.map((r) => (r.requester_id === me_ ? r.addressee_id : r.requester_id));
   if (!ids.length) return [];
-  return check(await supabase.from("profile_cards").select(card).in("id", ids));
+  const sch = await keepTo();
+  const q = supabase.from("profile_cards").select(card).in("id", ids);
+  return check(await (sch ? q.eq("school_id", sch) : q));
 }
 export async function friendRequests() {
-  return check(await supabase.from("friendships").select("requester_id, created_at, requester:profiles!friendships_requester_id_fkey(" + card + ")")
-    .eq("addressee_id", await uid()).eq("status", "pending"));
+  const sch = await keepTo();
+  return (check(await supabase.from("friendships").select("requester_id, created_at, requester:profiles!friendships_requester_id_fkey(" + card + ", school_id)")
+    .eq("addressee_id", await uid()).eq("status", "pending")) as any[]).filter((r) => !sch || r.requester?.school_id === sch);
 }
 /** Requests i've sent that haven't been answered yet. */
 export async function sentRequests() {
-  return check(await supabase.from("friendships").select("addressee_id, created_at, addressee:profiles!friendships_addressee_id_fkey(" + card + ")")
-    .eq("requester_id", await uid()).eq("status", "pending"));
+  const sch = await keepTo();
+  return (check(await supabase.from("friendships").select("addressee_id, created_at, addressee:profiles!friendships_addressee_id_fkey(" + card + ", school_id)")
+    .eq("requester_id", await uid()).eq("status", "pending")) as any[]).filter((r) => !sch || r.addressee?.school_id === sch);
 }
 /** Where i stand with everyone i have any friendship row with: friends, i asked, or they asked. */
 export async function friendLinks(): Promise<Record<string, "friends" | "sent" | "incoming">> {
@@ -165,7 +179,7 @@ export const waitlistPeople = async (key: string) => (check(await supabase.rpc("
 export const launchSchool = async (a: { key: string; name: string; short: string; city?: string }) => check(await supabase.rpc("launch_school", { k: a.key, nm: a.name, short_: a.short, city_: a.city ?? null, la: null, ln: null })) as string;
 export type AdminSchool = { id: string; name: string; short_name: string; home: boolean; viewing: boolean; people: number };
 export const adminSchools = async () => (check(await supabase.rpc("admin_schools")) ?? []) as AdminSchool[];
-export const adminViewSchool = async (id: string | null) => check(await supabase.rpc("admin_view_school", { s: id }));
+export const adminViewSchool = async (id: string | null) => { const r = check(await supabase.rpc("admin_view_school", { s: id })); keeping = null; return r; };
 /** Everything on my calendar: events I'm going to or saved, events I host, tasks I'm doing. */
 export type WeekItem = { key: string; kind: "event" | "hosting" | "task"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
 export async function myWeek() {
@@ -361,7 +375,8 @@ export async function orgs() {
   return check(await supabase.from("orgs").select("*, members:org_members(count)").eq("status", "active").eq("unclaimed", false).order("name")) as Org[];
 }
 export async function myOrgs() {
-  return (check(await supabase.from("org_members").select(`role, status, title, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active")) as any[]).filter((m) => m.org);
+  const sch = await keepTo();
+  return (check(await supabase.from("org_members").select(`role, status, title, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active")) as any[]).filter((m) => m.org && (!sch || m.org.school_id === sch));
 }
 export async function org(id: string) {
   const [o, members, events] = await Promise.all([
@@ -392,9 +407,10 @@ export type ThreadRow = { id: string; kind: string; name: string | null; org_id:
   /** the chat began as a question about this task */ about_task?: string | null; about?: { status: string; claimer_id: string | null; poster_id: string } | null };
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, kind, name, org_id, task_id, home_id, project, org_ids, about_task, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, name, org_id, task_id, home_id, project, org_ids, about_task, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
-  const ts = rows.filter((r) => r.thread).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
+  const sch = await keepTo();
+  const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch)).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));
   ts.forEach((t, i) => (t.last = lasts[i].data as Message | null));
   return ts.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
@@ -551,7 +567,8 @@ export async function thankPin(id: string) {
 // ---------- location ----------
 export const setMyLocation = async (lat: number, lng: number, place?: string) => check(await supabase.rpc("set_my_location", { lat, lng, place: place ?? null }));
 export async function friendLocations() {
-  return check(await supabase.from("user_locations").select(`*, user:profiles(${card})`).neq("user_id", await uid())) as any[];
+  const sch = await keepTo();
+  return (check(await supabase.from("user_locations").select(`*, user:profiles(${card}, school_id)`).neq("user_id", await uid())) as any[]).filter((l) => !sch || l.user?.school_id === sch);
 }
 
 // ---------- safety ----------

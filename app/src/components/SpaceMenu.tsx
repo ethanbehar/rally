@@ -6,11 +6,18 @@ import { Icon } from "@/components/Icon";
 import { Pop, T, useToast } from "@/components/ui";
 import { useIsAdmin, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { clearCache } from "@/lib/cachePersist";
 import { setCommunityMode, useCommunityMode } from "@/lib/community";
 import { setScope } from "@/lib/scope";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
+// everything on screen was the other school's: empty it and load this one's straight away (no pull-to-refresh, no reopening)
+async function refreshAll(qc: ReturnType<typeof useQueryClient>) {
+  await qc.cancelQueries();
+  clearCache();   // the copy saved for reopening the app is the other school's too
+  await qc.resetQueries();
+}
 export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -35,7 +42,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
                 onClose();
                 if (community) setCommunityMode(false);
                 if (s2.viewing) { if (community) toast(`back to ${s2.short_name}`); return; }
-                try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); qc.clear(); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
+                try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); await refreshAll(qc); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
               }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: here ? c.soft : pressed ? c.press : "transparent" })}>
                 <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
                 <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}{s2.home ? " · your school" : ""}</T><T size={12} color={c.muted2}>{s2.people} {s2.people === 1 ? "person" : "people"}</T></View>
