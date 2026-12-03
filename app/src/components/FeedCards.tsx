@@ -318,7 +318,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       {task.details ? <T size={14.5} lines={3} asis><Name>{name}</Name> {task.details.replace(/==|\*\*/g, "")}</T> : null}
-      <T size={12.5} color={c.roseInk}>{agoLabel(task.created_at)}</T>
+      <T size={12} color={c.muted}>{agoLabel(task.created_at)}</T>
       </View>
       </View>
     </Card>

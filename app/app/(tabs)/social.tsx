@@ -18,7 +18,7 @@ import { useLive, whereText } from "@/lib/live";
 import { PIN_STOPS } from "@/lib/pins";
 import { Image } from "expo-image";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
-import { navGone, onNavScroll } from "@/lib/nav";
+import { navGone, onNavScroll, onTabReset } from "@/lib/nav";
 import { MapPane } from "../map";
 import { useDrop } from "@/components/gestures";
 import { LinearGradient } from "expo-linear-gradient";
@@ -40,6 +40,12 @@ export default function Social() {
   useEffect(() => () => navGone.setValue(0), []);
   const dropRef = useRef(drop); dropRef.current = drop;
   useFocusEffect(useCallback(() => () => { if (dropRef.current.down) dropRef.current.raise(); navGone.setValue(0); }, []));
+  // tapping social again: back to messages at the top, search cleared, menus shut
+  const chatList = useRef<any>(null);
+  useFocusEffect(useCallback(() => {
+    onTabReset(() => { setQ(""); setOpenFolder(null); setMenuFor(null); setPicker(false); setReqOpen(false); setOutOpen(false); setRunOpen(false); if (dropRef.current.down) dropRef.current.raise(); chatList.current?.scrollToOffset({ offset: 0, animated: true }); });
+    return () => onTabReset(null);
+  }, []));
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
@@ -207,6 +213,7 @@ export default function Social() {
           </Row>
         )}
         <FlatList
+          ref={chatList}
           style={{ flex: 1 }}
           data={rows}
           keyExtractor={(t) => t.id}

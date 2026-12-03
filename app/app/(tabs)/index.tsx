@@ -24,7 +24,7 @@ import { SpaceMenu } from "@/components/SpaceMenu";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
-import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
+import { navHide, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
 import { fonts, useColors } from "@/lib/theme";
 import { dollars } from "@/lib/taskFlow";
 
@@ -87,6 +87,7 @@ export default function Home() {
   const list = useRef<FlatList>(null);
   const toTop = () => list.current?.scrollToOffset({ offset: 0, animated: true });
   useFocusEffect(useCallback(() => { onStatusTap(toTop); return () => onStatusTap(null); }, []));
+  useFocusEffect(useCallback(() => { onTabReset(() => { setSpaceOpen(false); setMenu(null); setPhotoOpen(false); toTop(); }); return () => onTabReset(null); }, []));
   // "new posts" pill: something landed at the top while you were reading further down
   const topKey = useRef<string | null>(null);
   const depth = useRef(0);

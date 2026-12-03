@@ -248,7 +248,7 @@ export async function addComment(type: "event" | "post" | "task" | "pin", id: st
 
 // ---------- orgs ----------
 export async function orgs() {
-  return check(await supabase.from("orgs").select("*").eq("status", "active").eq("unclaimed", false).order("name")) as Org[];
+  return check(await supabase.from("orgs").select("*, members:org_members(count)").eq("status", "active").eq("unclaimed", false).order("name")) as Org[];
 }
 export async function myOrgs() {
   return (check(await supabase.from("org_members").select(`role, status, title, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active")) as any[]).filter((m) => m.org);
@@ -556,10 +556,10 @@ export type Slot = { id: string; service_id: string; starts_at: string; booked_b
 export type Service = {
   id: string; provider_id: string; title: string; description: string | null; category: ServiceCategory; price_cents: number;
   duration_min: number; location_name: string | null; active: boolean;
-  provider?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean }; slots?: Slot[];
+  provider?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean }; slots?: Slot[]; reviews?: { stars: number }[];
 };
 export async function services() {
-  return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, starts_at, booked_by)`).eq("active", true).order("created_at", { ascending: false })) as Service[];
+  return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, starts_at, booked_by), reviews:service_reviews(stars)`).eq("active", true).order("created_at", { ascending: false })) as Service[];
 }
 export async function service(id: string) {
   return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, booker:profiles(${card}))`).eq("id", id).single()) as Service;

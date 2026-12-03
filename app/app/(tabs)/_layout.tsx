@@ -8,7 +8,7 @@ import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import { Animated, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { Animated, Dimensions, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
@@ -162,7 +162,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
 }
 
 import { useIsDark } from "@/lib/theme";
-import { statusTap } from "@/lib/nav";
+import { pagerGo, statusTap, tabReset } from "@/lib/nav";
 const softScene = (progress: Animated.AnimatedInterpolation<number> | Animated.Value) => ({ sceneStyle: {
   opacity: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
   transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }],
@@ -239,7 +239,7 @@ function SchoolTabs() {
           // a tapped tab arrives with a short soft shift
           sceneStyleInterpolator: ({ current }) => softScene(current.progress),
         }}
-        tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => navigation.navigate(n)} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />}
+        tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => { const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { navigation.navigate(n); return; } pagerGo(to, Dimensions.get("window").width, () => navigation.navigate(n)); }} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />}
       >
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
         {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i) }} />)}

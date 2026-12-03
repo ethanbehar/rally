@@ -50,6 +50,10 @@ export const campusSearch = () => focusSearch?.();
 let topFn: (() => void) | null = null;
 export const onStatusTap = (fn: (() => void) | null) => { topFn = fn; };
 export const statusTap = () => topFn?.();
+// tapping the tab you're already on puts it back the way it opens: top of the page, menus and searches closed
+let resetFn: (() => void) | null = null;
+export const onTabReset = (fn: (() => void) | null) => { resetFn = fn; };
+export const tabReset = () => (resetFn ?? topFn)?.();
 
 /** 0 = the tab bar and + are there, 1 = slid away entirely (the map has the whole screen). */
 export const navGone = new Animated.Value(0);
@@ -77,5 +81,15 @@ export function pagerEnd(by: number) {
   Animated.timing(pagerPos, { toValue: pagerFrom + by, duration: by ? 240 : 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
     // hand the pages back to the navigator once it has caught up with the tab change
     setTimeout(() => { if (pagerBusy === mine) pagerOn.setValue(0); }, by ? 120 : 0);
+  });
+}
+/** A tapped tab: the pages slide across to it like a swipe (not a fade in from blank). `go` does the navigating. */
+export function pagerGo(to: number, width: number, go: () => void) {
+  if (to === tabNow.index) { go(); return; }
+  pagerBusy += 1; const mine = pagerBusy;
+  pagerFrom = tabNow.index; tabNow.width = width; pagerW.setValue(width); pagerPos.setValue(pagerFrom); pagerOn.setValue(1);
+  go();
+  Animated.timing(pagerPos, { toValue: to, duration: 280 + 40 * Math.min(2, Math.abs(to - pagerFrom) - 1), easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
+    setTimeout(() => { if (pagerBusy === mine) pagerOn.setValue(0); }, 120);
   });
 }
