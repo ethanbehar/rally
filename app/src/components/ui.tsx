@@ -21,7 +21,9 @@ const web = Platform.OS === "web";
 /** The one search bar look, the same as the campus and map ones: a light raised strip with a soft shadow. */
 export const SEARCH_BOX = { height: 44, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(web ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
 /** How far a floating popup sits off the bottom: a small gap, a little more on phones with a home bar (but not the whole bar's height, which leaves it stranded). */
-export const floatGap = (_inset: number) => 8;
+// 8pt at the sides. at the bottom a touch more on a phone with a home bar: against a deeply rounded screen corner an
+// equal gap reads as tighter than it is.
+export const floatGap = (inset: number) => (inset > 0 ? 14 : 8);
 /** The corners of a floating popup. A card that sits 8pt inside a screen with rounded corners only looks right when
  *  its own bottom corners follow the screen's (the screen's radius minus the gap). The web can't read a phone's
  *  corner radius, but phones with a home bar (every iPhone since the X) are all close to one another, so those get
@@ -31,7 +33,8 @@ export const floatCorners = (inset: number) => {
   // android browsers don't report a home-bar inset, so those are told apart by name. nearly every android phone of
   // the last several years (pixel, galaxy s and a, oneplus) has rounded screen corners, a little tighter than an iphone's
   const android = web && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent) && !/Tablet|SM-T|Tab /i.test(navigator.userAgent);
-  const bottom = inset > 0 ? 44 : android ? 36 : 26, top = inset > 0 ? 32 : android ? 28 : 26;
+  // the top corners are nowhere near the screen's, so they keep the one curve the cards have always had
+  const bottom = inset > 0 ? 41 : android ? 34 : 26, top = 26;
   return { borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom } as const;
 };
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
