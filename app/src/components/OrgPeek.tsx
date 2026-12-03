@@ -12,9 +12,11 @@ import { Avatar, BANNERS, Button, Field, Row, Sheet, T, useToast } from "./ui";
 
 type Peek = { id: string; name: string; logo_path?: string | null; color?: string; kind?: string } | null;
 let current: Peek = null;
-const subs = new Set<(p: Peek) => void>();
+// hosts stack up (the feed has one; a profile sheet opened over it has another). only the newest one shows the card,
+// otherwise the same org opens twice, one on top of the other.
+const subs: ((p: Peek) => void)[] = [];
 /** Tap an org on a post: a small card comes up over the feed (the full page is one more tap away). */
-export function peekOrg(org: NonNullable<Peek>) { current = org; subs.forEach((f) => f(current)); }
+export function peekOrg(org: NonNullable<Peek>) { current = org; subs[subs.length - 1]?.(current); }
 
 /** Mounted once on a page with posts; shows whichever org was last peeked at. */
 export function OrgPeekHost() {
@@ -22,11 +24,11 @@ export function OrgPeekHost() {
   const toast = useToast();
   const qc = useQueryClient();
   const me = useMe();
-  const [org, setOrg] = useState<Peek>(current);
+  const [org, setOrg] = useState<Peek>(null);
   const [ask, setAsk] = useState(false);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { subs.add(setOrg); return () => { subs.delete(setOrg); }; }, []);
+  useEffect(() => { subs.push(setOrg); return () => { const i = subs.indexOf(setOrg); if (i >= 0) subs.splice(i, 1); }; }, []);
   const full = useQuery({ queryKey: ["org", org?.id], queryFn: () => api.org(org!.id), enabled: !!org?.id });
   const close = () => { current = null; setOrg(null); setAsk(false); };
   const o = (full.data?.org ?? org) as any;

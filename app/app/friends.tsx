@@ -17,11 +17,12 @@ export default function Friends() {
   const qc = useQueryClient();
   const friends = useFriends();
   const reqs = useQuery({ queryKey: ["friendRequests"], queryFn: api.friendRequests });
+  const out = useQuery({ queryKey: ["sentRequests"], queryFn: api.sentRequests });
   const sugg = useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
   const [q, setQ] = useState("");
   const meet = useQuery({ queryKey: ["openToMeet"], queryFn: api.openToMeet });
   const [sent, setSent] = useState<Record<string, boolean>>({});
-  const refresh = () => { reqs.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); };
+  const refresh = () => { reqs.refetch(); out.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); qc.invalidateQueries({ queryKey: ["friendLinks"] }); };
   const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); refresh(); } catch (e) { toast(friendlyError(e)); } };
   const match = (n?: string | null) => !q.trim() || (n ?? "").toLowerCase().includes(q.trim().toLowerCase());
   const pill = (ink: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center" as const, backgroundColor: ink ? c.ink : "transparent", borderWidth: 1, borderColor: ink ? c.ink : c.line });
@@ -52,6 +53,15 @@ export default function Friends() {
           ), "wants to be friends"))}
         </View>
       ) : null}
+      {/* the ones you've sent that haven't been answered: you can take any of them back */}
+      {((out.data ?? []) as any[]).filter((r) => r.addressee).length ? (
+        <View style={{ gap: 2 }}>
+          <T size={13} weight="bold" color={c.muted2}>sent · waiting on them</T>
+          {((out.data ?? []) as any[]).filter((r) => r.addressee).map((r) => row({ id: r.addressee_id, ...r.addressee }, (
+            <Pressable accessibilityLabel="Take the request back" onPress={() => act(() => api.removeFriend(r.addressee_id), "request taken back")} style={pill(false)}><T size={13} weight="bold" color={c.muted2}>take back</T></Pressable>
+          ), "requested"))}
+        </View>
+      ) : null}
       <View style={{ gap: 2 }}>
         <T size={13} weight="bold" color={c.muted2}>your friends{friends.data?.length ? ` · ${friends.data.length}` : ""}</T>
         {friends.isLoading ? <Loading /> : !list.length ? <Empty title={q ? "nobody by that name" : "no friends yet"} sub={q ? undefined : "add a few people below"} /> : list.map((f) => row(f, (
@@ -70,7 +80,7 @@ export default function Friends() {
         <View style={{ gap: 2 }}>
           <T size={13} weight="bold" color={c.muted2}>people you may know</T>
           {maybe.map((u) => row(u, (
-            <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={async () => { setSent({ ...sent, [u.id]: true }); try { await api.requestFriend(u.id); toast("request sent"); } catch (e) { toast(friendlyError(e)); } }} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
+            <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={async () => { setSent({ ...sent, [u.id]: true }); try { await api.requestFriend(u.id); toast("request sent"); out.refetch(); qc.invalidateQueries({ queryKey: ["friendLinks"] }); } catch (e) { toast(friendlyError(e)); } }} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
           ), u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
         </View>
       ) : null}

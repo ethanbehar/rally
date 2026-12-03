@@ -33,6 +33,7 @@ export const useMyOrgs = () => useQuery({ queryKey: ["myOrgs"], queryFn: api.myO
 export const useOrg = (id: string) => useQuery({ queryKey: ["org", id], queryFn: () => api.org(id) });
 export const useFriends = () => useQuery({ queryKey: ["friends"], queryFn: api.friends });
 export const useSuggestions = () => useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
+export const useFriendLinks = () => useQuery({ queryKey: ["friendLinks"], queryFn: api.friendLinks, staleTime: 30_000 });
 export const useProfile = (id: string) => useQuery({ queryKey: ["profile", id], queryFn: () => api.profile(id), staleTime: 5 * 60_000 });
 /** Get these people's profiles ready ahead of time (one request), so tapping a name opens straight away. */
 export function useWarmProfiles(ids: string[], on = true) {

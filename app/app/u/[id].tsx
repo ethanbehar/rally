@@ -7,12 +7,12 @@ import { BucketCard } from "@/components/Bucket";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen, SheetLoading } from "@/components/ui";
-import { useFriends, useKnown, useMe, useProfile } from "@/hooks/data";
+import { useFriendLinks, useFriends, useKnown, useMe, useProfile } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { supabase, friendlyError, publicUrl } from "@/lib/supabase";
@@ -37,6 +37,10 @@ export default function ProfileScreen() {
   const known = useKnown(id);
   const me = useMe();
   const friends = useFriends();
+  const links = useFriendLinks();
+  const qc = useQueryClient();
+  const [fr, setFr] = useState(false);       // the small sheet behind "friends" and "requested"
+  const [frBusy, setFrBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
   const [all, setAll] = useState(false);
@@ -53,16 +57,22 @@ export default function ProfileScreen() {
   if (!p.data || !me.data) return <SheetLoading {...known} />;
   const u = p.data as any;
   const isMe = u.id === me.data.id;
-  const isFriend = (friends.data ?? []).some((f) => f.id === u.id);
+  const state = (links.data ?? {})[u.id] ?? ((friends.data ?? []).some((f) => f.id === u.id) ? "friends" : "none");
+  const slim = { height: 36, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const friendDo = async (fn: () => Promise<unknown>, ok: string) => {
+    setFrBusy(true);
+    try { const st = await fn(); toast(st === "accepted" ? "you're friends now" : ok); await Promise.all([links.refetch(), friends.refetch()]); qc.invalidateQueries({ queryKey: ["friendRequests"] }); qc.invalidateQueries({ queryKey: ["sentRequests"] }); }
+    catch (e) { toast(friendlyError(e)); } finally { setFrBusy(false); setFr(false); }
+  };
   const pk = peek.data ?? {};
-  const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = pk.events ?? [], pos = pk.positions ?? [];
+  const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = (pk.events ?? []).filter((e) => new Date(e.starts_at).getTime() < Date.now()), pos = pk.positions ?? [];   // only ones that have happened, and you both said going
   const pills = [u.class_year ? `class of '${String(u.class_year).slice(2)}` : null, u.major, u.pronouns, u.hometown ? "from " + u.hometown : null].filter(Boolean) as string[];
   const mutualLine = [mf.length ? `${mf.length} friend${mf.length > 1 ? "s" : ""}` : "", mo.length ? `${mo.length} org${mo.length > 1 ? "s" : ""}` : "", mc.length ? `${mc.length} class${mc.length > 1 ? "es" : ""}` : ""].filter(Boolean).join(" · ");
   const stats = [
     pk.tasks ? { icon: "star" as const, top: `${pk.tasks} task${pk.tasks > 1 ? "s" : ""} done`, sub: pk.would_again != null ? `${pk.would_again}% would ask again` : "on rally" } : null,
     pk.reply_mins != null ? { icon: "chat" as const, top: pk.reply_mins < 90 ? "replies fast" : "replies", sub: replyText(pk.reply_mins) } : null,
   ].filter(Boolean) as { icon: "star" | "chat"; top: string; sub: string }[];
-  const tile = 74;
+  const tile = 54;
 
   return (
     <SheetScreen pad={false} under={
@@ -94,15 +104,34 @@ export default function ProfileScreen() {
         ) : null}
       </View>
       {!isMe ? (
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Pressable onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
-            <T size={16} weight="bold" color={c.bg}>message</T>
+        // one row, slim, same shape as the buttons on an event. the second button follows where you two stand:
+        // add friend → requested (tap to take it back) → friends (a small icon; tap for remove). if they asked you: accept.
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Pressable accessibilityRole="button" onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+            <Icon name="chat" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T>
           </Pressable>
-          <Pressable onPress={async () => {
-            try { if (isFriend) { await api.removeFriend(u.id); toast("removed from friends"); } else { const st = await api.requestFriend(u.id); toast(st === "accepted" ? "you're friends now" : "request sent"); } friends.refetch(); } catch (e) { toast(friendlyError(e)); }
-          }} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
-            <T size={16} weight="bold">{isFriend ? "friends" : "add friend"}</T>
-          </Pressable>
+          {state === "friends" ? (
+            <Pressable accessibilityLabel={`You and ${first(u.full_name)} are friends`} onPress={() => setFr(true)} style={({ pressed }) => ({ ...slim, width: 44, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Icon name="isfriend" size={16} color={c.ink} />
+            </Pressable>
+          ) : state === "incoming" ? (
+            <>
+              <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "you're friends now")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? c.rose : c.pink })}>
+                <Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={13} weight="bold">accept</T>
+              </Pressable>
+              <Pressable accessibilityLabel="Decline the request" disabled={frBusy} onPress={() => friendDo(() => api.removeFriend(u.id), "request declined")} style={({ pressed }) => ({ ...slim, width: 44, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Icon name="close" size={14} color={c.ink} />
+              </Pressable>
+            </>
+          ) : state === "sent" ? (
+            <Pressable accessibilityLabel="Requested. Take it back" onPress={() => setFr(true)} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? c.line : c.soft })}>
+              <Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>requested</T>
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "request sent")} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Icon name="addfriend" size={15} color={c.ink} /><T size={13} weight="bold">add friend</T>
+            </Pressable>
+          )}
         </View>
       ) : <Button kind="soft" label="edit profile" onPress={() => router.push("/settings?edit=1")} />}
       {stats.length ? (
@@ -122,24 +151,24 @@ export default function ProfileScreen() {
             <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }} lines={1}>{mutualLine}</T>
             {mf.length || mo.length ? <T size={13} weight="bold" onPress={() => { setTab(mf.length ? "friends" : "orgs"); setAll(true); }}>see all</T> : null}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, alignItems: "flex-start" }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: "flex-start" }}>
             {mf.map((f) => (
-              <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: tile, alignItems: "center", gap: 6 }}>
+              <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: tile + 14, alignItems: "center", gap: 5 }}>
                 <Avatar name={f.full_name} path={f.avatar_path} size={tile} />
-                <T size={13} weight="bold" asis lines={1}>{first(f.full_name)}</T>
+                <T size={12} weight="bold" asis lines={1}>{first(f.full_name)}</T>
               </Pressable>
             ))}
-            {mf.length && (mo.length || mc.length) ? <View style={{ width: 1.5, height: 50, marginTop: 12, backgroundColor: c.grey1 }} /> : null}
+            {mf.length && (mo.length || mc.length) ? <View style={{ width: 1.5, height: 38, marginTop: 8, marginHorizontal: 4, backgroundColor: c.grey1 }} /> : null}
             {mo.map((o) => (
-              <Pressable key={o.id} onPress={() => peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color })} style={{ width: tile, alignItems: "center", gap: 6 }}>
+              <Pressable key={o.id} onPress={() => peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color })} style={{ width: tile + 30, alignItems: "center", gap: 5 }}>
                 <Avatar name={o.name} path={o.logo_path} size={tile} square bg={o.color} />
-                <T size={13} weight="bold" asis lines={2} center>{o.name}</T>
+                <T size={12} weight="bold" asis lines={2} center style={{ lineHeight: 15 }}>{o.name}</T>
               </Pressable>
             ))}
             {mc.map((k) => (
-              <View key={k} style={{ width: tile, alignItems: "center", gap: 6 }}>
-                <View style={{ width: tile, height: tile, borderRadius: 18, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={26} color={c.ink} /></View>
-                <T size={13} weight="bold" asis lines={2} center>{k}</T>
+              <View key={k} style={{ width: tile + 30, alignItems: "center", gap: 5 }}>
+                <View style={{ width: tile, height: tile, borderRadius: 14, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={22} color={c.ink} /></View>
+                <T size={12} weight="bold" asis lines={2} center style={{ lineHeight: 15 }}>{k}</T>
               </View>
             ))}
           </ScrollView>
@@ -147,11 +176,11 @@ export default function ProfileScreen() {
       ) : null}
       {evs.length ? (
         <View style={{ gap: 10 }}>
-          <T size={17} weight="display">{evs.length} event{evs.length > 1 ? "s" : ""} together</T>
+          <T size={17} weight="display">{evs.length} event{evs.length > 1 ? "s" : ""} you both went to</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
             {evs.map((e) => (
-              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ width: 150, gap: 6 }}>
-                <View style={{ width: 150, height: 150, borderRadius: 18, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ width: 120, gap: 6 }}>
+                <View style={{ width: 120, height: 120, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                 <View><T size={14.5} weight="bold" asis lines={1}>{e.title}</T><T size={12.5} color={c.muted2}>{new Date(e.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T></View>
               </Pressable>
             ))}
@@ -185,9 +214,10 @@ export default function ProfileScreen() {
             </Pressable>
           ))}
         </View>
+        <ScrollView style={{ height: 340 }} showsVerticalScrollIndicator={false}>
         {tab === "friends" ? mf.map((f, i) => (
-          <Pressable key={f.id} onPress={() => { setAll(false); router.push(`/u/${f.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <View><Avatar name={f.full_name} path={f.avatar_path} size={56} />{f.close ? <View style={{ position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: c.pink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="heart" size={10} color={c.pinkInk} /></View> : null}</View>
+          <Pressable key={f.id} onPress={() => { setAll(false); router.push(`/u/${f.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+            <View><Avatar name={f.full_name} path={f.avatar_path} size={44} />{f.close ? <View style={{ position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: c.pink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="heart" size={10} color={c.pinkInk} /></View> : null}</View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={16} weight="bold" asis lines={1}>{f.full_name}</T>
               <T size={13} color={c.muted2} lines={1}>{f.close ? "your close friend" : "your friend"}{f.active_at ? ` · active ${ago(f.active_at)}` : ""}</T>
@@ -196,7 +226,7 @@ export default function ProfileScreen() {
           </Pressable>
         )) : mo.map((o, i) => (
           <Pressable key={o.id} onPress={() => { setAll(false); peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color }); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <Avatar name={o.name} path={o.logo_path} size={56} square bg={o.color} />
+            <Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={16} weight="bold" asis lines={1}>{o.name}</T>
               <T size={13} color={c.muted2} lines={1}>{o.title ? `they're ${o.title.toLowerCase()}` : o.role !== "member" ? "they help run it" : "you're both members"} · {o.members} members</T>
@@ -204,6 +234,15 @@ export default function ProfileScreen() {
             <Icon name="chevron" size={13} color={c.muted} />
           </Pressable>
         ))}
+        {!(tab === "friends" ? mf : mo).length ? <T size={14} color={c.muted2} center style={{ paddingVertical: 40 }}>{tab === "friends" ? "no friends in common yet" : "no orgs in common yet"}</T> : null}
+        </ScrollView>
+      </Sheet>
+      {/* behind the friends icon and "requested": the one thing you can do from here */}
+      <Sheet open={fr} onClose={() => setFr(false)} title={state === "sent" ? "request sent" : `you and ${first(u.full_name)} are friends`} sub={state === "sent" ? `${first(u.full_name)} hasn't answered yet` : undefined}>
+        <ActionList items={state === "sent"
+          ? [{ label: "take the request back", icon: "close" as const, danger: true, onPress: () => friendDo(() => api.removeFriend(u.id), "request taken back") }]
+          : [{ label: `remove ${first(u.full_name)} as a friend`, icon: "close" as const, danger: true, onPress: () => friendDo(() => api.removeFriend(u.id), "removed from friends") }]} />
+        {state === "friends" ? <T size={12.5} color={c.muted2}>they aren't told. you can add each other again any time.</T> : null}
       </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[

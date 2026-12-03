@@ -115,6 +115,19 @@ export async function friendRequests() {
   return check(await supabase.from("friendships").select("requester_id, created_at, requester:profiles!friendships_requester_id_fkey(" + card + ")")
     .eq("addressee_id", await uid()).eq("status", "pending"));
 }
+/** Requests i've sent that haven't been answered yet. */
+export async function sentRequests() {
+  return check(await supabase.from("friendships").select("addressee_id, created_at, addressee:profiles!friendships_addressee_id_fkey(" + card + ")")
+    .eq("requester_id", await uid()).eq("status", "pending"));
+}
+/** Where i stand with everyone i have any friendship row with: friends, i asked, or they asked. */
+export async function friendLinks(): Promise<Record<string, "friends" | "sent" | "incoming">> {
+  const me_ = await uid();
+  const rows = check(await supabase.from("friendships").select("requester_id, addressee_id, status")) as { requester_id: string; addressee_id: string; status: string }[];
+  const out: Record<string, "friends" | "sent" | "incoming"> = {};
+  for (const r of rows) { const mine = r.requester_id === me_; out[mine ? r.addressee_id : r.requester_id] = r.status === "accepted" ? "friends" : mine ? "sent" : "incoming"; }
+  return out;
+}
 export const requestFriend = async (id: string) => check(await supabase.rpc("request_friend", { other: id }));
 export const setPhone = async (hash: string | null) => check(await supabase.rpc("set_phone", { h: hash ?? "" }));
 export const hasPhone = async () => !!check(await supabase.rpc("has_phone"));
