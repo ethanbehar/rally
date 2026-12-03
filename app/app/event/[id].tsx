@@ -6,13 +6,14 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/track";
 import { Pressable, Share, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { CalendarSheet } from "@/components/CalendarSheet";
 import { QR } from "@/components/QR";
 import { Rich } from "@/components/Rich";
-import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -43,6 +44,8 @@ export default function EventScreen() {
   const threads = useThreads();
   const [shareOpen, setShareOpen] = useState(false);
   const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: shareOpen });
+  const pod = useQuery({ queryKey: ["eventPod", id], queryFn: () => api.eventPod(id), enabled: !!id });
+  const [podBusy, setPodBusy] = useState(false);
   const [cal, setCal] = useState(false);
   const [whoOpen, setWhoOpen] = useState(false);
   const vote = useQuery({ queryKey: ["event", id, "vote"], queryFn: () => api.liveVote(id), refetchInterval: 8000 });
@@ -62,9 +65,11 @@ export default function EventScreen() {
   const myRating = useQuery({ queryKey: ["event", id, "myRating"], queryFn: () => api.myEventRating(id) });
   const summary = useQuery({ queryKey: ["event", id, "rating"], queryFn: () => api.eventRatingSummary(id), enabled: !!isHost.data });
   const checkedIn = useQuery({ queryKey: ["event", id, "checkedIn"], queryFn: () => api.eventCheckedIn(id), enabled: !!isHost.data });
-  if (!ev.data) return <Screen title=""><Loading /></Screen>;
+  if (!ev.data) return <SheetLoading />;
   const e = ev.data;
   const host = e.org?.name ?? e.host?.full_name ?? "rally";
+  const past = new Date(e.starts_at).getTime() < Date.now() - 2 * 3600e3;
+  const link = api.shareLink("e", e as any, (me.data as any)?.ref_code);
   const rows = (people.data ?? []) as any[];
   const myRow = rows.find((r) => r.user?.id === me.data?.id);
   const mine = myRow?.status as "saved" | "going" | undefined;
@@ -91,7 +96,7 @@ export default function EventScreen() {
         </Pressable>
         <IconButton name="share" label="Share" size={18} onPress={() => setShareOpen(true)} />
         <IconButton name="flag" label="Report" size={18} onPress={() => setRep(true)} />
-        <IconButton name="close" label="Close" size={16} bg={c.soft} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+        <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       </Row>
       <View style={{ height: e.cover_path ? 268 : 150, borderRadius: 20, overflow: "hidden", backgroundColor: c.blue }}>
         {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
@@ -133,7 +138,7 @@ export default function EventScreen() {
       </View>
       <Row gap={8}>
         <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
-          <Icon name="save" size={15} color={c.ink} fill={mine ? c.ink : undefined} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
+          <Icon name="save" size={15} color={c.ink} solid={!!mine} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => set(mine === "going" ? "saved" : "going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine === "going" ? c.ink : "transparent", borderWidth: 1, borderColor: mine === "going" ? c.ink : c.line, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="check" size={15} color={mine === "going" ? c.bg : c.ink} stroke={2.4} /><T size={14} weight="bold" color={mine === "going" ? c.bg : c.ink}>i'm going</T>
@@ -148,6 +153,40 @@ export default function EventScreen() {
           <T size={12.5} color={c.muted2}>{going.length} going · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
         </Card>
       ) : null}
+      {/* going alone is the hard part: join a small group of others going and meet up first */}
+      {!past ? (
+        <View style={{ padding: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+          <View style={{ gap: 1 }}>
+            <T size={15} weight="black">meet up before</T>
+            <T size={12} color={c.muted2}>{pod.data?.thread_id ? "your group's chat · leave anytime" : pod.data?.people ? `${pod.data.people} ${pod.data.people === 1 ? "person is" : "people are"} in a small group already · up to 6 each` : "going solo? get matched with a few others going · up to 6"}</T>
+          </View>
+          {pod.data?.thread_id ? (
+            <Row gap={10}>
+              <Faces names={pod.data.members.map((m) => m.full_name)} paths={pod.data.members.map((m) => m.avatar_path)} size={30} />
+              <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{pod.data.members.length === 1 ? "just you so far" : `${pod.data.members.length} of you`}</T>
+              <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
+              <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { try { await api.leaveEventPod(e.id); pod.refetch(); } catch (er) { toast(friendlyError(er)); } }}>leave</T>
+            </Row>
+          ) : (
+            <Pressable accessibilityRole="button" disabled={podBusy} onPress={async () => { setPodBusy(true); try { await api.joinEventPod(e.id); await pod.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); toast("you're in a group · say hi in the chat"); } catch (er) { toast(friendlyError(er)); } finally { setPodBusy(false); } }}
+              style={({ pressed }) => ({ height: 38, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
+              <T size={13} weight="bold">join a small group</T>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
+      {/* the link: opens this event for anyone, with or without the app */}
+      <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 10 }}>
+        <Row gap={8}><Icon name="link" size={15} color={c.muted2} /><T size={13} asis lines={1} style={{ flex: 1 }}><T size={13} weight="bold" asis>{link.replace("https://", "").split("?")[0]}</T></T><T size={12} color={c.muted2}>works without the app</T></Row>
+        <Row gap={8}>
+          <Pressable accessibilityRole="button" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.line : c.soft })}>
+            <Icon name="link" size={15} color={c.ink} /><T size={14} weight="bold">copy link</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "#3a302c" : c.ink })}>
+            <T size={14} weight="bold" color={c.bg}>send to friends</T>
+          </Pressable>
+        </Row>
+      </View>
       {e.description ? <Card style={{ borderRadius: 14 }}><Row gap={7}><Icon name="megaphone" size={14} color={c.ink} /><T size={13.5} weight="bold">from the host</T></Row><Rich text={e.description} size={14.5} /></Card> : null}
       {vote.data ? (() => {
         const v = vote.data!;

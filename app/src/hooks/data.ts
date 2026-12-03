@@ -33,7 +33,33 @@ export const useMyOrgs = () => useQuery({ queryKey: ["myOrgs"], queryFn: api.myO
 export const useOrg = (id: string) => useQuery({ queryKey: ["org", id], queryFn: () => api.org(id) });
 export const useFriends = () => useQuery({ queryKey: ["friends"], queryFn: api.friends });
 export const useSuggestions = () => useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
-export const useProfile = (id: string) => useQuery({ queryKey: ["profile", id], queryFn: () => api.profile(id) });
+export const useProfile = (id: string) => useQuery({ queryKey: ["profile", id], queryFn: () => api.profile(id), staleTime: 5 * 60_000 });
+/** Get these people's profiles ready ahead of time (one request), so tapping a name opens straight away. */
+export function useWarmProfiles(ids: string[], on = true) {
+  const qc = useQueryClient();
+  const key = ids.slice(0, 80).join(",");
+  useEffect(() => {
+    if (!on || !key) return;
+    const need = key.split(",").filter((id) => !qc.getQueryData(["profile", id]));
+    if (!need.length) return;
+    let live = true;
+    api.profilesMany(need).then((rows) => { if (live) rows.forEach((r) => qc.setQueryData(["profile", r.id], r)); }).catch(() => {});
+    return () => { live = false; };
+  }, [key, on, qc]);
+}
+/** What we already know about a person or org from anything on screen (a name and picture), to show while the rest loads. */
+export function useKnown(id: string): { name?: string; path?: string | null; square?: boolean } {
+  const qc = useQueryClient();
+  let hit: any = null;
+  const look = (x: any, depth: number) => {
+    if (hit || !x || typeof x !== "object" || depth > 5) return;
+    if (Array.isArray(x)) { for (const y of x) { look(y, depth + 1); if (hit) return; } return; }
+    if (x.id === id && (x.full_name || x.name)) { hit = x; return; }
+    for (const k in x) { const v = x[k]; if (v && typeof v === "object") { look(v, depth + 1); if (hit) return; } }
+  };
+  for (const q of qc.getQueryCache().getAll()) { look(q.state.data, 0); if (hit) break; }
+  return hit ? { name: hit.full_name ?? hit.name, path: hit.avatar_path ?? hit.logo_path ?? null, square: !hit.full_name } : {};
+}
 export const useThreads = () => useQuery({ queryKey: ["threads"], queryFn: api.threads });
 export const useThread = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["thread", id], queryFn: () => api.thread(id), ...seed(() => (qc.getQueryData<api.ThreadRow[]>(["threads"]) ?? []).find((t) => t.id === id)) }); };
 export const useTask = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["task", id], queryFn: () => api.task(id), ...seed(() => (inFeed(qc).find((i) => i.type === "task" && i.task.id === id) as Extract<api.FeedItem, { type: "task" }> | undefined)?.task) }); };

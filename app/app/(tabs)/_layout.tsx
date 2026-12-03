@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
-import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads } from "@/hooks/data";
+import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads, useFriends, useWarmProfiles } from "@/hooks/data";
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
 import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
@@ -197,6 +197,9 @@ function AppTabs() {
 }
 function SchoolTabs() {
   const c = useColors();
+  // friends are who you tap most: have their profiles ready so they open without a wait
+  const friendsQ = useFriends();
+  useWarmProfiles((friendsQ.data ?? []).slice(0, 60).map((f) => f.id));
   const insets = useSafeAreaInsets();
   const me = useMe();
   const threads = useThreads();

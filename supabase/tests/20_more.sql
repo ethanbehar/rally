@@ -1120,3 +1120,21 @@ begin
   delete from public.visits where place_id = pl;
   delete from public.places where id = pl;
 end $$;
+
+-- small groups for an event: joining starts a chat, marks you going, and shows who's in it
+do $$
+declare u uuid; e uuid; t uuid; j jsonb;
+begin
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  select id into e from public.events where school_id = public.my_school() and starts_at > now() limit 1;
+  if e is null then return; end if;
+  t := public.join_event_pod(e);
+  assert t = public.join_event_pod(e), 'joining twice is the same group';
+  j := public.event_pod(e);
+  assert (j ->> 'thread_id')::uuid = t and jsonb_array_length(j -> 'members') = 1, 'in the group';
+  assert (select status = 'going' from public.event_rsvps where event_id = e and user_id = u), 'going';
+  perform public.leave_event_pod(e);
+  assert (public.event_pod(e) ->> 'thread_id') is null, 'left';
+  delete from public.threads where id = t;
+end $$;

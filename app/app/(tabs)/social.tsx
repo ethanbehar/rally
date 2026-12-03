@@ -20,7 +20,7 @@ import { Image } from "expo-image";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
 import { navGone, onNavScroll, onTabReset } from "@/lib/nav";
 import { MapPane } from "../map";
-import { useDrop } from "@/components/gestures";
+import { useDrop, swallowRelease } from "@/components/gestures";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors } from "@/lib/theme";
@@ -311,7 +311,7 @@ export default function Social() {
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
           if (space) return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 42, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed || t.unread ? c.soft : "transparent" })}>
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 42, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed || t.unread ? c.soft : "transparent" })}>
               <T size={17} color={c.muted2} style={{ width: 16, textAlign: "center" }}>#</T>
               <T size={15} weight={t.unread ? "bold" : "regular"} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
               {(t as any).officers_only ? <T size={11} weight="bold" color={c.roseInk}>officers</T> : null}
@@ -319,7 +319,7 @@ export default function Social() {
             </Pressable>
           );
           return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 68, marginBottom: 2, paddingHorizontal: 9, borderRadius: 14, backgroundColor: pressed ? c.press : t.unread ? c.card : "transparent" })}>
+            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 68, marginBottom: 2, paddingHorizontal: 9, borderRadius: 14, backgroundColor: pressed ? c.press : t.unread ? c.card : "transparent" })}>
               <View style={{ borderRadius: 26, borderWidth: 2, borderColor: t.unread ? c.card : c.bg }}>{t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={47} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={47} />}</View>
               <View style={{ flex: 1, gap: 1 }}>
                 <Row gap={6}>

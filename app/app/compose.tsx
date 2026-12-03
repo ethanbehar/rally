@@ -21,7 +21,7 @@ import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Sheet, T, useToast, CloseX } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
@@ -126,7 +126,7 @@ export default function Compose() {
                 })}
               </View>
             </View>
-            <Pressable accessibilityLabel="Close" onPress={leave} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={c.ink} stroke={2.6} /></Pressable>
+            <CloseX onPress={leave} />
           </View>
           {kind === "task" && !showDrafts ? (
             <Pressable onPress={() => router.push("/services")} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4, marginTop: -2, marginBottom: -4 }}>

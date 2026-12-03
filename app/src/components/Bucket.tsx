@@ -68,7 +68,7 @@ export function BucketList() {
 }
 
 /** The bucket list on a profile: what they've done (and, on your own, what's next). Replaces recommendations. */
-export function BucketCard({ userId, own }: { userId: string; own?: boolean }) {
+export function BucketCard({ userId, own, boxed }: { userId: string; own?: boolean; boxed?: boolean }) {
   const c = useColors();
   const qc = useQueryClient();
   const toast = useToast();
@@ -78,7 +78,7 @@ export function BucketCard({ userId, own }: { userId: string; own?: boolean }) {
   if (!own && !done.length) return null;
   const shown = own ? [...todo.slice(0, 3), ...done.slice(0, 3)] : done.slice(0, 6);
   return (
-    <View style={{ gap: 8 }}>
+    <View style={[{ gap: 8 }, boxed ? { padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } : null]}>
       <Row style={{ justifyContent: "space-between" }}>
         <T size={13} weight="black">{own ? "your list" : "crossed off"}{list.length ? ` · ${done.length} done` : ""}</T>
         {own ? <Pressable hitSlop={10} onPress={() => router.push("/list")}><T size={12} weight="bold" color={c.muted2}>{list.length ? "see all" : "start one"}</T></Pressable> : null}

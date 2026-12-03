@@ -11,7 +11,8 @@ const CSS = [
   // no pinch or double-tap zoom anywhere: the app is one fixed screen, like a native one
   "html,body{touch-action:pan-x pan-y;overflow:hidden;width:100%;max-width:100%}",
   "#root{overflow:hidden;width:100%;max-width:100vw}",
-  "[role=button]:not([aria-disabled=true]):active,[role=tab]:active,[role=link]:active,[tabindex=\"0\"]:not(input):not(textarea):active{filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
+  // only the thing actually under the finger dims: a card must not dim when a button inside it is pressed
+  "[role=button]:not([aria-disabled=true]):active:not(:has([role=button]:active,[role=link]:active,[role=tab]:active,[tabindex=\"0\"]:active)),[role=tab]:active,[role=link]:active:not(:has([role=button]:active,[tabindex=\"0\"]:active)),[tabindex=\"0\"]:not(input):not(textarea):active:not(:has([role=button]:active,[role=link]:active,[tabindex=\"0\"]:active)){filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
   "svg{stroke-linecap:round;stroke-linejoin:round}",
   "input:focus,textarea:focus{outline:none}",
   "img{-webkit-user-drag:none;-webkit-touch-callout:none}",

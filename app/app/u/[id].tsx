@@ -11,8 +11,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen } from "@/components/ui";
-import { useFriends, useMe, useProfile } from "@/hooks/data";
+import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen, SheetLoading } from "@/components/ui";
+import { useFriends, useKnown, useMe, useProfile } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { supabase, friendlyError, publicUrl } from "@/lib/supabase";
@@ -34,6 +34,7 @@ export default function ProfileScreen() {
   const toast = useToast();
   const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
   const p = useProfile(id);
+  const known = useKnown(id);
   const me = useMe();
   const friends = useFriends();
   const [menu, setMenu] = useState(false);
@@ -49,7 +50,7 @@ export default function ProfileScreen() {
   useEffect(() => {
     if (share === "1" && shareName) Share.share({ message: `${shareName} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${id}` }).catch(() => {});
   }, [share, shareName, id]);
-  if (!p.data || !me.data) return <Screen title=""><Loading /></Screen>;
+  if (!p.data || !me.data) return <SheetLoading {...known} />;
   const u = p.data as any;
   const isMe = u.id === me.data.id;
   const isFriend = (friends.data ?? []).some((f) => f.id === u.id);
@@ -64,17 +65,21 @@ export default function ProfileScreen() {
   const tile = 74;
 
   return (
-    <SheetScreen>
-      <View style={{ height: 120, marginHorizontal: -16, marginTop: -16, marginBottom: -52, overflow: "hidden" }}>
+    <SheetScreen pad={false} under={
+      <View style={{ height: 120, overflow: "hidden" }}>
         {u.banner_path ? <Image source={{ uri: publicUrl("media", u.banner_path)! }} style={{ flex: 1 }} contentFit="cover" />
           : <LinearGradient colors={["#c9e3ea", "#f3e4e6", "#d3e7ee"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />}
       </View>
+    }>
+      {/* the banner is pinned to the top of the sheet; everything below slides up over it */}
+      <View style={{ height: 120 }} />
+      <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingBottom: 56, gap: 14, flexGrow: 1 }}>
       {!isMe ? (
-        <Pressable accessibilityLabel="More" onPress={() => setMenu(true)} style={{ position: "absolute", right: 14, top: 14, zIndex: 3, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.6)", alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityLabel="More" onPress={() => setMenu(true)} style={{ position: "absolute", right: 14, top: -106, zIndex: 3, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.6)", alignItems: "center", justifyContent: "center" }}>
           <Icon name="more" size={18} color={c.ink} />
         </Pressable>
       ) : null}
-      <View style={{ alignSelf: "flex-start", borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={96} /></View>
+      <View style={{ alignSelf: "flex-start", marginTop: -52, borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={96} /></View>
       <View style={{ gap: 6, marginTop: -2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <Founding /> : null}
@@ -166,7 +171,8 @@ export default function ProfileScreen() {
         </View>
       ) : null}
       {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft }}><T size={11.5} weight="bold" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
-      <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><BucketCard userId={u.id} own={isMe} /></View>
+      <BucketCard userId={u.id} own={isMe} boxed />
+      </View>
       <Sheet open={all} onClose={() => setAll(false)}>
         <View style={{ alignItems: "center", gap: 2 }}>
           <T size={20} weight="display" asis>you & {first(u.full_name)}</T>

@@ -21,7 +21,7 @@ export default function PostScreen() {
   const photos: string[] = (q.data as any)?.kind === "recap" ? ((q.data as any).image_paths ?? []) : [];
   return (
     <Screen title="">
-      {q.data ? <PostCard post={q.data} /> : <Loading />}
+      {q.data ? <PostCard post={q.data} here /> : <Loading />}
       {photos.length > 1 ? (
         <View style={{ gap: 6 }}>
           <T size={13} weight="black" color={c.muted2}>all {photos.length} photos</T>

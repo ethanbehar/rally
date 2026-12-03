@@ -8,8 +8,8 @@ import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
-import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen } from "@/components/ui";
-import { useFriends, useIsAdmin, useMe, useOrg } from "@/hooks/data";
+import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading } from "@/components/ui";
+import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -32,6 +32,7 @@ export default function OrgScreen() {
   const [bBody, setBBody] = useState("");
   const { id, report } = useLocalSearchParams<{ id: string; report?: string }>();
   const q = useOrg(id);
+  const known = useKnown(id);
   const me = useMe();
   const friends = useFriends();
   const [rep, setRep] = useState(report === "1");
@@ -39,7 +40,7 @@ export default function OrgScreen() {
   const status = useQuery({ queryKey: ["org", id, "myStatus"], queryFn: () => api.myOrgStatus(id) });
   const rush = useQuery({ queryKey: ["org", id, "myRush"], queryFn: () => api.myRush(id) });
   useEffect(() => { if (id) track("org_view", { org: id }); }, [id]);   // so officers can see who's been looking
-  if (!q.data) return <Screen title=""><Loading /></Screen>;
+  if (!q.data) return <SheetLoading {...known} square />;
   const { org: o, members, events } = q.data;
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const fids = new Set((friends.data ?? []).map((f) => f.id));

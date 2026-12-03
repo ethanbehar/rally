@@ -86,6 +86,11 @@ export async function me(): Promise<Profile> {
 export async function profile(id: string) {
   return check(await supabase.from("profile_cards").select("*").eq("id", id).single());
 }
+/** Several people's profiles in one go, to have them ready before anyone taps a name. */
+export async function profilesMany(ids: string[]) {
+  if (!ids.length) return [] as any[];
+  return (check(await supabase.from("profile_cards").select("*").in("id", ids.slice(0, 80))) ?? []) as any[];
+}
 export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
@@ -332,6 +337,11 @@ export const orgActivity = async (o: string) => check(await supabase.rpc("org_ac
 /** A share link for an event (or its vote): the short code, and who shared it so the host can see what sharing did. */
 export const shareLink = (kind: "e" | "v" | "o", e: { id: string; share_code?: string | null }, ref?: string | null) =>
   `https://${process.env.EXPO_PUBLIC_DOMAIN}/${kind}/${e.share_code ?? e.id}${ref ? `?s=${ref}` : ""}`;
+/** "Meet up before": a small group (up to 6) of people going to the same event, with a chat. */
+export type EventPod = { thread_id: string | null; members: { id: string; full_name: string; avatar_path: string | null }[]; groups: number; people: number };
+export const eventPod = async (id: string) => check(await supabase.rpc("event_pod", { e: id })) as EventPod | null;
+export const joinEventPod = async (id: string) => check(await supabase.rpc("join_event_pod", { e: id })) as string;
+export const leaveEventPod = async (id: string) => check(await supabase.rpc("leave_event_pod", { e: id }));
 export type ShareStats = { code: string; opens: number; week: number; signed_in: number; joined: number; sharers: { id: string; full_name: string; avatar_path: string | null; n: number }[] };
 /** Count an open of a shared link: once per browser a day, credited to whoever shared it. */
 export function logShareOpen(key: string, kind: "event" | "vote" | "org", ref?: string | null) {

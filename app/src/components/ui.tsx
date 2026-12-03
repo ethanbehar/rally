@@ -19,7 +19,7 @@ import { GooseBoat } from "./GooseBoat";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
-import { useDragPick, useSideSwipe, useDragDown, useEdgeBack } from "./gestures";
+import { useDragPick, useSideSwipe, useDragDown, useEdgeBack, swallowRelease } from "./gestures";
 
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
@@ -69,7 +69,8 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
  * A page shown as a sheet rising over whatever you were looking at (profiles, orgs, events), the way the
  * prototype previews things. Tap outside or drag the handle down to close.
  */
-export function SheetScreen({ children, pad = true }: { children: ReactNode; pad?: boolean }) {
+/** `under` is pinned to the top of the sheet behind the content (a banner): it stays put while the page scrolls over it. */
+export function SheetScreen({ children, pad = true, under }: { children: ReactNode; pad?: boolean; under?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -82,8 +83,9 @@ export function SheetScreen({ children, pad = true }: { children: ReactNode; pad
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: insets.top + 34, backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+        {under ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{under}</View> : null}
         <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
-          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: 56 }} {...drag.body}>{children}</View>
+          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>
         </ScrollView>
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
@@ -91,6 +93,23 @@ export function SheetScreen({ children, pad = true }: { children: ReactNode; pad
         </View>
       </Animated.View>
     </View>
+  );
+}
+
+/** A sheet that's still loading: it rises from the bottom straight away with whatever we already know (the name
+ *  and picture) and soft placeholder bars, instead of a full page with a spinner covering the app. */
+export function SheetLoading({ name, path, square }: { name?: string; path?: string | null; square?: boolean }) {
+  const bar = (w: number | `${number}%`, h = 12) => <Skeleton height={h} radius={h / 2} style={{ width: w }} />;
+  return (
+    <SheetScreen>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {name ? <Avatar name={name} path={path ?? null} size={56} square={square} /> : <Skeleton height={56} radius={square ? 14 : 28} style={{ width: 56 }} />}
+        <View style={{ flex: 1, gap: 8 }}>{name ? <T size={22} weight="display" asis lines={1}>{name}</T> : bar(160, 18)}{bar(110)}</View>
+      </View>
+      <Skeleton height={44} radius={12} />
+      {bar("86%")}{bar("72%")}{bar("90%")}
+      <Skeleton height={120} radius={16} />
+    </SheetScreen>
   );
 }
 
@@ -239,7 +258,7 @@ export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, di
   const to = (n: number, bounce = n === 1 ? 10 : 0) => Animated.spring(v, { toValue: n, useNativeDriver: native, speed: 40, bounciness: bounce }).start();
   // pressing sinks it a touch; holding long enough for the menu lifts it a hair past its size. kept small on purpose:
   // a card that visibly jumps under your thumb is distracting
-  const hold = onLongPress ? () => { held.current = true; thump(); to(1.012, 4); onLongPress(); } : undefined;
+  const hold = onLongPress ? () => { held.current = true; swallowRelease(); thump(); to(1.012, 4); onLongPress(); } : undefined;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} delayLongPress={delayLongPress}
       onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} onLongPress={hold}
@@ -315,6 +334,15 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
   );
 }
 
+/** The close button, the prototype's: a small bold x in a soft round chip. Used wherever something closes. */
+export function CloseX({ onPress, label = "Close", size = 36 }: { onPress?: () => void; label?: string; size?: number }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : "#EFE6DA" })}>
+      <Icon name="close" size={Math.round(size / 3)} color={c.ink} stroke={2.8} />
+    </Pressable>
+  );
+}
 export function IconButton({ name, onPress, label, size = 20, bg, square }: { name: IconName; onPress?: () => void; label: string; size?: number; bg?: string; square?: boolean }) {
   const c = useColors();
   return (
@@ -534,7 +562,7 @@ export function Sheet({ open, onClose, children, title, sub }: { open: boolean; 
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -16, paddingHorizontal: 16 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
-            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><Pressable accessibilityLabel="Close" hitSlop={8} onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={c.ink} /></Pressable></View> : null}
+            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><CloseX onPress={onClose} size={34} /></View> : null}
           </View>
           <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}>{children}</View></ScrollView>
         </Animated.View>

@@ -15,7 +15,7 @@ import { friendlyError, publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useFriendLocations, useFriends, useMe, useMyDateRsvps } from "@/hooks/data";
+import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
@@ -62,6 +62,7 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   const saved = all.filter((f) => savedIds.includes(f.id));
   const members = all.filter((f) => (inOrg.data ?? []).includes(f.id));
   const others = total - saved.length;
+  useWarmProfiles([...saved, ...members].map((f) => f.id), open);   // so tapping a name here opens at once
   const person = (f: { id: string; full_name: string; avatar_path: string | null }) => (
     <Pressable key={f.id} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
       <Avatar name={f.full_name} path={f.avatar_path} size={40} />
@@ -231,11 +232,12 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
               {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}</T></Row> : null}
             </Row>
             <Row gap={6}>
-              <Animated.View style={{ transform: [{ scale: pop }] }}><Pressable accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
-                {item.mine ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} />}
+              <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
+              <Pressable accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
+                {item.mine === "going" ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} solid={!!item.mine} />}
                 <T size={13} weight="black" color={cream}>{e.signup_required ? (item.mine === "going" ? "signed up" : "sign up") : item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
               </Pressable></Animated.View>
-              {item.mine ? <Appear from={0}><Pressable accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14 }]}><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
+              {item.mine ? <Appear from={0}><Pressable accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }]}><Icon name="addfriend" size={14} color={cream} /><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
               <View style={{ flex: 1 }} />
               <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
               <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
@@ -326,7 +328,8 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   );
 }
 
-export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
+/** `here` is the post on its own page: tapping it must not open the same page again on top of itself. */
+export function PostCard({ post, onMenu, here }: { post: any; onMenu?: () => void; here?: boolean }) {
   const c = useColors();
   const isOrg = !!post.org;
   const name = post.org?.name ?? post.author?.full_name ?? "rally";
@@ -363,7 +366,7 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
     </Card>
   );
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={() => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
+    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />

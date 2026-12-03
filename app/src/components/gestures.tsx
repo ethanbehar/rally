@@ -65,12 +65,11 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
     } else y.setValue(0);
   };
   const note: ReactNode = !web ? null : (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 10, 30], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 84], outputRange: [-14, 14] }) }] }}>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 10, 30], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 84], outputRange: [-42, -14] }) }] }}>
       {/* the goose gets ready as you pull, and runs while the new stuff loads */}
       <GooseRun pull={y} running={label === "getting new stuff…"} />
-      <View style={{ marginTop: 2, paddingHorizontal: 12, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}>
-        <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 18, lineHeight: 21, color: c.ink }}>{label}</Text>
-      </View>
+      {/* cream handwriting straight on the photo, no pill behind it */}
+      <Text style={{ marginTop: 1, fontFamily: "Caveat_700Bold", fontSize: 20, lineHeight: 22, color: "#fffdf6", textShadowColor: "rgba(40,28,20,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>{label}</Text>
     </Animated.View>
   );
   // `shift` moves the list itself: by hand where the browser won't bounce, and only to hold it open where it does
@@ -385,6 +384,19 @@ function swallowTap() {
   const kill = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
   window.addEventListener("click", kill, true);
   setTimeout(() => window.removeEventListener("click", kill, true), 450);
+}
+
+/** Holding something opens a menu under your finger. When the finger lifts, the browser taps whatever is there
+ *  now (a row of that menu, or the dim behind it). Eat that one tap. */
+export function swallowRelease() {
+  if (!web || typeof window === "undefined") return;
+  const kill = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+  let done = false;
+  const stop = () => window.removeEventListener("click", kill, true);
+  const up = () => { if (done) return; done = true; setTimeout(stop, 450); for (const t of ["touchend", "touchcancel", "pointerup"]) window.removeEventListener(t, up, true); };
+  window.addEventListener("click", kill, true);
+  for (const t of ["touchend", "touchcancel", "pointerup"]) window.addEventListener(t, up, true);
+  setTimeout(() => { up(); }, 20000);
 }
 
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
