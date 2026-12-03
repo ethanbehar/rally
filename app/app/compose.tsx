@@ -444,6 +444,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [hlAdding, setHlAdding] = useState(false);
   const [hlDraft, setHlDraft] = useState("");
   const [hlMore, setHlMore] = useState(false);
+  const [meet, setMeet] = useState<string | null>(null);   // where people gather first, when that isn't where it happens
   const [when, setWhen] = useState<When>({ at: null, end: null });
   const [where, setWhere] = useState<WhereVal>({ place: "", dir: "" });
   const online = /^(online|zoom|virtual|remote)\b/i.test(where.place.trim());
@@ -498,7 +499,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       const video_path = clip ? await uploadVideo(clip.uri, "events", clip.mime) : null;
       const e = await api.createEvent({
         title: title.trim(), description: body.trim() || null, starts_at: start.toISOString(), ends_at: when.end ? when.end.toISOString() : null,
-        location_name: online ? "online" : where.place.trim() || null, is_online: online, link: online ? link.trim() || null : null, directions: where.dir.trim() || null,
+        location_name: online ? "online" : where.place.trim() || null, meet_at: !online && meet?.trim() ? meet.trim() : null, is_online: online, link: online ? link.trim() || null : null, directions: where.dir.trim() || null,
         virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...(spotFor(where.place) ?? {}),
         cover_path, ...(video_path ? { video_path } : {}), org_id: host, highlights: hl,
         signup_required: su, signup_mode: suMode, capacity: su ? suCap : spots, signups_close_at: su && closeOn ? closeAt.toISOString() : null,
@@ -572,6 +573,23 @@ function EventForm({ frame, report, restore }: FormProps) {
         <Hair />
         <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null} />
+        {/* gathering somewhere first (a trip, a hike)? that's a different place from where it happens */}
+        {!online && where.place.trim() ? (
+          meet === null ? (
+            <View style={{ flexDirection: "row", paddingLeft: 16, paddingRight: 12, paddingBottom: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => setMeet("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: 10, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Icon name="plus" size={12} color={c.ink} stroke={2.8} /><T size={13} weight="bold">add a meet-up spot</T>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingLeft: 16, paddingRight: 12 }}>
+              <Icon name="walk" size={16} color={c.muted2} />
+              <TextInput accessibilityLabel="Meet at" value={meet} onChangeText={(t) => setMeet(t.slice(0, 60))} placeholder="meet at · e.g. Union front steps, 8 am" placeholderTextColor={c.ph} autoFocus
+                style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
+              <Pressable accessibilityLabel="Remove the meet-up spot" hitSlop={10} onPress={() => setMeet(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
+            </View>
+          )
+        ) : null}
         {!online && where.place.trim() ? (
           <View style={{ paddingLeft: 16, paddingRight: 12, gap: 8, marginTop: -2, marginBottom: 12 }}>
             {virt !== null ? <IconInput soft icon="eye" label="virtual option" value={virt} onChangeText={setVirt} placeholder="zoom link for people at home" onX={() => setVirt(null)} maxLength={200} /> : null}

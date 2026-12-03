@@ -1211,3 +1211,22 @@ begin
   insert into public.messages (thread_id, sender_id, body) values (t, a, 'great');
   delete from public.threads where id = t;
 end $$;
+
+-- how was it: asked once about an event you went to; the host sees totals
+do $$
+declare u uuid; h uuid; e uuid; j jsonb;
+begin
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming order by p.created_at limit 1;
+  select p.id into h from public.profiles p where p.school_id = (select school_id from public.profiles where id = u) and p.id <> u limit 1;
+  if h is null then return; end if;
+  insert into public.events (school_id, host_user_id, title, starts_at, ends_at, visibility) values ((select school_id from public.profiles where id = u), h, 'a thing that happened', now() - interval '5 hours', now() - interval '3 hours', 'invite') returning id into e;
+  insert into public.event_rsvps (event_id, user_id, status) values (e, u, 'going');
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  assert (public.event_to_rate() ->> 'id')::uuid = e, 'asked about the event you went to';
+  perform public.rate_event(e, 3);
+  assert public.event_to_rate() is null or (public.event_to_rate() ->> 'id')::uuid <> e, 'asked once';
+  assert public.is_admin() or public.event_feedback_totals(e) is null, 'not the host: no totals';
+  perform set_config('request.jwt.claim.sub', h::text, false);
+  assert (public.event_feedback_totals(e) ->> 'loved')::int = 1, 'the host sees totals';
+  delete from public.events where id = e;
+end $$;

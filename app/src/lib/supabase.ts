@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 import type { Database } from "./database.types";
 import { startTracking, track } from "./track";
+import { namesFetch } from "./names";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
@@ -15,6 +16,8 @@ export const supabase = createClient<Database>(url, anon, {
     persistSession: true,
     detectSessionInUrl: Platform.OS === "web",
   },
+  // people you aren't friends with come through as "First L." (see names.ts)
+  global: { fetch: namesFetch },
 });
 
 // usage analytics: every action the app asks the server to do is counted by name (never its contents).

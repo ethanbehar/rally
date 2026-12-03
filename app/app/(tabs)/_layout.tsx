@@ -204,7 +204,9 @@ function SchoolTabs() {
   const me = useMe();
   const threads = useThreads();
   const [tabName, setTabName] = useState("index");
-  const unread = (threads.data ?? []).filter((t) => t.unread).length;
+  // the number on social counts conversations with people: a friend or a group chat you're in. busy org channels,
+  // your class and your dorm show as unread inside social, but don't light the tab up all day.
+  const unread = (threads.data ?? []).filter((t) => t.unread && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !t.request).length;
   // the + rides above the live task bar when one is showing
   const active = useActiveTasks();
   // warm the pages you're most likely to open next (your orgs), so tapping one doesn't start with a loading screen

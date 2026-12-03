@@ -265,7 +265,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
             <T size={20} weight="display" color={cream} asis lines={3} style={{ letterSpacing: 0.3 }}>{e.title}</T>
             <Row gap={16} style={{ flexWrap: "wrap" }}>
               <Row gap={6}><Icon name="cal" size={14} color={cream} /><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
-              {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}</T></Row> : null}
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e as any).meet_at ? ` · meet at ${(e as any).meet_at}` : ""}</T></Row> : null}
             </Row>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}

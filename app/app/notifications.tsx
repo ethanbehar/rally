@@ -43,7 +43,7 @@ export default function Notifications() {
     api.markNotificationsRead().then(() => qc.invalidateQueries({ queryKey: ["notifications"] })).catch(() => {});
   }, [q.data, qc]);
   const isNew = (n: any) => !!fresh.current?.has(n.id);
-  const all = (q.data ?? []) as any[];
+  const all = ((q.data ?? []) as any[]).filter((n) => n.kind !== "message");   // chats live in social, not here
   const groups = [{ label: "new", rows: all.filter(isNew) }, { label: "earlier", rows: all.filter((n) => !isNew(n)) }].filter((g) => g.rows.length);
   const answer = async (id: string, yes: boolean) => {
     try { await (yes ? api.requestFriend(id) : api.removeFriend(id)); toast(yes ? "you're friends now" : "request removed"); reqs.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); }

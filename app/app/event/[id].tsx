@@ -44,6 +44,7 @@ export default function EventScreen() {
   const isHost = useIsEventHost(id);
   const threads = useThreads();
   const blocks = useClassBlocks();
+  const went = useQuery({ queryKey: ["eventFeedback", id], queryFn: () => api.eventFeedbackTotals(id), enabled: !!id });
   const [shareOpen, setShareOpen] = useState(false);
   const [more, setMore] = useState(false);
   const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: more });
@@ -136,6 +137,7 @@ export default function EventScreen() {
         {series && nextDate ? <T size={14.5} color={c.muted2} asis>next {new Date(nextDate.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}{e.location_name ? ` · ${e.location_name}` : ""}</T> : null}
         {e.location_name && !series ? <T size={14.5} asis color={c.muted2} onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}>{e.location_name}</T> : null}
         {e.is_online && e.link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.link!)} style={{ textDecorationLine: "underline" }}>join online</T> : null}
+        {e.meet_at ? <Row gap={6}><Icon name="walk" size={13} color={c.muted2} /><T size={14} weight="bold" asis style={{ flex: 1 }}>meet at {e.meet_at}</T></Row> : null}
         {e.directions ? <T size={13.5} asis color={c.muted2}>how to find it · {e.directions}</T> : null}
         {e.rain_location ? <T size={13.5} asis color={c.muted2}>if it rains · {e.rain_location}</T> : null}
         {e.virtual_link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.virtual_link!)} style={{ textDecorationLine: "underline" }}>watch from home</T> : e.virtual_link ? <T size={13.5} color={c.muted2}>there's a link to watch from home · rsvp to get it</T> : null}
@@ -194,6 +196,16 @@ export default function EventScreen() {
           )}
         </View>
       ) : null}
+      {went.data && went.data.loved + went.data.ok + went.data.no > 0 ? (
+        <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 8 }}>
+          <T size={13.5} weight="bold">how it went <T size={12.5} color={c.muted2}>· only you and your officers see this</T></T>
+          <Row gap={8}>
+            {([[went.data.loved, "loved it", c.pink], [went.data.ok, "it was ok", c.butter], [went.data.no, "not for me", c.soft]] as [number, string, string][]).map(([n, l, bg]) => (
+              <View key={l} style={{ flex: 1, paddingVertical: 9, borderRadius: 12, backgroundColor: bg, alignItems: "center" }}><T size={20} weight="display">{n}</T><T size={11.5} weight="bold" color={c.muted2}>{l}</T></View>
+            ))}
+          </Row>
+        </View>
+      ) : null}
       {/* the link: opens this event for anyone, with or without the app */}
       <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 9 }}>
         <Row gap={8}><Icon name="link" size={15} color={c.muted2} /><T size={13} asis lines={1} style={{ flex: 1 }}><T size={13} weight="bold" asis>{link.replace("https://", "").split("?")[0]}</T></T><T size={12} color={c.muted2}>works without the app</T></Row>
@@ -235,15 +247,20 @@ export default function EventScreen() {
       ) : null}
       {started && !canEdit && (mine === "going" || myRow?.checked_in_at) ? (
         <Card>
-          <T size={14} weight="black">{myRating.data ? "thanks for rating" : "how was it?"}</T>
-          <Row gap={6}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} disabled={!!myRating.data} accessibilityRole="button" accessibilityLabel={`${n} stars`} onPress={async () => { try { await api.rateEvent(e.id, n); myRating.refetch(); } catch (er) { toast(friendlyError(er)); } }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-                <Icon name="star" size={26} color={c.butterInk} fill={(myRating.data ?? 0) >= n ? c.butterInk : "none"} />
-              </Pressable>
-            ))}
+          <T size={14} weight="black">{myRating.data ? "thanks · that helps" : "how was it?"}</T>
+          {/* three plain answers, no stars */}
+          <Row gap={8}>
+            {([[3, "loved it", c.pink, 5], [2, "it was ok", c.butter, 3], [1, "not for me", c.soft, 1]] as [1 | 2 | 3, string, string, number][]).map(([sc, l, bg, stars]) => {
+              const on = myRating.data === stars || (stars === 5 && myRating.data === 4) || (stars === 1 && myRating.data === 2);
+              return (
+                <Pressable key={l} disabled={!!myRating.data} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={async () => { try { await api.howWasIt(e.id, sc); myRating.refetch(); qcEv.invalidateQueries({ queryKey: ["eventToRate"] }); } catch (er) { toast(friendlyError(er)); } }}
+                  style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: 10, backgroundColor: bg, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : "transparent", opacity: myRating.data && !on ? 0.45 : pressed ? 0.75 : 1 })}>
+                  <T size={13} weight="bold">{l}</T>
+                </Pressable>
+              );
+            })}
           </Row>
-          <T size={12} color={c.muted2}>only the hosts see ratings</T>
+          <T size={12} color={c.muted2}>the host only sees totals, never who said what</T>
           {myRating.data && myRating.data >= 4 ? <Button small kind="soft" label="want to help with the next one?" onPress={async () => {
             try {
               if (e.org_id) await api.writeToOrg(e.org_id, `i went to ${e.title} and i'd like to help with the next one`);

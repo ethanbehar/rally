@@ -20,7 +20,7 @@ export type Org = {
 export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number };
 export type EventRow = {
   id: string; org_id: string | null; host_user_id: string | null; title: string; description: string | null;
-  starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null;
+  starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null; meet_at?: string | null;
   is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; dates?: EventDate[]; capacity: number | null;
   signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string;
   what_to_bring?: string | null; guests_max?: number;
@@ -219,6 +219,15 @@ export function seenKey(i: FeedItem): string {
   return "";
 }
 type Gate = { on: boolean; people: number; need: number; orgs: string[]; wide: string[] };
+/** "how was it?" after an event you went to. 3 loved it · 2 it was ok · 1 not for me · 0 skip. */
+export type ToRate = { id: string; title: string; cover_path: string | null; host: string | null };
+export const eventToRate = async () => ((await supabase.rpc("event_to_rate")).data ?? null) as ToRate | null;
+export async function howWasIt(id: string, score: 0 | 1 | 2 | 3) {
+  check(await supabase.rpc("rate_event", { e: id, s: score }));
+  // the older host summary reads a 1–5 number; keep it fed so past and new answers add up together
+  if (score) await supabase.from("event_ratings").upsert({ event_id: id, user_id: await uid(), stars: score === 3 ? 5 : score === 2 ? 3 : 1 }, { onConflict: "event_id,user_id" }).then(() => {}, () => {});
+}
+export const eventFeedbackTotals = async (id: string) => ((await supabase.rpc("event_feedback_totals", { e: id })).data ?? null) as { loved: number; ok: number; no: number } | null;
 export const extendTask = async (id: string, hint: string) => check(await supabase.rpc("extend_task", { t: id, hint })) as string;
 
 export async function feed(): Promise<FeedItem[]> {

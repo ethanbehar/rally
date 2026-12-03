@@ -112,7 +112,9 @@ export default function Home() {
     if (topKey.current && topKey.current !== firstKey && depth.current > 400) setFresh(true);
     topKey.current = firstKey;
   }, [firstKey]);
-  const unreadNotes = (notes.data ?? []).filter((n: any) => !n.read_at).length;
+  // the bell is for things that need you (a friend request, your task was claimed, an event you saved changed).
+  // unread chats already show on the social tab, so they aren't counted here a second time.
+  const unreadNotes = (notes.data ?? []).filter((n: any) => !n.read_at && n.kind !== "message").length;
 
   // "something to do": friends out + live pins nearby
   const todo = [
@@ -159,6 +161,27 @@ export default function Home() {
     )}
   </View>
 ) : null;
+  // after something you went to: one tap, no stars. it goes to the host as totals and steers what the feed shows you
+  const toRate = useQuery({ queryKey: ["eventToRate"], queryFn: api.eventToRate, staleTime: 10 * 60_000 });
+  const rate = async (score: 0 | 1 | 2 | 3) => {
+    const ev = toRate.data; if (!ev) return;
+    qc.setQueryData(["eventToRate"], null);
+    try { await api.howWasIt(ev.id, score); if (score) toast(score === 3 ? "glad it was good" : "thanks · that helps"); toRate.refetch(); } catch (e) { toast(friendlyError(e)); }
+  };
+  const rateCard = toRate.data ? (
+    <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+      <Row gap={10}>
+        <View style={{ flex: 1, minWidth: 0 }}><T size={12.5} weight="bold" color={c.muted2}>you went</T><T size={17} weight="display" asis lines={2}>how was {toRate.data.title}?</T></View>
+        <Pressable accessibilityLabel="Skip" hitSlop={10} onPress={() => rate(0)}><Icon name="close" size={14} color={c.muted} /></Pressable>
+      </Row>
+      <Row gap={8}>
+        {([[3, "loved it", c.pink], [2, "it was ok", c.butter], [1, "not for me", c.soft]] as [1 | 2 | 3, string, string][]).map(([s2, l, bg]) => (
+          <Pressable key={l} accessibilityRole="button" onPress={() => rate(s2)} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: 10, backgroundColor: bg, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}><T size={13} weight="bold">{l}</T></Pressable>
+        ))}
+      </Row>
+      <T size={11.5} color={c.muted2}>{toRate.data.host ? <T size={11.5} color={c.muted2} asis>{toRate.data.host}</T> : "the host"} only sees totals, never who said what</T>
+    </View>
+  ) : null;
   const todoCard = todo.length ? (
   <Card>
     <SectionHead title="something to do" action="see all" onAction={() => router.push("/map")} />
@@ -177,13 +200,14 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" };
+  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" } | { type: "rate" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
   const clubIds = new Set([...((myOrgs.data ?? []) as any[]).map((m) => m.org?.id ?? m.org_id), ...(follows.data ?? [])].filter(Boolean));
   const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event as any).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
   const rows: RowItem[] = sort === "clubs" ? (items as api.FeedItem[]).filter(fromMyClubs) : [...items];
+  if (sort === "you" && rateCard) rows.unshift({ type: "rate" });
   if (sort === "you" && todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   if (sort === "you" && pair.data?.length === 2) rows.unshift({ type: "potw" });
@@ -199,7 +223,8 @@ export default function Home() {
   const bell = (ink: boolean) => (
     <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
       <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : "#fffdf6"} /></Nudge>
-      <Badge n={unreadNotes} style={{ position: "absolute", top: 0, right: 0 }} />
+      {/* a plain dot, no number: there's something for you, not a score to clear */}
+      {unreadNotes ? <View style={{ position: "absolute", top: 1, right: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: "#E11D48", borderWidth: 2, borderColor: ink ? c.bg : "#fffdf6" }} /> : null}
     </Pressable>
   );
   // the photo: fixed behind everything, it only grows a little while you pull
@@ -211,10 +236,10 @@ export default function Home() {
           card until you pull the card down */}
       {town ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(214,140,60,0.42)" }} /> : null}
       {!town && potw.data?.image_path ? (
-        // signed like a print: a small caption, then the name in handwriting, straight on the photo
-        <View accessibilityLabel="Photo of the week" style={{ position: "absolute", right: 18, top: insets.top + 196, alignItems: "flex-end" }}>
-          <T size={10.5} weight="bold" color="rgba(255,253,246,0.88)" style={{ letterSpacing: 0.4, textShadowColor: "rgba(20,14,10,0.6)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>photo of the week</T>
-          <Text numberOfLines={1} style={{ marginTop: -3, fontFamily: "Caveat_700Bold", fontSize: 25, lineHeight: 28, paddingHorizontal: 6, marginRight: -6, color: "#fffdf6", transform: [{ rotate: "-3deg" }], textShadowColor: "rgba(20,14,10,0.6)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</Text>
+        // whose photo it is: small and quiet in the corner of the picture, always in view (it's there every day, so it shouldn't shout)
+        <View accessibilityLabel={`Photo by ${potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}`} style={{ position: "absolute", right: 14, top: insets.top + 160, flexDirection: "row", alignItems: "center", gap: 4, opacity: 0.9 }}>
+          <Icon name="camera" size={10} color="#fffdf6" />
+          <T size={11} weight="bold" color="#fffdf6" asis lines={1} style={{ textShadowColor: "rgba(20,14,10,0.7)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
         </View>
       ) : null}
     </Animated.View>
@@ -335,7 +360,7 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
-            {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
+            {item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
              item.type === "potw" ? <PotwVoteCard pair={pair.data as { id: string; image_path: string }[]} onDone={() => pair.refetch()} /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "caught" ? (
