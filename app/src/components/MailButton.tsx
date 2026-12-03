@@ -71,7 +71,7 @@ export function MailButton({ email, slim }: { email: string; slim?: boolean }) {
     <View style={{ flexDirection: "row", height: 46, borderRadius: 14, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.soft, overflow: "hidden" }}>
       <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.line : "transparent" })}>
         <T size={14.5} weight="bold">open {NAME[main]}</T>
-        <Icon name="chevron" size={13} color={c.ink} stroke={2.6} />
+        <Icon name="external" size={14} color={c.ink} stroke={2.2} />
       </Pressable>
       <View style={{ width: 1, backgroundColor: c.ink, opacity: 0.25, marginVertical: 9 }} />
       <Pressable accessibilityRole="button" accessibilityLabel="Use another mail app" onPress={() => setPick(true)} style={({ pressed }) => ({ width: 42, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : "transparent" })}>
@@ -87,7 +87,7 @@ export function MailButton({ email, slim }: { email: string; slim?: boolean }) {
       {/* a way out to your mail, not the next step: outlined in brown on a light fill, so solid brown stays "continue" */}
       <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.line : c.soft, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
         <T size={16} weight="bold">open {NAME[main]}</T>
-        <Icon name="chevron" size={14} color={c.ink} stroke={2.6} />
+        <Icon name="external" size={15} color={c.ink} stroke={2.2} />
       </Pressable>
       <Button kind="soft" label="another mail app" onPress={() => setPick(true)} />
       <Sheet open={pick} onClose={() => setPick(false)} title="where's your school mail?" sub="we'll remember it for next time">
