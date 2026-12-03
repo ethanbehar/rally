@@ -33,7 +33,7 @@ jobs:
       # New students get the "confirm signup" email, returning ones get "magic link". Both are the same six-digit
       # code email, set here from docs/email/sign-in-code.html. That file is sent exactly as written, so it carries
       # no comments. It is the designed email minus what school mail filters object to: no links at all (the old button put the
-      # address and code in a link, which reads as phishing), no hidden preview text. The one image is our own icon.
+      # address and code in a link, which reads as phishing), no hidden preview text, and no images (a picture loaded from a website is another thing filters count against a message).
       - name: Set both sign-in emails to the code email
         run: |
           jq -n --rawfile body docs/email/sign-in-code.html \

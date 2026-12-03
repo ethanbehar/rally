@@ -21,6 +21,7 @@ export default function SignIn() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
+  const [codeFocus, setCodeFocus] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
@@ -85,15 +86,31 @@ export default function SignIn() {
           <View style={{ gap: 8 }}>
             <T size={13} weight="bold" color={c.muted2}>enter the 6-digit code we sent</T>
             <T size={12.5} color={c.muted2}>not there in a minute? check your junk folder</T>
-            <TextInput
-              value={code}
-              onChangeText={(v) => verify(v.replace(/\D/g, "").slice(0, 6))}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              autoFocus
-              style={{ height: 60, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, textAlign: "center", fontSize: 28, letterSpacing: 10, color: c.ink, fontFamily: fonts.display }}
-            />
+            {/* six squares, one per digit. a single real text box lies invisibly over all of them, so typing,
+                pasting and the phone's "from messages / mail" code suggestion all still work */}
+            <View style={{ height: 58 }}>
+              <View pointerEvents="none" style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
+                {[0, 1, 2, 3, 4, 5].map((k) => {
+                  const here = codeFocus && k === Math.min(code.length, 5);
+                  return (
+                    <View key={k} style={{ flex: 1, maxWidth: 54, height: 58, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: here ? 2 : 1, borderColor: here ? c.ink : code[k] ? c.muted : c.line }}>
+                      <T size={26} weight="display">{code[k] ?? ""}</T>
+                    </View>
+                  );
+                })}
+              </View>
+              <TextInput
+                accessibilityLabel="6-digit code"
+                value={code}
+                onChangeText={(v) => verify(v.replace(/\D/g, "").slice(0, 6))}
+                onFocus={() => setCodeFocus(true)} onBlur={() => setCodeFocus(false)}
+                keyboardType="number-pad" inputMode="numeric"
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                autoFocus caretHidden maxLength={6}
+                style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, fontSize: 16, color: "transparent" }}
+              />
+            </View>
             {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
             <MailButton email={email} />
             <Pressable onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
