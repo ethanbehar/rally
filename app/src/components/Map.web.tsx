@@ -92,8 +92,9 @@ export const MapView = forwardRef(function MapView(
   const [ctx, setCtx] = useState<Ctx>(null);
   const start = region ?? initialRegion ?? { latitude: 42.7302, longitude: -73.6788, longitudeDelta: 0.012 };
 
+  const now = useRef(start); now.current = region ?? start;
   useEffect(() => {
-    let dead = false, map: any = null;
+    let dead = false, map: any = null, ro: ResizeObserver | null = null;
     // a map nobody can move is a preview: with Apple Maps set up it's a still picture (see appleSnapshot)
     const preview = scrollEnabled === false && zoomEnabled === false;
     const apple = preview ? appleToken().then((t) => {
@@ -148,11 +149,22 @@ export const MapView = forwardRef(function MapView(
         if (at) { at.style.background = "rgba(40,46,60,0.6)"; at.style.color = "#cfd6e4"; at.style.fontSize = "9px"; }
       } else L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: credit }).addTo(map);
       // tell the screen when the map has settled somewhere new, and when it's first drawn
+      // a map drawn while its page was hidden or half laid out (a card in the feed while another screen is open)
+      // only fills part of its box. whenever the box changes size, measure again; a preview also recentres on its spot.
+      if (typeof ResizeObserver !== "undefined") {
+        let last = "";
+        ro = new ResizeObserver(() => {
+          const el = host.current; if (!el || !map) return;
+          const k = el.clientWidth + "x" + el.clientHeight; if (k === last || !el.clientWidth || !el.clientHeight) return; last = k;
+          try { map.invalidateSize({ animate: false }); if (still) { const r = now.current; map.setView([r.latitude, r.longitude], zoomFor(r), { animate: false }); } } catch { /* the map is going away */ }
+        });
+        ro.observe(host.current);
+      }
       map.on("moveend", () => { const cc = map.getCenter(), b = map.getBounds(); cb.current.move?.({ latitude: cc.lat, longitude: cc.lng, latitudeDelta: b.getNorth() - b.getSouth(), longitudeDelta: b.getEast() - b.getWest() }); });
       setTimeout(() => cb.current.ready?.(), 350);
       setCtx({ L, map });
     }).catch(() => { cb.current.ready?.(); });
-    return () => { dead = true; if (map) (map.__apple ? map.destroy() : map.remove()); };
+    return () => { dead = true; ro?.disconnect(); if (map) (map.__apple ? map.destroy() : map.remove()); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the still picture follows the region it's given (the pin composer recentres on your spot)
