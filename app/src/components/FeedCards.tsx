@@ -335,22 +335,22 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         </Pressable>
         {onMenu ? <Pressable accessibilityLabel="More options" hitSlop={12} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} /></Pressable> : null}
       </Row>
-      <Row style={{ alignItems: "flex-start" }}>
-        <T size={21} weight="display" asis style={{ flex: 1, lineHeight: 25 }}>{task.title}</T>
-        {/* paid in something other than money (banana bread): a small "for …", not a giant price */}
+      {/* the title and what it pays share one line's height, so a one-line title leaves no gap under it */}
+      <Row gap={10} style={{ alignItems: "flex-start" }}>
+        <T size={21} weight="display" asis style={{ flex: 1, lineHeight: 26 }}>{task.title}</T>
         {task.pay_cents === 0 && (task as any).reward_text ? (
-          <View style={{ alignItems: "flex-end", maxWidth: "42%", paddingTop: 3 }}>
-            <T size={11.5} weight="bold" color={c.tanInk ?? c.muted2}>paid in</T>
-            <T size={16} weight="black" color={c.money} asis lines={2} style={{ textAlign: "right" }}>{(task as any).reward_text}</T>
+          // paid in something other than money: the same spot and the same reading order as a price, as a small tag
+          <View style={{ maxWidth: "44%", height: 26, paddingHorizontal: 9, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.butter }}>
+            <Icon name="heart" size={12} color={c.butterInk} /><T size={13} weight="black" color={c.butterInk} asis lines={1} style={{ flexShrink: 1 }}>{(task as any).reward_text}</T>
           </View>
         ) : (
-          <View style={{ alignItems: "flex-end" }}>
-            <T size={28} weight="display" color={c.money} style={{ lineHeight: 30 }}>{taskPay(task as any)}</T>
+          <Row gap={5} style={{ alignItems: "baseline", height: 26 }}>
             <T size={11.5} weight="bold" color={c.tanInk ?? c.muted2}>total</T>
-          </View>
+            <T size={25} weight="display" color={c.money} style={{ lineHeight: 26 }}>{taskPay(task as any)}</T>
+          </Row>
         )}
       </Row>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4, marginTop: -3 }}>
         <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task as any)}</T></Row>
         {place ? <Row gap={6}><Icon name="pin" size={14} color={c.muted2} /><T size={14} weight="semi" asis lines={1}>{place}</T></Row> : null}
         {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}

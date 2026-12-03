@@ -17,15 +17,10 @@ export function MapWindow({ label, to, near, at, big, price, who }: { place?: st
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: mapH }}>
         <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false} region={{ latitude: spot.lat, longitude: spot.lng, latitudeDelta: at ? 0.005 : 0.009, longitudeDelta: at ? 0.005 : 0.009 }} />
       </View>
-      {big ? (
-        <View style={{ position: "absolute", right: 12, top: 12, flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.88)" }}>
-          <Icon name="expand" size={13} color="#4E4440" stroke={2.4} /><T size={14} weight="bold" color="#4E4440">map</T>
-        </View>
-      ) : (
-        <View style={{ position: "absolute", right: 10, top: 10, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.9)", shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
-          <Icon name="map" size={12} color="#4E4440" stroke={2.4} /><T size={12} weight="bold" color="#4E4440">map</T>
-        </View>
-      )}
+      {/* tap for the full map: just the expand arrows, no label or pill */}
+      <View style={{ position: "absolute", right: 12, top: 12, ...({ filter: "drop-shadow(0 1px 3px rgba(20,14,10,0.7))" } as object) }}>
+        <Icon name="expand" size={big ? 18 : 16} color="#fffdf6" stroke={2.6} />
+      </View>
       {big ? (
         /* happening soon: who's asking, sitting on the spot with a pin beside them */
         <View style={{ position: "absolute", left: "50%", top: mapH / 2 - 54, marginLeft: 10 }}>
