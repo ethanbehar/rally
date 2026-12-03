@@ -269,33 +269,43 @@ export default function Social() {
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
               </Pressable>
             ) : null}
+            {/* folders are one slim line each: a small icon, the name, how many chats, a dot if something's unread.
+                "projects" opens in place, its chats hanging off a thin line, one line each */}
             {!space && !q.trim() && !openFolder && projects.length ? (
-              <View style={{ marginBottom: 2 }}>
-                <Pressable onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
-                  <View style={{ width: 47, height: 47, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={20} color={c.ink} /></View>
-                  <View style={{ flex: 1 }}><T size={15} weight="black">projects</T><T size={13.5} color={c.muted2} asis lines={1}>{projects.map((t) => t.name).join(", ")}</T></View>
-                  {projects.filter((t) => t.unread).length ? <T size={13} weight="black">{projects.filter((t) => t.unread).length}</T> : null}
+              <View>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <Icon name="folder" size={17} color={c.ink} />
+                  <T size={14.5} weight="black">projects</T>
+                  <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{projects.length}</T>
+                  {projects.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                  <View style={{ transform: [{ rotate: projOpen ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} color={c.muted2} stroke={2.4} /></View>
                 </Pressable>
-                {projOpen ? projects.map((t) => (
-                  <Pressable key={t.id} onPress={() => router.push(`/chat/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginLeft: 58, paddingVertical: 7, paddingRight: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
-                    <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: c.blueTint, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" color={c.blueInk}>{(t.name ?? "p").slice(0, 1).toUpperCase()}</T></View>
-                    <View style={{ flex: 1 }}><T size={14} weight={t.unread ? "black" : "semi"} color={t.unread ? c.ink : c.muted2} asis lines={1}>{t.name}</T><T size={13} color={t.unread ? c.ink : c.muted2} asis lines={1}>{preview(t)}</T></View>
-                    {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
-                  </Pressable>
-                )) : null}
+                {projOpen ? (
+                  <View style={{ marginLeft: 20, paddingLeft: 10, borderLeftWidth: 1.5, borderLeftColor: c.div, marginBottom: 4 }}>
+                    {projects.map((t) => (
+                      <Pressable key={t.id} onPress={() => router.push(`/chat/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+                        <T size={14} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flexShrink: 0, maxWidth: "55%" }}>{t.name}</T>
+                        <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{preview(t)}</T>
+                        {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             ) : null}
             {!space && !q.trim() && !openFolder ? folderNames.map((f) => {
               const inside = all.filter((t) => folderOf(t) === f);
-              const n = inside.filter((t) => t.unread).length;
               return (
-                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
-                  <View style={{ width: 43, height: 43, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={19} color={c.muted2} /></View>
-                  <View style={{ flex: 1 }}><T size={14.5} weight="black" asis>{f}</T><T size={13} color={c.muted2} asis lines={1}>{inside.map((t) => titleOf(t)).join(", ") || "empty"}</T></View>
-                  {n ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11} weight="black" color="#fffdf6">{n}</T></View> : <T size={13} weight="bold" color={c.muted2}>{inside.length}</T>}
+                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <Icon name="folder" size={17} color={c.ink} />
+                  <T size={14.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{f}</T>
+                  <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{inside.length}</T>
+                  {inside.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                  <Icon name="chevron" size={12} color={c.muted2} stroke={2.4} />
                 </Pressable>
               );
             }) : null}
+            {!space && !q.trim() && !openFolder && (projects.length || folderNames.length) ? <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 12, marginVertical: 4 }} /> : null}
             {!space && (requests.length || waiting.length) ? (
               <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
