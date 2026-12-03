@@ -71,6 +71,7 @@ export default function EventScreen() {
   if (!ev.data) return <SheetLoading />;
   const e = ev.data;
   // null = we don't know your schedule (no classes or busy times added), so we don't claim either way
+  const coverH = e.cover_path ? 330 : 190;
   const fits = (blocks.data ?? []).length ? api.freeFor(blocks.data!, e.starts_at, e.ends_at) : null;
   const host = e.org?.name ?? e.host?.full_name ?? "rally";
   const past = new Date(e.starts_at).getTime() < Date.now() - 2 * 3600e3;
@@ -93,22 +94,29 @@ export default function EventScreen() {
   };
 
   return (
-    <SheetScreen>
-      {/* the picture or flyer fills the top of the card edge to edge; who's hosting and the buttons sit on it */}
-      <View style={{ height: e.cover_path ? 330 : 190, marginHorizontal: -16, marginTop: -30, backgroundColor: c.blue }}>
-        {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
-          : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-        <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.55)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 120 }} />
-        <Row gap={8} style={{ position: "absolute", top: 24, left: 14, right: 12 }}>
-          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={{ flex: 1 }}>
-            <Row gap={9}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" color="#FFFBF2" asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color="#FFFBF2" /></Row>
-          </Pressable>
-          {/* sending lives at the bottom of the card; report and the rarer things sit behind the dots */}
-          <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="more" size={18} color="#FFFBF2" stroke={3} /></Pressable>
-          <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
-        </Row>
-        {e.free_note ? <View style={{ position: "absolute", left: 14, bottom: 14, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
-      </View>
+    <SheetScreen underHeight={coverH}
+      // the picture or flyer is pinned behind the top of the card, edge to edge: it swells when you pull down (no gap
+      // ever opens above it) and the details slide up over it
+      under={
+        <View style={{ height: coverH, backgroundColor: c.blue }}>
+          {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+            : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+          <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.55)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 120 }} />
+        </View>
+      }
+      over={
+        <>
+          <Row gap={8} style={{ position: "absolute", top: 24, left: 14, right: 12 }}>
+            <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={{ flex: 1 }}>
+              <Row gap={9}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" color="#FFFBF2" asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color="#FFFBF2" /></Row>
+            </Pressable>
+            {/* sending lives at the bottom of the card; report and the rarer things sit behind the dots */}
+            <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="more" size={18} color="#FFFBF2" stroke={3} /></Pressable>
+            <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+          </Row>
+          {e.free_note ? <View style={{ position: "absolute", left: 14, bottom: 14, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
+        </>
+      }>
       {/* opened from the comment button on a card: the conversation comes first */}
       {toComments ? <Comments type="event" id={e.id} /> : null}
       {invite.data && invite.data.status === "unconfirmed" && invite.data.guest_user_id === me.data?.id ? (

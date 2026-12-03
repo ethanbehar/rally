@@ -100,7 +100,9 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
  * prototype previews things. Tap outside or drag the handle down to close.
  */
 /** `under` is pinned to the top of the sheet behind the content (a banner): it stays put while the page scrolls over it. */
-export function SheetScreen({ children, pad = true, under }: { children: ReactNode; pad?: boolean; under?: ReactNode }) {
+/** With `underHeight` the sheet lays the page out around the pinned picture itself: a clear gap that tall (with `over`
+ *  drawn on it: a host row, a tag), then the rest on the card's own colour so it slides up over the picture. */
+export function SheetScreen({ children, pad = true, under, underHeight, over }: { children: ReactNode; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -116,7 +118,12 @@ export function SheetScreen({ children, pad = true, under }: { children: ReactNo
       <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, drag.y)]}>{under}</Animated.View> : null}
         <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
-          <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>
+          {underHeight ? (
+            <View style={{ flexGrow: 1 }} {...drag.body}>
+              <View style={{ height: underHeight }}>{over}</View>
+              <View style={{ backgroundColor: c.bg, padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }}>{children}</View>
+            </View>
+          ) : <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>}
         </ScrollView>
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
