@@ -21,14 +21,16 @@ import { CommunityApp } from "@/components/Community";
 import { navGone, navPull, campusSearch, navHide, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
-const TABS: { name: string; label: string; icon: IconName }[] = [
+const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
   { name: "index", label: "home", icon: "home" },
   { name: "social", label: "social", icon: "social" },
   { name: "campus", label: "campus", icon: "pin" },
   { name: "you", label: "you", icon: "people" },
 ];
+const TABS = TAB_LIST;
 
-function Bar({ index, go, unread, me, bottom, onTab }: { index: number; onTab?: (name: string) => void; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number }) {
+/** The page bar along the bottom. The town community passes its own pages. */
+export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIST }: { index: number; onTab?: (name: string) => void; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; bottom: number; tabs?: { name: string; label: string; icon: IconName }[] }) {
   const c = useColors();
   const town = useScope() === "town";
   const scheme = useIsDark() ? "dark" : "light";

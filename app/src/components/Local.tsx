@@ -21,6 +21,7 @@ export const TOWN_INK = "#B26A1F", TOWN_FILL = "#E9B978", TOWN = "#DD9645";
 export const useTown = () => (useSchool().data?.city ?? "town").split(",")[0];
 const CATS: [string, string, string, string][] = [
   ["outdoors", "outdoors", "M12 20v-8M12 12C12 8 9 5 5 5c0 4 3 7 7 7zM12 12c0-3 2-6 6-6 0 3-2 6-6 6z", "parks, trails, waterfalls and sunset spots"],
+  ["farm", "farms", "M12 7c-3-2-7 0-7 4 0 5 3 9 5 9 1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-4 5-9 0-4-4-6-7-4zM12 7c0-2 1-3 3-4", "u-pick orchards, corn mazes and farm stands"],
   ["active", "get active", "M13 4a1.5 1.5 0 1 0 0 .01M7 21l3-6 3 2v4M10 15l1-5 4 2 3-1M8 11l3-1", "trails to run, courts, bike paths"],
   ["gym", "gyms", "M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12", "climbing, lifting, boxing and classes around town"],
   ["food", "food & shops", "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 1.5-3 4-3 7h3v11", "local restaurants, classics and independent shops"],
