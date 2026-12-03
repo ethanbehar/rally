@@ -320,15 +320,15 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
       </View>
       <Row gap={8}>
         {mine ? (
-          <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 11, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>yours · waiting for someone</T></View>
+          <View style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>yours · waiting for someone</T></View>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: 11, backgroundColor: c.ink, justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <T size={14} weight="bold" color={c.bg}>{task.pay_cents === 0 && (task as any).reward_text ? "claim it" : `claim · ${taskPay(task as any)}`}</T>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, minWidth: 84, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <T size={13} weight="black" color={c.bg}>{task.pay_cents === 0 && (task as any).reward_text ? "claim" : `claim · ${taskPay(task as any)}`}</T>
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: 11, borderWidth: 1, borderColor: c.line, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={16} color={c.ink} /><T size={13.5} weight="bold">ask</T></Pressable>
-        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>
+        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       {task.details ? <T size={14.5} lines={3} asis><Name>{name}</Name> {task.details.replace(/==|\*\*/g, "")}</T> : null}
       <T size={12} color={c.muted}>{agoLabel(task.created_at)}</T>
