@@ -99,7 +99,7 @@ export default function Home() {
   const depth = useRef(0);
   const [fresh, setFresh] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
-  const [sort, setSort] = useState<"you" | "near">("you");
+  const [sort, setSort] = useState<"you" | "clubs">("you");   // everything picked for you, or only what your own clubs are putting on
   const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")]);
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
@@ -179,11 +179,13 @@ export default function Home() {
   type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
-  const rows: RowItem[] = sort === "near" ? ([...items] as api.FeedItem[]).filter((i) => i.type !== "caught" && placed(i)).sort((a, b) => at(a).localeCompare(at(b))).concat(items.filter((i) => i.type !== "caught" && !placed(i))) : [...items];
-  if (todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
-  if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
-  if (pair.data?.length === 2) rows.unshift({ type: "potw" });
-  if (me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
+  const clubIds = new Set(((myOrgs.data ?? []) as any[]).map((m) => m.org?.id ?? m.org_id).filter(Boolean));
+  const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event as any).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
+  const rows: RowItem[] = sort === "clubs" ? (items as api.FeedItem[]).filter(fromMyClubs) : [...items];
+  if (sort === "you" && todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
+  if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
+  if (sort === "you" && pair.data?.length === 2) rows.unshift({ type: "potw" });
+  if (sort === "you" && me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
   // a dot on the swap and photo-of-the-week buttons until you've opened each one once
@@ -267,7 +269,15 @@ export default function Home() {
           {town ? null : <><Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
           <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable></>}
         </Row>
-        {/* one feed. "nearby" used to be a second tab here; the feed already leans on what's close, and the map is the place for near-me */}
+        {/* for you: everything, picked for you. my clubs: only what the clubs you're in are putting on (the talk about it stays in social) */}
+        <Row gap={4} style={{ paddingHorizontal: 6, marginTop: -2 }}>
+          {([["you", "for you"], ["clubs", "my clubs"]] as const).map(([k, label]) => (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
+              style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
+              <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
+            </Pressable>
+          ))}
+        </Row>
         {(town ? [] : hosting).map((h) => (
           <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: 18, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
             <View style={{ borderRadius: 15, borderWidth: 2, borderColor: c.card }}>
@@ -319,7 +329,7 @@ export default function Home() {
           </View>
         }
         ListHeaderComponent={header}
-        ListEmptyComponent={town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
+        ListEmptyComponent={town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your clubs" sub="when they post an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any clubs yet</T><T size={13.5} color={c.muted2} center>join a few and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find clubs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
