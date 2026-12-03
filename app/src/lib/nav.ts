@@ -21,6 +21,10 @@ export function setNavHidden(h: boolean) {
 export function onNavScroll(e: NativeSyntheticEvent<NativeScrollEvent>, loose?: boolean) {
   const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
   const y = contentOffset.y;
+  // a list that barely scrolls (a few chats) only bounces: that must never tuck the bar away
+  if (contentSize.height - layoutMeasurement.height < 140) { lastY = y; acc = 0; if (hidden) setNavHidden(false); return; }
+  // the rubber-band past either end isn't a real scroll either
+  if (y < 0 || y + layoutMeasurement.height > contentSize.height) { lastY = y; return; }
   const dy = y - (lastY ?? y);
   lastY = y;
   if (!dy) return;
