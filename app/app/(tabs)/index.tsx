@@ -360,10 +360,11 @@ export default function Home() {
       {titleBar}
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={(school.data as any)?.potw_theme} />
       {fresh ? (
-        <Pop style={{ position: "absolute", top: insets.top + 70, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
-          <Pressable accessibilityLabel="Show new posts" onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } })}>
-            <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.bg} stroke={2.6} /></View>
-            <T size={13} weight="bold" color={c.bg}>new posts</T>
+        <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
+          {/* quiet: a small cream chip just under the title bar, not a dark button over the feed */}
+          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+            <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
+            <T size={12} weight="bold" color={c.muted2}>new posts</T>
           </Pressable>
         </Pop>
       ) : null}
