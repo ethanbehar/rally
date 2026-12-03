@@ -94,7 +94,7 @@ export function useDragDown(onClose: () => void) {
     onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy)),
     onPanResponderRelease: (_, g) => {
       if (g.dy > 110 || g.vy > 0.9) {
-        Animated.timing(y, { toValue: 900, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { close.current(); setTimeout(() => y.setValue(0), 60); });
+        Animated.timing(y, { toValue: 900, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { close.current(); setTimeout(() => y.setValue(0), 400); });
       } else {
         Animated.timing(y, { toValue: 0, duration: 300, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
       }
@@ -106,7 +106,7 @@ export function useDragDown(onClose: () => void) {
   const [locked, setLocked] = useState(false);   // the inner list holds still while the sheet is being dragged
   const finish = (d: number, fast: boolean) => {
     setLocked(false);
-    if (d > 110 || fast) Animated.timing(y, { toValue: 900, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { close.current(); setTimeout(() => y.setValue(0), 60); });
+    if (d > 110 || fast) Animated.timing(y, { toValue: 900, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { close.current(); setTimeout(() => y.setValue(0), 400); });
     else Animated.timing(y, { toValue: 0, duration: 300, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
   };
   const body = {

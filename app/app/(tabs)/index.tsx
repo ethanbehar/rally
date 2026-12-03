@@ -101,7 +101,7 @@ export default function Home() {
   const [fresh, setFresh] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
   const [sort, setSort] = useState<"you" | "clubs">("you");   // everything picked for you, or only what your own clubs are putting on
-  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")]);
+  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")] && !(i.type === "update" && hidden["event" + (i as any).update.event_id]));
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
     i.type === "event" && i.mine === "saved" && !answered[i.event.id] &&
@@ -388,7 +388,8 @@ export default function Home() {
                <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item) })} />
              </View> :
              item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item) })} /> :
-             <UpdateCard update={item.update} />}
+             // an update is about an event, so holding it gives that event's menu
+             <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
           </Appear></View>
         )}
       />

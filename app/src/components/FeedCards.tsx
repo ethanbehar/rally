@@ -455,12 +455,12 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
   );
 }
 
-export function UpdateCard({ update }: { update: any }) {
+export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => void }) {
   const c = useColors();
   const ev = update.event;
   const host = ev?.org?.name ?? "event update";
   return (
-    <Card style={ART} onPress={() => router.push(`/event/${update.event_id}`)}>
+    <Card style={ART} onLongPress={onMenu} onPress={() => router.push(`/event/${update.event_id}`)}>
       <Row>
         <Avatar name={host} path={ev?.org?.logo_path} size={34} square />
         <View style={{ flex: 1 }}>

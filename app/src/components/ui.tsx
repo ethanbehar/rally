@@ -611,7 +611,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
   if (open) kept.current = { children, title, sub };
   else ({ children, title, sub } = kept.current);
   useEffect(() => {
-    if (open) { setShown(true); up.setValue(0); Animated.timing(up, { toValue: 1, duration: 420, easing: bez(ease.sheet), useNativeDriver: false }).start(); }
+    if (open) { setShown(true); up.setValue(0); drag.y.setValue(0); Animated.timing(up, { toValue: 1, duration: 420, easing: bez(ease.sheet), useNativeDriver: false }).start(); }
     else Animated.timing(up, { toValue: 0, duration: 230, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
   }, [open, up]);
   return (
