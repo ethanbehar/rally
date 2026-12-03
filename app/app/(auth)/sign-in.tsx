@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { Button, Field, Screen, Sheet, T, useToast } from "@/components/ui";
+import { Button, Field, Screen, Sheet, T, useToast, Row } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
@@ -9,6 +9,7 @@ import { router } from "expo-router";
 import { Icon } from "@/components/Icon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MailButton } from "@/components/MailButton";
+import * as Clipboard from "expo-clipboard";
 
 const PENDING = "rally.pendingSignIn";
 
@@ -90,7 +91,16 @@ export default function SignIn() {
           </View>
         ) : sent ? (
           <View style={{ gap: 8 }}>
-            <T size={13} weight="bold" color={c.muted2}>enter the 6-digit code we sent</T>
+            <Row style={{ justifyContent: "space-between" }}>
+              <T size={13} weight="bold" color={c.muted2}>enter the 6-digit code we sent</T>
+              {/* copied the code from the email: one tap puts it in (only the digits are taken) */}
+              <Pressable accessibilityRole="button" accessibilityLabel="Paste the code" hitSlop={8} onPress={async () => {
+                try { const got = (await Clipboard.getStringAsync()).replace(/\D/g, "").slice(0, 6); if (got.length === 6) verify(got); else toast("copy the 6-digit code from the email first"); }
+                catch { toast("press and hold a box to paste instead"); }
+              }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed ? c.line : c.soft })}>
+                <Icon name="copy" size={12} color={c.ink} /><T size={12.5} weight="bold">paste</T>
+              </Pressable>
+            </Row>
             <T size={12.5} color={c.muted2}>not there in a minute? check your junk folder</T>
             {/* six squares, one per digit. a single real text box lies invisibly over all of them, so typing,
                 pasting and the phone's "from messages / mail" code suggestion all still work */}
