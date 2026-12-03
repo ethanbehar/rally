@@ -468,7 +468,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         const W = Dimensions.get("window").width;
         const far = Math.abs(c.dx) > W * 0.3 || (Math.abs(c.v) > 0.45 && Math.abs(c.dx) > 30 && Math.sign(c.v) === Math.sign(c.dx));
         const go = far ? (c.dx < 0 ? (fn.current.tabs?.next ? fn.current.next : null) : (fn.current.tabs?.prev ? fn.current.prev : null)) : null;
-        if (go) { go(); pagerEnd(c.dx < 0 ? 1 : -1); } else pagerEnd(0);
+        if (go) pagerEnd(c.dx < 0 ? 1 : -1, go); else pagerEnd(0);
         return;
       }
       const go = c.dx < -64 || (c.v < -0.45 && c.dx < -24) ? fn.current.next : c.dx > 64 || (c.v > 0.45 && c.dx > 24) ? fn.current.prev : null;

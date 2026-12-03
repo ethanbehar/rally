@@ -18,6 +18,8 @@ import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
+/** True for anything drawn inside a bottom popup. */
+const InSheet = createContext(false);
 /** How a banner pinned behind the top of a card moves. It never leaves the top edge (no gap above it): pulling the
  *  card down, or the content bouncing past its top, makes the picture swell from the top; scrolling the content up
  *  lets it drift up at a third of the speed and dim a touch. */
@@ -120,11 +122,14 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
         <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
             <View style={{ flexGrow: 1 }} {...drag.body}>
-              <View style={{ height: underHeight }}>{over}</View>
+              {/* pulled past the top, the page slides down; the host row and the x hold their place at the top of the card */}
+              <Animated.View style={{ height: underHeight, zIndex: 2, transform: [{ translateY: sy.interpolate({ inputRange: [-400, 0, 1], outputRange: [-400, 0, 0] }) }] }}>{over}</Animated.View>
               <View style={{ backgroundColor: c.bg, padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }}>{children}</View>
             </View>
           ) : <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>}
         </ScrollView>
+        {/* buttons that ride on the banner: they scroll away with it, and hold still when the page bounces down */}
+        {over && !underHeight ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, transform: [{ translateY: sy.interpolate({ inputRange: [-1, 0, 400], outputRange: [0, 0, -400] }) }] }}>{over}</Animated.View> : null}
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: pad ? c.line : "rgba(255,253,246,0.85)" }} />
@@ -614,7 +619,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: under ? "rgba(255,253,246,0.85)" : c.line }} />
             {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><CloseX onPress={onClose} size={34} /></View> : null}
           </View>
-          <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}>{children}</View></ScrollView>
+          <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}><InSheet.Provider value={true}>{children}</InSheet.Provider></View></ScrollView>
           {footer}
         </Animated.View>
       </KeyboardAvoidingView>
@@ -668,6 +673,8 @@ export const useToast = () => useContext(ToastCtx);
 export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }) {
   const c = useColors();
   const bar = (w: number | `${number}%`, h = 11) => <Skeleton height={h} radius={h / 2} style={{ width: w }} />;
+  const inSheet = useContext(InSheet);
+  if (inSheet) return <View accessibilityLabel="Loading" style={{ gap: 10, paddingVertical: 6 }}>{bar("70%", 13)}{bar("92%")}{bar("54%")}</View>;
   const post = (photo: boolean, k: number) => (
     <View key={"p" + k} style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
       {photo ? <Skeleton height={170} radius={0} /> : null}

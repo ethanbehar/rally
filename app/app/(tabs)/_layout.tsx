@@ -39,10 +39,15 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
   // measured, not read from the window, so it is right after the static page hydrates
   const [W, setW] = useState(0);
   const x = useRef(new Animated.Value(index)).current;
+  // the tab you just picked lights up at once; the pages (and `index`) follow when the slide lands
+  const [picked, setPicked] = useState<number | null>(null);
+  useEffect(() => { onTabPicked(setPicked); return () => onTabPicked(null); }, []);
+  useEffect(() => { setPicked(null); }, [index]);
+  const shown = picked ?? index;
   tabNow.index = index;   // the swipe gesture needs to know which page it starts from
   useEffect(() => { onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the white pill glides to the chosen tab on the prototype's curve
-  useEffect(() => { Animated.timing(x, { toValue: index, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); }, [index, x]);
+  useEffect(() => { Animated.timing(x, { toValue: shown, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); }, [shown, x]);
   // tucked: 74 in from each side, 40 tall buttons, no labels
   const side = navHide.interpolate({ inputRange: [0, 1], outputRange: [14, 74] });
   const cellH = navHide.interpolate({ inputRange: [0, 1], outputRange: [52, 40] });
@@ -81,7 +86,7 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
     <Animated.View {...barTouch} style={{ position: "absolute", left: side, right: side, bottom, transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 150] }) }], flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: scheme === "dark" ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
       <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: cellH, borderRadius: 22, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: Animated.multiply(x, cell) }] }} />
       {TABS.map((t, i) => {
-        const on = index === i;
+        const on = shown === i;
         return (
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => { setNavHidden(false); go(t.name); }} style={{ flex: 1 }}>
             <Animated.View style={{ height: cellH, alignItems: "center", justifyContent: "center", gap: 1 }}>
@@ -163,7 +168,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
 }
 
 import { useIsDark } from "@/lib/theme";
-import { pagerGo, statusTap, tabReset } from "@/lib/nav";
+import { pagerGo, statusTap, tabReset, onTabPicked } from "@/lib/nav";
 const softScene = (progress: Animated.AnimatedInterpolation<number> | Animated.Value) => ({ sceneStyle: {
   opacity: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
   transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }],

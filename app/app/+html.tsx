@@ -37,7 +37,14 @@ const CSS = [
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
 ].join("");
 
-const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","clubs","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has){if(seg==="")return;var p=location.pathname.split("/"),to={event:"e",org:"o",vote:"v"}[p[1]];location.replace(to&&p[2]&&p[2].length===36?"/"+to+"/"+p[2]:"/");return}var el=document.getElementById("rl-boot");el.style.display="flex";window.__rlBoot=1;setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
+const BOOT_CSS = `@font-face{font-family:rlBoot;src:url(/fonts/Outfit_700Bold.ttf) format("truetype");font-weight:700;font-display:block}
+.rlb-name{opacity:0;animation:rlbIn .35s ease-out .08s both}
+.rlb-roll{animation:rlbRoll .75s cubic-bezier(.3,.05,.15,1) .25s both;will-change:transform}
+.rlb-tag{opacity:0;animation:rlbTag .3s ease-out 1s both}
+@keyframes rlbIn{from{opacity:0}to{opacity:1}}
+@keyframes rlbRoll{from{transform:translateY(0)}to{transform:translateY(-120px)}}
+@keyframes rlbTag{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}`;
+const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","clubs","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has){if(seg==="")return;var p=location.pathname.split("/"),to={event:"e",org:"o",vote:"v"}[p[1]];location.replace(to&&p[2]&&p[2].length===36?"/"+to+"/"+p[2]:"/");return}var el=document.getElementById("rl-boot");el.style.display="flex";window.__rlBoot=Date.now();setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
 // After an update the code files have new names, so a copy of the app that was already open (a phone keeps the home
 // screen app in memory) asks for files that are gone and stops on a blank page. When that happens, load the page
 // again once; and if nothing has drawn after a while, do the same rather than leave a blank screen.
@@ -67,6 +74,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="theme-color" content="#faf6ee" />
         <ScrollViewStyleReset />
+        <link rel="preload" href="/fonts/Outfit_700Bold.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
+        <style dangerouslySetInnerHTML={{ __html: BOOT_CSS }} />
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>
@@ -74,8 +83,17 @@ export default function Root({ children }: PropsWithChildren) {
             Reopening the app, the phone starts the page from scratch and for a moment shows the prebuilt page: empty
             cards and stand-in names. A signed-in person never needs to see that, so the logo covers the screen until
             the app has put back what they were last looking at (see restoreCache). Public pages are left alone. */}
-        <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: "#faf6ee", display: "none", alignItems: "center", justifyContent: "center" }}>
-          <img src="/goose.png" alt="" width={120} height={116} style={{ transform: "translateY(-92px)" }} />
+        {/* the whole opening is drawn by the page itself, in CSS, so it starts the instant the page arrives and runs
+            smoothly while the app loads underneath (it used to wait for the app, then stutter as the app started) */}
+        <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: "#faf6ee", display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, paddingBottom: 40, boxSizing: "border-box", transition: "opacity .3s ease-out" }}>
+          <img src="/goose.png" alt="" width={120} height={116} />
+          <div className="rlb-name" style={{ fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 46, lineHeight: "48px", letterSpacing: -1, color: "#4E4440" }}>rally</div>
+          <div className="rlb-name" style={{ width: 300, height: 40, overflow: "hidden" }}>
+            <div className="rlb-roll">
+              {["events", "clubs", "side tasks", "campus"].map((w, i) => <div key={w} style={{ height: 40, lineHeight: "40px", textAlign: "center", fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 28, color: i % 2 ? "#c8878b" : "#6699a4" }}>{w}</div>)}
+            </div>
+          </div>
+          <div className="rlb-tag" style={{ marginTop: -6, fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: "20px", color: "#8A6450" }}>all in one place</div>
         </div>
         <script dangerouslySetInnerHTML={{ __html: RECOVER }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />

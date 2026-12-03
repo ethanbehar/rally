@@ -75,21 +75,32 @@ let pagerBusy = 0, pagerFrom = 0;
 export function pagerBegin(width: number) { pagerBusy += 1; pagerFrom = tabNow.index; tabNow.width = width; pagerW.setValue(width); pagerPos.setValue(pagerFrom); pagerOn.setValue(1); }
 /** Finger moved `dx` px from where the swipe began. */
 export function pagerMove(dx: number) { pagerPos.setValue(pagerFrom - dx / tabNow.width); }
-/** Let go. `by` is -1, 0 or 1: the tab to settle on, relative to where the swipe started. */
-export function pagerEnd(by: number) {
-  const mine = pagerBusy;
-  Animated.timing(pagerPos, { toValue: pagerFrom + by, duration: by ? 240 : 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
+// the tab bar lights the tab you picked straight away, before the navigator has caught up
+let pickedFn: ((i: number | null) => void) | null = null;
+export const onTabPicked = (fn: ((i: number | null) => void) | null) => { pickedFn = fn; };
+let sliding = false;
+// arrives a touch past the page and eases back onto it
+const LAND = Easing.out(Easing.back(0.9));
+/** The row slides to tab `to`. The navigating (`go`) waits until it has landed: switching tabs re-renders a lot,
+ *  and doing that first is what made a tap feel late and the slide stutter. */
+function slideTo(to: number, ms: number, go?: () => void) {
+  const mine = pagerBusy; sliding = true;
+  if (go) pickedFn?.(to);
+  Animated.timing(pagerPos, { toValue: to, duration: ms, easing: go ? LAND : Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
+    if (pagerBusy !== mine) return;
+    sliding = false;
+    go?.();
     // hand the pages back to the navigator once it has caught up with the tab change
-    setTimeout(() => { if (pagerBusy === mine) pagerOn.setValue(0); }, by ? 120 : 0);
+    setTimeout(() => { if (pagerBusy === mine) { pagerOn.setValue(0); pickedFn?.(null); } }, go ? 140 : 0);
   });
 }
+/** Let go. `by` is -1, 0 or 1: the tab to settle on, relative to where the swipe started. `go` does the navigating. */
+export function pagerEnd(by: number, go?: () => void) { slideTo(pagerFrom + by, by ? 300 : 200, by ? go : undefined); }
 /** A tapped tab: the pages slide across to it like a swipe (not a fade in from blank). `go` does the navigating. */
 export function pagerGo(to: number, width: number, go: () => void) {
-  if (to === tabNow.index) { go(); return; }
-  pagerBusy += 1; const mine = pagerBusy;
-  pagerFrom = tabNow.index; tabNow.width = width; pagerW.setValue(width); pagerPos.setValue(pagerFrom); pagerOn.setValue(1);
-  go();
-  Animated.timing(pagerPos, { toValue: to, duration: 280 + 40 * Math.min(2, Math.abs(to - pagerFrom) - 1), easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
-    setTimeout(() => { if (pagerBusy === mine) pagerOn.setValue(0); }, 120);
-  });
+  if (to === tabNow.index && !sliding) { go(); return; }
+  pagerBusy += 1;
+  // a second tap mid-slide carries on from where the row is
+  if (!sliding) { pagerFrom = tabNow.index; tabNow.width = width; pagerW.setValue(width); pagerPos.setValue(pagerFrom); pagerOn.setValue(1); }
+  slideTo(to, 340, go);
 }

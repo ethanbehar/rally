@@ -80,15 +80,14 @@ export default function ProfileScreen() {
         {u.banner_path ? <Image source={{ uri: publicUrl("media", u.banner_path)! }} style={{ flex: 1 }} contentFit="cover" />
           : <LinearGradient colors={["#c9e3ea", "#f3e4e6", "#d3e7ee"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />}
       </View>
-    }>
+    } over={!isMe ? (
+      <Pressable accessibilityLabel="More" onPress={() => setMenu(true)} style={{ position: "absolute", right: 14, top: 14, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.6)", alignItems: "center", justifyContent: "center" }}>
+        <Icon name="more" size={18} color={c.ink} />
+      </Pressable>
+    ) : undefined}>
       {/* the banner is pinned to the top of the sheet; everything below slides up over it */}
       <View style={{ height: 120 }} />
       <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingBottom: 56, gap: 14, flexGrow: 1 }}>
-      {!isMe ? (
-        <Pressable accessibilityLabel="More" onPress={() => setMenu(true)} style={{ position: "absolute", right: 14, top: -106, zIndex: 3, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.6)", alignItems: "center", justifyContent: "center" }}>
-          <Icon name="more" size={18} color={c.ink} />
-        </Pressable>
-      ) : null}
       <View style={{ alignSelf: "flex-start", marginTop: -52, borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={96} /></View>
       <View style={{ gap: 6, marginTop: -2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>

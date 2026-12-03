@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
-import { Avatar, Button, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners } from "@/components/ui";
 import { nearName, placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
@@ -99,9 +99,12 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
 
   // ---- the sheet: four rests (tucked, peek, half, full). drag it from the handle, the search bar or the content;
   // it follows your finger and settles on whichever rest a flick was heading for ----
-  const TUCK = 70, PEEK = 132 + insets.bottom, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64);
+  // the card floats like every other popup: the same gap at the sides and underneath, at every rest
+  const GAP = floatGap(insets.bottom), CORN = floatCorners(insets.bottom), FOOT = insets.bottom > 0 ? 10 : 0;
+  const TUCK = 64, PEEK = 122 + FOOT, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64 - GAP);
   const RESTS = [TUCK, PEEK, OPEN, FULL];
-  const CARD = 236 + insets.bottom;   // a person's card only needs this much
+  const CARD = 232 + FOOT;
+  const SMALL = 196 + FOOT;   // a task: a title, a line and two buttons, with nothing left over underneath   // a person's card only needs this much
   const h = useRef(new Animated.Value(PEEK)).current;
   const tuckP = useMemo(() => h.interpolate({ inputRange: [TUCK, PEEK], outputRange: [1, 0], extrapolate: "clamp" }), [h, TUCK, PEEK]);   // 1 when the card is down to just its search pill
   const at = useRef(PEEK);                       // where the sheet is resting
@@ -198,7 +201,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const flew = useRef(false);
   useEffect(() => { if (selectedTask?.lat && selectedTask?.lng && !flew.current) { flew.current = true; const t = setTimeout(() => fly(selectedTask.lat, selectedTask.lng), 600); return () => clearTimeout(t); } }, [selectedTask]);
   // opening the map, the card settles down to just its search bar (and grab line) so the map gets the screen
-  useEffect(() => { const t = setTimeout(() => (taskIn ? snap(true) : at.current === PEEK && settle(TUCK)), 350); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => (taskIn ? settle(SMALL) : at.current === PEEK && settle(TUCK)), 350); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const together = who?.place_name ? shown.filter((l) => l.place_name === who.place_name && l.user_id !== who.user_id) : [];
   const hit = (s?: string | null) => (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
   const found = q.trim() ? [
@@ -271,7 +274,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </Marker>
         ))}
         {(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng).map((t) => (
-          <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); snap(true); }}>
+          <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); settle(SMALL); }}>
             <View style={{ alignItems: "center" }}>
               <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center", shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><Icon name={taskPay(t as any).startsWith("$") ? "dollar" : "heart"} size={22} color="#6B4A1A" /></View>
               {taskPay(t as any).startsWith("$") ? <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{taskPay(t as any)}</T></View> : null}
@@ -315,7 +318,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         const dx = (l.lng - CAMPUS.longitude) * 81.5, dy = (l.lat - CAMPUS.latitude) * 111;   // km east and north of campus
         const km = Math.hypot(dx, dy), ux = dx / km, uy = -dy / km;                             // screen y runs downward
         // pinned to the very edge of the screen, between the top buttons and the card, pointing the way they are
-        const W = winRef.current, top = insets.top + 132, bot = winH - (TUCK + insets.bottom + 10) - 44, left = 30, right = W - 30;
+        const W = winRef.current, top = insets.top + 132, bot = winH - (TUCK + GAP) - 44, left = 30, right = W - 30;
         const cx = W / 2, cy = (top + bot) / 2, hw = (right - left) / 2, hh = (bot - top) / 2;
         const k = Math.min(hw / Math.max(Math.abs(ux), 0.001), hh / Math.max(Math.abs(uy), 0.001));
         const x = cx + ux * k, y = cy + uy * k + (i % 2 ? 40 : -40) * Math.floor((i + 1) / 2) * (Math.abs(ux) > Math.abs(uy) ? 1 : 0);
@@ -344,15 +347,17 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         </Pressable>
       ) : null}
       {/* the sheet */}
-      <Animated.View style={{ position: "absolute", left: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), right: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }), bottom: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, insets.bottom + 10] }), height: h, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
+      <Animated.View style={{ position: "absolute", left: 8, right: 8, bottom: GAP, height: h, borderTopLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopLeftRadius, 30] }), borderTopRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopRightRadius, 30] }), borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomLeftRadius, 30] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomRightRadius, 30] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
         {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
         <LinearGradient pointerEvents="none" colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 46 }} />
-        <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 16] }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)" }} /></Animated.View>
+        <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 8] }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><Animated.View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)", opacity: tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }} /></Animated.View>
         {/* something on the map is open: it takes the whole card (no search bar), with a round close button, the way Apple Maps does */}
         {detail ? (
-          <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ position: "absolute", top: 10, right: 12, zIndex: 4, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
-            <Icon name="close" size={14} color={c.ink} stroke={2.6} />
-          </Pressable>
+          <Animated.View style={{ position: "absolute", top: tuckP.interpolate({ inputRange: [0, 1], outputRange: [10, 16] }), right: 12, zIndex: 4 }}>
+            <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+              <Icon name="close" size={14} color={c.ink} stroke={2.6} />
+            </Pressable>
+          </Animated.View>
         ) : null}
         <View {...grip} style={detail ? { display: "none" } : undefined}>
         <Animated.View style={{ marginHorizontal: tuckP.interpolate({ inputRange: [0, 1], outputRange: [14, 6] }), height: 48, flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -371,7 +376,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         </View>
         {/* tucked with something open: one centred line saying what it is. tap it and the card comes back up */}
         {detail ? (
-          <Animated.View pointerEvents={tucked ? "auto" : "none"} style={{ position: "absolute", top: 12, left: 52, right: 52, height: 48, opacity: tuckP }}>
+          <Animated.View pointerEvents={tucked ? "auto" : "none"} style={{ position: "absolute", top: 8, left: 52, right: 52, height: 48, opacity: tuckP }}>
             <Pressable accessibilityLabel="Open the card" onPress={() => settle(openAt.current || OPEN)} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 }}>
               {who ? <Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} size={32} />
                 : ev ? <Icon name="cal" size={17} color={c.ink} />
@@ -382,7 +387,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </Animated.View>
         ) : null}
         <Animated.View {...body} style={{ flex: 1, opacity: detail ? tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) : 1 }}>
-        <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 60 + insets.bottom, gap: 12 }}>
+        <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 40 + FOOT, gap: 12 }}>
           {!q.trim() && rec.recent.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
               {rec.recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
