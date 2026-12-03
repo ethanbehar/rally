@@ -219,7 +219,6 @@ export default function Home() {
   useEffect(() => { AsyncStorage.getItem("rally.seenButtons").then((v) => { const d = v ? JSON.parse(v) : {}; setFresh2({ swap: !d.swap, photo: !d.photo }); }).catch(() => setFresh2({ swap: true, photo: true })); }, []);
   const seen = (k: "swap" | "photo") => { if (!fresh2[k]) return; const next = { ...fresh2, [k]: false }; setFresh2(next); AsyncStorage.setItem("rally.seenButtons", JSON.stringify({ swap: !next.swap, photo: !next.photo })).catch(() => {}); };
   const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
-  const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
   const bell = (ink: boolean) => (
     <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
       <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : "#fffdf6"} /></Nudge>
@@ -293,8 +292,18 @@ export default function Home() {
             {school.data && school.data.home === false ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.blue }}><T size={10.5} weight="black" color={c.ink}>admin view</T></View> : null}
           </Pressable>
           <View style={{ flex: 1 }} />
-          {town ? null : <><Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
-          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable></>}
+          {/* these are places to go, not tools: each gets its own colour, like a profile picture would */}
+          {town ? null : ([
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, colors: ["#a9e2ec", "#6699a4"] as const, go: () => router.push("/swap") },
+            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, colors: ["#f9c3c9", "#c8878b"] as const, go: () => setPhotoOpen(true) },
+          ]).map((b) => (
+            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, marginLeft: 3, transform: [{ scale: pressed ? 0.92 : 1 }], shadowColor: b.colors[1], shadowOpacity: 0.35, shadowRadius: 7, shadowOffset: { width: 0, height: 3 } })}>
+              <LinearGradient colors={[b.colors[0], b.colors[1]]} start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} style={{ flex: 1, borderRadius: 20, alignItems: "center", justifyContent: "center" }}>
+                <Icon name={b.icon} size={19} color="#fffdf6" stroke={2.3} />
+              </LinearGradient>
+              {fresh2[b.k] ? dot : null}
+            </Pressable>
+          ))}
         </Row>
         {/* for you: everything, picked for you. my clubs: only what the clubs you're in are putting on (the talk about it stays in social) */}
         <Row gap={4} style={{ paddingHorizontal: 6, marginTop: -2 }}>
