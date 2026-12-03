@@ -11,7 +11,7 @@ const LINES: [number, string][] = [
   [6, "the goose is waddling it over"],
   [14, "getting it past your school's mail check"],
   [22, "almost there"],
-  [30, "should be in your inbox now · not there? check junk"],
+  [30, "should be in your inbox or junk folder now"],
 ];
 
 export function OnItsWay({ sentAt, now }: { sentAt: number; now: number }) {

@@ -14,7 +14,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MailButton } from "@/components/MailButton";
 import { OnItsWay } from "@/components/OnItsWay";
 import { TOUR } from "@/lib/tour";
-import * as Clipboard from "expo-clipboard";
 
 const PENDING = "rally.pendingSignIn";
 
@@ -194,16 +193,7 @@ export default function SignIn() {
               </View>
               {sentAt ? <OnItsWay sentAt={sentAt} now={now} /> : null}
               {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
-              {/* the two things you might do next, side by side, in the same pills the app's cards use */}
-              <Row gap={8}>
-                <View style={{ flex: 1 }}><MailButton email={email} slim /></View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Paste the code" onPress={async () => {
-                  try { const got = (await Clipboard.getStringAsync()).replace(/\D/g, "").slice(0, 6); if (got.length === 6) verify(got); else toast("copy the 6-digit code from the email first"); }
-                  catch { toast("press and hold a box to paste instead"); }
-                }} style={({ pressed }) => ({ height: 46, paddingHorizontal: 16, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
-                  <Icon name="copy" size={15} color={c.ink} /><T size={14.5} weight="bold">paste</T>
-                </Pressable>
-              </Row>
+              <MailButton email={email} slim />
               <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={resend} hitSlop={8} style={({ pressed }) => ({ alignSelf: "center", transform: [{ scale: pressed ? 0.96 : 1 }], flexDirection: "row", gap: 6, height: 32, alignItems: "center", opacity: pressed ? 0.6 : 1 })}>
                 {justSent ? <Icon name="check" size={13} color={c.ink} stroke={2.8} /> : null}
                 <T size={13.5} weight="bold" color={justSent ? c.ink : wait ? c.muted : c.ink}>{justSent ? "new code on its way" : wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
