@@ -133,12 +133,13 @@ export default function Join() {
               {refCode && st && !st.open ? <T size={14} weight="bold" color={c.roseInk}>a friend sent you this</T> : null}
               {st?.open ? <T size={32} weight="display" asis>rally is open at {short}</T> : st && st.count > 0 ? (
                 <T size={32} weight="display" asis style={{ lineHeight: 36 }}>{st.count} {st.count === 1 ? "student" : "students"} at {short} {st.count === 1 ? "is" : "are"} waiting for rally</T>
-              ) : <T size={32} weight="display" asis style={{ lineHeight: 36 }}>{st?.name ? `rally isn't at ${short} yet` : "bring rally to your school"}</T>}
-              <T size={15} color={c.muted2}>{st?.open ? "sign in with your school email." : "join with your school email. we count you for your school and tell you when it opens."}</T>
+              ) : <T size={32} weight="display" asis style={{ lineHeight: 36 }}>{st?.name ? `rally isn't at ${short} yet` : "get rally"}</T>}
+              <T size={15} color={c.muted2}>{st?.open ? "sign in with your school email." : st?.name ? "join with your school email. we count you for your school and tell you when it opens." : "enter your school email. if rally is open at your school you go straight in; if it isn't yet, we save your spot and tell you when it opens."}</T>
             </View>
             <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
             {needName ? <Field value={nm} onChangeText={setNm} placeholder="what's your school called?" autoCapitalize="words" maxLength={120} /> : null}
-            <Button label={st?.open ? "sign in" : "join the list"} loading={busy} onPress={st?.open ? () => router.replace(`/sign-in?prefill=${encodeURIComponent(email.trim())}`) : join} />
+            {/* until we know the school (from the email), don't say "list": most people arriving here are at a school that's already open */}
+            <Button label={st?.open ? "sign in" : st?.name ? `join the ${short} list` : "continue"} loading={busy} onPress={st?.open ? () => router.replace(`/sign-in?prefill=${encodeURIComponent(email.trim())}`) : join} />
           </>
         )}
 

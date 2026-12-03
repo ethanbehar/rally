@@ -18,6 +18,17 @@ import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
+/** How a banner pinned behind the top of a card moves. It never leaves the top edge (no gap above it): pulling the
+ *  card down, or the content bouncing past its top, makes the picture swell from the top; scrolling the content up
+ *  lets it drift up at a third of the speed and dim a touch. */
+const underMove = (scroll: Animated.Value, pull: Animated.Value) => ({
+  transformOrigin: "top center",
+  opacity: scroll.interpolate({ inputRange: [0, 160], outputRange: [1, 0.82], extrapolate: "clamp" }),
+  transform: [
+    { translateY: scroll.interpolate({ inputRange: [0, 240], outputRange: [0, -70], extrapolate: "clamp" }) },
+    { scale: Animated.multiply(scroll.interpolate({ inputRange: [-140, 0], outputRange: [1.5, 1], extrapolate: "clamp" }), pull.interpolate({ inputRange: [0, 320], outputRange: [1, 1.28], extrapolate: "clamp" })) },
+  ],
+}) as object;
 /** The one search bar look, the same as the campus and map ones: a light raised strip with a soft shadow. */
 export const SEARCH_BOX = { height: 44, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(web ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
 /** How far a floating popup sits off the bottom: a small gap, a little more on phones with a home bar (but not the whole bar's height, which leaves it stranded). */
@@ -95,6 +106,7 @@ export function SheetScreen({ children, pad = true, under }: { children: ReactNo
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(close);
+  const sy = useRef(new Animated.Value(0)).current;   // how far the content has scrolled
   useEffect(() => { Animated.timing(up, { toValue: 1, duration: 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); }, [up]);
   return (
     <View style={{ flex: 1 }}>
@@ -102,8 +114,8 @@ export function SheetScreen({ children, pad = true, under }: { children: ReactNo
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
-        {under ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{under}</View> : null}
-        <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
+        {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, drag.y)]}>{under}</Animated.View> : null}
+        <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>
         </ScrollView>
         {/* the grab strip sits over the top of the content */}
@@ -569,6 +581,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
   // the backdrop fades while the sheet itself springs up from the bottom
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(onClose);
+  const sy = useRef(new Animated.Value(0)).current;
   const [tall, setTall] = useState(0);   // the content's own height, so even a short sheet rubber-bands
   // it rises from the bottom and sinks back down; only the dim behind it fades. on the way out it keeps what it
   // was showing (the caller has usually cleared its state by then)
@@ -588,13 +601,13 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
         <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: max, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
-          {under ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{under}</View> : null}
+          {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, drag.y)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: under ? "rgba(255,253,246,0.85)" : c.line }} />
             {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><CloseX onPress={onClose} size={34} /></View> : null}
           </View>
-          <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}>{children}</View></ScrollView>
+          <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}>{children}</View></ScrollView>
           {footer}
         </Animated.View>
       </KeyboardAvoidingView>
