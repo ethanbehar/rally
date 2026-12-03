@@ -7,9 +7,10 @@ import { QR } from "@/components/QR";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unlinkCalendar } from "@/lib/calLink";
+import { Image as Banner } from "expo-image";
 import { Animated, Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, stretchUp } from "@/components/ui";
 import { DaySheet, WeekRows } from "@/components/ProfileWeek";
 import { BucketCard } from "@/components/Bucket";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
@@ -96,6 +97,7 @@ export default function You() {
   const [calOn, setCalOn] = useState(false);
   useEffect(() => { calendarLinked().then(setCalOn).catch(() => {}); }, []);
   const [passTab, setPassTab] = useState<"mine" | "scan">("mine");
+  const pageY = useRef(new Animated.Value(0)).current;   // how far the page has scrolled: fades the header's backdrop in, stretches the banner on a pull
   const insets = useSafeAreaInsets();
   const [allOrgs, setAllOrgs] = useState(false);
   const friends = useFriends();
@@ -125,26 +127,49 @@ export default function You() {
   const outBtn = { flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.grey1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   const bigCard = { padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;
 
-  const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" } as const;
+  const HEAD_H = Math.max(insets.top - 12, 6) + 4 + 46 + 10;
+  const clearBg = c.bg.startsWith("#2") ? "rgba(33,26,22,0)" : "rgba(250,246,238,0)";
+  const frost = pageY.interpolate({ inputRange: [10, 70], outputRange: [0, 1], extrapolate: "clamp" });
+  const head = (ink: boolean) => {
+    const col = ink ? c.ink : "#fffdf6";
+    const glow = ink ? undefined : { textShadowColor: "rgba(60,40,30,0.4)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
+    const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: ink ? c.soft : "rgba(255,253,246,0.78)", alignItems: "center", justifyContent: "center" } as const;
+    return (
+      <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Pressable accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.75 : 1 })}>
+          <View style={{ borderRadius: 25, borderWidth: 2, borderColor: ink ? "transparent" : "#fffdf6" }}><Avatar name={p.full_name} path={p.avatar_path} size={44} /></View>
+          <View style={{ flex: 1 }}>
+            <Row gap={5}><T size={22} weight="display" asis lines={1} color={col} style={[{ flexShrink: 1 }, glow]}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
+            <Row gap={3}><T size={12.5} weight="bold" color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} style={glow}>your profile</T><Icon name="chevron" size={10} color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} stroke={2.6} /></Row>
+          </View>
+        </Pressable>
+        <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="qr" size={18} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="addfriend" size={18} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={({ pressed }) => [round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="tune" size={18} color={c.bg} /></Pressable>
+      </View>
+    );
+  };
   const weekLabels = [0, 1, 2, 3, 4].map((k) => range(new Date(weekStart.getTime() + k * 7 * DAY), new Date(weekStart.getTime() + (k * 7 + 13) * DAY)));
   const openProfile = () => router.push(`/u/${p.id}`);
 
   return (
     <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={null}>
-    {/* you are the title of this page: your photo and name sit where "rally" does on home, and stay put */}
-    <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.bg, zIndex: 2 }}>
-      <Pressable accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.75 : 1 })}>
-        <Avatar name={p.full_name} path={p.avatar_path} size={46} />
-        <View style={{ flex: 1 }}>
-          <Row gap={5}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
-          <Row gap={3}><T size={12.5} weight="bold" color={c.muted2}>your profile</T><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></Row>
-        </View>
-      </Pressable>
-      <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="qr" size={18} color={c.ink} /></Pressable>
-      <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="addfriend" size={18} color={c.ink} /></Pressable>
-      <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={({ pressed }) => [round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="tune" size={18} color={c.bg} /></Pressable>
+    {/* you are the title of this page: your photo and name sit where "rally" does on home, over your banner. the
+        row has no bar of its own: it is drawn twice (cream over the banner, ink once the page has scrolled under it and
+        a soft backdrop has faded in) and cross-faded. only the cream one takes touches. */}
+    <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -14, opacity: frost }}>
+        <LinearGradient colors={[c.bg, c.bg, clearBg]} locations={[0, 0.82, 1]} style={{ flex: 1 }} />
+      </Animated.View>
+      <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{head(false)}</Animated.View>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{head(true)}</Animated.View>
     </View>
-    <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
+    <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
+      {/* the same banner as your profile card, washing down into the page */}
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, height: HEAD_H + 96 }, stretchUp(pageY, HEAD_H + 96)]}>
+        <Banner source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+        <LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 0.92]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      </Animated.View>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         <Card style={{ borderRadius: 14 }} onPress={() => router.push("/money")}>
           <Row style={{ justifyContent: "space-between" }}>
