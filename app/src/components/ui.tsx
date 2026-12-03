@@ -28,7 +28,10 @@ export const floatGap = (_inset: number) => 8;
  *  a deep bottom corner; anything else (older phones, tablets, a laptop) has square screen corners and gets a plain
  *  one. The top corners are away from the screen's and stay moderate either way. */
 export const floatCorners = (inset: number) => {
-  const bottom = inset > 0 ? 44 : 26, top = inset > 0 ? 32 : 26;
+  // android browsers don't report a home-bar inset, so those are told apart by name. nearly every android phone of
+  // the last several years (pixel, galaxy s and a, oneplus) has rounded screen corners, a little tighter than an iphone's
+  const android = web && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent) && !/Tablet|SM-T|Tab /i.test(navigator.userAgent);
+  const bottom = inset > 0 ? 44 : android ? 36 : 26, top = inset > 0 ? 32 : android ? 28 : 26;
   return { borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom } as const;
 };
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
