@@ -11,10 +11,11 @@ import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { CalendarSheet } from "@/components/CalendarSheet";
+import { ShareSheet } from "@/components/ShareSheet";
 import { QR } from "@/components/QR";
 import { Rich } from "@/components/Rich";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX } from "@/components/ui";
-import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads } from "@/hooks/data";
+import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
@@ -42,9 +43,10 @@ export default function EventScreen() {
   const [updText, setUpdText] = useState("");
   const isHost = useIsEventHost(id);
   const threads = useThreads();
+  const blocks = useClassBlocks();
   const [shareOpen, setShareOpen] = useState(false);
   const [more, setMore] = useState(false);
-  const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: shareOpen });
+  const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: more });
   const pod = useQuery({ queryKey: ["eventPod", id], queryFn: () => api.eventPod(id), enabled: !!id });
   const [podBusy, setPodBusy] = useState(false);
   const [cal, setCal] = useState(false);
@@ -68,6 +70,8 @@ export default function EventScreen() {
   const checkedIn = useQuery({ queryKey: ["event", id, "checkedIn"], queryFn: () => api.eventCheckedIn(id), enabled: !!isHost.data });
   if (!ev.data) return <SheetLoading />;
   const e = ev.data;
+  // null = we don't know your schedule (no classes or busy times added), so we don't claim either way
+  const fits = (blocks.data ?? []).length ? api.freeFor(blocks.data!, e.starts_at, e.ends_at) : null;
   const host = e.org?.name ?? e.host?.full_name ?? "rally";
   const past = new Date(e.starts_at).getTime() < Date.now() - 2 * 3600e3;
   const link = api.shareLink("e", e as any, (me.data as any)?.ref_code);
@@ -135,7 +139,12 @@ export default function EventScreen() {
             {e.perks?.raffle && e.perks.prizes?.length ? <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 9, justifyContent: "center", backgroundColor: c.lav }}><T size={13} weight="bold" asis>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</T></View> : null}
           </View>
         ) : null}
-        <T size={12.5} weight="bold" color={c.muted2} onPress={() => router.push("/schedule")} style={{ textDecorationLine: "underline", marginTop: 4 }}>see if this fits your week</T>
+        {/* your week: says whether you're free then when it knows your schedule; tap for the week itself */}
+        <Pressable accessibilityRole="button" onPress={() => router.push("/schedule")} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, height: 30, paddingLeft: 9, paddingRight: 8, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}>
+          <Icon name="cal" size={13} color={fits === false ? c.roseInk : c.ink} />
+          <T size={12.5} weight="bold" color={fits === false ? c.roseInk : c.ink}>{fits === true ? "you're free then" : fits === false ? "overlaps something in your week" : "see if this fits your week"}</T>
+          <Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
+        </Pressable>
       </View>
       <Row gap={8}>
         <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
@@ -281,9 +290,16 @@ export default function EventScreen() {
       <Sheet open={more} onClose={() => setMore(false)}>
         <ActionList items={[
           { label: "add to my calendar", icon: "cal" as const, onPress: () => { setMore(false); setCal(true); } },
-          { label: "send to friends", icon: "send" as const, onPress: () => { setMore(false); setShareOpen(true); } },
           { label: "report", icon: "flag" as const, danger: true, onPress: () => { setMore(false); setRep(true); } },
         ]} />
+        {/* how the link has done (shown to whoever can see it) */}
+        {shareStats.data ? (
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {([[shareStats.data.opens, "link opens"], [shareStats.data.week, "this week"], [shareStats.data.joined, "said going after"]] as [number, string][]).map(([n, l]) => (
+              <View key={l} style={{ flex: 1, padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={20} weight="display">{n}</T><T size={11.5} color={c.muted2}>{l}</T></View>
+            ))}
+          </View>
+        ) : null}
       </Sheet>
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
       <CalendarSheet event={cal ? e : null} onClose={() => setCal(false)} />
@@ -310,26 +326,8 @@ export default function EventScreen() {
         <Field value={entry} onChangeText={(v) => setEntry(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" placeholder="0000" style={{ fontSize: 28, letterSpacing: 8, textAlign: "center" }} />
         <Button label="check in" disabled={entry.length !== 4} onPress={async () => { try { await api.checkIn(e.id, entry); setCheckOpen(false); setEntry(""); people.refetch(); toast("you're checked in"); } catch (er) { toast(friendlyError(er)); } }} />
       </Sheet>
-      <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title="share">
-        <ActionList items={[{ label: "add to my calendar", icon: "cal", onPress: () => { setShareOpen(false); setCal(true); } }, { label: "share a link", icon: "share", onPress: () => { setShareOpen(false); Share.share({ message: `${e.title} · ${when(e.starts_at)}\n${api.shareLink("e", e as any, (me.data as any)?.ref_code)}` }); } }]} />
-        {shareStats.data ? (
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {([[shareStats.data.opens, "link opens"], [shareStats.data.week, "this week"], [shareStats.data.joined, "said going after"]] as [number, string][]).map(([n, l]) => (
-              <View key={l} style={{ flex: 1, padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={20} weight="display">{n}</T><T size={11.5} color={c.muted2}>{l}</T></View>
-            ))}
-          </View>
-        ) : null}
-        {shareStats.data?.sharers.length ? <T size={12.5} color={c.muted2} asis>most opens came from {shareStats.data.sharers.slice(0, 3).map((x) => `${x.full_name.split(" ")[0]} (${x.n})`).join(", ")}</T> : null}
-        <T size={13} weight="black" color={c.muted2}>send to a chat</T>
-        {(threads.data ?? []).filter((t) => t.kind !== "task").slice(0, 12).map((t) => {
-          const label = t.name ?? t.members.map((m) => m.user).filter((u) => u.id !== me.data?.id).map((u) => u.full_name).join(", ");
-          return (
-            <Pressable key={t.id} onPress={async () => { try { await api.shareEvent(t.id, e.id); setShareOpen(false); toast("sent"); } catch (er) { toast(friendlyError(er)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-              <Avatar name={label} size={34} square={t.kind === "org_channel"} /><T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{label}</T><Icon name="send" size={15} color={c.muted2} />
-            </Pressable>
-          );
-        })}
-      </Sheet>
+      {/* the same small send sheet as everywhere else: recent people and group chats, search, and one button for other apps */}
+      <ShareSheet item={shareOpen ? { title: e.title, link: `/event/${e.id}`, eventId: e.id, outside: link } : null} onClose={() => setShareOpen(false)} />
       <Sheet open={upd} onClose={() => setUpd(false)} title="post an update" sub="everyone who saved this gets it">
         <Field value={updText} onChangeText={setUpdText} placeholder="e.g. we moved to the '86 field" multiline maxLength={500} />
         <Button label="post update" onPress={async () => { try { await api.postEventUpdate(e.id, updText.trim()); setUpd(false); setUpdText(""); toast("update posted"); } catch (er) { toast(friendlyError(er)); } }} disabled={!updText.trim()} />

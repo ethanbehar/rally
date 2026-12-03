@@ -1,15 +1,18 @@
 import { useState } from "react";
-import { Platform, Pressable, Share, View } from "react-native";
+import { Platform, Pressable, Share, TextInput, View } from "react-native";
 import { useFriends, useMe, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { ActionList, Avatar, Sheet, T, useToast } from "./ui";
+import { Avatar, Sheet, T, useToast } from "./ui";
 
-export type Shareable = { title: string; link: string };
+/** `eventId` sends the event as a card in the chat (not a bare link). `outside` is the link to hand to other apps. */
+export type Shareable = { title: string; link: string; eventId?: string; outside?: string };
 
-/** Send something to friends: tap chats or friends to pick them, then send; or copy the link. */
+/** Send something to friends. It opens small: the few people and group chats you talk to most recently. Search
+ *  reaches every friend and group chat. Org channels aren't offered (an org posts its own events). One button at
+ *  the bottom hands the link to anything outside rally. */
 export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose: () => void }) {
   const c = useColors();
   const toast = useToast();
@@ -18,54 +21,77 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   const friends = useFriends();
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
-  const url = item ? `https://${process.env.EXPO_PUBLIC_DOMAIN}${item.link}` : "";
-  const chats = (threads.data ?? []).filter((t) => t.kind !== "task").slice(0, 10).map((t) => {
+  const [q, setQ] = useState("");
+  const url = item ? item.outside ?? `https://${process.env.EXPO_PUBLIC_DOMAIN}${item.link}` : "";
+  // your own chats only: one person, or a group chat. newest first (the chats list already is)
+  const chats = (threads.data ?? []).filter((t) => (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !t.request).map((t) => {
     const others = t.members.map((m) => m.user).filter((u) => u.id !== me.data?.id);
-    return { key: "t:" + t.id, name: t.name ?? others.map((u) => u.full_name).join(", "), path: t.kind === "dm" ? others[0]?.avatar_path : null, dmWith: t.kind === "dm" ? others[0]?.id : null };
-  });
+    return { key: "t:" + t.id, name: t.name ?? others.map((u) => u.full_name.split(" ")[0]).join(", "), path: t.kind === "dm" ? others[0]?.avatar_path : null, group: t.kind !== "dm", dmWith: t.kind === "dm" ? others[0]?.id : null };
+  }).filter((x) => x.name);
   const inDm = new Set(chats.map((x) => x.dmWith).filter(Boolean));
-  const people = (friends.data ?? []).filter((f) => !inDm.has(f.id)).slice(0, 12).map((f) => ({ key: "u:" + f.id, name: f.full_name, path: f.avatar_path }));
-  const rows = [...chats, ...people];
-  const n = Object.values(picked).filter(Boolean).length;
-  const close = () => { setPicked({}); onClose(); };
+  const people = (friends.data ?? []).filter((f) => !inDm.has(f.id)).map((f) => ({ key: "u:" + f.id, name: f.full_name, path: f.avatar_path, group: false, dmWith: f.id }));
+  const all = [...chats, ...people];
+  const find = q.trim().toLowerCase();
+  const chosen = all.filter((r) => picked[r.key]);
+  // nothing typed: the 5 most recent, plus anyone already ticked. typed: everyone who matches
+  const rows = find ? all.filter((r) => r.name.toLowerCase().includes(find)).slice(0, 12)
+    : [...chosen, ...all.filter((r) => !picked[r.key])].slice(0, Math.max(5, chosen.length));
+  const n = chosen.length;
+  const close = () => { setPicked({}); setQ(""); onClose(); };
   const send = async () => {
     if (!item) return;
     setBusy(true);
     try {
-      for (const key of Object.keys(picked).filter((k) => picked[k])) {
-        const thread = key.startsWith("t:") ? key.slice(2) : await api.startDm(key.slice(2));
-        await api.sendMessage(thread, `${item.title}\n${url}`);
+      for (const r of chosen) {
+        const thread = r.key.startsWith("t:") ? r.key.slice(2) : await api.startDm(r.key.slice(2));
+        if (item.eventId) await api.shareEvent(thread, item.eventId); else await api.sendMessage(thread, `${item.title}\n${url}`);
       }
       toast(n === 1 ? "sent" : `sent to ${n} chats`);
       close();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  const outside = async () => {
+    const m = item!;
+    try {
+      if (Platform.OS === "web" && !(navigator as any).share) { await navigator.clipboard.writeText(url); toast("link copied"); }
+      else await Share.share({ message: `${m.title} · ${url}` });
+    } catch { /* they closed the share sheet */ }
+    close();
+  };
   return (
-    <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title}>
+    <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title} max="72%">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft }}>
+        <Icon name="search" size={15} color={c.muted2} />
+        <TextInput accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false}
+          style={{ flex: 1, minWidth: 0, height: 40, fontSize: 15, fontFamily: fonts.bodySemi, color: c.ink }} />
+        {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={13} color={c.muted2} /></Pressable> : null}
+      </View>
+      {!find && rows.length ? <T size={12.5} weight="bold" color={c.muted2}>recent</T> : null}
       {rows.length ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12 }}>
-          {rows.map((r) => {
+        <View style={{ borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+          {rows.map((r, i) => {
             const on = !!picked[r.key];
             return (
-              <Pressable key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={r.name} onPress={() => setPicked({ ...picked, [r.key]: !on })} style={{ width: "25%", alignItems: "center", gap: 5 }}>
-                <View>
-                  <Avatar name={r.name} path={r.path} size={52} />
-                  {on ? <View style={{ position: "absolute", right: -3, bottom: -3, width: 22, height: 22, borderRadius: 11, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={11} color={c.bg} stroke={3} /></View> : null}
-                </View>
-                <T size={11.5} weight={on ? "bold" : "regular"} asis lines={1} style={{ maxWidth: 76, textAlign: "center" }}>{r.name.split(" ")[0]}</T>
+              <Pressable key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={r.name} onPress={() => setPicked({ ...picked, [r.key]: !on })}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Avatar name={r.name} path={r.path} size={32} />
+                <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{r.name}</T>{r.group ? <T size={11.5} color={c.muted2}>group chat</T> : null}</View>
+                <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
               </Pressable>
             );
           })}
         </View>
-      ) : <T size={14} color={c.muted2}>add friends to send things inside rally</T>}
-      {n ? <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={{ height: 48, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: busy ? 0.6 : 1 }}><T size={15} weight="bold" color={c.bg}>{busy ? "sending…" : `send${n > 1 ? ` to ${n}` : ""}`}</T></Pressable> : null}
-      <ActionList items={[
-        { label: "copy link", icon: "share", onPress: async () => {
-          try { if (Platform.OS === "web") await navigator.clipboard.writeText(url); else await Share.share({ message: url }); toast(Platform.OS === "web" ? "link copied" : "shared"); } catch { toast("couldn't copy · try share instead"); }
-          close();
-        } },
-        { label: "more ways to share", icon: "send", onPress: () => { const m = item!; close(); Share.share({ message: `${m.title} · ${url}` }).catch(() => {}); } },
-      ]} />
+      ) : <T size={14} color={c.muted2} center style={{ paddingVertical: 14 }}>{find ? "no friend or group chat by that name" : "add friends to send things inside rally"}</T>}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Pressable accessibilityLabel="Share outside rally" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent", flex: n ? undefined : 1 })}>
+          <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "other apps" : "share to another app"}</T>
+        </Pressable>
+        {n ? (
+          <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: pressed ? "#3a302c" : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy ? 0.6 : 1 })}>
+            <Icon name="send" size={13} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{busy ? "sending…" : `send${n > 1 ? ` to ${n}` : ""}`}</T>
+          </Pressable>
+        ) : null}
+      </View>
     </Sheet>
   );
 }
