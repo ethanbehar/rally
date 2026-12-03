@@ -1159,3 +1159,31 @@ begin
   delete from public.tasks where id = t;
   delete from public.feed_seen where user_id = u;
 end $$;
+
+-- automod: blocked words and paid rides never save; borderline things save and reach the queue; ordinary text is left alone
+do $$
+declare u uuid; t uuid; ok boolean;
+begin
+  assert public.automod_check('task', 'grab my Chipotle from the Union') = '', 'ordinary task';
+  assert public.automod_check('task', 'help me move a couch, pick up the keys at the desk') = '', 'pick up is fine';
+  assert public.automod_check('post', 'carpool to the ski trip, split gas') = '', 'a carpool post is fine';
+  assert public.automod_check('task', 'pick me up a coffee from the union') = '', 'an errand, not a ride';
+  assert public.automod_check('task', 'need a ride to the airport friday') like 'block:%', 'paid ride';
+  assert public.automod_check('task', 'can someone dr1ve me to albany') like 'block:%', 'paid ride, disguised';
+  assert public.automod_check('task', 'write my essay for comm intensive') like 'block:%', 'schoolwork';
+  assert public.automod_check('task', 'proofread my essay') = '', 'proofreading is fine';
+  assert public.automod_check('post', 'selling a fake id') like 'block:%', 'fake id';
+  assert public.automod_check('post', 'he is such a loser') like 'review:%', 'goes to review';
+  assert public.automod_check('post', 'classic movie night') = '' and public.automod_check('post', 'assassin game signups') = '', 'no false alarm inside words';
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  begin
+    insert into public.tasks (school_id, poster_id, title, pay_cents, paid_held) values (public.my_school(), u, 'drive me to the airport', 2000, true);
+    ok := false;
+  exception when others then ok := true; end;
+  assert ok, 'a paid ride is refused';
+  insert into public.tasks (school_id, poster_id, title, details, pay_cents, paid_held) values (public.my_school(), u, 'carry a box', 'venmo me first', 1000, true) returning id into t;
+  assert exists (select 1 from public.reports where target_id = t and reporter_id is null and details like 'automod%'), 'queued for a look';
+  delete from public.reports where target_id = t;
+  delete from public.tasks where id = t;
+end $$;

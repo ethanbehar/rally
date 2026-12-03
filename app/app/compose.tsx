@@ -1,7 +1,7 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -29,7 +29,7 @@ import { paymentsAvailable, useStripe } from "@/lib/pay";
 import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
 import { spotFor } from "@/lib/places";
 import { registerForPush } from "@/lib/push";
-import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
+import { friendlyError, publicUrl, supabase, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 
 type Kind = "task" | "event" | "pin";
@@ -166,7 +166,8 @@ function DraftList({ drafts, kind, onBack, onPick, onDelete }: { drafts: Draft[]
 }
 
 /** "posting as" you or one of the clubs you run, as a card that opens into a list. */
-function HostMenu({ host, setHost, orgs }: { host: string | null; setHost: (id: string | null) => void; orgs: { id: string; name: string; logo_path: string | null; color: string }[] }) {
+/** With `fixed` it only says who (a task or a pin is always from you); there is nothing to open. `note` sits under the name. */
+function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { host?: string | null; setHost?: (id: string | null) => void; orgs?: { id: string; name: string; logo_path: string | null; color: string }[]; fixed?: boolean; note?: string }) {
   const c = useColors();
   const me = useMe();
   const [open, setOpen] = useState(false);
@@ -174,15 +175,15 @@ function HostMenu({ host, setHost, orgs }: { host: string | null; setHost: (id: 
   const cur = opts.find((o) => o.id === host) ?? opts[0];
   return (
     <View style={{ borderRadius: 14, backgroundColor: c.card, overflow: "hidden" }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
+      <Pressable accessibilityRole="button" disabled={fixed || opts.length < 2} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
         <Avatar name={cur.name} path={cur.logo_path} size={34} square={!!cur.id} bg={cur.id ? cur.color : undefined} />
-        <View style={{ flex: 1, minWidth: 0 }}><T size={11} weight="bold" color={c.muted}>posting as</T><T size={14} weight="black" asis lines={1}>{cur.name}</T></View>
-        <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted} stroke={2.6} /></View>
+        <View style={{ flex: 1, minWidth: 0 }}><T size={11} weight="bold" color={c.muted}>posting as</T><T size={14} weight="black" asis lines={1}>{cur.name}</T>{note ? <T size={11.5} color={c.muted2} lines={2}>{note}</T> : null}</View>
+        {fixed || opts.length < 2 ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted} stroke={2.6} /></View>}
       </Pressable>
-      {open ? (
+      {open && !fixed ? (
         <View style={{ borderTopWidth: 1, borderTopColor: c.div }}>
           {opts.map((o) => (
-            <Pressable key={o.id ?? "me"} accessibilityState={{ selected: o.id === host }} onPress={() => { setHost(o.id); setOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
+            <Pressable key={o.id ?? "me"} accessibilityState={{ selected: o.id === host }} onPress={() => { setHost?.(o.id); setOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
               <Avatar name={o.name} path={o.logo_path} size={30} square={!!o.id} bg={o.id ? o.color : undefined} />
               <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
               {o.id === host ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : null}
@@ -282,6 +283,9 @@ function TaskForm({ frame, report, restore }: FormProps) {
   };
 
   const body_ = (
+    <>
+    {/* a task is always from you */}
+    <HostMenu fixed />
     <FormCard>
       <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky" />
       <Hair />
@@ -352,6 +356,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
         </View>
       )}
     </FormCard>
+    </>
   );
   return <>{frame(body_, { label: !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }
@@ -367,6 +372,11 @@ function EventForm({ frame, report, restore }: FormProps) {
   const friends = useFriends();
   const me = useMe();
   const officerOrgs = ((myOrgs.data ?? []) as any[]).filter((m) => m.role !== "member").map((m) => m.org as api.Org);
+  // from your club by default when you run one (you can still switch to yourself)
+  const picked = useRef(false);
+  const firstOrg = officerOrgs[0]?.id as string | undefined;
+  useEffect(() => { if (firstOrg && !picked.current) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);
+  const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
   const [host, setHost] = useState<string | null>(null);
   useEffect(() => { if (officerOrgs[0] && host === null && !restore) setHost(officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const hostOrg = officerOrgs.find((o) => o.id === host) ?? null;
@@ -467,7 +477,9 @@ function EventForm({ frame, report, restore }: FormProps) {
 
   const body_ = (
     <>
-      {officerOrgs.length ? <HostMenu host={host} setHost={(id) => { setHost(id); setTix(false); }} orgs={officerOrgs} /> : null}
+      {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
+      <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
+        note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
       <FormCard>
         <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details · what to expect, who it's for"
           extra={hlAdding ? (
@@ -772,6 +784,8 @@ function PinForm({ frame, report, restore }: FormProps) {
   };
   const body_ = (
     <>
+      {/* a pin is always from you */}
+      <HostMenu fixed />
       <View style={{ height: 150, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
         {spot ? (
           <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} region={{ latitude: spot.lat, longitude: spot.lng, latitudeDelta: 0.004, longitudeDelta: 0.004 }}>
