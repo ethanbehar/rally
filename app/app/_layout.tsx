@@ -18,6 +18,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import { SessionProvider, useSession } from "@/hooks/session";
+import { Offline } from "@/components/Offline";
 import { listenForTaps } from "@/lib/push";
 import { useColors, useIsDark } from "@/lib/theme";
 
@@ -60,7 +61,12 @@ function Gate() {
         const i = html.indexOf("/entry-");
         if (i < 0) return;
         const live = html.slice(i, html.indexOf(".js", i) + 3);
-        if (live && live !== mine) location.reload();
+        if (live && live !== mine) {
+          // hand the new page to the saved copy first (see public/sw.js), or the reload would land on the old one again
+          const sw = typeof navigator !== "undefined" ? navigator.serviceWorker?.controller : null;
+          if (sw) await new Promise<void>((done) => { const ch = new MessageChannel(); const t = setTimeout(done, 4000); ch.port1.onmessage = () => { clearTimeout(t); done(); }; sw.postMessage({ type: "page", path: "/", html }, [ch.port2]); });
+          location.reload();
+        }
       } catch { /* offline */ }
     };
     const onVis = () => {
@@ -109,6 +115,7 @@ function Gate() {
         <Stack.Screen name="verify" options={{ presentation: "modal" }} />
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>
+      <Offline />
     </>
   );
 }

@@ -17,6 +17,7 @@ import { ReportSheet } from "./ReportSheet";
 import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast, Left } from "./ui";
 
 type Person = { id: string; full_name: string; avatar_path: string | null };
+type Out = { id: string; body: string; reply: string | null; at: string; state: "sending" | "failed" };
 
 const REACTIONS: [api.Reaction, IconName, string][] = [["like", "thumb", "Like"], ["love", "heart", "Love"], ["laugh", "smile", "Funny"], ["yes", "check", "Yes"], ["no", "close", "No"]];
 const reactionIcon = (r: api.Reaction): IconName => REACTIONS.find((x) => x[0] === r)?.[1] ?? "thumb";
@@ -158,10 +159,12 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
   const pins = pinsQ.data ?? [];
   const [pinsOpen, setPinsOpen] = useState(false);
 
+  const [outbox, setOutbox] = useState<Out[]>([]);
   const rows = useMemo(() => {
     let prev: string | null = null;
     let lastDay = "";
-    return (msgs.data ?? []).map((m) => {
+    const waiting = outbox.map((o) => ({ id: o.id, thread_id: threadId, sender_id: myId, kind: "text", body: o.body, image_path: null, reply_to: o.reply, created_at: o.at, meta: {}, reactions: [], pending: o.state }) as unknown as api.Message);
+    return [...(msgs.data ?? []), ...waiting].map((m) => {
       // a divider whenever the day changes: today, yesterday, then the date
       const d = new Date(m.created_at), key = d.toDateString();
       const gap = Math.round((new Date(new Date().toDateString()).getTime() - new Date(key).getTime()) / 864e5);
@@ -173,17 +176,36 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
       prev = m.sender_id;
       return { m, first, day };
     });
-  }, [msgs.data]);
+  }, [msgs.data, outbox, threadId, myId]);
 
   useEffect(() => { setTimeout(() => list.current?.scrollToEnd({ animated: true }), 60); }, [rows.length]);
 
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast(friendlyError(e)); } };
+  // what you send shows up at once, greyed, while it's on its way. if the connection gives nothing back in 15
+  // seconds it's marked "not sent" and a tap tries again; nothing you typed is ever lost to a bad signal.
+  const deliver = async (o: Out) => {
+    setOutbox((x) => x.map((i) => (i.id === o.id ? { ...i, state: "sending" } : i)));
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 15000);
+    try {
+      const row = await api.sendMessage(threadId, o.body, undefined, o.reply, stop.signal);
+      if (row) qc.setQueryData<api.Message[]>(["messages", threadId], (old) => (old?.some((m) => m.id === row.id) ? old : [...(old ?? []), row]));
+      setOutbox((x) => x.filter((i) => i.id !== o.id));
+      qc.invalidateQueries({ queryKey: ["threads"] });
+    } catch (e) {
+      // the server said no (blocked, removed from the chat, a filtered word): say why and hand the words back
+      const refused = !stop.signal.aborted && typeof navigator !== "undefined" && navigator.onLine !== false && !/fetch|network|abort|timeout/i.test(String((e as Error)?.message ?? e));
+      if (refused) { toast(friendlyError(e)); setOutbox((x) => x.filter((i) => i.id !== o.id)); setDraft((d) => d || o.body); }
+      else setOutbox((x) => x.map((i) => (i.id === o.id ? { ...i, state: "failed" } : i)));
+    } finally { clearTimeout(timer); }
+  };
   const send = async () => {
     const b = draft.trim();
     if (!b) return;
-    const r = replyTo;
+    const o: Out = { id: "out-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), body: b, reply: replyTo?.id ?? null, at: new Date().toISOString(), state: "sending" };
     setDraft(""); setReplyTo(null);
-    try { await api.sendMessage(threadId, b, undefined, r?.id); } catch (e) { toast(friendlyError(e)); setDraft(b); setReplyTo(r); }
+    setOutbox((x) => [...x, o]);
+    void deliver(o);
   };
   const photo = async () => {
     setAdd(false);
@@ -254,11 +276,13 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           const counts = new Map<api.Reaction, { n: number; mine: boolean }>();
           (m.reactions ?? []).forEach((r) => { const x = counts.get(r.reaction) ?? { n: 0, mine: false }; counts.set(r.reaction, { n: x.n + 1, mine: x.mine || r.user_id === myId }); });
           // a message that just arrived rises into place; older ones are simply there
-          const fresh = Date.now() - new Date(m.created_at).getTime() < 4000;
+          const pend = (m as any).pending as undefined | "sending" | "failed";
+          const fresh = !pend && Date.now() - new Date(m.created_at).getTime() < 4000;
           const Wrap = fresh ? Appear : View;
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
-            <Pressable onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
+            <View style={pend === "sending" ? { opacity: 0.45 } : undefined}>
+            <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
                 {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
@@ -285,6 +309,13 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
                 ) : null}
               </View>
             </Pressable>
+            </View>
+            {pend === "failed" ? (
+              <Pressable accessibilityLabel="Not sent. Try again" onPress={() => { const o = outbox.find((x) => x.id === m.id); if (o) void deliver(o); }} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginLeft: 50, marginTop: 2, marginBottom: 4 }}>
+                <T size={12.5} weight="bold" color={c.danger}>not sent · tap to try again</T>
+                <T size={12.5} weight="bold" color={c.muted2} onPress={() => setOutbox((x) => x.filter((i) => i.id !== m.id))}>delete</T>
+              </Pressable>
+            ) : null}
             </Wrap>
           );
         }}

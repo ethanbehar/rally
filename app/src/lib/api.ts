@@ -426,9 +426,13 @@ export async function messages(threadId: string, before?: string) {
   if (before) q = q.lt("created_at", before);
   return (check(await q) as Message[]).reverse();
 }
-export async function sendMessage(threadId: string, body: string, imagePath?: string, replyTo?: string | null) {
+/** Sends a chat message and gives back the saved row. `signal` lets the caller give up on a connection that has
+ *  gone quiet (the request is cancelled, so a later retry can't post it twice). */
+export async function sendMessage(threadId: string, body: string, imagePath?: string, replyTo?: string | null, signal?: AbortSignal) {
   track("message_sent", { photo: !!imagePath, reply: !!replyTo });
-  check(await supabase.from("messages").insert({ thread_id: threadId, sender_id: await uid(), kind: imagePath ? "photo" : "text", body: body || null, image_path: imagePath ?? null, reply_to: replyTo ?? null }));
+  let q = supabase.from("messages").insert({ thread_id: threadId, sender_id: await uid(), kind: imagePath ? "photo" : "text", body: body || null, image_path: imagePath ?? null, reply_to: replyTo ?? null }).select("*");
+  if (signal) q = q.abortSignal(signal);
+  return (check(await q) as Message[] | null)?.[0] ?? null;
 }
 export const createProject = async (name: string, people: string[], orgs: string[]) => check(await supabase.rpc("create_project", { project_name: name, people, orgs })) as string;
 export const linkProjectOrg = async (t: string, o: string, on: boolean) => check(await supabase.rpc("link_project_org", { t, o, on_: on }));

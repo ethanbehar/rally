@@ -39,6 +39,8 @@ const CSS = [
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
 ].join("");
 
+// keeps the app itself on the phone (see public/sw.js). ?nosw=1 switches it off and clears it, for debugging.
+const SW = `(function(){try{if(!("serviceWorker" in navigator))return;if(/[?&]nosw=1/.test(location.search)){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){if(n.indexOf("rally-")===0)caches.delete(n)})});return}window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}catch(e){}})();`;
 const BOOT_CSS = `@font-face{font-family:rlBoot;src:url(/fonts/Outfit_700Bold.ttf) format("truetype");font-weight:700;font-display:block}
 .rlb-name{opacity:0;animation:rlbIn .35s ease-out .08s both}
 .rlb-roll{animation:rlbRoll .75s cubic-bezier(.3,.05,.15,1) .25s both;will-change:transform}
@@ -78,6 +80,7 @@ export default function Root({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
         <link rel="preload" href="/fonts/Outfit_700Bold.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
         <style dangerouslySetInnerHTML={{ __html: BOOT_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: SW }} />
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>
