@@ -52,5 +52,6 @@ jobs:
           jq -r '"sign-up subject: " + .mailer_subjects_confirmation, "returning subject: " + .mailer_subjects_magic_link,
                  "sign-up body has a link: " + (.mailer_templates_confirmation_content | test("<a ") | tostring),
                  "returning body has a link: " + (.mailer_templates_magic_link_content | test("<a ") | tostring),
-                 "bodies match: " + ((.mailer_templates_confirmation_content == .mailer_templates_magic_link_content) | tostring)' /tmp/auth.out
+                 "bodies match: " + ((.mailer_templates_confirmation_content == .mailer_templates_magic_link_content) | tostring),
+                 "live body starts: " + (.mailer_templates_magic_link_content | gsub("\\s+"; " ") | .[0:170])' /tmp/auth.out
 
