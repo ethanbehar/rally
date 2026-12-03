@@ -181,7 +181,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const seeAway = () => { setAway(true); flying.current = Date.now(); setTimeout(() => map.current?.fitToCoordinates?.([CAMPUS, ...offCampus.map((l) => ({ latitude: l.lat, longitude: l.lng }))], { edgePadding: { top: 120, right: 60, bottom: 220, left: 60 }, animated: true }), 60); };
   // jump straight to a friend who's off the map: the campus limit lifts, then the map lands on them with their card up
   const jumpTo = (l: any) => { setAwayAt({ latitude: l.lat, longitude: l.lng }); setAway(true); setEv(null); setPinSel(null); setTaskSel(null); setWho(l); flying.current = Date.now(); setTimeout(() => { map.current?.animateToRegion?.({ latitude: l.lat - 0.0011, longitude: l.lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 0); settle(CARD); }, 80); };
-  const backHome = () => { flying.current = Date.now(); setAwayAt(null); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
+  const backHome = () => { clear(); settle(TUCK); flying.current = Date.now(); setAwayAt(null); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
   const nearLoc = near && !whoSel && !ev && !pinSel && !taskSel ? out.find((l) => l.user_id === near) ?? null : null;
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
@@ -231,7 +231,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   return (
     <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
-      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={away && !awayAt ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.03, longitudeDelta: 0.04 } : away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
         {(layers.friends ? shown : []).map((l) => {
           const focus = who?.user_id === l.user_id || nearLoc?.user_id === l.user_id;
           return (
@@ -310,15 +310,26 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
       {ready && open && !away ? offCampus.slice(0, 6).map((l, i) => {
         const dx = (l.lng - CAMPUS.longitude) * 81.5, dy = (l.lat - CAMPUS.latitude) * 111;   // km east and north of campus
         const km = Math.hypot(dx, dy), ux = dx / km, uy = -dy / km;                             // screen y runs downward
-        const W = winRef.current, top = insets.top + 118, bot = winH - 240, cx = W / 2, cy = (top + bot) / 2;
-        const hw = W / 2, hh = (bot - top) / 2;
+        // pinned to the very edge of the screen, between the top buttons and the card, pointing the way they are
+        const W = winRef.current, top = insets.top + 132, bot = winH - (TUCK + insets.bottom + 10) - 44, left = 30, right = W - 30;
+        const cx = W / 2, cy = (top + bot) / 2, hw = (right - left) / 2, hh = (bot - top) / 2;
         const k = Math.min(hw / Math.max(Math.abs(ux), 0.001), hh / Math.max(Math.abs(uy), 0.001));
-        const x = cx + ux * k, y = cy + uy * k + (i % 2 ? 26 : -26) * Math.floor((i + 1) / 2) * (Math.abs(ux) > Math.abs(uy) ? 1 : 0);
+        const x = cx + ux * k, y = cy + uy * k + (i % 2 ? 40 : -40) * Math.floor((i + 1) / 2) * (Math.abs(ux) > Math.abs(uy) ? 1 : 0);
         const mi = km * 0.621;
+        const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
         return (
           <Pressable key={l.user_id} accessibilityLabel={`Jump to ${l.user?.full_name ?? "friend"}, ${mi < 10 ? mi.toFixed(1) : Math.round(mi)} miles away`} onPress={() => jumpTo(l)} hitSlop={8}
-            style={({ pressed }) => ({ position: "absolute", left: x - 18, top: y - 18, opacity: pressed ? 1 : 0.78, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-            <View style={{ borderRadius: 20, shadowColor: "#140e0a", shadowOpacity: 0.28, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={32} /></View>
+            style={({ pressed }) => ({ position: "absolute", left: Math.max(6, Math.min(W - 66, x - 30)), top: y - 22, width: 60, alignItems: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
+              {/* a little arrow on the ring, pointing off the map toward them */}
+              <View style={{ position: "absolute", width: 44, height: 44, alignItems: "flex-end", justifyContent: "center", transform: [{ rotate: `${deg}deg` }] }}>
+                <View style={{ width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 7, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "rgba(255,253,246,0.95)", marginRight: -4 }} />
+              </View>
+              <View style={{ borderRadius: 18, opacity: 0.9, shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={34} /></View>
+            </View>
+            <View style={{ marginTop: 1, paddingHorizontal: 6, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,26,24,0.6)" }}>
+              <T size={10} weight="bold" color="#fffdf6">{mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi</T>
+            </View>
           </Pressable>
         );
       }) : null}
