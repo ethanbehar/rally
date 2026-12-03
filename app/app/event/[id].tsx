@@ -43,6 +43,7 @@ export default function EventScreen() {
   const isHost = useIsEventHost(id);
   const threads = useThreads();
   const [shareOpen, setShareOpen] = useState(false);
+  const [more, setMore] = useState(false);
   const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: shareOpen });
   const pod = useQuery({ queryKey: ["eventPod", id], queryFn: () => api.eventPod(id), enabled: !!id });
   const [podBusy, setPodBusy] = useState(false);
@@ -94,8 +95,8 @@ export default function EventScreen() {
         <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={{ flex: 1 }}>
           <Row gap={10}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color={c.muted2} /></Row>
         </Pressable>
-        <IconButton name="share" label="Share" size={18} onPress={() => setShareOpen(true)} />
-        <IconButton name="flag" label="Report" size={18} onPress={() => setRep(true)} />
+        {/* sending lives at the bottom of the card; report and the rarer things sit behind the dots */}
+        <IconButton name="more" label="More" size={18} onPress={() => setMore(true)} />
         <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       </Row>
       <View style={{ height: e.cover_path ? 268 : 150, borderRadius: 20, overflow: "hidden", backgroundColor: c.blue }}>
@@ -277,6 +278,13 @@ export default function EventScreen() {
       ) : null}
       {toComments ? null : <Comments type="event" id={e.id} />}
       <SignUpSheet event={e} open={signOpen} onClose={() => { setSignOpen(false); people.refetch(); }} />
+      <Sheet open={more} onClose={() => setMore(false)}>
+        <ActionList items={[
+          { label: "add to my calendar", icon: "cal" as const, onPress: () => { setMore(false); setCal(true); } },
+          { label: "send to friends", icon: "send" as const, onPress: () => { setMore(false); setShareOpen(true); } },
+          { label: "report", icon: "flag" as const, danger: true, onPress: () => { setMore(false); setRep(true); } },
+        ]} />
+      </Sheet>
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
       <CalendarSheet event={cal ? e : null} onClose={() => setCal(false)} />
       <Sheet open={voteOpen} onClose={() => setVoteOpen(false)} title="live vote" sub="everyone at the event votes from this page · ballots are secret">
