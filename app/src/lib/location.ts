@@ -57,3 +57,15 @@ export async function currentSpot(): Promise<{ lat: number; lng: number } | null
 export async function stopSharing() {
   if (await TaskManager.isTaskRegisteredAsync(BG_TASK)) await Location.stopLocationUpdatesAsync(BG_TASK).catch(() => {});
 }
+
+/** Where you are right now, only to check something (like being at a quest stop). Never shared with anyone. */
+export async function hereNow(): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const perm = await Location.requestForegroundPermissionsAsync();
+    if (perm.status !== "granted") return null;
+    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    return { lat: p.coords.latitude, lng: p.coords.longitude };
+  } catch {
+    return null;
+  }
+}

@@ -368,10 +368,11 @@ function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
 export function stretchUp(_y: Animated.Value, _h: number) {
   return {};
 }
-export function BannerBack({ y, h, children }: { y: Animated.Value; h: number; children: ReactNode }) {
+export function BannerBack({ y, h, children, always }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean }) {
   return (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
-      opacity: y.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: "clamp" }),
+      // `always`: sits there the whole time (under an opaque page), so a pull never shows a blank gap before the scroll event lands
+      opacity: always ? 1 : y.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: "clamp" }),
       transform: [
         { translateY: y.interpolate({ inputRange: [-400, 0], outputRange: [200, 0], extrapolateRight: "clamp" }) },
         { scale: y.interpolate({ inputRange: [-400, 0], outputRange: [1 + 400 / Math.max(h, 1), 1], extrapolateRight: "clamp" }) },
@@ -383,7 +384,7 @@ export function HeroBack({ y, height = 150, photo }: { y: Animated.Value; height
   const insets = useSafeAreaInsets();
   const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
-    <BannerBack y={y} h={height + insets.top}>
+    <BannerBack y={y} h={height + insets.top} always>
       <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
       {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={fill} contentFit="cover" /> : null}
       <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.4)", "rgba(30,20,15,0)"]} locations={[0, 0.4]} style={fill} />

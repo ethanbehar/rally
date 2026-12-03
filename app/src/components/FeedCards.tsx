@@ -1,4 +1,5 @@
 import { taskPay } from "@/lib/taskFlow";
+import { openComments } from "@/components/CommentsSheet";
 import { useState } from "react";
 import { newsCatLabel } from "@/lib/api";
 import { Image } from "expo-image";
@@ -155,12 +156,12 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
           <Icon name={item.mine ? "check" : "save"} size={15} color={c.ink} /><T size={14} weight="bold">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={{ width: 44, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={{ width: 44, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={17} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 38, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 5 }}>
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onPress={() => setWho(true)} style={{ alignSelf: "flex-start" }}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <T size={14} weight="regular" lines={2} asis onPress={open}><Name>{hostName}</Name> {e.description}</T> : null}
+        {e.description ? <T size={14} weight="regular" lines={2} asis onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })}><Name>{hostName}</Name> {e.description}</T> : null}
       </View>
       <View style={{ marginHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.bg, paddingVertical: 4 }}>
         <T size={11.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, letterSpacing: 0.8 }}>{dates.length} dates</T>
@@ -235,7 +236,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
               </Pressable></Animated.View>
               {item.mine ? <Appear from={0}><Pressable accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14 }]}><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
               <View style={{ flex: 1 }} />
-              <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/event/${e.id}?comments=1`)} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
+              <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
               <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
             </Row>
           </View>
@@ -243,7 +244,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
       </View>
       <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={8} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.7 : 1 })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <T size={14} weight="regular" lines={2} asis><Name>{hostName}</Name> {e.description}</T> : null}
+        {e.description ? <T size={14} weight="regular" lines={2} asis onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })}><Name>{hostName}</Name> {e.description}</T> : null}
         <T size={12} color={c.muted}>{agoLabel(e.created_at)}</T>
       </View>
     </Bounce>
@@ -286,10 +287,18 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
       </Row>
       <Row style={{ alignItems: "flex-start" }}>
         <T size={21} weight="display" asis style={{ flex: 1, lineHeight: 25 }}>{task.title}</T>
-        <View style={{ alignItems: "flex-end" }}>
-          <T size={28} weight="display" color={c.money} style={{ lineHeight: 30 }}>{taskPay(task as any)}</T>
-          <T size={11.5} weight="bold" color={c.tanInk ?? c.muted2}>total</T>
-        </View>
+        {/* paid in something other than money (banana bread): a small "for …", not a giant price */}
+        {task.pay_cents === 0 && (task as any).reward_text ? (
+          <View style={{ alignItems: "flex-end", maxWidth: "42%", paddingTop: 3 }}>
+            <T size={11.5} weight="bold" color={c.tanInk ?? c.muted2}>paid in</T>
+            <T size={16} weight="black" color={c.money} asis lines={2} style={{ textAlign: "right" }}>{(task as any).reward_text}</T>
+          </View>
+        ) : (
+          <View style={{ alignItems: "flex-end" }}>
+            <T size={28} weight="display" color={c.money} style={{ lineHeight: 30 }}>{taskPay(task as any)}</T>
+            <T size={11.5} weight="bold" color={c.tanInk ?? c.muted2}>total</T>
+          </View>
+        )}
       </Row>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4 }}>
         <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : "today"}</T></Row>
@@ -301,7 +310,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 11, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>yours · waiting for someone</T></View>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: 11, backgroundColor: c.ink, justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <T size={14} weight="bold" color={c.bg}>claim · {taskPay(task as any)}</T>
+            <T size={14} weight="bold" color={c.bg}>{task.pay_cents === 0 && (task as any).reward_text ? "claim it" : `claim · ${taskPay(task as any)}`}</T>
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
@@ -382,10 +391,10 @@ export function PostCard({ post, onMenu }: { post: any; onMenu?: () => void }) {
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
       {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
-      {post.body ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : null}
+      {post.body ? <T size={14.5} lines={4} asis onPress={isNewOrg ? undefined : () => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })}><Name>{name}</Name> {post.body}</T> : null}
       <Row gap={8}>
         {isNewOrg ? null : <Upvote postId={post.id} />}
-        {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => router.push(`/post/${post.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
+        {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
         <View style={{ flex: 1 }} />
         <T size={12} color={c.muted}>{agoLabel(post.created_at)}</T>
       </Row>

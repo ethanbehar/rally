@@ -17,6 +17,7 @@ import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
 import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads } from "@/hooks/data";
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
 import { useCommunityMode } from "@/lib/community";
+import { CommentsHost } from "@/components/CommentsSheet";
 import { CommunityApp } from "@/components/Community";
 import { navGone, navPull, campusSearch, navHide, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
@@ -224,6 +225,7 @@ function SchoolTabs() {
       ) : null}
       <NotifyPromptHost />
       <TownPostHost />
+      <CommentsHost />
       <Tabs
         {...({ detachInactiveScreens: false } as object)}
         screenOptions={{

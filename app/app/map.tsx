@@ -269,7 +269,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng).map((t) => (
           <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); snap(true); }}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={22} color="#6B4A1A" /></View>
+              <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(t as any).startsWith("$") ? "dollar" : "heart"} size={22} color="#6B4A1A" /></View>
               <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{taskPay(t as any)}</T></View>
             </View>
           </Marker>

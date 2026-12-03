@@ -1010,11 +1010,31 @@ export const listMatch = async (q: string) => (check(await supabase.rpc("list_ma
 export const suggestIdea = async (label: string) => check(await supabase.from("idea_suggestions").insert({ label: label.trim().slice(0, 60) }));
 export type Quest = { id: string; slug: string; title: string; blurb: string | null; cover_path: string | null; verb: "rate" | "visit"; ends_at: string | null; stops: number; mine: number; joined: boolean; people: number; friends: number };
 export const quests = async () => (check(await supabase.rpc("quests_list")) ?? []) as Quest[];
-export type QuestStop = { id: string; name: string; area: string | null; image_path: string | null; cover: Cover; sort: number; my_score: number | null; done: boolean; avg: number | null; n: number; friends: { name: string; score: number | null; note: string | null }[] };
-export type QuestDetail = { quest: { id: string; slug: string; title: string; blurb: string | null; cover_path: string | null; verb: "rate" | "visit"; ends_at: string | null; starts_at: string }; joined: boolean; people: number; me: number; stops: QuestStop[]; ranking: { id: string; name: string; avg: number; n: number }[]; board: { id: string; full_name: string; avatar_path: string | null; n: number; friend: boolean; me: boolean }[] };
+export type QuestStop = { id: string; name: string; area: string | null; image_path: string | null; lat: number | null; lng: number | null; cover: Cover; sort: number; my_score: number | null; done: boolean; before: boolean; picks: number; avg: number | null; n: number; friends: { name: string; score: number | null; note: string | null }[] };
+export type QuestDetail = { quest: { id: string; slug: string; title: string; blurb: string | null; cover_path: string | null; verb: "rate" | "visit"; ends_at: string | null; starts_at: string }; joined: boolean; people: number; me: number; stops: QuestStop[]; ranking: { id: string; name: string; avg: number; n: number }[]; picks: { id: string; name: string; n: number }[]; my_pick: string | null; board: { id: string; full_name: string; avatar_path: string | null; n: number; friend: boolean; me: boolean }[] };
 export const questDetail = async (id: string) => check(await supabase.rpc("quest_detail", { qid: id })) as QuestDetail | null;
 export const joinQuest = async (id: string, on: boolean) => check(await supabase.rpc("join_quest", { qid: id, on_: on }));
-export const questMark = async (id: string, place: string, score: number | null, note?: string) => check(await supabase.rpc("quest_mark", { qid: id, p: place, score_: score, note_: note ?? null })) as string | null;
+/** Rate (or reach) a stop. With your location it counts if you're there; otherwise `before` scores it from memory. */
+export const questMark = async (id: string, place: string, score: number | null, note: string | undefined, at: { lat: number; lng: number } | null, before = false) =>
+  check(await supabase.rpc("quest_mark", { qid: id, p: place, score_: score, note_: note ?? null, la: at?.lat ?? null, ln: at?.lng ?? null, before_: before })) as { here: boolean; far?: number | null; located?: boolean; visit?: string | null };
+export const questPick = async (id: string, place: string) => check(await supabase.rpc("quest_pick", { qid: id, p: place }));
+// admin: make, edit and delete quests
+export type QuestRow = { id: string; school_id: string; slug: string; title: string; blurb: string | null; cover_path: string | null; verb: "rate" | "visit"; starts_at: string; ends_at: string | null; hidden: boolean; created_at: string };
+export const adminQuests = async () => (check(await supabase.from("quests").select("*").order("created_at", { ascending: false })) ?? []) as QuestRow[];
+export const adminQuestStops = async (id: string) => (check(await supabase.from("quest_stops").select("place_id, sort").eq("quest_id", id).order("sort")) ?? []) as { place_id: string; sort: number }[];
+export async function saveQuest(q: Partial<QuestRow>, stops: string[]) {
+  const me = await uid();
+  const school = (await supabase.from("profiles").select("school_id").eq("id", me).single()).data?.school_id;
+  const row = { title: q.title, blurb: q.blurb ?? null, cover_path: q.cover_path ?? null, verb: q.verb ?? "rate", starts_at: q.starts_at ?? new Date().toISOString(), ends_at: q.ends_at ?? null, hidden: !!q.hidden,
+    slug: q.slug || (q.title ?? "quest").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + Math.random().toString(36).slice(2, 6) };
+  const id = q.id ? (check(await supabase.from("quests").update(row).eq("id", q.id).select("id").single()) as { id: string }).id
+    : (check(await supabase.from("quests").insert({ ...row, school_id: school }).select("id").single()) as { id: string }).id;
+  check(await supabase.from("quest_stops").delete().eq("quest_id", id));
+  if (stops.length) check(await supabase.from("quest_stops").insert(stops.map((p, i) => ({ quest_id: id, place_id: p, sort: i + 1 }))));
+  return id;
+}
+export const deleteQuest = async (id: string) => check(await supabase.from("quests").delete().eq("id", id));
+export const setPlaceLocation = async (place: string, lat: number, lng: number) => check(await supabase.rpc("admin_set_place_location", { p: place, la: lat, ln: lng }));
 export const setVisitPhoto = async (visitId: string, path: string) => check(await supabase.rpc("set_visit_photo", { v: visitId, img: path }));
 
 // ---------- news access for orgs ----------

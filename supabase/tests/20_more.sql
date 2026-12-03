@@ -1108,10 +1108,14 @@ begin
   assert exists (select 1 from public.visits where place_id = pl and author_id = u), 'stamped';
   insert into public.quests (school_id, slug, title, verb) values (public.my_school(), 'test-q', 'test quest', 'rate') returning id into q;
   insert into public.quest_stops (quest_id, place_id) values (q, pl);
-  perform public.quest_mark(q, pl, 8, 'good');
+  update public.places set lat = 42.73, lng = -73.68 where id = pl;
+  assert not (public.quest_mark(q, pl, 8, 'good', 42.80, -73.68) ->> 'here')::boolean, 'far away does not count';
+  assert (public.quest_mark(q, pl, 8, 'good', 42.7301, -73.6801) ->> 'here')::boolean, 'at the place counts';
   j := public.quest_detail(q);
   assert (j -> 'ranking' -> 0 ->> 'avg')::numeric = 8, 'ranked';
   assert (j ->> 'me')::int = 1 and (j ->> 'joined')::boolean, 'joined and counted';
+  perform public.quest_pick(q, pl);
+  assert (public.quest_detail(q) ->> 'my_pick') = pl::text, 'picked a favorite';
   delete from public.quests where id = q;
   delete from public.visits where place_id = pl;
   delete from public.places where id = pl;

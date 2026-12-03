@@ -9,7 +9,7 @@ import { fonts, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, IconButton, Row, T, useToast } from "./ui";
 
-export function Comments({ type, id }: { type: "event" | "post" | "task" | "pin"; id: string }) {
+export function Comments({ type, id, quick }: { type: "event" | "post" | "task" | "pin"; id: string; quick?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -52,18 +52,23 @@ export function Comments({ type, id }: { type: "event" | "post" | "task" | "pin"
   const tops = all.filter((m) => !m.parent_id);
   return (
     <View style={{ gap: 12 }}>
-      <T size={13} weight="black" color={c.muted2}>comments{all.length ? ` · ${all.length}` : ""}</T>
+      {quick ? null : <T size={13} weight="black" color={c.muted2}>comments{all.length ? ` · ${all.length}` : ""}</T>}
       {tops.map((m) => (
         <View key={m.id} style={{ gap: 10 }}>
           {one(m)}
           {all.filter((r) => r.parent_id === m.id).map((r) => <View key={r.id} style={{ paddingLeft: 42 }}>{one(r, true)}</View>)}
         </View>
       ))}
-      {!all.length ? <T size={13.5} color={c.muted2}>no comments yet</T> : null}
+      {!all.length ? <T size={13.5} color={c.muted2} center={quick} style={quick ? { paddingVertical: 24 } : undefined}>{quick ? "no comments yet. say something nice" : "no comments yet"}</T> : null}
       {replyTo ? (
         <Row gap={8} style={{ paddingHorizontal: 4 }}>
           <T size={12.5} color={c.muted2} asis style={{ flex: 1 }}>replying to {firstName(replyTo.author?.full_name)}</T>
           <Pressable accessibilityLabel="Cancel reply" hitSlop={10} onPress={() => setReplyTo(null)}><Icon name="close" size={14} color={c.muted2} /></Pressable>
+        </Row>
+      ) : null}
+      {quick ? (
+        <Row style={{ justifyContent: "space-between", paddingHorizontal: 6 }}>
+          {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={6} onPress={() => setDraft((d) => d + e)}><T size={24}>{e}</T></Pressable>)}
         </Row>
       ) : null}
       <Row gap={4} style={{ minHeight: 50, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>

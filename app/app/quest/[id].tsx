@@ -14,6 +14,8 @@ import { Avatar, Button, Empty, Loading, Row, Segmented, Sheet, T, useToast } fr
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
+import { hereNow } from "@/lib/location";
+import { useIsAdmin } from "@/hooks/data";
 
 export default function QuestScreen() {
   return <WentHost><Quest /></WentHost>;
@@ -29,6 +31,10 @@ function Quest() {
   const q = useQuery({ queryKey: ["quest", id], queryFn: () => api.questDetail(id) });
   const [tab, setTab] = useState<"stops" | "ranking" | "board">("stops");
   const [rate, setRate] = useState<api.QuestStop | null>(null);
+  // where you are when you tap a stop: "here" counts, "far" can only score it from memory
+  const [phase, setPhase] = useState<"locating" | "here" | "far" | "noloc" | "before">("locating");
+  const [at, setAt] = useState<{ lat: number; lng: number } | null>(null);
+  const admin = useIsAdmin();
   const [score, setScore] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,17 +46,28 @@ function Quest() {
   const left = daysLeft(d.quest.ends_at);
   const over = left === 0 && d.quest.ends_at != null && new Date(d.quest.ends_at).getTime() < Date.now();
   const total = d.stops.length;
-  const open = (s: api.QuestStop) => { setRate(s); setScore(s.my_score); setNote(""); };
+  const metres = (a: { lat: number; lng: number }, s: api.QuestStop) => s.lat == null || s.lng == null ? null : Math.hypot((a.lat - s.lat) * 111000, (a.lng - s.lng) * 111000 * Math.cos((a.lat * Math.PI) / 180));
+  const open = async (s: api.QuestStop) => {
+    setRate(s); setScore(s.my_score); setNote(""); setPhase("locating"); setAt(null);
+    const spot = await hereNow();
+    if (!spot) { setPhase("noloc"); return; }
+    setAt(spot);
+    const m = metres(spot, s);
+    setPhase(m != null && m < 200 ? "here" : "far");
+  };
   const save = async () => {
     if (!rate) return;
     if (rating && !score) { toast("pick a score"); return; }
     setBusy(true);
     try {
-      const visit = await api.questMark(d.quest.id, rate.id, rating ? score : null, note);
+      const before = phase === "before";
+      const res = await api.questMark(d.quest.id, rate.id, rating ? score : null, note, at, before);
+      if (!res.here && !before) { setPhase("far"); toast(`you're not at ${rate.name} right now`); return; }
       const s = rate; setRate(null); refresh();
+      if (before) { toast("scored from memory · it counts toward the ranking"); return; }
       const now = d.me + (s.done ? 0 : 1);
-      if (visit && !s.cover) ask({ visit, place: s.name, hasCover: false });
-      else toast(now >= total ? `that's every stop · quest done` : `${now} of ${total}`);
+      if (res.visit && !s.cover) ask({ visit: res.visit, place: s.name, hasCover: false });
+      else toast(now >= total ? `that's every stop · quest done` : `you were there · ${now} of ${total}`);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const cover = publicUrl("media", d.quest.cover_path);
@@ -60,6 +77,7 @@ function Quest() {
         <View style={{ height: 230 + insets.top, backgroundColor: c.rose }}>
           {cover ? <Image source={{ uri: cover }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
           <LinearGradient colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.6)"]} locations={[0, 0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          {admin.data ? <Pressable accessibilityLabel="Edit this quest" onPress={() => router.push(`/quest-admin?id=${d.quest.id}` as never)} style={{ position: "absolute", right: 14, top: insets.top + 10, zIndex: 2, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={13.5} weight="bold" color="#4E4440">edit</T></Pressable> : null}
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ position: "absolute", left: 14, top: insets.top + 10, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color="#4E4440" /></Pressable>
           <View style={{ position: "absolute", left: 18, right: 18, bottom: 18, gap: 4 }}>
             <Row gap={6}>
@@ -86,7 +104,7 @@ function Quest() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={15.5} weight="black" asis lines={1}>{s.name}</T>
-                <T size={12.5} color={c.muted2} asis lines={1}>{[s.area, rating && s.avg != null ? `${s.avg} avg from ${s.n}` : s.n ? `${s.n} been` : null].filter(Boolean).join(" · ")}</T>
+                <T size={12.5} color={c.muted2} asis lines={1}>{[s.area, rating && s.avg != null ? `${s.avg} avg from ${s.n}` : s.n ? `${s.n} been` : null, s.before && !s.done ? "you scored it from memory" : null].filter(Boolean).join(" · ")}</T>
                 {s.friends.length ? <T size={12} color={c.roseInk} asis lines={1}>{s.friends[0].name}{s.friends[0].score ? ` gave it ${s.friends[0].score}` : " went"}{s.friends.length > 1 ? ` · +${s.friends.length - 1}` : ""}</T> : null}
               </View>
               {s.done ? (
@@ -95,19 +113,32 @@ function Quest() {
                 </Pressable>
               ) : over ? null : (
                 <Pressable onPress={() => open(s)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: 11, justifyContent: "center", backgroundColor: pressed ? "#3a302c" : c.ink })}>
-                  <T size={13.5} weight="bold" color={c.bg}>{rating ? "rate it" : "got there"}</T>
+                  <T size={13.5} weight="bold" color={c.bg}>{s.before || !rating ? "i'm here" : "rate it"}</T>
                 </Pressable>
               )}
             </View>
           )) : tab === "ranking" ? (
-            d.ranking.length ? d.ranking.map((r, i) => (
+            <>
+            <View style={{ padding: 12, borderRadius: 16, backgroundColor: c.warm, gap: 8 }}>
+              <T size={14.5} weight="black">already have a favorite?</T>
+              <T size={12.5} color={c.muted2}>one tap, no visit needed. it shows what campus thinks before the quest settles it.</T>
+              {(() => { const top = Math.max(1, ...d.picks.map((x) => x.n)); return d.picks.map((x) => (
+                <Pressable key={x.id} onPress={async () => { try { await api.questPick(d.quest.id, x.id); refresh(); } catch (e) { toast(friendlyError(e)); } }} style={{ gap: 3 }}>
+                  <Row><T size={13.5} weight={d.my_pick === x.id ? "black" : "bold"} asis style={{ flex: 1 }}>{x.name}{d.my_pick === x.id ? " · your pick" : ""}</T><T size={12.5} weight="bold" color={c.muted2}>{x.n}</T></Row>
+                  <View style={{ height: 7, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(2, (x.n / top) * 100)}%`, height: 7, borderRadius: 4, backgroundColor: d.my_pick === x.id ? c.rose : c.line }} /></View>
+                </Pressable>
+              )); })()}
+            </View>
+            <T size={14.5} weight="black" style={{ marginTop: 4 }}>{rating ? "the ranking so far" : "most visited"}</T>
+            {d.ranking.length ? d.ranking.map((r, i) => (
               <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: i === 0 ? c.pink : c.card, borderWidth: 1, borderColor: c.div }}>
                 <T size={18} weight="display" color={i === 0 ? c.pinkInk : c.muted2} style={{ width: 24 }}>{i + 1}</T>
                 <T size={15.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.name}</T>
                 {rating ? <T size={18} weight="display">{r.avg}</T> : null}
                 <T size={12} color={c.muted2} style={{ width: 54, textAlign: "right" }}>{r.n} {rating ? (r.n === 1 ? "score" : "scores") : "been"}</T>
               </View>
-            )) : <Empty title="no scores yet" sub="rate the first stop and you start the ranking" />
+            )) : <Empty title="no scores yet" sub="rate the first stop and you start the ranking" />}
+            </>
           ) : (
             d.board.length ? d.board.map((b, i) => (
               <Pressable key={b.id} onPress={() => router.push(`/u/${b.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderRadius: 14, backgroundColor: b.me ? c.warm : c.card, borderWidth: 1, borderColor: c.div }}>
@@ -121,20 +152,36 @@ function Quest() {
         </View>
       </ScrollView>
 
-      <Sheet open={!!rate} onClose={() => setRate(null)} title={rate?.name} sub={rating ? "out of 10, how good was it?" : "made it there?"}>
-        {rating ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, justifyContent: "center" }}>
-            {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
-              <Pressable key={n} accessibilityState={{ selected: score === n }} onPress={() => setScore(n)} style={{ width: 52, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: score === n ? c.ink : c.soft }}>
-                <T size={19} weight="display" color={score === n ? c.bg : c.ink}>{n}</T>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-        <TextInput value={note} onChangeText={setNote} maxLength={140} placeholder={rating ? "one line about it · optional" : "a note · optional"} placeholderTextColor={c.ph}
-          style={{ minHeight: 48, borderRadius: 12, paddingHorizontal: 12, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-        <Button label={rating ? (score ? `give it ${score}` : "pick a score") : "got there"} loading={busy} disabled={rating && !score} onPress={save} />
-        <T size={12} color={c.muted2} center>it's crossed off your list and stamped on your passport</T>
+      <Sheet open={!!rate} onClose={() => setRate(null)} title={rate?.name} sub={phase === "here" ? "you're here · it counts" : phase === "before" ? "from memory · counts toward the ranking, not your progress" : undefined}>
+        {phase === "locating" ? <T size={14} color={c.muted2} center style={{ paddingVertical: 18 }}>checking you're there…</T>
+        : phase === "far" || phase === "noloc" ? (
+          <>
+            <View style={{ alignItems: "center", gap: 6, paddingVertical: 6 }}>
+              <Icon name="pin" size={26} color={c.roseInk} />
+              <T size={17} weight="display" center>{phase === "noloc" ? "turn on location to check in" : rate?.lat == null ? "this stop isn't on the map yet" : "you're not there right now"}</T>
+              <T size={13.5} color={c.muted2} center style={{ maxWidth: 300 }}>stops only count when you rate them there. go, then tap it again.</T>
+            </View>
+            <Button label="add it to my list for later" onPress={async () => { if (!rate) return; try { await api.likePlace(rate.id, true); setRate(null); refresh(); toast("on your list"); } catch (e) { toast(friendlyError(e)); } }} />
+            {rating ? <Button kind="soft" label="i've been before · score it from memory" onPress={() => setPhase("before")} /> : null}
+            {phase === "noloc" ? <T size={13} weight="bold" color={c.muted2} center onPress={() => rate && open(rate)}>try again</T> : null}
+          </>
+        ) : (
+          <>
+            {rating ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, justifyContent: "center" }}>
+                {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
+                  <Pressable key={n} accessibilityState={{ selected: score === n }} onPress={() => setScore(n)} style={{ width: 52, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: score === n ? c.ink : c.soft }}>
+                    <T size={19} weight="display" color={score === n ? c.bg : c.ink}>{n}</T>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <TextInput value={note} onChangeText={setNote} maxLength={140} placeholder={rating ? "one line about it · optional" : "a note · optional"} placeholderTextColor={c.ph}
+              style={{ minHeight: 48, borderRadius: 12, paddingHorizontal: 12, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+            <Button label={rating ? (score ? `give it ${score}` : "pick a score") : "i'm here"} loading={busy} disabled={rating && !score} onPress={save} />
+            {phase === "here" ? <T size={12} color={c.muted2} center>it's crossed off your list and stamped on your passport</T> : null}
+          </>
+        )}
       </Sheet>
     </View>
   );
