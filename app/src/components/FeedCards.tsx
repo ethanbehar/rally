@@ -1,4 +1,4 @@
-import { taskPay } from "@/lib/taskFlow";
+import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { openComments } from "@/components/CommentsSheet";
 import { openTaskPreview } from "@/components/TaskPreview";
 import { useState } from "react";
@@ -281,7 +281,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   const where = placed(task as { lat?: number | null; lng?: number | null }, task.location_name, task.from_name);
   const spot = where.lat && where.lng ? { lat: where.lat, lng: where.lng } : null;
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
-  const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
+  const meta = [task.due_at ? when(task.due_at) : roughWhen(task as any), task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
     <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }, big ? { borderRadius: 22, borderWidth: 0 } : null]} onLongPress={onMenu} onPress={() => openTaskPreview(task)}>
       <View style={big ? { paddingTop: 270, paddingHorizontal: 12, paddingBottom: 12 } : undefined}>
@@ -314,7 +314,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         )}
       </Row>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4 }}>
-        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : "today"}</T></Row>
+        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task as any)}</T></Row>
         {place ? <Row gap={6}><Icon name="pin" size={14} color={c.muted2} /><T size={14} weight="semi" asis lines={1}>{place}</T></Row> : null}
         {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}
       </View>

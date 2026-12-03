@@ -155,6 +155,7 @@ export default function You() {
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
           <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="upload" size={15} color={c.ink} /><T size={13} weight="bold">export & sync</T></Pressable>
+          <Pressable onPress={() => router.push("/history")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="clock" size={15} color={c.ink} /><T size={13} weight="bold">history</T></Pressable>
           <Pressable onPress={() => router.push("/settings")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="gear" size={15} color={c.ink} /><T size={13} weight="bold">settings</T></Pressable>
         </Row>
         <Pressable accessibilityLabel="Bring rally to another school" onPress={() => setBring(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.pink })}>

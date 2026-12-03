@@ -64,7 +64,13 @@ export default function Home() {
     saveRun.mutate([id, next], { onError: (er) => { qc.setQueryData(["feed"], before); toast(friendlyError(er)); } });
   } };
 
-  const pull = usePull(() => Promise.all([feed.refetch(), pins.refetch(), week.refetch()]), 96);
+  // pulling for new stuff is also when "what you've seen" is read again: what you scrolled past sinks under the line
+  const pull = usePull(() => { api.refreshSeen(); return Promise.all([feed.refetch(), pins.refetch(), week.refetch()]); }, 96);
+  // something counts as seen once most of it has sat on screen for a moment
+  const viewCfg = useRef({ itemVisiblePercentThreshold: 55, minimumViewTime: 700 }).current;
+  const onViewable = useRef(({ viewableItems }: { viewableItems: { item: RowItem }[] }) => {
+    for (const v of viewableItems) { const i = v.item as any; if (i && (i.type === "event" || i.type === "task" || i.type === "post")) api.markSeen(api.seenKey(i)); }
+  }).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent; owner?: { key: string; name: string; userId?: string } } | null>(null);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
@@ -173,7 +179,7 @@ export default function Home() {
   type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
-  const rows: RowItem[] = sort === "near" ? [...items].filter(placed).sort((a, b) => at(a).localeCompare(at(b))).concat(items.filter((i) => !placed(i))) : [...items];
+  const rows: RowItem[] = sort === "near" ? ([...items] as api.FeedItem[]).filter((i) => i.type !== "caught" && placed(i)).sort((a, b) => at(a).localeCompare(at(b))).concat(items.filter((i) => i.type !== "caught" && !placed(i))) : [...items];
   if (todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   if (pair.data?.length === 2) rows.unshift({ type: "potw" });
@@ -305,6 +311,7 @@ export default function Home() {
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         data={town ? [] : shown}
+        viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
         ListFooterComponent={
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130 }}>
@@ -326,6 +333,13 @@ export default function Home() {
             {item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
              item.type === "potw" ? <PotwVoteCard pair={pair.data as { id: string; image_path: string }[]} onDone={() => pair.refetch()} /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
+             item.type === "caught" ? (
+               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 6 }}>
+                 <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
+                 <View style={{ alignItems: "center" }}><T size={13.5} weight="black">you're caught up</T><T size={12} color={c.muted2}>below is what you've already seen</T></View>
+                 <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
+               </View>
+             ) :
              item.type === "event" ? <EventCard item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount ? (

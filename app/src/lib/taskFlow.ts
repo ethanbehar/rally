@@ -66,3 +66,13 @@ export const dollars = (cents: number) => "$" + (cents % 100 === 0 ? (cents / 10
 
 /** What a task pays: the dollar amount, or what they're giving instead ("pizza"). */
 export function taskPay(t: { pay_cents: number; reward_text?: string | null }) { return t.pay_cents === 0 && t.reward_text ? t.reward_text : dollars(t.pay_cents); }
+
+/** When a task with no exact time is wanted: the poster's rough answer, or "today" when they said now. */
+export function roughWhen(t: { when_hint?: string | null; created_at?: string }): string {
+  const h = t.when_hint;
+  if (h === "tonight") return "tonight";
+  if (h === "tomorrow") { const c = t.created_at ? new Date(t.created_at) : new Date(); return c.toDateString() === new Date().toDateString() ? "tomorrow" : "today"; }
+  if (h === "week") return "this week";
+  if (h === "anytime") return "anytime";
+  return "today";
+}

@@ -48,12 +48,13 @@ export default function Compose() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
-  const params = useLocalSearchParams<{ kind?: Kind }>();
+  const params = useLocalSearchParams<{ kind?: Kind; title?: string; body?: string }>();
   const [kind, setKind] = useState<Kind>(params.kind ?? "task");
   const text = useRef({ title: "", body: "" });
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [showDrafts, setShowDrafts] = useState(false);
-  const [restore, setRestore] = useState<Draft | null>(null);
+  // "post it again" from a task that came down arrives with its words already filled in
+  const [restore, setRestore] = useState<Draft | null>(params.title ? { id: "again", kind: params.kind ?? "task", title: String(params.title), body: String(params.body ?? ""), at: Date.now() } : null);
   useEffect(() => { loadDrafts().then(setDrafts); }, []);
   // closing keeps what you wrote as a draft
   const leave = () => {
@@ -255,7 +256,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
       const photo_paths = await Promise.all(photos.map((p) => uploadImage("media", p, "tasks")));
       created = await api.postTask({
         title: title.trim(), details: body.trim() || undefined, kind: "service", pay_cents: other ? 0 : pay * 100, reward_text: other ? reward.trim() : null,
-        est_minutes: dur, long_term: dur === null, due_at: when.at ? when.at.toISOString() : undefined, lat: here?.lat, lng: here?.lng, ...(spotFor(where.place) ?? {}),
+        est_minutes: dur, long_term: dur === null, due_at: when.at ? when.at.toISOString() : undefined, when_hint: when.at ? null : when.hint ?? null, lat: here?.lat, lng: here?.lng, ...(spotFor(where.place) ?? {}),
         location_name: where.place.trim() || undefined, directions: where.dir.trim() || null, photo_paths,
       });
       if (!other) {
@@ -284,7 +285,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
     <FormCard>
       <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky" />
       <Hair />
-      <WhenField value={when} onChange={setWhen} />
+      <WhenField value={when} onChange={setWhen} rough />
       <Hair />
       <WhereField value={where} onChange={setWhere} note="exact spot only shared once someone takes it" />
       {!more ? (

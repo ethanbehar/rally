@@ -1,4 +1,5 @@
-import { taskPay } from "@/lib/taskFlow";
+import { taskPay, roughWhen } from "@/lib/taskFlow";
+import { HINTS } from "@/components/compose/When";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -58,7 +59,7 @@ export default function TaskScreen() {
         </Row>
         <Card style={{ gap: 0, padding: 0 }}>
           {[
-            ["clock", t.due_at ? when(t.due_at) : "today", t.est_minutes ? `takes ~${t.est_minutes} min` : ""],
+            ["clock", t.due_at ? when(t.due_at) : roughWhen(t as any), t.est_minutes ? `takes ~${t.est_minutes} min` : ""],
             ["pin", t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name ?? "", ""],
             [t.kind === "pickup" ? "box" : "tool", t.kind, ""],
           ].filter((r) => r[1]).map(([ic, a, b], i) => (
@@ -90,13 +91,40 @@ export default function TaskScreen() {
   }
 
   // ---------- poster, nobody yet ----------
+  if (t.status === "cancelled" && (t as any).expired && poster) {
+    return (
+      <Screen title="your task">
+        <Card>
+          <T size={18} weight="display" asis>{t.title}</T>
+          <T size={14} weight="bold">this came down</T>
+          <T size={13.5} color={c.muted2}>no one claimed it in time, so you weren't charged. post it again with more time, or a little more pay.</T>
+        </Card>
+        <Button label="post it again" onPress={() => router.replace({ pathname: "/compose", params: { kind: "task", title: t.title, body: t.details ?? "" } } as never)} />
+      </Screen>
+    );
+  }
   if (t.status === "open" && poster) {
+    const left = t.expires_at ? new Date(t.expires_at).getTime() - Date.now() : null;
+    const leftText = left === null ? null : left < 3600e3 ? "comes down within the hour" : left < 36 * 3600e3 ? `comes down in about ${Math.round(left / 3600e3)} hours` : `comes down in ${Math.round(left / 86400e3)} days`;
     return (
       <Screen title="your task">
         <Card>
           <T size={18} weight="display" asis>{t.title}</T>
           <T size={13} color={c.muted2}>{pay} held · released only when you confirm it's done</T>
           <Row><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /><T size={14} weight="bold">finding someone nearby</T></Row>
+        </Card>
+        {/* an unclaimed task comes down on its own; the poster can give it longer */}
+        <Card>
+          <T size={14} weight="bold">{leftText ?? "still open"} if no one claims it</T>
+          <T size={13} color={c.muted2}>need it up longer? pick how long</T>
+          <Row gap={6} style={{ flexWrap: "wrap" }}>
+            {HINTS.map(([k, label]) => (
+              <Pressable key={k} accessibilityRole="button" disabled={busy} onPress={() => run(async () => { await api.extendTask(t.id, k); }, `it's up ${k === "week" ? "through this week" : k === "anytime" ? "for two weeks" : "through " + label}`)}
+                style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1.5, borderColor: t.when_hint === k ? c.ink : c.line, backgroundColor: pressed ? c.press : "transparent", justifyContent: "center" })}>
+                <T size={13} weight="bold">{label}</T>
+              </Pressable>
+            ))}
+          </Row>
         </Card>
         <Button kind="outline" label="cancel task" loading={busy} onPress={() => run(async () => { await api.cancelTask(t.id); router.back(); }, "cancelled · your hold is released")} />
       </Screen>

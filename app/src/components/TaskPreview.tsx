@@ -11,7 +11,7 @@ import * as api from "@/lib/api";
 import { firstName, when } from "@/lib/format";
 import { placed } from "@/lib/places";
 import { friendlyError } from "@/lib/supabase";
-import { taskPay } from "@/lib/taskFlow";
+import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { useColors } from "@/lib/theme";
 
 let opener: ((t: any) => void) | null = null;
@@ -54,7 +54,7 @@ export function TaskPreviewHost() {
         ) : <T size={26} weight="display" color={c.money}>{taskPay(t)}</T>}
       </Row>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 6 }}>
-        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : "today"}</T></Row>
+        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : roughWhen(t as any)}</T></Row>
         {t.location_name || t.from_name ? <Row gap={6}><Icon name="pin" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name}</T></Row> : null}
         {t.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{t.est_minutes} min</T></Row> : null}
       </View>

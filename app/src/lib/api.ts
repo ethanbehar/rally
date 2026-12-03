@@ -35,6 +35,7 @@ export type Task = {
   location_name: string | null; from_name: string | null; to_name: string | null; lat: number | null; lng: number | null;
   due_at: string | null; est_minutes: number | null; status: TaskStatus; step: number; claimer_id: string | null;
   proof_path: string | null; auto_confirm_at: string | null; thread_id: string | null; created_at: string;
+  when_hint?: "tonight" | "tomorrow" | "week" | "anytime" | null; expires_at?: string | null; expired?: boolean;
   poster?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
   claimer?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
 };
@@ -177,7 +178,33 @@ export type FeedItem =
   | { type: "event"; at: string; event: EventRow; saved: string[]; savedIds?: string[]; total: number; mine: "saved" | "going" | null }
   | { type: "task"; at: string; task: Task }
   | { type: "post"; at: string; post: any }
-  | { type: "update"; at: string; update: any };
+  | { type: "update"; at: string; update: any }
+  | { type: "caught"; at: string };
+
+// ---- what you've seen. read once when the app opens and again when you pull to refresh, so the feed doesn't
+// reshuffle under your thumb while you scroll; marked in small batches as things pass on screen.
+let seenSnap: Set<string> | null = null;
+let seenQueue = new Set<string>();
+let seenTimer: ReturnType<typeof setTimeout> | null = null;
+export const refreshSeen = () => { seenSnap = null; };
+export function markSeen(key: string) {
+  if (!key || seenSnap?.has(key) && !seenQueue.has(key)) return;
+  seenQueue.add(key);
+  if (seenTimer) return;
+  seenTimer = setTimeout(() => {
+    const items = [...seenQueue]; seenQueue = new Set(); seenTimer = null;
+    supabase.rpc("mark_seen", { items }).then(() => {}, () => {});
+  }, 2500);
+}
+/** The key an item is remembered by. An event has three moments: announced, a few days out, and the day of. */
+export function seenKey(i: FeedItem): string {
+  if (i.type === "event") { const h = (new Date(i.event.starts_at).getTime() - Date.now()) / 3600e3; return `event:${i.event.id}${h <= 18 ? ":today" : h <= 72 ? ":soon" : ""}`; }
+  if (i.type === "task") return `task:${i.task.id}`;
+  if (i.type === "post") return `post:${i.post.id}`;
+  return "";
+}
+type Gate = { on: boolean; people: number; need: number; orgs: string[]; wide: string[] };
+export const extendTask = async (id: string, hint: string) => check(await supabase.rpc("extend_task", { t: id, hint })) as string;
 
 export async function feed(): Promise<FeedItem[]> {
   const me_ = await uid();
@@ -190,6 +217,10 @@ export async function feed(): Promise<FeedItem[]> {
     supabase.from("event_rsvps").select("event_id, user_id, status"),
     friends(),
   ]);
+  if (!seenSnap) { try { seenSnap = new Set(((await supabase.rpc("my_seen")).data ?? []) as string[]); } catch { seenSnap = new Set(); } }
+  const seen = seenSnap;
+  let gate: Gate = { on: false, people: 0, need: 0, orgs: [], wide: [] };
+  try { const g = (await supabase.rpc("feed_gate")).data as Gate | null; if (g) gate = g; } catch { /* everything to everyone */ }
   // what you're into nudges matching events up the feed (never hides anything)
   const likes = new Map<string, number>();
   try { for (const c of (await myInterests())?.categories ?? []) likes.set(c.name, c.score); } catch { /* the feed works without it */ }
@@ -213,13 +244,51 @@ export async function feed(): Promise<FeedItem[]> {
     byEvent.set(r.event_id, e);
   }
   const mySaved = new Set([...byEvent.entries()].filter(([, v]) => v.mine).map(([k]) => k));
-  const items: FeedItem[] = [
-    ...((ev.data ?? []) as EventRow[]).map((e) => ({ type: "event" as const, at: lift(e), event: e, ...(byEvent.get(e.id) ?? { saved: [], total: 0, mine: null }) })),
-    ...((tasks.data ?? []) as Task[]).filter((t: any) => t.poster).map((t) => ({ type: "task" as const, at: t.created_at, task: t })),
-    ...(posts.data ?? []).filter((p: any) => p.author || p.org).map((p: any) => ({ type: "post" as const, at: p.created_at, post: p })),
-    ...(updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)).map((u: any) => ({ type: "update" as const, at: u.created_at, update: u })),
-  ];
-  return items.sort((a, b) => b.at.localeCompare(a.at));
+  const now = Date.now(), H = 3600e3;
+  const myOrgs = new Set(gate.orgs), wide = new Set(gate.wide);
+  // ---- how far it has travelled. on a small campus everything reaches everyone (the gate is off). once it's on,
+  // a new event or post starts with the people closest to it and goes campus-wide when it lands with them.
+  const close = (orgId: string | null | undefined, cat: string | null | undefined, by: string | null | undefined) =>
+    (!!orgId && myOrgs.has(orgId)) || (!!cat && (likes.get(cat) ?? 0) > 0) || by === me_ || (!!by && friendIds.has(by));
+  const reaches = (i: FeedItem) => {
+    if (!gate.on) return true;
+    if (i.type === "event") {
+      const e = i.event as any;
+      return wide.has(`event:${e.id}`) || e.org?.kind === "official" || new Date(e.starts_at).getTime() - now < 24 * H || !!i.mine || i.saved.length > 0 || close(e.org_id, e.org?.category, e.host_user_id);
+    }
+    if (i.type === "post") { const p = i.post; return wide.has(`post:${p.id}`) || p.org?.kind === "official" || p.kind === "news" || close(p.org_id, p.org?.category, p.author_id); }
+    return true;
+  };
+  // ---- when an event shows. announced: where a new post would be. then it steps back (it's still on campus and
+  // the calendar) until about three days out, and again the day of. if you saved it you get reminders, not repeats.
+  const eventAt = (e: EventRow, mine: boolean): string | null => {
+    const made = new Date(e.created_at).getTime(), until = new Date(e.starts_at).getTime() - now;
+    if (now - made < 48 * H || mine) return lift(e);
+    if (until <= 18 * H) return new Date(Math.max(made, Math.min(now - 1 * H, new Date(e.starts_at).getTime() - 18 * H))).toISOString();
+    if (until <= 72 * H) return new Date(Math.max(made, new Date(e.starts_at).getTime() - 72 * H)).toISOString();
+    return null;   // the quiet stretch
+  };
+  const fresh: FeedItem[] = [], resting: FeedItem[] = [];
+  for (const e of (ev.data ?? []) as EventRow[]) {
+    const b = byEvent.get(e.id) ?? { saved: [], savedIds: [], total: 0, mine: null };
+    const at = eventAt(e, !!b.mine);
+    (at ? fresh : resting).push({ type: "event", at: at ?? e.created_at, event: e, ...b });
+  }
+  for (const t of ((tasks.data ?? []) as Task[]).filter((t: any) => t.poster)) {
+    if (t.expires_at && new Date(t.expires_at).getTime() < now) continue;   // past its time: it has come down
+    fresh.push({ type: "task", at: t.created_at, task: t });
+  }
+  // an ordinary post has a week in the feed; after that it lives on the org or the person's page
+  for (const p of (posts.data ?? []).filter((p: any) => p.author || p.org) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p });
+  for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
+  const byNew = (a: FeedItem, b: FeedItem) => b.at.localeCompare(a.at);
+  let list = fresh.filter(reaches).sort(byNew);
+  // a quiet campus still gets a full feed: older things fill in underneath rather than leaving it bare
+  if (list.length < 10) list = [...list, ...resting.filter(reaches).sort(byNew).slice(0, 14 - list.length)];
+  // ---- new to you first, then a line, then what you've already scrolled past
+  const isSeen = (i: FeedItem) => { const k = seenKey(i); return !!k && seen.has(k); };
+  const unseen = list.filter((i) => !isSeen(i)), old = list.filter(isSeen);
+  return unseen.length && old.length ? [...unseen, { type: "caught", at: "" }, ...old] : list;
 }
 
 // ---------- events ----------
@@ -375,7 +444,7 @@ export async function myActiveTasks() {
   return check(await supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card}), claimer:profiles!tasks_claimer_id_fkey(${card})`)
     .or(`claimer_id.eq.${me_},poster_id.eq.${me_}`).in("status", ["open", "claimed", "proof", "review", "disputed"]).order("created_at", { ascending: false })) as Task[];
 }
-export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[] }) {
+export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; when_hint?: string | null; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[] }) {
   const me_ = await uid();
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();
   return check(await supabase.from("tasks").insert({ ...t, school_id: p!.school_id, poster_id: me_ }).select().single()) as Task;

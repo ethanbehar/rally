@@ -1138,3 +1138,24 @@ begin
   assert (public.event_pod(e) ->> 'thread_id') is null, 'left';
   delete from public.threads where id = t;
 end $$;
+
+-- feed rules: seen items, a task's rough timing and coming down, and the reach gate on a small campus
+do $$
+declare u uuid; t uuid; j jsonb; x timestamptz;
+begin
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  perform public.mark_seen(array['post:abc123', 'post:abc123', 'x']);
+  assert public.my_seen() @> array['post:abc123'] and not public.my_seen() @> array['x'], 'seen once, junk ignored';
+  j := public.feed_gate();
+  assert not (j ->> 'on')::boolean and jsonb_array_length(j -> 'wide') = 0, 'a small campus shows everything to everyone';
+  insert into public.tasks (school_id, poster_id, title, pay_cents, when_hint, paid_held) values (public.my_school(), u, 'carry a box for me', 1000, 'tonight', true) returning id into t;
+  select expires_at into x from public.tasks where id = t;
+  assert x > now() and x < now() + interval '28 hours', 'tonight ends tonight';
+  assert public.extend_task(t, 'week') > now() + interval '6 days', 'more time';
+  update public.tasks set expires_at = now() - interval '1 minute' where id = t;
+  perform public.tasks_tick();
+  assert (select status = 'cancelled' and expired from public.tasks where id = t), 'unclaimed and past its time: it comes down';
+  delete from public.tasks where id = t;
+  delete from public.feed_seen where user_id = u;
+end $$;

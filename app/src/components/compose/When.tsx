@@ -15,9 +15,13 @@ export const dayLabel = (d: Date) => `${DOW[d.getDay()]}, ${MON[d.getMonth()]} $
 const durText = (ms: number) => { const m = Math.round(ms / 60000); const h = Math.floor(m / 60), r = m % 60; return [h ? `${h} hr` : "", r ? `${r} min` : ""].filter(Boolean).join(" ") || "0 min"; };
 const nextSlot = () => new Date(Math.ceil((Date.now() + 30 * 60000) / (15 * 60000)) * 15 * 60000);
 
-export type When = { at: Date | null; end?: Date | null };
+export type Hint = "tonight" | "tomorrow" | "week" | "anytime";
+export type When = { at: Date | null; end?: Date | null; hint?: Hint | null };
+export const HINTS: [Hint, string][] = [["tonight", "tonight"], ["tomorrow", "tomorrow"], ["week", "this week"], ["anytime", "anytime"]];
+export const hintLabel = (h?: string | null) => HINTS.find(([k]) => k === h)?.[1] ?? null;
 
-export function WhenField({ value, onChange, event }: { value: When; onChange: (v: When) => void; event?: boolean }) {
+/** `rough` (tasks) adds "tonight / tomorrow / this week / anytime" for when an exact time doesn't matter. */
+export function WhenField({ value, onChange, event, rough }: { value: When; onChange: (v: When) => void; event?: boolean; rough?: boolean }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const later = !!value.at;
@@ -31,9 +35,9 @@ export function WhenField({ value, onChange, event }: { value: When; onChange: (
         <T size={14} weight="semi">when</T>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [96, 56] }), height: 48 }}>
-            <Pressable accessibilityRole="button" accessibilityState={{ selected: !later }} onPress={() => { onChange({ at: null, end: null }); setOpen(false); }}
-              style={{ flex: 1, borderRadius: 14, borderWidth: 1.5, borderColor: later ? c.line : c.ink, backgroundColor: later ? "transparent" : c.ink, alignItems: "center", justifyContent: "center" }}>
-              <T size={later ? 13 : 15} weight="black" color={later ? c.ink : c.bg}>now</T>
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: !later && !value.hint }} onPress={() => { onChange({ at: null, end: null }); setOpen(false); }}
+              style={{ flex: 1, borderRadius: 14, borderWidth: 1.5, borderColor: later || value.hint ? c.line : c.ink, backgroundColor: later || value.hint ? "transparent" : c.ink, alignItems: "center", justifyContent: "center" }}>
+              <T size={later ? 13 : 15} weight="black" color={later || value.hint ? c.ink : c.bg}>now</T>
             </Pressable>
           </Animated.View>
           <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [48, event && value.end ? 150 : 132] }), height: 48 }}>
@@ -50,6 +54,20 @@ export function WhenField({ value, onChange, event }: { value: When; onChange: (
           </Animated.View>
         </View>
       </View>
+      {rough && !at ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          <T size={12.5} color={c.muted2} style={{ alignSelf: "center", marginRight: 2 }}>or roughly</T>
+          {HINTS.map(([k, label]) => {
+            const on = value.hint === k;
+            return (
+              <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange({ at: null, end: null, hint: on ? null : k })}
+                style={{ height: 32, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
+                <T size={13} weight="bold" color={on ? c.bg : c.ink}>{label}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       {open && at ? <SchedPanel value={value} onChange={onChange} event={event} onDone={() => setOpen(false)} /> : null}
     </View>
   );
