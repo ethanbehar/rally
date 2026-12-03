@@ -11,6 +11,12 @@ const CSS = [
   // no pinch or double-tap zoom anywhere: the app is one fixed screen, like a native one
   "html,body{touch-action:pan-x pan-y;overflow:hidden;width:100%;max-width:100%}",
   "#root{overflow:hidden;width:100%;max-width:100vw}",
+  // the public website (anything drawn inside .rs) is an ordinary web page: the document itself scrolls, so a phone
+  // browser tucks its address bar and toolbar away as you read, and the strips behind those bars take the page's
+  // colour instead of the app's cream. (the app keeps its one fixed screen.)
+  "html:has(.rs,[data-site]),html:has(.rs,[data-site]) body{overflow:visible!important;overflow-x:hidden!important;height:auto!important;touch-action:auto!important;overscroll-behavior:auto!important;background:#E6D2BB!important}",
+  "html:has(.rs,[data-site]) #root,html:has(.rs,[data-site]) #root div:has(.rs,[data-site]){position:static!important;display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;transform:none!important;flex:none!important}",
+  "html:has(.rs) .rs{height:auto!important;min-height:100vh;min-height:100dvh;overflow:visible!important}",
   // only the thing actually under the finger dims: a card must not dim when a button inside it is pressed
   "[role=button]:not([aria-disabled=true]):active:not(:has([role=button]:active,[role=link]:active,[role=tab]:active,[tabindex=\"0\"]:active)),[role=tab]:active,[role=link]:active:not(:has([role=button]:active,[tabindex=\"0\"]:active)),[tabindex=\"0\"]:not(input):not(textarea):active:not(:has([role=button]:active,[role=link]:active,[tabindex=\"0\"]:active)){filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
   "svg{stroke-linecap:round;stroke-linejoin:round}",
