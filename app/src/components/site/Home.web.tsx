@@ -1,5 +1,6 @@
 // rallyu.app's front page. The idea: the campus flyer wall, the place every event used to live, with Rally on it.
 // The flyers are made with Rally's own flyer maker; the screens are the real app; the photos are real campus photos.
+import { useSiteScroll } from "@/lib/siteScroll";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import * as api from "@/lib/api";
@@ -114,6 +115,7 @@ const CSS = `
 `;
 
 export default function SiteHome() {
+  useSiteScroll();
   const [d, setD] = useState<api.Communities | null>(null);
   const [email, setEmail] = useState("");
   useEffect(() => { api.publicCommunities().then(setD).catch(() => {}); }, []);

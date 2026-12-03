@@ -1,4 +1,5 @@
 // The website's frame on the web: nav and footer around every public page.
+import { useSiteScroll } from "@/lib/siteScroll";
 import { router } from "expo-router";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { SITE_CSS } from "./siteStyle";
@@ -53,6 +54,7 @@ export function Footer() {
 
 /** A whole public page: the stylesheet, the nav on the kraft wall, your content, the footer. */
 export function SiteShell({ children, head }: { children: ReactNode; head?: ReactNode }) {
+  useSiteScroll();
   return (
     <div className="rs">
       <style dangerouslySetInnerHTML={{ __html: SITE_CSS }} />

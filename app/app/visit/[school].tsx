@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useSiteScroll } from "@/lib/siteScroll";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -44,6 +45,7 @@ export default function Visit() {
     const week = (ev.data ?? 0) as number;
     return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: orgs.length, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data as any)?.guides ?? 0 };
   }, staleTime: 300_000 })) });
+  useSiteScroll();
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
   const d = q.data;
   if (!d?.school) {
