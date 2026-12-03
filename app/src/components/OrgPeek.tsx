@@ -3,12 +3,13 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { useMe } from "@/hooks/data";
+import { useFriends, useMe } from "@/hooks/data";
+import { when } from "@/lib/format";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { Avatar, BANNERS, Button, Field, Row, Sheet, T, useToast } from "./ui";
+import { Avatar, BANNERS, Button, Field, Row, Sheet, T, VerifiedBadge, useToast } from "./ui";
 
 type Peek = { id: string; name: string; logo_path?: string | null; color?: string; kind?: string } | null;
 let current: Peek = null;
@@ -24,6 +25,8 @@ export function OrgPeekHost() {
   const toast = useToast();
   const qc = useQueryClient();
   const me = useMe();
+  const friends = useFriends();
+  const friendIds = new Set((friends.data ?? []).map((f) => f.id));
   const [org, setOrg] = useState<Peek>(null);
   const [ask, setAsk] = useState(false);
   const [body, setBody] = useState("");
@@ -45,19 +48,44 @@ export function OrgPeekHost() {
       toast(st === "requested" ? "request sent" : "you're in · the chat is in social");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  const members = ((full.data?.members ?? []) as any[]);
+  const friendsIn = members.filter((m) => friendIds.has(m.user?.id)).map((m) => String(m.user.full_name).split(" ")[0]);
+  const next = (full.data?.events ?? [])[0] as api.EventRow | undefined;
+  const slim = { height: 36, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const logoR = Math.round(72 * 0.28);
   return (
-    <Sheet open={!!org} onClose={close}>
+    <Sheet open={!!org} onClose={close} max="78%" under={o ? (
+      // the banner runs edge to edge across the top of the card
+      <View style={{ height: 112, backgroundColor: c.blue }}>
+        <Image source={banner ? { uri: banner } : BANNERS.campus} style={{ flex: 1 }} contentFit="cover" />
+      </View>
+    ) : undefined}>
       {o ? (
         <>
-          <View pointerEvents="none" style={{ height: 104, borderRadius: 16, backgroundColor: c.blue, overflow: "hidden" }}>
-            <Image source={banner ? { uri: banner } : BANNERS.campus} style={{ flex: 1 }} contentFit="cover" />
-          </View>
-          <View style={{ marginTop: -56, marginLeft: 12, alignSelf: "flex-start", borderRadius: 24, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={84} square bg={o.color} /></View>
-          <T size={26} weight="display" asis>{o.name}</T>
-          <Row gap={8}>
-            <View style={{ height: 22, paddingHorizontal: 9, borderRadius: 11, justifyContent: "center", backgroundColor: c.pink }}><T size={12} weight="bold" color={c.pinkInk}>{kind}</T></View>
-            <T size={13.5} color={c.muted2}>{o.kind === "official" ? "official campus account" : "verified campus account"}</T>
-          </Row>
+          {/* the logo overlaps the banner; its cream edge follows the logo's own corner */}
+          <View style={{ marginTop: 44, alignSelf: "flex-start", borderRadius: logoR + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={72} square bg={o.color} /></View>
+          <Pressable onPress={() => { close(); router.push(`/org/${o.id}`); }} style={{ gap: 3, marginTop: -4 }}>
+            <Row gap={6}><T size={24} weight="display" asis style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={16} /> : null}<Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></Row>
+            <T size={13} weight="bold" color={c.muted2} asis>{[kind, members.length ? `${members.length} member${members.length === 1 ? "" : "s"}` : null, o.category].filter(Boolean).join(" · ")}</T>
+          </Pressable>
+          {o.tagline || o.about ? <T size={14.5} asis lines={2} color={c.ink}>{o.tagline || o.about}</T> : null}
+          {friendsIn.length || next ? (
+            <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+              {friendsIn.length ? (
+                <Row gap={9} style={{ minHeight: 42, paddingHorizontal: 12 }}>
+                  <Icon name="social" size={15} color={c.muted2} />
+                  <T size={13.5} asis style={{ flex: 1 }} lines={1}><T size={13.5} weight="bold" asis>{friendsIn.slice(0, 2).join(", ")}</T>{friendsIn.length > 2 ? ` and ${friendsIn.length - 2} more friend${friendsIn.length > 3 ? "s" : ""}` : ""} {friendsIn.length === 1 ? "is" : "are"} in it</T>
+                </Row>
+              ) : null}
+              {next ? (
+                <Pressable onPress={() => { close(); router.push(`/event/${next.id}`); }} style={({ pressed }) => ({ minHeight: 42, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 9, borderTopWidth: friendsIn.length ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <Icon name="cal" size={15} color={c.muted2} />
+                  <T size={13.5} asis style={{ flex: 1 }} lines={1}>next: <T size={13.5} weight="bold" asis>{next.title}</T> · {when(next.starts_at)}</T>
+                  <Icon name="chevron" size={11} color={c.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
           {ask ? (
             <View style={{ gap: 8 }}>
               <Field value={body} onChangeText={setBody} maxLength={600} multiline placeholder="ask about joining, events, anything" />
@@ -65,13 +93,11 @@ export function OrgPeekHost() {
             </View>
           ) : (
             <Row gap={8}>
-              <Button label="message" style={{ flex: 1 }} onPress={() => setAsk(true)} />
-              <Button kind="outline" label={mine ? "member" : o.join_policy === "request" ? "ask to join" : "join"} loading={busy} style={{ flex: 1 }} onPress={join} />
+              <Pressable accessibilityRole="button" onPress={() => setAsk(true)} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}><Icon name="chat" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T></Pressable>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={join} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent", opacity: busy ? 0.6 : 1 })}><Icon name={mine ? "check" : "plus"} size={13} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{mine ? "member" : o.join_policy === "request" ? "ask to join" : "join"}</T></Pressable>
+              <Pressable accessibilityLabel="Open the page" onPress={() => { close(); router.push(`/org/${o.id}`); }} style={({ pressed }) => ({ ...slim, width: 44, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chevron" size={14} color={c.ink} /></Pressable>
             </Row>
           )}
-          <Pressable onPress={() => { close(); router.push(`/org/${o.id}`); }} style={({ pressed }) => ({ height: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: pressed ? c.warm : c.soft })}>
-            <T size={14} weight="bold">see {kind === "club" ? "club" : "org"} page</T><Icon name="chevron" size={14} color={c.ink} />
-          </Pressable>
         </>
       ) : null}
     </Sheet>
