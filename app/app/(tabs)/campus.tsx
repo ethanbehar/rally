@@ -16,7 +16,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn, useToast, stretchUp, BannerBack } from "@/components/ui";
-import { useIsAdmin, useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
+import { useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -38,11 +38,6 @@ export default function Campus() {
   const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
   const [q, setQ] = useState("");
   const [freshAt, setFreshAt] = useState<number | null>(null);
-  // the hub's layout: wide shelves (new) or the old grid of tiles, kept for comparing. remembered on this phone
-  const [tiles, setTiles] = useState(false);
-  const isAdmin = useIsAdmin();
-  useEffect(() => { AsyncStorage.getItem("rally.hub").then((v) => setTiles(v === "tiles")).catch(() => {}); }, []);
-  const flipHub = () => setTiles((t) => { AsyncStorage.setItem("rally.hub", t ? "shelves" : "tiles").catch(() => {}); return !t; });
   const [hoursOpen, setHoursOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [hotStart, setHotStart] = useState(0);
@@ -150,7 +145,7 @@ export default function Campus() {
   /** A photo tile you can swipe through: the trending few, then an arrow to see them all. Tapping one opens the
    *  expanded page with that one up first. */
   const photoTile = (key: Exclude<Seg, "home">, title: string, count: number, list: Hot[], empty: string) => (
-    <View key={key} style={{ flex: 1 }}>
+    <View key={key}>
       <SwipeTile list={list} empty={empty} height={TILE.height} head={(i) => (
         <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
           <T size={14} weight="black" color={cream} style={SH}>{title}</T>
@@ -184,31 +179,6 @@ export default function Campus() {
     </Row>
   );
   const svc0 = (services.data ?? [])[0];
-  /** A shelf: one wide, short card per category, all built the same way. The photo of what's on top, the category
-   *  in the corner (it stays put while you swipe through the few trending things), the thing's name big, one line under. */
-  const shelf = (title: string, count: number, list: { title: string; sub?: string; photo: string | null; wash: number }[], open: (i: number) => void, all?: () => void) => (
-    <Pager key={title} n={list.length} height={124} bg={c.ink} label={title} onOpen={(i) => (i === 0 && all && list.length === 0 ? all() : open(i))}
-      head={(i) => (
-        <Row gap={6} style={{ height: 34, paddingHorizontal: 12 }}>
-          <T size={13.5} weight="black" color={cream} style={SH}>{title}</T>
-          {count ? <T size={12} weight="semi" color="rgba(255,253,246,0.8)" style={SH}>{count}</T> : null}
-          <View style={{ flex: 1 }} />
-          {list.length > 1 ? <T size={12} weight="bold" color="rgba(255,253,246,0.8)" style={SH}>{Math.min(i, list.length - 1) + 1} of {list.length}</T> : null}
-        </Row>
-      )}
-      page={(i) => { const x = list[i]; return (
-        <>
-          <LinearGradient colors={WASH[(x?.wash ?? i) % 4]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />
-          {x?.photo ? <Image source={{ uri: x.photo }} style={FILL} contentFit="cover" transition={200} /> : null}
-          {/* a photo needs a strong shade for the words; a plain color only a light one, or it all turns to mud */}
-          <LinearGradient colors={x?.photo ? ["rgba(30,20,15,0.72)", "rgba(30,20,15,0.2)"] : ["rgba(30,20,15,0.32)", "rgba(30,20,15,0)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />
-          <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 12, paddingBottom: 12, gap: 1 }}>
-            <T size={21} weight="display" color={cream} asis lines={1} style={SH}>{x?.title ?? "nothing here yet"}</T>
-            {x?.sub ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.88)" asis lines={1}>{x.sub}</T> : null}
-          </View>
-        </>
-      ); }} />
-  );
   const deal0 = (deals.data ?? [])[0];
 
   const searchBar = (
@@ -269,8 +239,6 @@ export default function Campus() {
             {searchBar}
           </View>
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
-          {tiles ? (
-          <>
           {fresh.length ? (
             <View style={{ gap: 8, marginBottom: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}><T size={14} weight="black" style={{ flexShrink: 0 }}>new this week</T><T size={12.5} weight="semi" color={c.muted2} style={{ marginLeft: 8, flexShrink: 0 }}>{fresh.length} new</T></View>
@@ -291,9 +259,9 @@ export default function Campus() {
           ) : null}
           <WentNudge style={{ marginBottom: 2 }} />
           <QuestBanner />
-          <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
+          <Appear><View style={{ gap: 12 }}>
             {photoTile("activities", "activities", acts.data?.length ?? 0, hotFor("activities"), "things to do around here")}
-            <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg="#FFE6A6" label="Deals" onOpen={() => router.push("/deals")}
+            <View><Pager n={(deals.data ?? []).length} height={TILE.height} bg="#FFE6A6" label="Deals" onOpen={() => router.push("/deals")}
               head={(i) => headN("deals", (deals.data ?? []).length, false, i)}
               page={(i) => { const d = (deals.data ?? [])[i]; return (
                 <View style={{ flex: 1, margin: 5, marginTop: 34, borderRadius: 7, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.28)", paddingHorizontal: 9, paddingVertical: 10 }}>
@@ -312,9 +280,9 @@ export default function Campus() {
                   ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
                 </View>
               ); }} /></View>
-          </Row></Appear>
-          <Appear delay={90}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
+          </View></Appear>
+          <Appear delay={90}><View style={{ gap: 12 }}>
+            <View><Pager n={hotFor("orgs").length} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
               head={(i) => headN("orgs", (orgs.data ?? []).length, true, i, hotFor("orgs").length)}
               page={(i) => { const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
                 <>
@@ -331,7 +299,7 @@ export default function Campus() {
                   </View>
                 </>
               ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={(i) => router.push(((services.data ?? [])[i] ? `/service/${(services.data ?? [])[i].id}` : "/services") as never)}
+            <View><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={(i) => router.push(((services.data ?? [])[i] ? `/service/${(services.data ?? [])[i].id}` : "/services") as never)}
               head={(i) => headN("services", (services.data ?? []).length, false, i)}
               page={(i) => { const sv = (services.data ?? [])[i]; return (
                 <View style={{ paddingHorizontal: 11, paddingTop: 42, gap: 12 }}>
@@ -344,10 +312,10 @@ export default function Campus() {
                   ) : <T size={13} weight="bold" color={c.muted2}>tutoring, photos, haircuts from students</T>}
                 </View>
               ); }} /></View>
-          </Row></Appear>
-          <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+          </View></Appear>
+          <Appear delay={180}><View style={{ gap: 12 }}>
             {photoTile("places", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, hotFor("places"), passport.data ? `${passport.data.semester} spots on your passport` : "places worth going")}
-            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
+            <View><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i)}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
                 <>
@@ -369,9 +337,9 @@ export default function Campus() {
                   <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
                 </View>
               ); }} /></View>
-          </Row></Appear>
-          <Appear delay={240}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={hotFor("tasks").length} height={150} bg="#DDEFF3" label="Tasks" onOpen={(i) => openAt("tasks", i)}
+          </View></Appear>
+          <Appear delay={240}><View style={{ gap: 12 }}>
+            <View><Pager n={hotFor("tasks").length} height={150} bg="#DDEFF3" label="Tasks" onOpen={(i) => openAt("tasks", i)}
               head={(i) => headN("tasks", tasks.length, false, i, hotFor("tasks").length)}
               page={(i) => { const t = hotFor("tasks")[i]; return (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
@@ -379,7 +347,7 @@ export default function Campus() {
                   <T size={13} weight="bold" asis lines={2}>{t?.title ?? "get paid to help out"}</T>
                 </View>
               ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={greeks.length} height={150} bg={c.lav} label="Greek life" onOpen={() => router.push("/greek" as never)}
+            <View><Pager n={greeks.length} height={150} bg={c.lav} label="Greek life" onOpen={() => router.push("/greek" as never)}
               head={(i) => headN("greek life", greeks.length, false, i)}
               page={(i) => { const g = greeks[i]; return (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
@@ -388,7 +356,7 @@ export default function Campus() {
                   <T size={12.5} weight="bold" lines={1} asis>{g ? (g.tagline ?? "rush and events") : "rush, events and philanthropy"}</T>
                 </View>
               ); }} /></View>
-          </Row></Appear>
+          </View></Appear>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4, marginBottom: 8 }}>
             <T size={12.5} weight="bold" color={c.muted2}>also</T>
             {([["study spots", "/study"], ["hours on campus", "#hours"], ["opportunities", "/opportunities"], ["find people", "#people"], ["move-out swap", "/market?kind=item"], ["start an org", "/org/new"]] as const).map(([l, to]) => (
@@ -397,29 +365,6 @@ export default function Campus() {
               </Pressable>
             ))}
           </View>
-          </>
-          ) : (
-          <>
-            <WentNudge slim />
-            <QuestBanner style={{ height: 124 }} />
-            {fresh.length ? shelf("new at " + (school.data?.short_name ?? "your school").toLowerCase(), fresh.length, fresh.map((f, k) => ({ title: f.title, sub: f.tag, photo: f.photo ?? null, wash: k % 4 })), (i) => setFreshAt(i)) : null}
-            {shelf("things to do", acts.data?.length ?? 0, hotFor("activities").map((h) => ({ title: h.title, sub: [h.sub, h.tag].filter(Boolean).join(" · "), photo: h.photo, wash: h.wash })), (i) => openAt("activities", i), () => openAt("activities", 0))}
-            {shelf("this week", hotFor("events").length, hotFor("events").map((h) => ({ title: h.title, sub: [h.sub, h.tag].filter(Boolean).join(" · "), photo: h.photo, wash: h.wash })), (i) => openAt("events", i), () => openAt("events", 0))}
-            {shelf("deals", (deals.data ?? []).length, (deals.data ?? []).slice(0, 6).map((d, k) => ({ title: d.title, sub: `at ${d.business}`, photo: null, wash: (k + 2) % 4 })), () => router.push("/deals"))}
-            {shelf("orgs", (orgs.data ?? []).length, hotFor("orgs").map((h) => ({ title: h.title, sub: h.sub, photo: h.photo, wash: h.wash })), (i) => openAt("orgs", i), () => openAt("orgs", 0))}
-            {shelf("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, hotFor("places").map((h) => ({ title: h.title, sub: [h.sub, h.tag].filter(Boolean).join(" · "), photo: h.photo, wash: h.wash })), () => setSeg("places"))}
-            {/* the things you go looking for now and then, rather than browse */}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 4 }}>
-              {([["housing", "home", () => router.push("/market?kind=sublet")], ["tasks", "dollar", () => setSeg("tasks")], ["services", "star", () => router.push("/services")], ["greek life", "people", () => router.push("/greek" as never)],
-                 ["study spots", "pin", () => router.push("/study" as never)], ["hours", "clock", () => setHoursOpen(true)], ["opportunities", "cap", () => router.push("/opportunities" as never)], ["find people", "addfriend", () => setSeg("people")], ["move-out swap", "box", () => router.push("/market?kind=item")]] as [string, any, () => void][]).map(([l, ic, fn]) => (
-                <Pressable key={l} onPress={fn} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 11, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-                  <Icon name={ic} size={14} color={c.ink} /><T size={13} weight="bold">{l}</T>
-                </Pressable>
-              ))}
-            </View>
-          </>
-          )}
-          {isAdmin.data ? <T size={12} weight="bold" color={c.muted2} center onPress={flipHub} style={{ marginTop: 10 }}>{tiles ? "try the new shelves" : "compare with the old tiles"}</T> : null}
           </View>
         </ScrollView>
         </>
