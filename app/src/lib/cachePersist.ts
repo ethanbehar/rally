@@ -6,9 +6,10 @@ import { dehydrate, hydrate, type QueryClient } from "@tanstack/react-query";
 import { AppState, Platform } from "react-native";
 import { supabase } from "./supabase";
 
-// a new version of the app can change the shape of what it saves, so each deploy starts its own copy
-const BUILD = (process.env.EXPO_PUBLIC_BUILD || "dev").slice(0, 12);
-const KEY = `rally.cache.v2.${BUILD}`;
+// the saved copy outlives deploys (we ship several a day, and a fresh copy each time meant opening to a blank app).
+// bump this only when a change to what's saved would break the screens reading it; a crash also clears it.
+const CACHE_VERSION = 3;
+const KEY = `rally.cache.v${CACHE_VERSION}`;
 /** Forget the saved copy (after a crash, or on sign out). */
 export function clearCache() {
   try { if (typeof localStorage !== "undefined") for (const k of Object.keys(localStorage)) if (k.startsWith("rally.cache.")) localStorage.removeItem(k); } catch { /* storage blocked */ }

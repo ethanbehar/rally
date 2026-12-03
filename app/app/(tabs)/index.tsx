@@ -177,6 +177,8 @@ export default function Home() {
   if (dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   if (pair.data?.length === 2) rows.unshift({ type: "potw" });
   if (me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
+  // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
+  const shown: RowItem[] = feed.data ? rows : [];
   // a dot on the swap and photo-of-the-week buttons until you've opened each one once
   const [fresh2, setFresh2] = useState<{ swap: boolean; photo: boolean }>({ swap: false, photo: false });
   useEffect(() => { AsyncStorage.getItem("rally.seenButtons").then((v) => { const d = v ? JSON.parse(v) : {}; setFresh2({ swap: !d.swap, photo: !d.photo }); }).catch(() => setFresh2({ swap: true, photo: true })); }, []);
@@ -299,11 +301,11 @@ export default function Home() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        data={town ? [] : rows}
+        data={town ? [] : shown}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
         ListFooterComponent={
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130 }}>
-            {!town && rows.length ? (
+            {!town && shown.length && !feed.isFetching ? (
               <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
                 <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, marginBottom: 4 }}><Icon name="check" size={18} color={c.ink} stroke={2.6} /></View>
                 <T size={16} weight="bold">you're all caught up</T>

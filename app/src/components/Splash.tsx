@@ -33,12 +33,25 @@ function AppSplash() {
   useEffect(() => {
     const n = false;   // plain JS animation: the same on the phone and in the browser
     [pop, name, roll, tag].forEach((v) => v.setValue(0)); fade.setValue(1);
-    Animated.timing(pop, { toValue: 1, duration: 450, easing: Easing.bezier(0.2, 1.4, 0.4, 1), useNativeDriver: n }).start();
+    // the page's own boot screen already showed the goose in this exact spot: carry on from it instead of popping it in again
+    const fromBoot = run === 0 && Platform.OS === "web" && typeof window !== "undefined" && (window as any).__rlBoot;
+    if (fromBoot) pop.setValue(1); else Animated.timing(pop, { toValue: 1, duration: 450, easing: Easing.bezier(0.2, 1.4, 0.4, 1), useNativeDriver: n }).start();
     Animated.timing(name, { toValue: 1, duration: 350, delay: 80, easing: Easing.out(Easing.quad), useNativeDriver: n }).start();
     Animated.timing(roll, { toValue: WORDS.length - 1, duration: 750, delay: 250, easing: Easing.bezier(0.3, 0.05, 0.15, 1), useNativeDriver: n }).start();
     Animated.timing(tag, { toValue: 1, duration: 300, delay: 1000, easing: Easing.out(Easing.quad), useNativeDriver: n }).start();
-    Animated.timing(fade, { toValue: 0, duration: 350, delay: 1550, easing: Easing.out(Easing.quad), useNativeDriver: n }).start(() => setGone(true));
-  }, [run, pop, name, roll, tag, fade]);
+    // the opening doesn't lift until the feed underneath is ready (from the saved copy or the network), so you go
+    // straight from the goose to a full page: no spinner, no cards popping in. it never waits more than a few seconds
+    const started = Date.now();
+    let done = false;
+    const ready = () => qc.getQueriesData({ queryKey: ["feed"] }).some(([, d]) => d != null);
+    const tick = setInterval(() => {
+      const t = Date.now() - started;
+      if (done || t < 1550 || (!ready() && t < 4000)) return;
+      done = true; clearInterval(tick);
+      Animated.timing(fade, { toValue: 0, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: n }).start(() => setGone(true));
+    }, 80);
+    return () => clearInterval(tick);
+  }, [run, pop, name, roll, tag, fade, qc]);
   // coming back to the app: a short hop away changes nothing. after a few minutes away the opening plays again
   // over the top while the feed, chats and map are quietly brought up to date underneath (nothing else is refetched), the way other apps do it.
   useEffect(() => {

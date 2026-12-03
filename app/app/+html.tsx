@@ -28,7 +28,7 @@ const CSS = [
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
 ].join("");
 
-const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","clubs","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has){if(seg==="")return;var p=location.pathname.split("/"),to={event:"e",org:"o",vote:"v"}[p[1]];location.replace(to&&p[2]&&p[2].length===36?"/"+to+"/"+p[2]:"/");return}var el=document.getElementById("rl-boot");el.style.display="flex";setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
+const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var pub=["e","o","v","join","schools","clubs","privacy","delete-account","terms","welcome","support","stripe","visit","features","for-orgs","safety","about","contact","sign-in","onboarding"];if(pub.indexOf(seg)>=0)return;var has=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))has=true}if(!has){if(seg==="")return;var p=location.pathname.split("/"),to={event:"e",org:"o",vote:"v"}[p[1]];location.replace(to&&p[2]&&p[2].length===36?"/"+to+"/"+p[2]:"/");return}var el=document.getElementById("rl-boot");el.style.display="flex";window.__rlBoot=1;setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el)},7000)}catch(e){}})();`;
 // After an update the code files have new names, so a copy of the app that was already open (a phone keeps the home
 // screen app in memory) asks for files that are gone and stops on a blank page. When that happens, load the page
 // again once; and if nothing has drawn after a while, do the same rather than leave a blank screen.
@@ -61,11 +61,12 @@ export default function Root({ children }: PropsWithChildren) {
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>
-        {/* Reopening the app, the phone starts the page from scratch and for a moment shows the prebuilt page: empty
+        {/* The goose sits exactly where the opening (Splash) draws it, so the hand-off from this page to the app is seamless.
+            Reopening the app, the phone starts the page from scratch and for a moment shows the prebuilt page: empty
             cards and stand-in names. A signed-in person never needs to see that, so the logo covers the screen until
             the app has put back what they were last looking at (see restoreCache). Public pages are left alone. */}
         <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: "#faf6ee", display: "none", alignItems: "center", justifyContent: "center" }}>
-          <img src="/goose.png" alt="" width={86} height={83} />
+          <img src="/goose.png" alt="" width={120} height={116} style={{ transform: "translateY(-92px)" }} />
         </div>
         <script dangerouslySetInnerHTML={{ __html: RECOVER }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
