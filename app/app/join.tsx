@@ -7,17 +7,10 @@ import { Icon } from "@/components/Icon";
 import { Button, Field, Loading, Logo, Row, Sheet, T, useToast } from "@/components/ui";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
+import { TOUR } from "@/lib/tour";
 
 const SAVED = "rally.waitlist";
 type Status = { key: string; name: string | null; count: number; position?: number; open?: boolean; code?: string; brought?: number };
-const TOUR: [string, string, string][] = [
-  ["home", "everything happening on campus", "events, free food and what your friends saved, in one feed"],
-  ["map", "see who's out", "friends who share their spot, and what's going on near you"],
-  ["event", "every event, one tap to save", "see who's going, add it to your week, bring a friend"],
-  ["org", "your clubs, without the group chat chaos", "join, follow, get the announcements that matter"],
-  ["campus", "the whole campus at a glance", "new clubs, photo of the week, activities"],
-  ["deals", "student deals nearby", "show your rally card at local spots"],
-];
 
 /** A school that isn't on Rally yet: join its list, see how many are waiting, share it, offer to be the campus rep,
  *  and look around the app in the meantime. Reached from sign-in (your school email) or a shared link (?school=). */

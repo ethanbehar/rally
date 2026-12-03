@@ -40,7 +40,7 @@ function guess(email: string, d: ReturnType<typeof device>): App {
   return d === "ios" || d === "mac" ? "apple" : "gmail";
 }
 
-export function MailButton({ email }: { email: string }) {
+export function MailButton({ email, slim }: { email: string; slim?: boolean }) {
   const d = device();
   const [app, setApp] = useState<App>(() => guess(email, d));
   const [pick, setPick] = useState(false);
@@ -65,11 +65,28 @@ export function MailButton({ email }: { email: string }) {
   };
   const choose = (a: App) => { setApp(a); setPick(false); AsyncStorage.setItem(KEY, a).catch(() => {}); open(a); };
   const options: App[] = d === "desktop" ? ["gmail", "outlook"] : ["apple", "gmail", "outlook"];
+  const main = options.includes(app) ? app : options[0];
+  // slim: one pill split in two. the wide part opens your mail app; the small arrow picks a different one
+  if (slim) return (
+    <View style={{ flexDirection: "row", height: 46, borderRadius: 14, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.soft, overflow: "hidden" }}>
+      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.line : "transparent" })}>
+        <T size={14.5} weight="bold">open {NAME[main]}</T>
+        <Icon name="chevron" size={13} color={c.ink} stroke={2.6} />
+      </Pressable>
+      <View style={{ width: 1, backgroundColor: c.ink, opacity: 0.25, marginVertical: 9 }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Use another mail app" onPress={() => setPick(true)} style={({ pressed }) => ({ width: 42, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : "transparent" })}>
+        <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.ink} stroke={2.6} /></View>
+      </Pressable>
+      <Sheet open={pick} onClose={() => setPick(false)} title="where's your school mail?" sub="we'll remember it for next time">
+        <ActionList items={options.map((a) => ({ label: NAME[a] + (d === "android" && a === "apple" ? " · your phone's mail app" : ""), onPress: () => choose(a) }))} />
+      </Sheet>
+    </View>
+  );
   return (
     <View style={{ gap: 8 }}>
       {/* a way out to your mail, not the next step: outlined in brown on a light fill, so solid brown stays "continue" */}
-      <Pressable accessibilityRole="button" onPress={() => open(options.includes(app) ? app : options[0])} style={({ pressed }) => ({ height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.line : c.soft, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
-        <T size={16} weight="bold">open {NAME[options.includes(app) ? app : options[0]]}</T>
+      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.line : c.soft, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
+        <T size={16} weight="bold">open {NAME[main]}</T>
         <Icon name="chevron" size={14} color={c.ink} stroke={2.6} />
       </Pressable>
       <Button kind="soft" label="another mail app" onPress={() => setPick(true)} />

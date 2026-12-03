@@ -1,7 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
-import { Button, Field, Screen, Sheet, T, useToast, Row } from "@/components/ui";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, Field, Screen, Sheet, T, useToast, Row, BANNERS, Logo } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
@@ -10,6 +13,7 @@ import { Icon } from "@/components/Icon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MailButton } from "@/components/MailButton";
 import { OnItsWay } from "@/components/OnItsWay";
+import { TOUR } from "@/lib/tour";
 import * as Clipboard from "expo-clipboard";
 
 const PENDING = "rally.pendingSignIn";
@@ -34,6 +38,10 @@ export default function SignIn() {
   const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
   const emailNow = email;
+  const insets = useSafeAreaInsets();
+  const shadow = { textShadowColor: "rgba(60,40,30,0.35)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
+  // the frosted box the app's search bars use
+  const glass = { height: 50, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#140e0a", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 2 } } as const;
   const link = useLocalSearchParams<{ email?: string; code?: string; prefill?: string }>();
   // arriving from "get rally" with the email already typed and checked: send the code straight away, rather than
   // asking for the same email a second time (the review address signs in with a password, so it just fills in)
@@ -101,78 +109,119 @@ export default function SignIn() {
   };
 
   return (
-    <Screen>
-      <View style={{ gap: 14, paddingTop: 40 }}>
-        <T size={30} weight="display">what's your school email?</T>
-        <T size={14} color={c.muted2}>rally is students only. we'll send you a code.</T>
-        <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" editable={!sent} />
-        {review ? (
-          <View style={{ gap: 10 }}>
-            <Field value={pass} onChangeText={setPass} placeholder="password" secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={passIn} />
-            <Button label="sign in" onPress={passIn} loading={busy} />
-          </View>
-        ) : sent ? (
-          <View style={{ gap: 8 }}>
-            <Row style={{ justifyContent: "space-between" }}>
-              <T size={13} weight="bold" color={c.muted2}>enter the 6-digit code we sent</T>
-              {/* copied the code from the email: one tap puts it in (only the digits are taken) */}
-              <Pressable accessibilityRole="button" accessibilityLabel="Paste the code" hitSlop={8} onPress={async () => {
-                try { const got = (await Clipboard.getStringAsync()).replace(/\D/g, "").slice(0, 6); if (got.length === 6) verify(got); else toast("copy the 6-digit code from the email first"); }
-                catch { toast("press and hold a box to paste instead"); }
-              }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed ? c.line : c.soft })}>
-                <Icon name="copy" size={12} color={c.ink} /><T size={12.5} weight="bold">paste</T>
-              </Pressable>
-            </Row>
-            {sentAt ? <OnItsWay sentAt={sentAt} now={now} /> : <T size={12.5} color={c.muted2}>not there in a minute? check your junk folder</T>}
-            {/* six squares, one per digit. a single real text box lies invisibly over all of them, so typing,
-                pasting and the phone's "from messages / mail" code suggestion all still work */}
-            <View style={{ height: 58 }}>
-              <View pointerEvents="none" style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
-                {[0, 1, 2, 3, 4, 5].map((k) => {
-                  const here = codeFocus && k === Math.min(code.length, 5);
-                  return (
-                    <View key={k} style={{ flex: 1, maxWidth: 54, height: 58, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: here ? 2 : 1, borderColor: here ? c.ink : code[k] ? c.muted : c.line }}>
-                      <T size={26} weight="display">{code[k] ?? ""}</T>
-                    </View>
-                  );
-                })}
+    // the same look as the app's own tabs: a campus photo across the top with the goose and "rally" on it, and the
+    // step you're on in a cream card that rises over it
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ height: 250 + insets.top }}>
+          <Image source={BANNERS.campus} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+          <LinearGradient colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.25)"]} locations={[0, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View style={{ width: "100%", maxWidth: 520, alignSelf: "center", paddingTop: Math.max(insets.top - 12, 6) + 8, paddingHorizontal: 16 }}>
+            <Row gap={10}>
+              <Logo height={42} />
+              <View>
+                <T size={30} weight="display" color="#fffdf6" style={shadow}>rally</T>
+                <T size={12.5} color="rgba(255,253,246,0.9)" style={shadow}>your campus, all in one place</T>
               </View>
-              <TextInput
-                accessibilityLabel="6-digit code"
-                value={code}
-                onChangeText={(v) => verify(v.replace(/\D/g, "").slice(0, 6))}
-                onFocus={() => setCodeFocus(true)} onBlur={() => setCodeFocus(false)}
-                keyboardType="number-pad" inputMode="numeric"
-                textContentType="oneTimeCode"
-                autoComplete="one-time-code"
-                autoFocus caretHidden maxLength={6}
-                style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, fontSize: 16, color: "transparent" }}
-              />
-            </View>
-            {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
-            <MailButton email={email} />
-            <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={resend} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }], flexDirection: "row", gap: 6, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-              {justSent ? <Icon name="check" size={14} color={c.ink} stroke={2.8} /> : null}
-              <T size={14} weight="bold" color={justSent ? c.ink : wait ? c.muted : c.ink}>{justSent ? "new code on its way" : wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
-            </Pressable>
-            <Pressable onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
+            </Row>
           </View>
-        ) : (
-          <Button label="send code" onPress={() => send()} loading={busy} />
-        )}
-        <T size={12.5} color={c.muted2}>
-          by continuing you confirm you're 18 or older and agree to the{" "}
-          <T size={12.5} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/terms")}>terms</T> and{" "}
-          <T size={12.5} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/privacy")}>privacy policy</T>.
-        </T>
-      </View>
-      {!sent ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push("/visit")} style={({ pressed }) => ({ marginTop: 28, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-          <View style={{ width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.blue }}><Icon name="compass" size={19} color={c.ink} /></View>
-          <View style={{ flex: 1 }}><T size={15} weight="bold">not a student?</T><T size={13} color={c.muted2}>visiting, admitted or a parent: see what's on at a campus, no account needed</T></View>
-          <Icon name="chevron" size={15} color={c.muted2} />
-        </Pressable>
-      ) : null}
-    </Screen>
+        </View>
+        <View style={{ flex: 1, marginTop: -64, width: "100%", maxWidth: 520, alignSelf: "center", backgroundColor: c.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 24, paddingBottom: 32 + insets.bottom, gap: 14, shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
+          {!sent || review ? (
+            <>
+              <View style={{ gap: 4 }}>
+                <T size={26} weight="display">what's your school email?</T>
+                <T size={14} color={c.muted2}>rally is students only. we'll send you a code.</T>
+              </View>
+              <View style={glass}>
+                <Icon name="chat" size={17} color={c.muted2} />
+                <TextInput value={email} onChangeText={setEmail} placeholder="you@school.edu" placeholderTextColor={c.ph} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" onSubmitEditing={() => (review ? undefined : send())} returnKeyType="go" style={{ flex: 1, minWidth: 0, height: 50, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+              </View>
+              {review ? (
+                <>
+                  <View style={glass}>
+                    <Icon name="lock" size={16} color={c.muted2} />
+                    <TextInput value={pass} onChangeText={setPass} placeholder="password" placeholderTextColor={c.ph} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={passIn} style={{ flex: 1, minWidth: 0, height: 50, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                  </View>
+                  <Button label="sign in" onPress={passIn} loading={busy} />
+                </>
+              ) : <Button label="send code" onPress={() => send()} loading={busy} />}
+              <T size={12} color={c.muted2}>
+                by continuing you confirm you're 18 or older and agree to the{" "}
+                <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/terms")}>terms</T> and{" "}
+                <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/privacy")}>privacy policy</T>.
+              </T>
+              <Pressable accessibilityRole="link" onPress={() => router.push("/visit")} style={({ pressed }) => ({ marginTop: 6, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+                <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.blue }}><Icon name="compass" size={17} color={c.ink} /></View>
+                <View style={{ flex: 1 }}><T size={14.5} weight="bold">not a student?</T><T size={12.5} color={c.muted2}>visiting, admitted or a parent: see what's on, no account needed</T></View>
+                <Icon name="chevron" size={14} color={c.muted2} />
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <View style={{ gap: 4 }}>
+                <T size={26} weight="display">check your email</T>
+                <T size={14} color={c.muted2} asis>we sent a 6-digit code to <T size={14} weight="bold" asis>{email}</T>  <T size={13.5} weight="bold" color={c.roseInk} onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}>change</T></T>
+              </View>
+              {/* six squares, one per digit. a single real text box lies invisibly over all of them, so typing,
+                  pasting and the phone's "from messages / mail" code suggestion all still work */}
+              <View style={{ height: 60 }}>
+                <View pointerEvents="none" style={{ flexDirection: "row", gap: 8 }}>
+                  {[0, 1, 2, 3, 4, 5].map((k) => {
+                    const here = codeFocus && k === Math.min(code.length, 5);
+                    return (
+                      <View key={k} style={{ flex: 1, height: 60, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: here ? 2 : 1, borderColor: here ? c.ink : code[k] ? c.muted : c.line }}>
+                        <T size={26} weight="display">{code[k] ?? ""}</T>
+                      </View>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  accessibilityLabel="6-digit code"
+                  value={code}
+                  onChangeText={(v) => verify(v.replace(/\D/g, "").slice(0, 6))}
+                  onFocus={() => setCodeFocus(true)} onBlur={() => setCodeFocus(false)}
+                  keyboardType="number-pad" inputMode="numeric"
+                  textContentType="oneTimeCode"
+                  autoComplete="one-time-code"
+                  autoFocus caretHidden maxLength={6}
+                  style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, fontSize: 16, color: "transparent" }}
+                />
+              </View>
+              {sentAt ? <OnItsWay sentAt={sentAt} now={now} /> : null}
+              {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
+              {/* the two things you might do next, side by side, in the same pills the app's cards use */}
+              <Row gap={8}>
+                <View style={{ flex: 1 }}><MailButton email={email} slim /></View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Paste the code" onPress={async () => {
+                  try { const got = (await Clipboard.getStringAsync()).replace(/\D/g, "").slice(0, 6); if (got.length === 6) verify(got); else toast("copy the 6-digit code from the email first"); }
+                  catch { toast("press and hold a box to paste instead"); }
+                }} style={({ pressed }) => ({ height: 46, paddingHorizontal: 16, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <Icon name="copy" size={15} color={c.ink} /><T size={14.5} weight="bold">paste</T>
+                </Pressable>
+              </Row>
+              <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={resend} hitSlop={8} style={({ pressed }) => ({ alignSelf: "center", transform: [{ scale: pressed ? 0.96 : 1 }], flexDirection: "row", gap: 6, height: 32, alignItems: "center", opacity: pressed ? 0.6 : 1 })}>
+                {justSent ? <Icon name="check" size={13} color={c.ink} stroke={2.8} /> : null}
+                <T size={13.5} weight="bold" color={justSent ? c.ink : wait ? c.muted : c.ink}>{justSent ? "new code on its way" : wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
+              </Pressable>
+              {/* something to look at for the half minute the email takes */}
+              <View style={{ gap: 10, marginTop: 10 }}>
+                <T size={17} weight="display">look around while you wait</T>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
+                  {TOUR.map(([img, title]) => (
+                    <View key={img} style={{ width: 150, gap: 6 }}>
+                      <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 3, borderColor: c.ink, backgroundColor: c.soft }}>
+                        <Image source={{ uri: `/tour/${img}.jpg` }} style={{ width: "100%", aspectRatio: 0.5 }} contentFit="cover" />
+                      </View>
+                      <T size={12.5} weight="bold">{title}</T>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
