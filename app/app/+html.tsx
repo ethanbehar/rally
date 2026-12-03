@@ -103,8 +103,9 @@ export default function Root({ children }: PropsWithChildren) {
         <script dangerouslySetInnerHTML={{ __html: RECOVER }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
         {children}
-        {/* a website page arriving straight from the server is in website mode from its first frame, before the app has started */}
-        <script dangerouslySetInnerHTML={{ __html: `if(document.querySelector(".rs,[data-site]"))document.documentElement.classList.add("site")` }} />
+        {/* a website page arriving straight from the server is in website mode from its first frame, before the app has started
+            (not when the opening goose is up: that means a signed-in person, who is about to get the app instead) */}
+        <script dangerouslySetInnerHTML={{ __html: `if(!window.__rlBoot&&document.querySelector(".rs,[data-site]"))document.documentElement.classList.add("site")` }} />
       </body>
     </html>
   );

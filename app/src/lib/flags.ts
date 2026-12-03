@@ -5,4 +5,4 @@
  *  false — the earlier layout: the map sits behind the social tab's chats, and campus has its banner photo.
  *
  *  Both layouts are kept in the code. To switch back, change this one word and deploy. */
-export const MAP_ON_CAMPUS = true;
+export const MAP_ON_CAMPUS = false;

@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Animated, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
@@ -60,6 +60,10 @@ export default function Social() {
   const incYY = inc.data ? "'" + String(inc.data.year).slice(2) : "";
   const [proj, setProj] = useState<{ name: string; people: string[]; orgs: string[] } | null>(null);
   const [space, setSpace] = useState<string | null>(null);
+  // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
+  const TUCK = 60;
+  const tuck = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(tuck, { toValue: space ? 1 : 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [space, tuck]);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
   const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
@@ -190,7 +194,15 @@ export default function Social() {
       </View>
       <Animated.View pointerEvents={mapOpen ? "none" : "box-none"} style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, opacity: drop.y.interpolate({ inputRange: [0, FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>
         <View pointerEvents="box-none">
-          <View pointerEvents="none"><HeroTitle title="social" sub="friends, chats and orgs" /></View>
+          {/* inside an org the strip of map shrinks to just the title, so the org's chats get the room: the line under
+              the title fades as the card slides up over it */}
+          <View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Logo height={42} />
+            <View style={{ flex: 1 }}>
+              <T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>social</T>
+              <Animated.View style={{ opacity: tuck.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }}><T size={13} weight="semi" color="#fffdf6" style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>friends, chats and orgs</T></Animated.View>
+            </View>
+          </View>
           <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ position: "absolute", top: 9, right: 0, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(30,20,15,0.32)", opacity: pressed ? 0.7 : 1 })}>
             <Icon name="people" size={12} color="rgba(255,253,246,0.85)" />
             <T size={11.5} weight="semi" color="rgba(255,253,246,0.92)">{out.length ? `${out.length} out now` : "nobody out"}</T>
@@ -200,7 +212,9 @@ export default function Social() {
       </Animated.View>
       </>)}
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...(MAP_ON_CAMPUS ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: Math.max(insets.top - 12, 6) + (MAP_ON_CAMPUS ? 100 : 122), bottom: 0, transform: [{ translateY: MAP_ON_CAMPUS ? 0 : drop.y }] }}>
+      <Animated.View {...(MAP_ON_CAMPUS ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: MAP_ON_CAMPUS ? Math.max(insets.top - 12, 6) + 100 : tuck.interpolate({ inputRange: [0, 1], outputRange: [Math.max(insets.top - 12, 6) + 122, Math.max(insets.top - 12, 6) + 122 - TUCK] }), bottom: 0,
+        // pulled down for the map, the card still has to leave the screen completely, however high it started
+        transform: [{ translateY: MAP_ON_CAMPUS ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />

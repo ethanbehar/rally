@@ -10,6 +10,11 @@ import { useCallback } from "react";
 let on = 0;
 const set = () => { if (typeof document !== "undefined") document.documentElement.classList.toggle("site", on > 0); };
 
+/** Called once when the app starts: the page as it arrived from the server may have been marked as a website page
+ *  (the front page's HTML is the public one for everybody), but a signed-in person gets the app drawn in its place.
+ *  From here on the class follows what is actually on screen. */
+export const syncSiteScroll = () => set();
+
 /** Call from a website page: document scrolling is on while this page is focused. */
 export function useSiteScroll() {
   useFocusEffect(useCallback(() => { on += 1; set(); return () => { on = Math.max(0, on - 1); set(); }; }, []));

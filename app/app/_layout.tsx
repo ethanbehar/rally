@@ -19,6 +19,7 @@ import { ToastProvider } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import { SessionProvider, useSession } from "@/hooks/session";
 import { Offline } from "@/components/Offline";
+import { syncSiteScroll } from "@/lib/siteScroll";
 import { listenForTaps } from "@/lib/push";
 import { useColors, useIsDark } from "@/lib/theme";
 
@@ -32,6 +33,9 @@ const PUBLIC = new Set(["e", "o", "v", "join", "schools", "clubs", "privacy", "d
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
 
 function Gate() {
+  // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
+  // page underneath has registered itself, so it never switches the mode off for one that is really showing.
+  useEffect(() => { syncSiteScroll(); }, []);
   const { session, ready } = useSession();
   const me = useMe();
   const seg = useSegments();
