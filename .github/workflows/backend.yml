@@ -39,8 +39,8 @@ jobs:
       - name: Set both sign-in emails to the code email
         run: |
           jq -n --rawfile body docs/email/sign-in-code.html \
-            '{mailer_subjects_confirmation: "your rally code", mailer_templates_confirmation_content: $body,
-              mailer_subjects_magic_link: "your rally code", mailer_templates_magic_link_content: $body}' > /tmp/auth.json
+            '{mailer_subjects_confirmation: "welcome to rally!", mailer_templates_confirmation_content: $body,
+              mailer_subjects_magic_link: "welcome to rally!", mailer_templates_magic_link_content: $body}' > /tmp/auth.json
           code=$(curl -sS -o /tmp/auth.out -w "%{http_code}" -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/auth.json)
           echo "auth config update: HTTP $code"
