@@ -1,0 +1,77 @@
+// Tapping a task opens this from the bottom: a strip of the map with where it is, who's asking, the pay, what's
+// involved, and the two things you'd do: claim it, or ask the poster something privately first.
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { MapWindow } from "@/components/MiniMap";
+import { Avatar, Row, Sheet, T, useToast } from "@/components/ui";
+import { useMe } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { firstName, when } from "@/lib/format";
+import { placed } from "@/lib/places";
+import { friendlyError } from "@/lib/supabase";
+import { taskPay } from "@/lib/taskFlow";
+import { useColors } from "@/lib/theme";
+
+let opener: ((t: any) => void) | null = null;
+export const openTaskPreview = (t: any) => (opener ? opener(t) : router.push(`/task/${t.id}`));
+
+export function TaskPreviewHost() {
+  const c = useColors();
+  const toast = useToast();
+  const me = useMe();
+  const [t, setT] = useState<any | null>(null);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => { opener = setT; return () => { opener = null; }; }, []);
+  if (!t) return null;
+  const mine = t.poster_id === me.data?.id;
+  const name = t.poster?.full_name ?? "someone";
+  const where = placed(t, t.location_name, t.from_name);
+  const spot = where.lat && where.lng ? { lat: where.lat, lng: where.lng } : null;
+  const reward = t.pay_cents === 0 && t.reward_text;
+  const close = () => setT(null);
+  const ask = async () => {
+    setAsking(true);
+    try { const id = await api.startDm(t.poster_id); close(); router.push(`/chat/${id}`); } catch (e) { toast(friendlyError(e)); } finally { setAsking(false); }
+  };
+  return (
+    <Sheet open onClose={close}>
+      {/* the map, with the task's spot on it */}
+      <Pressable accessibilityLabel="See this task on the map" onPress={() => { close(); router.push(`/map?task=${t.id}`); }} style={{ height: 150, borderRadius: 16, overflow: "hidden" }}>
+        <MapWindow place={t.location_name ?? t.from_name ?? t.title} kind={t.kind} label={t.kind === "pickup" ? t.from_name : t.location_name} to={t.kind === "pickup" ? t.to_name : null} at={spot} price={taskPay(t)} who={{ name, path: t.poster?.avatar_path ?? null }} />
+      </Pressable>
+      <Row gap={8}>
+        <Pressable onPress={() => { close(); router.push(`/u/${t.poster_id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+          <Avatar name={name} path={t.poster?.avatar_path} size={32} />
+          <T size={14.5} weight="bold" asis lines={1}>{name}</T>
+        </Pressable>
+      </Row>
+      <Row style={{ alignItems: "flex-start" }}>
+        <T size={22} weight="display" asis style={{ flex: 1, lineHeight: 26 }}>{t.title}</T>
+        {reward ? (
+          <View style={{ alignItems: "flex-end", maxWidth: "40%" }}><T size={11.5} weight="bold" color={c.muted2}>paid in</T><T size={16} weight="black" color={c.money} asis style={{ textAlign: "right" }}>{t.reward_text}</T></View>
+        ) : <T size={26} weight="display" color={c.money}>{taskPay(t)}</T>}
+      </Row>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 6 }}>
+        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : "today"}</T></Row>
+        {t.location_name || t.from_name ? <Row gap={6}><Icon name="pin" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name}</T></Row> : null}
+        {t.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{t.est_minutes} min</T></Row> : null}
+      </View>
+      {t.details ? <T size={14.5} asis>{String(t.details).replace(/==|\*\*/g, "")}</T> : null}
+      {mine ? (
+        <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 48, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
+      ) : (
+        <Row gap={8}>
+          <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: 14, backgroundColor: pressed ? "#3a302c" : c.ink, alignItems: "center", justifyContent: "center" })}>
+            <T size={15.5} weight="bold" color={c.bg}>{reward ? "claim it" : `claim · ${taskPay(t)}`}</T>
+          </Pressable>
+          <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name="chat" size={16} color={c.ink} /><T size={14.5} weight="bold" asis>ask {firstName(name)}</T>
+          </Pressable>
+        </Row>
+      )}
+      <T size={12} color={c.muted2} center asis>questions go to {firstName(name)} privately, not under the post</T>
+    </Sheet>
+  );
+}

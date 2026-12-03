@@ -18,6 +18,7 @@ import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads } from "@/hooks
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
 import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
+import { TaskPreviewHost } from "@/components/TaskPreview";
 import { CommunityApp } from "@/components/Community";
 import { navGone, navPull, campusSearch, navHide, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
@@ -226,6 +227,7 @@ function SchoolTabs() {
       <NotifyPromptHost />
       <TownPostHost />
       <CommentsHost />
+      <TaskPreviewHost />
       <Tabs
         {...({ detachInactiveScreens: false } as object)}
         screenOptions={{

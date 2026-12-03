@@ -1,5 +1,6 @@
 import { taskPay } from "@/lib/taskFlow";
 import { openComments } from "@/components/CommentsSheet";
+import { openTaskPreview } from "@/components/TaskPreview";
 import { useState } from "react";
 import { newsCatLabel } from "@/lib/api";
 import { Image } from "expo-image";
@@ -270,7 +271,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
   const meta = [task.due_at ? when(task.due_at) : "today", task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
-    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }, big ? { borderRadius: 22, borderWidth: 0 } : null]} onLongPress={onMenu} onPress={() => router.push(`/task/${task.id}`)}>
+    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }, big ? { borderRadius: 22, borderWidth: 0 } : null]} onLongPress={onMenu} onPress={() => openTaskPreview(task)}>
       <View style={big ? { paddingTop: 270, paddingHorizontal: 12, paddingBottom: 12 } : undefined}>
       <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} who={{ name, path: task.poster?.avatar_path ?? null }} />
       <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -314,7 +315,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="Ask about this task" onPress={() => router.push(`/task/${task.id}`)} style={({ pressed }) => ({ width: 48, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ width: 48, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={17} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       {task.details ? <T size={14.5} lines={3} asis><Name>{name}</Name> {task.details.replace(/==|\*\*/g, "")}</T> : null}
