@@ -24,7 +24,7 @@ export function BucketList() {
   const todo = (list.data ?? []).filter((b) => !b.done_at), done = (list.data ?? []).filter((b) => b.done_at);
   const row = (b: api.BucketItem) => (
     <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done_at }} accessibilityLabel={b.label} onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); refresh(); if (!b.done_at) toast("ticked off · nice"); } catch (e) { toast(friendlyError(e)); } }}
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done_at }} accessibilityLabel={b.label} onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); refresh(); if (!b.done_at) toast("crossed off"); } catch (e) { toast(friendlyError(e)); } }}
         style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: b.done_at ? TOWN : c.line, backgroundColor: b.done_at ? TOWN : "transparent", alignItems: "center", justifyContent: "center" }}>
         {b.done_at ? <Icon name="check" size={13} color="#fffdf6" stroke={3} /> : null}
       </Pressable>
@@ -80,20 +80,20 @@ export function BucketCard({ userId, own }: { userId: string; own?: boolean }) {
   return (
     <View style={{ gap: 8 }}>
       <Row style={{ justifyContent: "space-between" }}>
-        <T size={13} weight="black">bucket list{list.length ? ` · ${done.length} done` : ""}</T>
-        {own ? <Pressable hitSlop={10} onPress={() => router.push("/passport?tab=list")}><T size={12} weight="bold" color={c.muted2}>{list.length ? "see all" : "start one"}</T></Pressable> : null}
+        <T size={13} weight="black">{own ? "your list" : "crossed off"}{list.length ? ` · ${done.length} done` : ""}</T>
+        {own ? <Pressable hitSlop={10} onPress={() => router.push("/list")}><T size={12} weight="bold" color={c.muted2}>{list.length ? "see all" : "start one"}</T></Pressable> : null}
       </Row>
       {shown.length ? shown.map((b) => (
         <Row key={b.id} gap={10} style={{ minHeight: 30 }}>
           <Pressable disabled={!own} accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done_at }} accessibilityLabel={b.label}
-            onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); qc.invalidateQueries({ queryKey: ["bucket"] }); if (!b.done_at) toast("ticked off · nice"); } catch (e) { toast(friendlyError(e)); } }}
+            onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); qc.invalidateQueries({ queryKey: ["bucket"] }); if (!b.done_at) toast("crossed off"); } catch (e) { toast(friendlyError(e)); } }}
             style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: b.done_at ? TOWN : c.line, backgroundColor: b.done_at ? TOWN : "transparent", alignItems: "center", justifyContent: "center" }}>
             {b.done_at ? <Icon name="check" size={11} color="#fffdf6" stroke={3} /> : null}
           </Pressable>
           <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{b.label}</T>
           {b.done_at ? <T size={11.5} color={TOWN_INK}>{day(b.done_at)}</T> : null}
         </Row>
-      )) : <T size={13.5} color={c.muted2}>things you want to do before you graduate, like skydiving or the sunrise hike</T>}
+      )) : <T size={13.5} color={c.muted2}>places and things you want to do while you're here. add some</T>}
     </View>
   );
 }

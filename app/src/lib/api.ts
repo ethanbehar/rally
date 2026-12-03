@@ -1000,6 +1000,21 @@ export const saveActivity = async (id: string, on: boolean) => check(await supab
 export type WentNudge = { id: string; name: string; area: string | null; image_path: string | null; cover: Cover; saved_at: string; act: string | null };
 export const wentNudges = async () => (check(await supabase.rpc("went_nudges")) ?? []) as WentNudge[];
 export const wentLater = async (placeId: string, drop = false) => check(await supabase.rpc("went_later", { p: placeId, drop_: drop }));
+/** Your list: everything you want to do that has no date. */
+export type ListItem = { id: string; label: string; done_at: string | null; created_at: string; kind: "place" | "activity" | "own"; place_id: string | null; act_id: string | null; place: string | null; area: string | null; image_path: string | null; cover: Cover; stale: boolean; friends: number };
+export const myList = async () => (check(await supabase.rpc("my_list")) ?? []) as ListItem[];
+export const listCross = async (id: string, on: boolean) => check(await supabase.rpc("list_cross", { i: id, on_: on })) as string | null;
+export const listKeep = async (id: string) => check(await supabase.rpc("list_keep", { i: id }));
+export type ListMatch = { kind: "place" | "activity"; id: string | null; place_id: string; label: string; place: string; image_path: string | null };
+export const listMatch = async (q: string) => (check(await supabase.rpc("list_match", { q })) ?? []) as ListMatch[];
+export const suggestIdea = async (label: string) => check(await supabase.from("idea_suggestions").insert({ label: label.trim().slice(0, 60) }));
+export type Quest = { id: string; slug: string; title: string; blurb: string | null; cover_path: string | null; verb: "rate" | "visit"; ends_at: string | null; stops: number; mine: number; joined: boolean; people: number; friends: number };
+export const quests = async () => (check(await supabase.rpc("quests_list")) ?? []) as Quest[];
+export type QuestStop = { id: string; name: string; area: string | null; image_path: string | null; cover: Cover; sort: number; my_score: number | null; done: boolean; avg: number | null; n: number; friends: { name: string; score: number | null; note: string | null }[] };
+export type QuestDetail = { quest: { id: string; slug: string; title: string; blurb: string | null; cover_path: string | null; verb: "rate" | "visit"; ends_at: string | null; starts_at: string }; joined: boolean; people: number; me: number; stops: QuestStop[]; ranking: { id: string; name: string; avg: number; n: number }[]; board: { id: string; full_name: string; avatar_path: string | null; n: number; friend: boolean; me: boolean }[] };
+export const questDetail = async (id: string) => check(await supabase.rpc("quest_detail", { qid: id })) as QuestDetail | null;
+export const joinQuest = async (id: string, on: boolean) => check(await supabase.rpc("join_quest", { qid: id, on_: on }));
+export const questMark = async (id: string, place: string, score: number | null, note?: string) => check(await supabase.rpc("quest_mark", { qid: id, p: place, score_: score, note_: note ?? null })) as string | null;
 export const setVisitPhoto = async (visitId: string, path: string) => check(await supabase.rpc("set_visit_photo", { v: visitId, img: path }));
 
 // ---------- news access for orgs ----------

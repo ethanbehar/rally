@@ -1090,3 +1090,29 @@ begin
   delete from public.visits where place_id = pl;
   delete from public.places where id = pl;
 end $$;
+
+-- the list: save a place, cross it off (stamps the passport), keep / match; quests: mark a stop, it ranks
+do $$
+declare u uuid; pl uuid; i uuid; q uuid; j jsonb;
+begin
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  insert into public.places (school_id, name, category, tags) values (public.my_school(), 'Test Slice', 'food', array['pizza']) returning id into pl;
+  perform public.like_place(pl, true);
+  select id into i from public.bucket_items where user_id = u and place_id = pl;
+  assert i is not null, 'saved place is on the list';
+  assert exists (select 1 from jsonb_array_elements(public.my_list()) x where x ->> 'id' = i::text and x ->> 'kind' = 'place'), 'my_list shows it';
+  assert jsonb_array_length(public.list_match('test slice pizza')) >= 1, 'typing finds the place';
+  perform public.list_cross(i, true);
+  assert (select done_at is not null from public.bucket_items where id = i), 'crossed off';
+  assert exists (select 1 from public.visits where place_id = pl and author_id = u), 'stamped';
+  insert into public.quests (school_id, slug, title, verb) values (public.my_school(), 'test-q', 'test quest', 'rate') returning id into q;
+  insert into public.quest_stops (quest_id, place_id) values (q, pl);
+  perform public.quest_mark(q, pl, 8, 'good');
+  j := public.quest_detail(q);
+  assert (j -> 'ranking' -> 0 ->> 'avg')::numeric = 8, 'ranked';
+  assert (j ->> 'me')::int = 1 and (j ->> 'joined')::boolean, 'joined and counted';
+  delete from public.quests where id = q;
+  delete from public.visits where place_id = pl;
+  delete from public.places where id = pl;
+end $$;

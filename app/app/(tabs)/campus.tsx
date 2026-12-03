@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
 import { ActivitiesPage, WentHost, WentNudge, coverOf } from "@/components/Activities";
+import { QuestBanner } from "@/components/Quests";
 import { openCheckIn, useScope } from "@/lib/scope";
 import { hoursAlert } from "@/lib/holidays";
 import { track } from "@/lib/track";
@@ -99,7 +100,7 @@ export default function Campus() {
   const listSeg: Exclude<Seg, "home"> = seg === "home" ? "events" : seg;
   const hotW = Math.min(360, (typeof window !== "undefined" && (window as any).innerWidth ? (window as any).innerWidth : 390) - 44);
   const CAT: Record<Exclude<Seg, "home">, { title: string; sub: string; action: string; icon: any; act: () => void }> = {
-    activities: { title: "activities", sub: "things to do around here", action: "your list", icon: "save", act: () => router.push("/passport?tab=want") },
+    activities: { title: "activities", sub: "things to do around here", action: "your list", icon: "save", act: () => router.push("/list") },
     events: { title: "events", sub: "what's on this week", action: "post one", icon: "plus", act: () => router.push("/compose?kind=event" as never) },
     places: { title: "places", sub: "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), action: "i went", icon: "check", act: () => openCheckIn() },
     orgs: { title: "orgs", sub: "clubs and groups on rally", action: "start an org", icon: "plus", act: () => router.push("/org/new") },
@@ -255,6 +256,7 @@ export default function Campus() {
             </View>
           ) : null}
           <WentNudge style={{ marginBottom: 2 }} />
+          <QuestBanner />
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
             {photoTile("activities", "activities", acts.data?.length ?? 0, hotFor("activities"), "things to do around here")}
             <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg="#FFE6A6" label="Deals" onOpen={() => router.push("/deals")}

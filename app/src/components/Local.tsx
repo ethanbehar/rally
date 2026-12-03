@@ -73,14 +73,16 @@ function PlaceCard({ p, width, onWent }: { p: api.LocalPlace; width?: number; on
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
         {p.cover ? <View style={{ position: "absolute", left: 8, top: 8, height: 20, paddingHorizontal: 7, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}><T size={10.5} weight="bold" color="#fffdf6" asis>photo by {p.cover.by}</T></View> : null}
         {p.when_text ? <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 9, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}><T size={11.5} weight="bold" color="#4E4440">{p.when_text.split(" · ")[0]}</T></View> : null}
-        <Pressable accessibilityLabel={p.been ? `Went to ${p.name}. Log it again` : `I went to ${p.name}`} onPress={() => w.went(p)} onLongPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#fffdf6" : "rgba(255,253,246,0.92)" })}>
-          <Icon name="check" size={12} color="#4E4440" stroke={2.6} /><T size={12} weight="bold" color="#4E4440">{p.been ? "been · again" : p.cover ? "i went" : "i went · add the first photo"}</T>
-        </Pressable>
+        {p.liked || p.been ? (
+          <Pressable accessibilityLabel={p.liked && !p.been ? `Cross ${p.name} off your list` : `Been to ${p.name}`} disabled={!(p.liked && !p.been)} onPress={() => w.went(p)} onLongPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#fffdf6" : "rgba(255,253,246,0.92)" })}>
+            <Icon name="check" size={12} color="#4E4440" stroke={2.6} /><T size={12} weight="bold" color="#4E4440">{p.liked && !p.been ? "cross it off" : "been"}</T>
+          </Pressable>
+        ) : null}
       </View>
       <View style={{ padding: 12, gap: 3 }}>
         <Row gap={8} style={{ alignItems: "flex-start" }}>
           <T size={16.5} weight="display" asis style={{ flex: 1, lineHeight: 20 }}>{p.name}</T>
-          <Pressable accessibilityLabel={p.liked ? "On your want-to-go list" : "Want to go"} hitSlop={8} onPress={() => act.save(p)}><Icon name="save" size={17} color={p.liked ? TOWN_INK : c.muted} fill={p.liked ? TOWN_INK : undefined} /></Pressable>
+          <Pressable accessibilityLabel={p.liked ? "On your list. Take it off" : "Add to your list"} hitSlop={8} onPress={() => act.save(p)}><Icon name="save" size={17} color={p.liked ? TOWN_INK : c.muted} fill={p.liked ? TOWN_INK : undefined} /></Pressable>
         </Row>
         <T size={12.5} color={TOWN_INK} asis lines={1}>{[p.kind, p.area].filter(Boolean).join(" · ")}</T>
         {p.blurb ? <T size={13.5} color={c.muted2} asis lines={2} style={{ minHeight: width ? 36 : undefined }}>{p.blurb}</T> : null}

@@ -10,6 +10,7 @@ import { createContext, useContext, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
+import { QuestBanner } from "@/components/Quests";
 import { Button, Faces, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
@@ -22,6 +23,8 @@ const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as c
 
 type Ask = { visit: string; place: string; hasCover: boolean } | null;
 const AskCtx = createContext<(a: Ask) => void>(() => {});
+/** Ask for a photo of a place you just crossed off (its first photo becomes the cover). */
+export const useAskPhoto = () => useContext(AskCtx);
 
 /** Wraps a screen so "went" anywhere inside it can ask for a photo afterwards. */
 export function WentHost({ children }: { children: React.ReactNode }) {
@@ -34,12 +37,12 @@ export function useWent() {
   const qc = useQueryClient();
   const toast = useToast();
   const askPhoto = useContext(AskCtx);
-  const refresh = () => ["activities", "passport", "localPlaces", "wentNudges", "bucket", "bucketIdeas", "passportBoard", "visits"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+  const refresh = () => ["activities", "passport", "localPlaces", "wentNudges", "bucket", "bucketIdeas", "passportBoard", "visits", "myList", "quests", "quest"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   const patch = (id: string, f: (a: api.Activity) => api.Activity) => { const before = qc.getQueryData(["activities"]); qc.setQueryData(["activities"], (old: api.Activity[] | undefined) => (old ?? []).map((a) => (a.id === id ? f(a) : a))); return before; };
   return {
     save: (a: api.Activity) => {
       const on = !a.saved; const b = patch(a.id, (x) => ({ ...x, saved: on, saves: Math.max(0, x.saves + (on ? 1 : -1)) }));
-      if (on) toast(`saved · ${a.label} is on your list`);
+      toast(on ? `added to your list` : "taken off your list");
       api.saveActivity(a.id, on).then(refresh).catch((e) => { qc.setQueryData(["activities"], b); toast(friendlyError(e)); });
     },
     went: async (place: { id: string; name: string; cover?: api.Cover }, label?: string | null, actId?: string) => {
@@ -47,12 +50,13 @@ export function useWent() {
       try {
         const visit = await api.placeCheckIn({ place_id: place.id, activity: label ?? null });
         refresh();
-        askPhoto({ visit, place: place.name, hasCover: !!place.cover });
+        // only ask for a photo when the place has none yet: yours becomes its cover. otherwise just cross it off
+        if (!place.cover) askPhoto({ visit, place: place.name, hasCover: false }); else toast(`crossed off · ${place.name} is on your passport`);
       } catch (e) { if (b) qc.setQueryData(["activities"], b); toast(friendlyError(e)); }
     },
     later: async (placeId: string, drop = false) => {
       qc.setQueryData(["wentNudges"], (old: api.WentNudge[] | undefined) => (old ?? []).filter((n) => n.id !== placeId));
-      try { await api.wentLater(placeId, drop); toast(drop ? "taken off your list" : "we'll ask again next week"); refresh(); } catch (e) { toast(friendlyError(e)); refresh(); }
+      try { await api.wentLater(placeId, drop); toast(drop ? "taken off your list" : "we'll check back next week"); refresh(); } catch (e) { toast(friendlyError(e)); refresh(); }
     },
   };
 }
@@ -84,7 +88,7 @@ function PhotoAsk({ ask, onClose }: { ask: Ask; onClose: () => void }) {
         <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2.5, borderColor: TOWN, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-8deg" }] }}>
           <Icon name="check" size={26} color={TOWN_INK} stroke={3} />
         </View>
-        <T size={22} weight="display" center asis>{ask.place} is on your passport</T>
+        <T size={22} weight="display" center asis>crossed off · {ask.place}</T>
         <T size={14} color={c.muted2} center style={{ maxWidth: 300 }}>
           {ask.hasCover ? "add a photo from it? it goes on your passport and helps people pick where to go." : "nobody's added a photo yet. yours becomes the cover, with your name on it."}
         </T>
@@ -114,8 +118,8 @@ export function WentNudge({ style }: { style?: object }) {
           <T size={13} weight="bold" color={c.muted2} onPress={() => w.later(n.id, true)}>remove</T>
         </Row>
       </View>
-      <Pressable accessibilityLabel={`I went to ${n.name}`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "#3a302c" : c.ink })}>
-        <Icon name="check" size={14} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>went</T>
+      <Pressable accessibilityLabel={`Cross ${n.name} off your list`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+        <Icon name="check" size={14} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>did it</T>
       </Pressable>
     </View>
   );
@@ -152,21 +156,41 @@ function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
           </Row>
         ) : meta ? <T size={12.5} color={c.muted2}>{meta}</T> : null}
         <Row gap={8} style={{ marginTop: 8 }}>
-          <Pressable accessibilityLabel={a.saved ? "On your list. Take it off" : "Save to your list"} accessibilityState={{ selected: a.saved }} onPress={() => w.save(a)} disabled={a.done}
-            style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1.5, borderColor: a.saved ? TOWN : c.line, backgroundColor: a.saved ? "rgba(221,150,69,0.14)" : pressed ? c.press : "transparent", opacity: a.done ? 0.45 : 1 })}>
-            <Icon name="save" size={15} color={a.saved ? TOWN_INK : c.ink} fill={a.saved ? TOWN_INK : undefined} /><T size={14} weight="bold" color={a.saved ? TOWN_INK : c.ink}>{a.saved ? "on your list" : "save"}</T>
-          </Pressable>
-          <Pressable accessibilityLabel={a.done ? "You did this. Log it again" : "I went"} onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)}
-            style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: a.done ? c.soft : pressed ? "#3a302c" : c.ink })}>
-            <Icon name="check" size={15} color={a.done ? c.ink : c.bg} stroke={2.8} /><T size={14} weight="bold" color={a.done ? c.ink : c.bg}>{a.done ? "went again" : "went"}</T>
-          </Pressable>
+          {a.done && !a.saved ? (
+            <>
+              <View style={{ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.soft }}>
+                <Icon name="check" size={15} color={TOWN_INK} stroke={2.8} /><T size={14} weight="bold" color={TOWN_INK}>crossed off</T>
+              </View>
+              <Pressable accessibilityLabel="Add it to your list again" onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 14, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+                <T size={14} weight="bold">again</T>
+              </Pressable>
+            </>
+          ) : a.saved ? (
+            <>
+              <Pressable accessibilityLabel="On your list. Take it off" onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: TOWN, backgroundColor: pressed ? c.press : "rgba(221,150,69,0.14)" })}>
+                <Icon name="save" size={14} color={TOWN_INK} fill={TOWN_INK} /><T size={13.5} weight="bold" color={TOWN_INK}>on your list</T>
+              </Pressable>
+              <Pressable accessibilityLabel="Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+                <Icon name="check" size={15} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>cross it off</T>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Pressable accessibilityLabel="Add to your list" onPress={() => w.save(a)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+                <Icon name="plus" size={15} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>add to my list</T>
+              </Pressable>
+              <Pressable accessibilityLabel="Already did it" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+                <T size={13.5} weight="bold">already did it</T>
+              </Pressable>
+            </>
+          )}
         </Row>
       </View>
     </View>
   );
 }
 
-const FILTERS: [string, string][] = [["all", "all"], ["mine", "my list"], ["done", "done"], ["outdoors", "outdoors"], ["gym", "gyms"], ["food", "food"], ["date", "date ideas"], ["rain", "rainy day"], ["fun", "nights out"]];
+const FILTERS: [string, string][] = [["all", "all"], ["mine", "on my list"], ["done", "crossed off"], ["farm", "farms"], ["outdoors", "outdoors"], ["gym", "gyms"], ["food", "food"], ["date", "date ideas"], ["rain", "rainy day"], ["fun", "nights out"]];
 
 /** The activities page on campus: your nudge, then everything to do, most popular first. */
 export function ActivitiesPage({ focus }: { focus?: string | null }) {
@@ -185,6 +209,7 @@ export function ActivitiesPage({ focus }: { focus?: string | null }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 130 }}>
       <WentNudge />
+      <QuestBanner />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
         {chips.map(([k, l]) => (
           <Pressable key={k} accessibilityState={{ selected: f === k }} onPress={() => setF(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 999, justifyContent: "center", borderWidth: 1.5, borderColor: f === k ? c.ink : c.line, backgroundColor: f === k ? c.ink : "transparent" }}>
@@ -193,7 +218,7 @@ export function ActivitiesPage({ focus }: { focus?: string | null }) {
         ))}
       </ScrollView>
       {q.isLoading ? <Loading kind="posts" /> : shown.length ? shown.map((a) => <ActivityCard key={a.id} a={a} lit={a.id === focus && f === "all"} />) : (
-        <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>{f === "mine" ? "nothing saved yet · tap save on anything below" : f === "done" ? "nothing ticked off yet" : "nothing here yet"}</T>
+        <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>{f === "mine" ? "nothing on your list yet · add anything below" : f === "done" ? "nothing crossed off yet" : "nothing here yet"}</T>
       )}
     </ScrollView>
   );

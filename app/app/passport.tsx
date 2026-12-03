@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TextInput } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui";
@@ -28,7 +28,9 @@ export default function PassportScreen() {
 function Passport() {
   const c = useColors();
   const { u, tab: tabIn } = useLocalSearchParams<{ u?: string; tab?: string }>();
-  const [tab, setTab] = useState<"been" | "want" | "list" | "board">(tabIn === "board" ? "board" : tabIn === "want" ? "want" : tabIn === "list" ? "list" : "been");
+  const [tab, setTab] = useState<"been" | "board">(tabIn === "board" ? "board" : "been");
+  // the list used to live here; it's its own page now
+  useEffect(() => { if (tabIn === "want" || tabIn === "list") router.replace("/list"); }, [tabIn]);
   const q = useQuery({ queryKey: ["passport", u ?? "me"], queryFn: () => api.passport(u) });
   const pp = q.data;
   const mine = !u;
@@ -45,26 +47,8 @@ function Passport() {
           </View>
         ))}
       </Row>
-      {mine ? <Segmented look="tabs" options={[["been", `been · ${pp.been.length}`], ["want", `to go · ${pp.want.length}`], ["list", "bucket list"], ["board", "board"]]} value={tab} onChange={setTab} /> : null}
-      {tab === "list" && mine ? <BucketList /> : tab === "board" && mine ? <Board full /> : tab === "want" && mine ? (
-        pp.want.length ? (
-          <View style={{ gap: 10 }}>
-            {pp.want.map((x) => (
-              <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-                <View style={{ width: 58, height: 58, borderRadius: 12, overflow: "hidden", backgroundColor: TOWN_FILL }}>{coverOf(x) ? <Image source={{ uri: coverOf(x)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <T size={15.5} weight="bold" asis lines={1}>{x.acts?.length ? x.acts[0].label : x.name}</T>
-                  <T size={12.5} color={c.muted2} asis lines={1}>{x.acts?.length ? [x.name, x.acts.length > 1 ? `+${x.acts.length - 1} more` : null].filter(Boolean).join(" · ") : [x.kind, x.area].filter(Boolean).join(" · ")}</T>
-                  <T size={12.5} weight="bold" color={c.muted} onPress={() => w.later(x.id, true)} style={{ marginTop: 2 }}>remove</T>
-                </View>
-                <Pressable accessibilityLabel={`I went to ${x.name}`} onPress={() => w.went({ id: x.id, name: x.name, cover: x.cover }, x.acts?.[0]?.label)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "#3a302c" : c.ink })}>
-                  <Icon name="check" size={14} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>went</T>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        ) : <Empty title="nothing saved yet" sub="tap save on any activity or place and it shows up here" />
-      ) : pp.been.length ? (
+      {mine ? <Segmented look="tabs" options={[["been", `been · ${pp.been.length}`], ["board", "board"]]} value={tab} onChange={setTab} /> : null}
+      {tab === "board" && mine ? <Board full /> : pp.been.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {pp.been.map((b, k) => (
             <View key={b.id} style={{ width: "48%", flexGrow: 1, borderRadius: 18, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
@@ -85,11 +69,11 @@ function Passport() {
         </View>
       ) : (
         <View style={{ gap: 12 }}>
-          <Empty title="no stamps yet" sub={mine ? "tap went on anything you've done and it's stamped here, with your photo if you add one" : "they haven't been anywhere yet"} />
+          <Empty title="no stamps yet" sub={mine ? "cross something off your list and it's stamped here" : "they haven't been anywhere yet"} />
           {mine ? <Button label="browse things to do" onPress={() => router.push("/campus?seg=activities")} /> : null}
         </View>
       )}
-      {mine && tab !== "board" ? <T size={13} weight="bold" color={c.muted2} center onPress={() => router.push("/campus?seg=places")}>browse places</T> : null}
+      {mine && tab !== "board" ? <T size={13} weight="bold" color={c.muted2} center onPress={() => router.push("/list")}>your list ›</T> : null}
     </Screen>
   );
 }
