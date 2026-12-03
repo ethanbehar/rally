@@ -218,6 +218,8 @@ export default function Home() {
   const [fresh2, setFresh2] = useState<{ swap: boolean; photo: boolean }>({ swap: false, photo: false });
   useEffect(() => { AsyncStorage.getItem("rally.seenButtons").then((v) => { const d = v ? JSON.parse(v) : {}; setFresh2({ swap: !d.swap, photo: !d.photo }); }).catch(() => setFresh2({ swap: true, photo: true })); }, []);
   const seen = (k: "swap" | "photo") => { if (!fresh2[k]) return; const next = { ...fresh2, [k]: false }; setFresh2(next); AsyncStorage.setItem("rally.seenButtons", JSON.stringify({ swap: !next.swap, photo: !next.photo })).catch(() => {}); };
+  const dot = <View style={{ position: "absolute", top: 0, right: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} />;
+  const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.82)", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" } as const;
   const bell = (ink: boolean) => (
     <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
       <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : "#fffdf6"} /></Nudge>
@@ -246,38 +248,23 @@ export default function Home() {
   const frost = scrollY.interpolate({ inputRange: [82, 126], outputRange: [0, 1], extrapolate: "clamp" });
   // the title stays while it's still over the photo; it only tucks away with the tab bar once the feed is under it
   const hideTitle = Animated.multiply(navHide, scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: "clamp" }));
-  const titleRow = (ink: boolean) => {
-    const col = ink ? c.ink : "#fffdf6";
-    const glow = ink ? { textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } } : { textShadowColor: "rgba(60,40,30,0.35)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
-    const mini = <View style={{ position: "absolute", top: 3, right: 1, width: 10, height: 10, borderRadius: 5, backgroundColor: c.rose, borderWidth: 2, borderColor: ink ? c.bg : "#fffdf6" }} />;
-    return (
-      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
-        <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
-        <View pointerEvents="box-none" style={{ flex: 1, flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-          <Pressable accessibilityLabel="Back to top" onPress={toTop}><T size={30} weight="display" color={col} style={glow}>rally</T></Pressable>
-          <Pressable accessibilityLabel={isAdmin.data ? "Switch school (admin)" : undefined} disabled={!isAdmin.data} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "baseline", gap: 6, flexShrink: 1 }}>
-            <T size={17} weight="display" asis lines={1} color={col} style={[glow, { opacity: ink ? 0.6 : 0.88, flexShrink: 1 }]}>{town ? "local" : school.data?.short_name ?? ""}</T>
-            {school.data && school.data.home === false ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, justifyContent: "center", backgroundColor: c.blue }}><T size={10} weight="black" color={c.ink}>admin view</T></View> : null}
-          </Pressable>
-        </View>
-        {town ? null : <>
-          <Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} hitSlop={6} style={({ pressed }) => ({ padding: 6, transform: [{ scale: pressed ? 0.9 : 1 }] })}><Icon name="box" size={23} color={col} />{fresh2.swap ? mini : null}</Pressable>
-          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} hitSlop={6} style={({ pressed }) => ({ padding: 6, transform: [{ scale: pressed ? 0.9 : 1 }] })}><Icon name="camera" size={24} color={col} />{fresh2.photo ? mini : null}</Pressable>
-        </>}
-        {bell(ink)}
-      </View>
-    );
-  };
   const titleBar = (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
       {/* once the feed is under the header, a soft cream wash keeps the logo and bell readable over whatever card is passing */}
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top - 12, 6) + 86, opacity: frost }}>
         <LinearGradient colors={[c.bg, c.bg, "rgba(250,246,238,0)"]} locations={[0, 0.55, 1]} style={{ flex: 1 }} />
       </Animated.View>
-      {/* one line: the goose, rally, the school, then swap, photo and the bell. drawn twice (cream over the photo, ink over the
-          frosted bar) and cross-faded; only the cream one takes touches */}
-      <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{titleRow(false)}</Animated.View>
-      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{titleRow(true)}</Animated.View>
+      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
+        <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
+        <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
+          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
+          <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
+        </Pressable>
+        <View>
+          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
+          <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: frost }}>{bell(true)}</Animated.View>
+        </View>
+      </View>
     </Animated.View>
   );
   const header = (
@@ -299,8 +286,18 @@ export default function Home() {
             <T size={14} weight="black">open your class space ›</T>
           </Pressable>
         ) : null}
+        <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
+          <Icon name="cap" size={24} color={c.ink} />
+          <Pressable accessibilityLabel={isAdmin.data ? "Switch school (admin)" : undefined} disabled={!isAdmin.data} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+            <T size={26} weight="display" asis>{school.data?.short_name ?? "campus"}</T>
+            {school.data && school.data.home === false ? <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.blue }}><T size={10.5} weight="black" color={c.ink}>admin view</T></View> : null}
+          </Pressable>
+          <View style={{ flex: 1 }} />
+          {town ? null : <><Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
+          <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable></>}
+        </Row>
         {/* for you: everything, picked for you. my clubs: only what the clubs you're in are putting on (the talk about it stays in social) */}
-        <Row gap={4} style={{ paddingHorizontal: 6, marginTop: 4 }}>
+        <Row gap={4} style={{ paddingHorizontal: 6, marginTop: -2 }}>
           {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => (
             <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
               style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
