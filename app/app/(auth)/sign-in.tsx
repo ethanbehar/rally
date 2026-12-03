@@ -22,6 +22,12 @@ export default function SignIn() {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [codeFocus, setCodeFocus] = useState(false);
+  // when the last code went out: "resend" waits a minute after it, counting down, so a slow email isn't chased by a
+  // second one (which also makes the first code stop working)
+  const [sentAt, setSentAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const wait = Math.max(0, 60 - Math.floor((now - sentAt) / 1000));
+  useEffect(() => { if (!sent || !wait) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [sent, wait > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
@@ -42,7 +48,7 @@ export default function SignIn() {
     if (link.email) return;
     AsyncStorage.getItem(PENDING).then((v) => {
       if (!v) return;
-      try { const p = JSON.parse(v); if (p.email && Date.now() - p.at < 15 * 60_000) { setEmail(p.email); setSent(true); } else AsyncStorage.removeItem(PENDING).catch(() => {}); } catch { /* ignore a bad save */ }
+      try { const p = JSON.parse(v); if (p.email && Date.now() - p.at < 15 * 60_000) { setEmail(p.email); setSent(true); setSentAt(p.at); setNow(Date.now()); } else AsyncStorage.removeItem(PENDING).catch(() => {}); } catch { /* ignore a bad save */ }
     }).catch(() => {});
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -60,7 +66,7 @@ export default function SignIn() {
     setBusy(true);
     // a school that isn't on rally yet goes to its waitlist instead of an error
     try { const chk = (await supabase.rpc("email_check", { e: email.trim().toLowerCase() })).data as { state?: string } | null; if (chk?.state === "waitlist") { setBusy(false); router.push(`/join?email=${encodeURIComponent(email.trim().toLowerCase())}`); return; } } catch { /* fall through to the normal sign-in */ }
-    try { await api.sendCode(email); setSent(true); AsyncStorage.setItem(PENDING, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })).catch(() => {}); }
+    try { await api.sendCode(email); setSent(true); setSentAt(Date.now()); setNow(Date.now()); setCode(""); AsyncStorage.setItem(PENDING, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })).catch(() => {}); }
     catch (e) { toast(friendlyError(e)); }
     finally { setBusy(false); }
   };
@@ -113,6 +119,9 @@ export default function SignIn() {
             </View>
             {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
             <MailButton email={email} />
+            <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={send} style={({ pressed }) => ({ height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+              <T size={14} weight="bold" color={wait ? c.muted : c.ink}>{wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
+            </Pressable>
             <Pressable onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
           </View>
         ) : (
