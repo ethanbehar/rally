@@ -38,9 +38,15 @@ export function TaskPreviewHost() {
   return (
     <Sheet open onClose={close}>
       {/* the map, with the task's spot on it */}
+      {!spot && !t.location_name && !t.from_name ? (
+        <View style={{ height: 44, borderRadius: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.blue }}>
+          <Icon name="globe" size={14} color={c.ink} /><T size={13} weight="bold">from anywhere</T><T size={12.5} color={c.muted2}>· no need to meet up</T>
+        </View>
+      ) : (
       <Pressable accessibilityLabel="See this task on the map" onPress={() => { close(); router.push(`/map?task=${t.id}`); }} style={{ height: 150, borderRadius: 16, overflow: "hidden" }}>
         <MapWindow place={t.location_name ?? t.from_name ?? t.title} kind={t.kind} label={t.kind === "pickup" ? t.from_name : t.location_name} to={t.kind === "pickup" ? t.to_name : null} at={spot} price={taskPay(t)} who={{ name, path: t.poster?.avatar_path ?? null }} />
       </Pressable>
+      )}
       <Row gap={8}>
         <Pressable onPress={() => { close(); router.push(`/u/${t.poster_id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
           <Avatar name={name} path={t.poster?.avatar_path} size={32} />

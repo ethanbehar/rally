@@ -37,8 +37,8 @@ export function MapWindow({ label, to, near, at, big, price, who }: { place?: st
       ) : (
         <>
           <View style={{ position: "absolute", left: 0, right: 0, top: mapH / 2 - 34, alignItems: "center" }}>
-            <View style={{ width: 46, height: 46, borderRadius: 13, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center", shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}><Icon name={!price || price.startsWith("$") ? "dollar" : "heart"} size={20} color="#6B4A1A" /></View>
-            {price ? <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{price}</T></View> : null}
+            <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center", shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}><Icon name={!price || price.startsWith("$") ? "dollar" : "heart"} size={20} color="#6B4A1A" /></View>
+            {price && price.startsWith("$") ? <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{price}</T></View> : null}
           </View>
           {label || !at ? (
             <View style={{ position: "absolute", left: "50%", top: mapH / 2 - 22, marginLeft: 32, maxWidth: 150, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.62)", justifyContent: "center" }}>

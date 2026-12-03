@@ -277,19 +277,29 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   const near = task.lat && task.lng ? ((locs.data ?? []) as any[]).filter((l) => Math.hypot((l.lat - task.lat!) * 111000, (l.lng - task.lng!) * 82000) < 400).map((l) => ({ name: l.user?.full_name ?? "a friend", path: l.user?.avatar_path ?? null })) : [];
   // starting within a couple of hours: the map takes the card, like the prototype's "right now" tasks
   const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : 9999;
-  const big = soon > -30 && soon <= 150;
   const where = placed(task as { lat?: number | null; lng?: number | null }, task.location_name, task.from_name);
   const spot = where.lat && where.lng ? { lat: where.lat, lng: where.lng } : null;
+  // no place at all (proofreading, anything done on a laptop): there's nowhere to show on a map, so no map
+  const remote = !spot && !task.location_name && !task.from_name;
+  const big = !remote && soon > -30 && soon <= 150;
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
   const meta = [task.due_at ? when(task.due_at) : roughWhen(task as any), task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
     <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }, big ? { borderRadius: 22, borderWidth: 0 } : null]} onLongPress={onMenu} onPress={() => openTaskPreview(task)}>
       <View style={big ? { paddingTop: 270, paddingHorizontal: 12, paddingBottom: 12 } : undefined}>
-      <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} who={{ name, path: task.poster?.avatar_path ?? null }} />
-      <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      {remote ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, paddingHorizontal: 14, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.blue }}>
+          <Icon name="globe" size={14} color={c.ink} /><T size={13} weight="bold">from anywhere</T><T size={12.5} color={c.muted2}>· no need to meet up</T>
+        </View>
+      ) : (
+        <>
+          <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} who={{ name, path: task.poster?.avatar_path ?? null }} />
+          <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        </>
+      )}
       <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
         ? { paddingTop: 22, borderRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
-        : { marginTop: 92, borderTopLeftRadius: 12, borderTopRightRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>
+        : { marginTop: remote ? 44 : 92, borderTopLeftRadius: 12, borderTopRightRadius: 12, shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>
       {big ? <View style={{ position: "absolute", left: 14, top: -22, paddingHorizontal: 14, height: 36, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.butter, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Icon name="walk" size={15} color="#4E4440" /><T size={15.5} weight="bold" color="#4E4440" asis>{soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · nearby</T></View> : null}
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>

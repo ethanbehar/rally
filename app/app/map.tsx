@@ -106,8 +106,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const tuckP = useMemo(() => h.interpolate({ inputRange: [TUCK, PEEK], outputRange: [1, 0], extrapolate: "clamp" }), [h, TUCK, PEEK]);   // 1 when the card is down to just its search pill
   const at = useRef(PEEK);                       // where the sheet is resting
   const isOpen = useRef(false);
+  const [tucked, setTucked] = useState(false);   // down to its slim bar
+  const openAt = useRef(0);                      // how tall the open card was, so a tucked one comes back to that
   const [full, setFull] = useState(false);       // the list inside only scrolls once the sheet is all the way up
-  const settle = (to: number) => { at.current = to; isOpen.current = to >= OPEN; setFull(to >= FULL); Animated.spring(h, { toValue: to, useNativeDriver: false, speed: 16, bounciness: 5 }).start(); };
+  const settle = (to: number) => { at.current = to; isOpen.current = to >= OPEN; setFull(to >= FULL); setTucked(to <= TUCK); if (to > PEEK) openAt.current = to; Animated.spring(h, { toValue: to, useNativeDriver: false, speed: 16, bounciness: 5 }).start(); };
   const snap = (open: boolean) => settle(open ? Math.max(OPEN, at.current) : PEEK);
   const drag = useRef({ y: 0, t: 0, from: PEEK, on: false, last: 0, lastT: 0, v: 0, top: true });
   const scrollTop = useRef(0);
@@ -126,10 +128,12 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   };
   const endDrag = (tapToggles: boolean) => {
     const d = drag.current;
-    if (!d.on) { if (tapToggles) settle(at.current >= OPEN ? PEEK : OPEN); return; }
+    if (!d.on) { if (tapToggles) settle(detail ? (at.current <= TUCK ? openAt.current || OPEN : TUCK) : at.current >= OPEN ? PEEK : OPEN); return; }
     d.on = false;
     const here = d.from - (d.last - d.y), aim = here - d.v * 220;   // a flick carries about a fifth of a second further
-    settle(RESTS.reduce((b, r) => (Math.abs(r - aim) < Math.abs(b - aim) ? r : b), RESTS[0]));
+    // with something open (a person, an event, a task) there's no half-way rest: pushed down it goes straight to the slim bar
+    const rests = detail ? [TUCK, openAt.current || OPEN, FULL] : RESTS;
+    settle(rests.reduce((b, r) => (Math.abs(r - aim) < Math.abs(b - aim) ? r : b), rests[0]));
   };
   const handle = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, true), onTouchEnd: () => endDrag(true), onTouchCancel: () => endDrag(false) };
   const grip = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, true), onTouchEnd: () => endDrag(false), onTouchCancel: () => endDrag(false) };
@@ -261,7 +265,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {(layers.events ? today : []).filter((e) => e.lat && e.lng).map((e) => (
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ width: 52, height: 52, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+              <View style={{ borderRadius: 14, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
               <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
             </View>
           </Marker>
@@ -269,8 +273,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng).map((t) => (
           <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); snap(true); }}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 3, borderColor: "#f3ece0", backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(t as any).startsWith("$") ? "dollar" : "heart"} size={22} color="#6B4A1A" /></View>
-              <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{taskPay(t as any)}</T></View>
+              <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center", shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><Icon name={taskPay(t as any).startsWith("$") ? "dollar" : "heart"} size={22} color="#6B4A1A" /></View>
+              {taskPay(t as any).startsWith("$") ? <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{taskPay(t as any)}</T></View> : null}
             </View>
           </Marker>
         ))}
@@ -278,7 +282,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           const st = PIN_STOPS.find((s) => s.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind))!;
           return (
             <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onPress={() => { clear(); setPinSel(p.id); snap(true); }}>
-              <View style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 2.5, borderColor: "#f3ece0", backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={18} color="#4E4440" /></View>
+              <View style={{ width: 36, height: 36, borderRadius: 18, shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={18} color="#4E4440" /></View>
             </Marker>
           );
         })}
@@ -365,7 +369,19 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         </Pressable>
         </Animated.View>
         </View>
-        <View {...body} style={{ flex: 1 }}>
+        {/* tucked with something open: one centred line saying what it is. tap it and the card comes back up */}
+        {detail ? (
+          <Animated.View pointerEvents={tucked ? "auto" : "none"} style={{ position: "absolute", top: 12, left: 52, right: 52, height: 48, opacity: tuckP }}>
+            <Pressable accessibilityLabel="Open the card" onPress={() => settle(openAt.current || OPEN)} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 }}>
+              {who ? <Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} size={32} />
+                : ev ? <Icon name="cal" size={17} color={c.ink} />
+                : selectedTask ? <Icon name={taskPay(selectedTask as any).startsWith("$") ? "dollar" : "heart"} size={17} color={c.ink} />
+                : <Icon name="pin" size={17} color={c.ink} />}
+              <T size={16.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{who ? who.user?.full_name : ev ? ev.title : selectedTask ? selectedTask.title : selectedPin?.body ?? "pin"}</T>
+            </Pressable>
+          </Animated.View>
+        ) : null}
+        <Animated.View {...body} style={{ flex: 1, opacity: detail ? tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) : 1 }}>
         <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 60 + insets.bottom, gap: 12 }}>
           {!q.trim() && rec.recent.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
@@ -533,7 +549,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </>
           )}
         </ScrollView>
-        </View>
+        </Animated.View>
       </Animated.View>
       </Animated.View>
 
