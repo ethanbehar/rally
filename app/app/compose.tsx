@@ -237,6 +237,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const [where, setWhere] = useState<WhereVal>({ place: "", dir: "" });
   const [dur, setDur] = useState<number | null>(30);
   const [pay, setPay] = useState(15);
+  const [drop, setDrop] = useState<string | null>(null);   // null = not a pickup
   const [other, setOther] = useState(false);
   const [reward, setReward] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
@@ -256,7 +257,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
       const here = await Promise.race([currentSpot().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
       const photo_paths = await Promise.all(photos.map((p) => uploadImage("media", p, "tasks")));
       created = await api.postTask({
-        title: title.trim(), details: body.trim() || undefined, kind: "service", pay_cents: other ? 0 : pay * 100, reward_text: other ? reward.trim() : null,
+        title: title.trim(), details: body.trim() || undefined, kind: drop?.trim() ? "pickup" : "service", ...(drop?.trim() ? { from_name: where.place.trim() || undefined, to_name: drop.trim() } : {}), pay_cents: other ? 0 : pay * 100, reward_text: other ? reward.trim() : null,
         est_minutes: dur, long_term: dur === null, due_at: when.at ? when.at.toISOString() : undefined, when_hint: when.at ? null : when.hint ?? null, lat: here?.lat, lng: here?.lng, ...(spotFor(where.place) ?? {}),
         location_name: where.place.trim() || undefined, directions: where.dir.trim() || null, photo_paths,
       });
@@ -292,6 +293,19 @@ function TaskForm({ frame, report, restore }: FormProps) {
       <WhenField value={when} onChange={setWhen} rough />
       <Hair />
       <WhereField value={where} onChange={setWhere} note="exact spot only shared once someone takes it" />
+      {/* a pickup has two ends: where to get it (above) and where it goes */}
+      {drop === null ? (
+        <Pressable accessibilityRole="button" onPress={() => setDrop("")} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingLeft: 16, paddingRight: 12 }}>
+          <Icon name="plus" size={13} color={c.muted2} stroke={2.6} /><T size={13} weight="bold" color={c.muted2}>add a drop-off (grab something and bring it somewhere)</T>
+        </Pressable>
+      ) : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
+          <Icon name="send" size={15} color={c.muted2} />
+          <TextInput accessibilityLabel="Drop off at" value={drop} onChangeText={(t) => setDrop(t.slice(0, 48))} placeholder="drop off at · e.g. Barton Hall" placeholderTextColor={c.ph} autoFocus
+            style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
+          <Pressable accessibilityLabel="Remove the drop-off" hitSlop={10} onPress={() => setDrop(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
+        </View>
+      )}
       {!more ? (
         <>
           <Hair />
