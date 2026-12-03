@@ -267,14 +267,7 @@ export default function Home() {
           {town ? null : <><Pressable accessibilityLabel="Move-out swap" onPress={() => { seen("swap"); router.push("/swap"); }} style={({ pressed }) => ({ ...roundBtn, marginRight: 3, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="box" size={18} color={c.ink} />{fresh2.swap ? dot : null}</Pressable>
           <Pressable accessibilityLabel="Submit a photo of the week" onPress={() => { seen("photo"); setPhotoOpen(true); }} style={({ pressed }) => ({ ...roundBtn, transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="camera" size={19} color={c.ink} />{fresh2.photo ? dot : null}</Pressable></>}
         </Row>
-        <Row gap={4} style={{ paddingHorizontal: 6, marginTop: -2 }}>
-          {([["you", "for you"], ["near", "nearby"]] as const).map(([k, label]) => (
-            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
-              style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
-              <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
-            </Pressable>
-          ))}
-        </Row>
+        {/* one feed. "nearby" used to be a second tab here; the feed already leans on what's close, and the map is the place for near-me */}
         {(town ? [] : hosting).map((h) => (
           <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: 18, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
             <View style={{ borderRadius: 15, borderWidth: 2, borderColor: c.card }}>

@@ -5,7 +5,8 @@ import { T } from "@/components/ui";
 import { UpDown } from "@/components/compose/kit";
 import { useColors } from "@/lib/theme";
 
-export const DURS: [number | null, string][] = [[15, "15m"], [30, "30m"], [60, "1h"], [120, "2h"], [180, "3h"], [240, "½ day"], [null, "long-term"]];
+const NO_SCROLL = { dataSet: { noscroll: "1" } } as object;
+export const DURS: [number | null, string][] = [[15, "15m"], [30, "30m"], [60, "1h"], [120, "2h"], [180, "3h"], [240, "½ day"], [480, "all day"]];   // an ongoing job (weekly dog walks, a semester of tutoring) is a different thing from a task and isn't offered here
 const W = 58;
 
 /** A strip of durations under a fixed center mark: drag it sideways or tap one, and it snaps. */
@@ -34,7 +35,7 @@ export function DurWheel({ value, onChange }: { value: number | null; onChange: 
     onPanResponderRelease: () => { Animated.spring(tx, { toValue: -(cur.current * W + W / 2), useNativeDriver: false, speed: 16, bounciness: 6 }).start(); setTimeout(() => { moved.current = false; }, 250); },
   }), [onChange, tx]);
   return (
-    <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`How long, ${DURS[idx][1]}`} style={{ width: 176, height: 44, overflow: "hidden" }}>
+    <View {...pan.panHandlers} {...NO_SCROLL} accessibilityRole="adjustable" accessibilityLabel={`How long, ${DURS[idx][1]}`} style={{ width: 176, height: 44, overflow: "hidden" }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 88, height: 44, flexDirection: "row", transform: [{ translateX: tx }] }}>
         {DURS.map(([m, label], i) => {
           const on = i === idx;
@@ -81,7 +82,7 @@ export function PayAmount({ dollars, onDollars, onOther, min = 5, max = 500 }: {
   const txt = String(dollars);
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Animated.View {...pan.panHandlers} style={{ alignItems: "flex-end", transform: [{ translateY: y }] }}>
+      <Animated.View {...pan.panHandlers} {...NO_SCROLL} style={{ alignItems: "flex-end", transform: [{ translateY: y }] }}>
         <View style={{ flexDirection: "row", alignItems: "baseline" }}>
           <T size={30} weight="display" color={c.money}>$</T>
           <TextInput accessibilityLabel="Amount in dollars" value={txt} keyboardType="number-pad" selectTextOnFocus maxLength={3}

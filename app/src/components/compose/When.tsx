@@ -1,6 +1,6 @@
 // "when": now, or a time picked on the prototype's calendar tiles and clock dial. Events can also set an end.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, PanResponder, Pressable, View } from "react-native";
+import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T, useToast } from "@/components/ui";
 import { useColors } from "@/lib/theme";
@@ -15,6 +15,8 @@ export const dayLabel = (d: Date) => `${DOW[d.getDay()]}, ${MON[d.getMonth()]} $
 const durText = (ms: number) => { const m = Math.round(ms / 60000); const h = Math.floor(m / 60), r = m % 60; return [h ? `${h} hr` : "", r ? `${r} min` : ""].filter(Boolean).join(" ") || "0 min"; };
 const nextSlot = () => new Date(Math.ceil((Date.now() + 30 * 60000) / (15 * 60000)) * 15 * 60000);
 
+// a control you drag (a dial, a wheel) keeps the gesture: the page behind it must not scroll with your finger
+export const NO_SCROLL = { dataSet: { noscroll: "1" } } as object;
 export type Hint = "tonight" | "tomorrow" | "week" | "anytime";
 export type When = { at: Date | null; end?: Date | null; hint?: Hint | null };
 export const HINTS: [Hint, string][] = [["tonight", "tonight"], ["tomorrow", "tomorrow"], ["week", "this week"], ["anytime", "anytime"]];
@@ -55,18 +57,19 @@ export function WhenField({ value, onChange, event, rough }: { value: When; onCh
         </View>
       </View>
       {rough && !at ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          <T size={12.5} color={c.muted2} style={{ alignSelf: "center", marginRight: 2 }}>or roughly</T>
+        // one slim line; it slides sideways on a narrow phone instead of wrapping onto a second row
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -2 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, alignItems: "center" }}>
+          <T size={12} color={c.muted2} style={{ marginRight: 2 }}>or</T>
           {HINTS.map(([k, label]) => {
             const on = value.hint === k;
             return (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange({ at: null, end: null, hint: on ? null : k })}
-                style={{ height: 32, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
-                <T size={13} weight="bold" color={on ? c.bg : c.ink}>{label}</T>
+                style={{ height: 28, paddingHorizontal: 10, borderRadius: 9, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
+                <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{label}</T>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       ) : null}
       {open && at ? <SchedPanel value={value} onChange={onChange} event={event} onDone={() => setOpen(false)} /> : null}
     </View>
@@ -178,7 +181,11 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
           </View>
         </View>
       </View>
-      <Pressable onPress={() => { setDone(true); setTimeout(() => { setDone(false); onDone(); }, 260); }}
+      <Pressable onPress={() => {
+          // a tick, then the panel folds back up the way it opened before it goes
+          setDone(true);
+          setTimeout(() => Animated.timing(pop, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { setDone(false); onDone(); }), 180);
+        }}
         style={{ marginHorizontal: 12, marginBottom: 12, height: 46, borderRadius: 12, borderWidth: 1.5, borderColor: done ? c.ink : c.grey2, backgroundColor: done ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
         {done ? <Icon name="check" size={18} color={c.bg} stroke={3} /> : <T size={14} weight="bold">done</T>}
       </Pressable>
@@ -212,7 +219,7 @@ function Dial({ step, onStep, arc }: { step: number; onStep: (s: number) => void
   const hr = Math.floor(step / 4) || 12;
   const mn = String((step % 4) * 15).padStart(2, "0");
   return (
-    <View ref={box} {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel="time" style={{ width: S, height: S, borderRadius: S / 2, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
+    <View ref={box} {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel="time" {...NO_SCROLL} style={{ width: S, height: S, borderRadius: S / 2, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
       {arc ? Array.from({ length: Math.max(1, Math.round(arc.span)) }, (_, i) => {
         const a = (((arc.from + i) % 48) * 7.5 * Math.PI) / 180;
         return <View key={i} pointerEvents="none" style={{ position: "absolute", left: S / 2 + Math.sin(a) * (S / 2 - 6) - 5, top: S / 2 - Math.cos(a) * (S / 2 - 6) - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: "#e3a0a8" }} />;
@@ -248,7 +255,7 @@ function Readout({ text, onStep }: { text: string; onStep: (dir: 1 | -1) => void
     onPanResponderMove: (_, g) => { const n = Math.trunc(-g.dy / 14); while (acc.current < n) { acc.current++; onStep(1); } while (acc.current > n) { acc.current--; onStep(-1); } },
   }), [onStep]);
   return (
-    <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`time ${text}, drag up or down`} style={{ alignItems: "center", gap: 2, marginVertical: -4, paddingHorizontal: 6, paddingVertical: 2 }}>
+    <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`time ${text}, drag up or down`} {...NO_SCROLL} style={{ alignItems: "center", gap: 2, marginVertical: -4, paddingHorizontal: 6, paddingVertical: 2 }}>
       <Pressable accessibilityLabel="Later" hitSlop={6} onPress={() => onStep(1)}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.grey2} stroke={2.6} /></View></Pressable>
       <Animated.Text style={{ fontFamily: "Outfit_700Bold", fontSize: 34, lineHeight: 36, color: c.ink, fontVariant: ["tabular-nums"], }}>{text}</Animated.Text>
       <Pressable accessibilityLabel="Earlier" hitSlop={6} onPress={() => onStep(-1)}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.grey2} stroke={2.6} /></View></Pressable>

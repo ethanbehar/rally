@@ -1,0 +1,32 @@
+// Placing a spot the way a ride app does: the pin stays in the middle and you drag the map under it.
+import { useRef } from "react";
+import { View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { MapView } from "@/components/Map";
+import { T } from "@/components/ui";
+import { useColors } from "@/lib/theme";
+
+export type Spot = { lat: number; lng: number };
+
+/** `start` is where the map opens (changing it re-centres the map). `onMove` gets the spot under the pin each time
+ *  the map comes to rest. */
+export function PlaceMap({ start, onMove, color, label, height = 150 }: { start: Spot; onMove: (s: Spot) => void; color?: string; label?: string; height?: number }) {
+  const c = useColors();
+  const born = useRef(Date.now());
+  return (
+    <View {...({ dataSet: { noscroll: "1" } } as object)} style={{ height, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+      <MapView key={`${start.lat.toFixed(5)},${start.lng.toFixed(5)}`} {...({ dark: true } as object)} style={{ flex: 1 }} zoomEnabled
+        initialRegion={{ latitude: start.lat, longitude: start.lng, latitudeDelta: 0.004, longitudeDelta: 0.004 }}
+        onRegionChangeComplete={(r) => { if (Date.now() - born.current > 600) onMove({ lat: r.latitude, lng: r.longitude }); }} />
+      {/* the pin: its tip sits exactly on the middle of the map */}
+      <View pointerEvents="none" style={{ position: "absolute", left: "50%", top: "50%", marginLeft: -19, marginTop: -45, alignItems: "center" }}>
+        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: color ?? c.pink, alignItems: "center", justifyContent: "center", shadowColor: "#1e1612", shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}><Icon name="pin" size={16} color="#4E4440" /></View>
+        <View style={{ width: 3, height: 7, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: "#fffdf6" }} />
+      </View>
+      <View pointerEvents="none" style={{ position: "absolute", left: 10, bottom: 10, right: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        {label ? <View style={{ flexShrink: 1, height: 26, paddingLeft: 8, paddingRight: 10, borderRadius: 9, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="pin" size={12} color="#4E4440" /><T size={12} weight="bold" color="#4E4440" asis lines={1}>{label}</T></View> : <View />}
+        <View style={{ height: 26, paddingHorizontal: 9, borderRadius: 9, backgroundColor: "rgba(30,20,15,0.6)", justifyContent: "center" }}><T size={11.5} weight="bold" color="#fffdf6">drag the map to move the pin</T></View>
+      </View>
+    </View>
+  );
+}
