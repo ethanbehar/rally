@@ -10,11 +10,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Ctx>({ session: null, ready: false });
   const qc = useQueryClient();
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setState({ session: data.session, ready: true }));
+    let who: string | null | undefined;   // undefined until we know who's signed in
+    supabase.auth.getSession().then(({ data }) => { if (who === undefined) who = data.session?.user.id ?? null; setState({ session: data.session, ready: true }); });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       setState({ session, ready: true });
-      // a different person (or nobody) is signed in now: drop everything cached for the last one
-      if (event === "SIGNED_OUT" || event === "SIGNED_IN") qc.clear();
+      // only when a different person (or nobody) is signed in: drop everything cached for the last one. the auth
+      // library also says "signed in" every time the app comes back to the front, for the same person; wiping the
+      // cache then is what flashed the feed back to empty cards on reopening
+      const id = session?.user.id ?? null;
+      if ((event === "SIGNED_OUT" || event === "SIGNED_IN") && who !== undefined && id !== who) qc.clear();
+      if (event === "SIGNED_OUT" || event === "SIGNED_IN" || event === "INITIAL_SESSION") who = id;
     });
     return () => sub.subscription.unsubscribe();
   }, [qc]);
