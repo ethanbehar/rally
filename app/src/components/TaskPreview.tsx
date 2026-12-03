@@ -44,7 +44,7 @@ export function TaskPreviewHost() {
         </View>
       ) : (
       <Pressable accessibilityLabel="See this task on the map" onPress={() => { close(); router.push(`/map?task=${t.id}`); }} style={{ height: 150, borderRadius: 16, overflow: "hidden" }}>
-        <MapWindow place={t.location_name ?? t.from_name ?? t.title} kind={t.kind} label={t.kind === "pickup" ? t.from_name : t.location_name} to={t.kind === "pickup" ? t.to_name : null} at={spot} price={taskPay(t)} who={{ name, path: t.poster?.avatar_path ?? null }} />
+        <MapWindow place={t.location_name ?? t.from_name ?? t.title} kind={t.kind} label={t.kind === "pickup" ? t.from_name : t.location_name} to={t.kind === "pickup" ? t.to_name : null} at={spot} strip={150} price={taskPay(t)} who={{ name, path: t.poster?.avatar_path ?? null }} />
       </Pressable>
       )}
       <Row gap={8}>

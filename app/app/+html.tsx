@@ -19,6 +19,8 @@ const CSS = [
   "html:has(.rs) .rs{height:auto!important;min-height:100vh;min-height:100dvh;overflow:visible!important}",
   // only the thing actually under the finger dims: a card must not dim when a button inside it is pressed
   "[role=button]:not([aria-disabled=true]):active:not(:has([role=button]:active,[role=link]:active,[role=tab]:active,[tabindex=\"0\"]:active)),[role=tab]:active,[role=link]:active:not(:has([role=button]:active,[tabindex=\"0\"]:active)),[tabindex=\"0\"]:not(input):not(textarea):active:not(:has([role=button]:active,[role=link]:active,[tabindex=\"0\"]:active)){filter:brightness(.97);opacity:.94;transition:opacity .08s,filter .08s}",
+  // a map is something you drag, not a button: it never dims under your finger
+  ".leaflet-container:active,.mk-map-view:active,[data-map]:active{filter:none!important;opacity:1!important}",
   "svg{stroke-linecap:round;stroke-linejoin:round}",
   // dials, wheels and the map you place a pin on: dragging them must not also scroll the page underneath
   "[data-noscroll],[data-noscroll] *{touch-action:none}",

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Linking, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
+import { TaskPin } from "@/components/MiniMap";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners } from "@/components/ui";
@@ -275,10 +276,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         ))}
         {(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng).map((t) => (
           <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); settle(SMALL); }}>
-            <View style={{ alignItems: "center" }}>
-              <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center", shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><Icon name={taskPay(t as any).startsWith("$") ? "dollar" : "heart"} size={22} color="#6B4A1A" /></View>
-              {taskPay(t as any).startsWith("$") ? <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{taskPay(t as any)}</T></View> : null}
-            </View>
+            <TaskPin big price={taskPay(t as any)} />
           </Marker>
         ))}
         {(layers.pins ? pins.data ?? [] : []).map((p) => {

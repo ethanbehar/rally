@@ -4,17 +4,34 @@ import { MapView } from "./Map";
 import { Avatar, T } from "./ui";
 
 
+/** A task on a map: the price in a small cream pill with a point under it (a heart when it's a favour, not cash). */
+export function TaskPin({ price, big }: { price?: string; big?: boolean }) {
+  const cash = !price || price.startsWith("$");
+  const h = big ? 30 : 26;
+  return (
+    <View style={{ alignItems: "center", ...({ filter: "drop-shadow(0 3px 6px rgba(20,14,10,0.38))" } as object) }}>
+      <View style={{ height: h, minWidth: h, paddingHorizontal: cash ? (big ? 11 : 9) : 0, borderRadius: h / 2, backgroundColor: "#fffdf6", alignItems: "center", justifyContent: "center", zIndex: 1 }}>
+        {cash ? <T size={big ? 14.5 : 13} weight="black" color="#4E4440" asis>{price || "$"}</T> : <Icon name="heart" size={big ? 15 : 13} color="#c8878b" solid stroke={2.4} />}
+      </View>
+      <View style={{ width: 9, height: 9, marginTop: -5, borderRadius: 2, backgroundColor: "#fffdf6", transform: [{ rotate: "45deg" }] }} />
+    </View>
+  );
+}
+
 /** The map strip at the top of a task card. */
 const CAMPUS = { lat: 42.7302, lng: -73.6788 };
 
-export function MapWindow({ label, to, near, at, big, price, who }: { place?: string; kind?: string; label?: string | null; to?: string | null; near?: { name: string; path: string | null }[]; at?: { lat: number; lng: number } | null; big?: boolean; price?: string; who?: { name: string; path: string | null } }) {
+export function MapWindow({ near, at, big, price, who, strip = 92 }: { strip?: number; place?: string; kind?: string; label?: string | null; to?: string | null; near?: { name: string; path: string | null }[]; at?: { lat: number; lng: number } | null; big?: boolean; price?: string; who?: { name: string; path: string | null } }) {
   // always the real night map, the same one the full map draws, centred on the task's spot (or on campus when the
   // task doesn't say where). the marker is the same paid-task marker the full map uses.
   const mapH = big ? 300 : 132;
   const spot = at ?? CAMPUS;
+  // where the marker's point sits in the strip that shows above the card
+  const PIN_X = 46, PIN_H = 31, tipY = Math.round(strip / 2 + PIN_H / 2);
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#3f4a5c", overflow: "hidden" }}>
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: mapH }}>
+      {/* the map is drawn oversized and slid across so that its centre (the task's spot) lands under the marker */}
+      <View style={big ? { position: "absolute", top: 0, left: 0, right: 0, height: mapH } : { position: "absolute", top: tipY - 140, height: 280, width: "200%", right: -PIN_X }}>
         <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false} region={{ latitude: spot.lat, longitude: spot.lng, latitudeDelta: at ? 0.005 : 0.009, longitudeDelta: at ? 0.005 : 0.009 }} />
       </View>
       {/* tap for the full map: just the expand arrows, no label or pill */}
@@ -30,17 +47,9 @@ export function MapWindow({ label, to, near, at, big, price, who }: { place?: st
           </View>
         </View>
       ) : (
-        <>
-          <View style={{ position: "absolute", left: 0, right: 0, top: mapH / 2 - 34, alignItems: "center" }}>
-            <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center", shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}><Icon name={!price || price.startsWith("$") ? "dollar" : "heart"} size={20} color="#6B4A1A" /></View>
-            {price && price.startsWith("$") ? <View style={{ marginTop: -8, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "#f3ece0" }}><T size={10.5} weight="bold" color="#6B4A1A">{price}</T></View> : null}
-          </View>
-          {label || !at ? (
-            <View style={{ position: "absolute", left: "50%", top: mapH / 2 - 22, marginLeft: 32, maxWidth: 150, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.62)", justifyContent: "center" }}>
-              <T size={12} weight="bold" color="#fffdf6" asis lines={1}>{label ? label + (to ? "  →  " + to : "") : "on campus"}</T>
-            </View>
-          ) : null}
-        </>
+        /* the price is the marker: one small pill off to the left, its point on the task's spot. (where it is, in
+           words, is already on the card underneath) */
+        <View style={{ position: "absolute", left: PIN_X - 40, width: 80, top: tipY - PIN_H, alignItems: "center" }}><TaskPin price={price} /></View>
       )}
       {near?.length ? (
         <View style={{ position: "absolute", left: 10, top: 10, height: 26, paddingLeft: 3, paddingRight: 9, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.9)", flexDirection: "row", alignItems: "center", gap: 5 }}>
