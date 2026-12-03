@@ -2,10 +2,11 @@
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
+import { friendlyError } from "@/lib/supabase";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Row, Screen, Segmented, T } from "@/components/ui";
+import { Avatar, Row, Screen, Segmented, T, useToast } from "@/components/ui";
 import { useActiveTasks, useBalance, useLedger, useMe } from "@/hooks/data";
 import { ago } from "@/lib/format";
 import { dollars , taskPay } from "@/lib/taskFlow";
@@ -20,6 +21,8 @@ export default function Money() {
   const ledger = useLedger();
   const [filter, setFilter] = useState<Filter>("all");
   const dues = useQuery({ queryKey: ["myDues"], queryFn: api.myDues });
+  const card = useQuery({ queryKey: ["savedCard"], queryFn: api.savedCard });
+  const toast = useToast();
   const held = (useActiveTasks().data ?? []).filter((t) => t.poster_id === me.data?.id);
   const rows = ((ledger.data ?? []) as any[]).filter((l) => (filter === "earned" ? l.amount_cents > 0 : filter === "spent" ? l.amount_cents < 0 : true));
   const label = (l: any) => (l.note ?? l.memo ?? String(l.kind ?? "").replace(/_/g, " ")) as string;
@@ -39,6 +42,14 @@ export default function Money() {
         <View style={{ flex: 1 }}><T size={14.5} weight="bold">{me.data?.verified ? "your bank" : "get verified to cash out"}</T><T size={12} color={c.muted2}>{me.data?.verified ? "standard transfers" : "a quick id check, once"}</T></View>
         <T size={13} weight="bold" color={c.muted2}>{me.data?.verified ? "change" : "start"}</T>
       </Pressable>
+      {/* the card kept from the last task you paid for: posting holds money on it in one tap */}
+      {card.data ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+          <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={17} color={c.ink} /></View>
+          <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{api.cardName(card.data)}</T><T size={12} color={c.muted2}>saved for paying tasks · no card form when you post</T></View>
+          <T size={13} weight="bold" color={c.danger} onPress={async () => { try { await api.forgetCard(card.data!.id); await card.refetch(); toast("card removed"); } catch (e) { toast(friendlyError(e)); } }}>remove</T>
+        </View>
+      ) : null}
       <Pressable onPress={() => router.push("/services")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
         <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={17} color={c.ink} /></View>
         <View style={{ flex: 1 }}><T size={14.5} weight="bold">offer a service</T><T size={12} color={c.muted2}>tutoring, photos, haircuts · people book a time and pay you here</T></View>

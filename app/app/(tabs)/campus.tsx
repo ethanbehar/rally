@@ -436,7 +436,7 @@ export default function Campus() {
           </Row></Appear>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4, marginBottom: 8 }}>
             <T size={12.5} weight="bold" color={c.muted2}>also</T>
-            {([["study spots", "/study"], ["hours on campus", "#hours"], ["opportunities", "/opportunities"], ["find people", "#people"], ["move-out swap", "/market?kind=item"], ["start an org", "/org/new"]] as const).map(([l, to]) => (
+            {([["study spots", "/study"], ["hours on campus", "#hours"], ["opportunities", "/opportunities"], ["find people", "#people"], ["move-out swap", "/market?kind=item"], ["start an org", "/org/new"], ["campus guide", "/guide"]] as const).map(([l, to]) => (
               <Pressable key={l} onPress={() => (to === "#hours" ? setHoursOpen(true) : to === "#people" ? setSeg("people") : router.push(to as never))} style={{ height: 30, paddingHorizontal: 11, borderRadius: 9, backgroundColor: c.soft, justifyContent: "center" }}>
                 <T size={12.5} weight="bold">{l}</T>
               </Pressable>

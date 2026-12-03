@@ -41,7 +41,7 @@ const saveDrafts = (d: Draft[]) => AsyncStorage.setItem(DRAFTS, JSON.stringify(d
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 /** What each form hands the frame: its body, and how the bar at the bottom should read. */
-type Bar = { label: string; ready: boolean; busy: boolean; onPost: () => void; onSchedule: () => void; scheduled: boolean };
+type Bar = { label: string; ready: boolean; busy: boolean; onPost: () => void; onSchedule: () => void; scheduled: boolean; note?: string };
 type FormProps = { frame: (body: ReactNode, bar: Bar) => ReactNode; report: (t: { title: string; body: string }) => void; restore: Draft | null };
 
 export default function Compose() {
@@ -91,6 +91,8 @@ export default function Compose() {
           {showDrafts ? <DraftList drafts={drafts} kind={kind} onBack={() => setShowDrafts(false)} onPick={(d) => { setKind(d.kind); setRestore(d); setShowDrafts(false); const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} onDelete={(d) => { const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} /> : body}
         </ScrollView>
       </View>
+      {/* what pressing post will do with your money, said right above the button */}
+      {bar.note ? <T size={12} weight="semi" color={c.muted2} asis center style={{ marginBottom: -4 }}>{bar.note}</T> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable accessibilityLabel={`Drafts${drafts.length ? `, ${drafts.length}` : ""}`} onPress={() => setShowDrafts(!showDrafts)}
           style={{ width: 52, minHeight: 48, borderRadius: 14, backgroundColor: showDrafts ? c.grey1 : c.soft, alignItems: "center", justifyContent: "center" }}>
@@ -262,6 +264,10 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const [photos, setPhotos] = useState<string[]>([]);
   const [more, setMore] = useState(false);
   const [src, setSrc] = useState<"card" | "balance">("card");
+  // the card they used last time is kept, so posting holds the money on it in one tap with no card form
+  const saved = useQuery({ queryKey: ["savedCard"], queryFn: api.savedCard, staleTime: 60_000, enabled: paymentsAvailable });
+  const [otherCard, setOtherCard] = useState(false);
+  const quick = src === "card" && !otherCard ? saved.data ?? null : null;
   const [busy, setBusy] = useState(false);
   useEffect(() => { report({ title, body }); }, [title, body, report]);
   const ready = title.trim().length >= 3 && (!other || reward.trim().length >= 2);
@@ -285,11 +291,14 @@ function TaskForm({ frame, report, restore }: FormProps) {
         if (src === "balance") await api.holdTaskFromBalance(created.id);
         else {
           // hold the money on the card now; it's charged only when they confirm
-          const hold = await api.holdTaskPayment(created.id);
+          const hold = await api.holdTaskPayment(created.id, quick?.id);
+          if (!hold.held) {
           const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe", ...({ customerSessionClientSecret: hold.customer_session } as object) });
           if (init.error) { await api.cancelTask(created.id).catch(() => {}); toast(init.error.message); return; }
           const res = await presentPaymentSheet();
           if (res.error) { await api.cancelTask(created.id).catch(() => {}); toast(res.error.code === "Canceled" ? "not posted" : res.error.message); return; }
+          qc.invalidateQueries({ queryKey: ["savedCard"] });
+          }
         }
       }
       registerForPush().catch(() => {});
@@ -390,17 +399,22 @@ function TaskForm({ frame, report, restore }: FormProps) {
             </ScrollView>
           ) : null}
           <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: c.div }}>
-            <View style={{ flex: 1 }}><T size={14} weight="semi">more options</T><T size={12} color={c.muted} lines={1}>how you pay · {src === "balance" ? "rally balance" : "card"}</T></View>
+            <View style={{ flex: 1 }}><T size={14} weight="semi">more options</T><T size={12} color={c.muted} lines={1} asis>how you pay · {src === "balance" ? "rally balance" : quick ? api.cardName(quick) : "card"}</T></View>
             <Icon name="chevron" size={13} color={c.muted} />
           </Pressable>
         </>
       ) : (
         <View style={{ paddingBottom: 6 }}>
           <Hair />
-          <Pressable onPress={() => { if (src === "card" && balance < pay) { toast(`your rally balance is $${balance.toFixed(2)} · not enough for $${pay}`); return; } setSrc(src === "card" ? "balance" : "card"); }}
+          <Pressable onPress={() => {
+            // tap through the ways to pay: your saved card, a different card, your rally balance
+            if (src === "card" && saved.data && !otherCard) { setOtherCard(true); return; }
+            if (src === "card") { if (balance < pay) { toast(`your rally balance is $${balance.toFixed(2)} · not enough for $${pay}`); setOtherCard(false); return; } setSrc("balance"); return; }
+            setSrc("card"); setOtherCard(false);
+          }}
             style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16 }}>
-            <View style={{ flex: 1, gap: 1 }}><T size={14} weight="semi">pay from</T><T size={11} weight="semi" color={c.muted}>held until it's done · refunded if nobody takes it</T></View>
-            <T size={13} weight="bold">{src === "balance" ? `rally balance · $${balance.toFixed(0)}` : "card or apple pay"}</T>
+            <View style={{ flex: 1, gap: 1 }}><T size={14} weight="semi">pay from</T><T size={11} weight="semi" color={c.muted}>{quick ? "no card form · held until it's done" : src === "card" ? "held until it's done · the card is kept for next time" : "held until it's done · refunded if nobody takes it"}</T></View>
+            <T size={13} weight="bold" asis>{src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"}</T>
             <Icon name="chevron" size={12} color={c.muted} />
           </Pressable>
           <Pressable onPress={() => setMore(false)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: c.div }}>
@@ -417,7 +431,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
     </Pressable>
     </>
   );
-  return <>{frame(body_, { label: !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
+  return <>{frame(body_, { label: !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }
 
 // ---------- event ----------

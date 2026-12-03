@@ -3,11 +3,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Linking, Platform, Pressable, Share, Switch, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Linking, Modal, Platform, Pressable, Share, Switch, View, useWindowDimensions } from "react-native";
 import { BringRallySheet } from "@/components/BringRally";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
@@ -63,6 +63,12 @@ export default function Settings() {
   const [bring, setBring] = useState(false);
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState("");
+  // tap the goose at the bottom: it flies across the screen, then tells you about itself
+  const { width } = useWindowDimensions();
+  const wing = useRef(new Animated.Value(0)).current;
+  const [flying, setFlying] = useState(false);
+  const [lore, setLore] = useState(false);
+  const fly = () => { if (flying) return; setFlying(true); wing.setValue(0); Animated.timing(wing, { toValue: 1, duration: 1300, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start(() => { setFlying(false); setLore(true); }); };
   // posts you hid and people or orgs you muted are kept on this phone
   const [muted, setMuted] = useState<Record<string, string>>({});
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
@@ -137,6 +143,33 @@ export default function Settings() {
         { icon: "back", title: "sign out", onPress: () => api.signOut() },
         { icon: "close", title: "delete account", danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
       ]} />
+
+      {/* the bottom of the page. the goose is worth a tap */}
+      <Pressable accessibilityLabel="The goose" onPress={fly} style={{ alignSelf: "center", alignItems: "center", gap: 4, paddingVertical: 10 }}>
+        <Logo height={30} />
+        <T size={11.5} color={c.muted}>rally · made by students in troy and new york</T>
+      </Pressable>
+      {flying ? (
+        <Modal transparent visible animationType="none">
+          <Animated.View pointerEvents="none" style={{ position: "absolute", top: "38%", left: 0, transform: [
+            { translateX: wing.interpolate({ inputRange: [0, 1], outputRange: [-140, width + 40] }) },
+            { translateY: wing.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [40, -30, 10, -40, -90] }) },
+            { rotate: wing.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-8deg", "6deg", "-14deg"] }) }] }}>
+            <Logo height={110} />
+          </Animated.View>
+        </Modal>
+      ) : null}
+      <Sheet open={lore} onClose={() => setLore(false)} title="the legend of the goose">
+        <View style={{ alignItems: "center" }}><Logo height={84} /></View>
+        {[
+          "nobody enrolled the goose. it turned up at a club fair in troy, ate a flyer, and has been at every event since.",
+          "it has never once missed free food. it knows before the email goes out.",
+          "the scandal: one friday it was seen at two schools' parties on the same night, 150 miles apart. witnesses on both campuses are certain. the goose has declined to comment.",
+          "it holds no office, pays no dues, and is on every guest list.",
+          "if you see it at an event, you're in the right place.",
+        ].map((l) => <T key={l} size={14.5} style={{ lineHeight: 21 }}>{l}</T>)}
+        <T size={12.5} weight="bold" color={c.roseInk} onPress={() => { setLore(false); outside("/about"); }}>the real story of who made rally ›</T>
+      </Sheet>
 
       <BringRallySheet open={bring} onClose={() => setBring(false)} />
 

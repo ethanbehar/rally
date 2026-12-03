@@ -82,13 +82,38 @@ Deno.serve(safe(async (req) => {
       const cs = await stripe.customerSessions.create({
         customer,
         components: { payment_element: { enabled: true, features: {
-          payment_method_save: "enabled", payment_method_save_usage: "on_session",
+          // every card used here is kept for next time by the payment itself (setup_future_usage below), so there is
+          // no "save this card" box to tick. Stripe rejects the form if both ways of saving are switched on at once.
+          payment_method_save: "disabled",
           payment_method_redisplay: "enabled", payment_method_remove: "enabled",
-          payment_method_allow_redisplay_filters: ["always", "limited"],
+          payment_method_allow_redisplay_filters: ["always", "limited", "unspecified"],
         } } },
       } as never);
       return cs.client_secret;
     } catch (_) { return null; }   // the card form still works without it
+  }
+
+  // the card rally would use without asking again: the newest one saved to this account
+  async function savedCard(customer: string) {
+    const list = await stripe.paymentMethods.list({ customer, type: "card", limit: 10 });
+    const pm = [...list.data].sort((a, b) => b.created - a.created)[0];
+    if (!pm?.card) return null;
+    return { id: pm.id, brand: pm.card.brand, last4: pm.card.last4, wallet: pm.card.wallet?.type ?? null };
+  }
+
+  // { action: "method" }  the saved card, if there is one
+  if (body.action === "method") {
+    const { data: acct } = await db.from("stripe_accounts").select("customer_id").eq("user_id", uid).maybeSingle();
+    if (!acct?.customer_id) return json({ method: null });
+    try { return json({ method: await savedCard(acct.customer_id) }); } catch (_) { return json({ method: null }); }
+  }
+  // { action: "forget", method }  take a saved card off the account
+  if (body.action === "forget") {
+    const { data: acct } = await db.from("stripe_accounts").select("customer_id").eq("user_id", uid).maybeSingle();
+    const pm = await stripe.paymentMethods.retrieve(String(body.method));
+    if (!acct?.customer_id || pm.customer !== acct.customer_id) return fail("that card isn't on your account", 403);
+    await stripe.paymentMethods.detach(pm.id);
+    return json({ ok: true });
   }
 
   if (body.action === "hold") {
@@ -99,6 +124,26 @@ Deno.serve(safe(async (req) => {
       return json({ client_secret: pi.client_secret, customer_session: typeof pi.customer === "string" ? await cardSession(pi.customer) : null });
     }
     const acct = await ensureCustomer();
+    // one tap: hold it on the card they already saved, with no card form at all. anything short of a clean hold
+    // (the bank wants a check, the card is declined, it isn't theirs) falls through to the usual form below.
+    if (body.method) {
+      try {
+        const pm = await stripe.paymentMethods.retrieve(String(body.method));
+        if (pm.customer === acct.customer_id) {
+          const quick = await stripe.paymentIntents.create({
+            amount: task.pay_cents, currency: "usd", customer: acct.customer_id, capture_method: "manual",
+            description: `Rally task: ${task.title}`, metadata: { rally_task: task.id },
+            payment_method: pm.id, confirm: true,
+            automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+          });
+          if (quick.status === "requires_capture") {
+            await db.from("tasks").update({ payment_intent_id: quick.id, paid_held: true }).eq("id", task.id);
+            return json({ held: true });
+          }
+          await stripe.paymentIntents.cancel(quick.id).catch(() => {});
+        }
+      } catch (_) { /* the form will ask for a card instead */ }
+    }
     const ephemeral = await stripe.ephemeralKeys.create({ customer: acct.customer_id }, { apiVersion: "2024-12-18.acacia" });
     const pi = await stripe.paymentIntents.create({
       amount: task.pay_cents,
@@ -108,6 +153,7 @@ Deno.serve(safe(async (req) => {
       description: `Rally task: ${task.title}`,
       metadata: { rally_task: task.id },
       automatic_payment_methods: { enabled: true },
+      setup_future_usage: "on_session",          // keep the card for next time, so posting again is one tap
     });
     await db.from("tasks").update({ payment_intent_id: pi.id }).eq("id", task.id);
     return json({ client_secret: pi.client_secret, customer: acct.customer_id, ephemeral_key: ephemeral.secret, customer_session: await cardSession(acct.customer_id) });

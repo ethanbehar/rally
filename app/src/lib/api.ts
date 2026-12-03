@@ -548,7 +548,12 @@ export const holdTaskFromBalance = async (taskId: string) => check(await supabas
 export const inviteToEvent = async (eventId: string, people: string[]) => check(await supabase.rpc("invite_to_event", { e: eventId, people })) as number;
 export const setOrgMoney = async (orgId: string, collect: string[], dest: "union" | "bank", dues?: number | null, period?: "semester" | "year") =>
   check(await supabase.rpc("set_org_money", { o: orgId, collect, dest, dues: dues ?? null, period: period ?? null }));
-export const holdTaskPayment = (taskId: string) => fn<{ client_secret: string; customer: string; ephemeral_key: string; customer_session?: string | null }>("payments", { action: "hold", task_id: taskId });
+export type SavedCard = { id: string; brand: string; last4: string; wallet: string | null };
+/** Holds a task's pay. With `method` (a saved card) it tries to hold it there and then, with no card form: `held` says it worked. */
+export const holdTaskPayment = (taskId: string, method?: string) => fn<{ held?: boolean; client_secret: string; customer: string; ephemeral_key: string; customer_session?: string | null }>("payments", { action: "hold", task_id: taskId, ...(method ? { method } : {}) });
+export const savedCard = async () => { try { return (await fn<{ method: SavedCard | null }>("payments", { action: "method" })).method; } catch { return null; } };
+export const forgetCard = (id: string) => fn<{ ok: boolean }>("payments", { action: "forget", method: id });
+export const cardName = (m: SavedCard) => `${m.wallet === "apple_pay" ? "apple pay" : m.wallet === "google_pay" ? "google pay" : m.brand} ·· ${m.last4}`;
 export const payoutOnboarding = () => fn<{ url: string }>("payments", { action: "onboard" });
 export const cashOut = (amount_cents: number, instant: boolean) => fn<{ ok?: boolean; needs_onboarding?: boolean }>("cash-out", { amount_cents, instant });
 export const startVerification = () => fn<{ session_id: string; ephemeral_key: string; url: string }>("verify", {});
