@@ -351,7 +351,7 @@ export default function Home() {
                ) : null}
                <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item) })} />
              </View> :
-             item.type === "post" ? <PostCard post={item.post} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item) })} /> :
+             item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item) })} /> :
              <UpdateCard update={item.update} />}
           </Appear></View>
         )}

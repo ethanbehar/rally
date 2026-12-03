@@ -96,7 +96,18 @@ export default function Social() {
 
   const myId = me.data?.id;
   const live = (tasks.data ?? []).filter((t) => t.status !== "open");
-  const all = (threads.data ?? []).filter((t) => t.kind !== "task");
+  // a chat that began as a question about a task steps out of the inbox once it has gone quiet and is no longer
+  // needed: a day after the task went to someone else (or closed), or a week with no reply while it's still open.
+  // friends' chats never hide, and a new message brings it straight back.
+  const quietAsk = (t: api.ThreadRow) => {
+    if (t.kind !== "dm" || !t.about || !friends.data) return false;
+    const other = t.members.find((m) => m.user.id !== myId)?.user.id;
+    if (!other || friends.data.some((f) => f.id === other)) return false;
+    const idle = Date.now() - new Date(t.last_message_at).getTime(), asker = t.about.poster_id === myId ? other : myId;
+    if (t.about.status === "open") return idle > 7 * 86400e3;
+    return t.about.claimer_id !== asker && idle > 86400e3;
+  };
+  const all = (threads.data ?? []).filter((t) => t.kind !== "task" && !quietAsk(t));
   const hasHome = all.some((t) => t.home_id);
   const clsId = cls.data ?? null;
   const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && t.id !== clsId && (orgId ? t.org_id === orgId : !t.org_id)).length;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Linking, Pressable, Switch, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast, SEARCH_BOX } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -34,8 +34,8 @@ export default function Landlords() {
   return (
     <Screen title="landlords">
       <T size={14} color={c.muted2}>who you rent from matters as much as the place. these are reviews from students at your school.</T>
-      <View style={{ height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: c.soft }}>
-        <Icon name="search" size={17} color={c.muted2} />
+      <View style={SEARCH_BOX}>
+        <Icon name="search" size={18} color={c.muted2} />
         <TextInput accessibilityLabel="Search landlords or addresses" value={q} onChangeText={setQ} placeholder="search landlords or buildings" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
       </View>

@@ -18,6 +18,10 @@ import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
+/** The one search bar look, the same as the campus and map ones: a light raised strip with a soft shadow. */
+export const SEARCH_BOX = { height: 44, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(web ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
+/** How far a floating popup sits off the bottom: a small gap, a little more on phones with a home bar (but not the whole bar's height, which leaves it stranded). */
+export const floatGap = (inset: number) => Math.max(8, inset - 12);
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
 import { useDragPick, useSideSwipe, useDragDown, useEdgeBack, swallowRelease } from "./gestures";
 
@@ -82,7 +86,7 @@ export function SheetScreen({ children, pad = true, under }: { children: ReactNo
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: insets.top + 34, backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, borderRadius: 26, overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{under}</View> : null}
         <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>
@@ -544,8 +548,9 @@ export function VerifiedBadge({ size = 15 }: { size?: number }) {
 
 // ---------- sheets ----------
 /** `max` caps how far up the screen it can reach (a short list shouldn't fill the phone). */
-export function Sheet({ open, onClose, children, title, sub, max = "92%" }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string; max?: `${number}%` }) {
+export function Sheet({ open, onClose, children, title, sub, max = "92%", footer }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string; max?: `${number}%`; /** stays put under the scrolling part (a comment box) */ footer?: ReactNode }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   // the backdrop fades while the sheet itself springs up from the bottom
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(onClose);
@@ -566,13 +571,15 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%" }: { op
       <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
-        <Animated.View style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 30, gap: 12, maxHeight: max, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [640, 0] }), drag.y) }] }}>
+        {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
+        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, borderRadius: 26, marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16, gap: 12, maxHeight: max, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
           {/* the handle and title are the grab area: drag down to dismiss */}
-          <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -16, paddingHorizontal: 16 }}>
+          <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
             {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><CloseX onPress={onClose} size={34} /></View> : null}
           </View>
           <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}>{children}</View></ScrollView>
+          {footer}
         </Animated.View>
       </KeyboardAvoidingView>
       </View>

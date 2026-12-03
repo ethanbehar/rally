@@ -1,0 +1,50 @@
+// Link previews. Messages, Instagram, Discord and the rest don't run the app when they look at a rally link;
+// they read the page's title, description and picture straight from the HTML. This answers them (and only them:
+// people are sent to the real page) with those filled in for the event or org the link is for.
+const SB = process.env.EXPO_PUBLIC_SUPABASE_URL, KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+const SITE = "https://" + (process.env.EXPO_PUBLIC_DOMAIN || "rallyu.app");
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const img = (p) => (!p ? SITE + "/site/og.jpg" : /^https?:/.test(p) ? p : `${SB}/storage/v1/object/public/media/${p}`);
+const rpc = async (fn, body) => {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.ok ? r.json() : null;
+};
+const whenText = (iso, tz) => {
+  try { return new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz || "America/New_York" }).replace(":00", ""); } catch { return ""; }
+};
+
+module.exports = async (req, res) => {
+  const kind = String(req.query.kind || "e"), id = String(req.query.id || "").slice(0, 80);
+  let title = "rally", desc = "your campus, all in one place", image = SITE + "/site/og.jpg";
+  try {
+    if (kind === "e") {
+      const e = ((await rpc("public_event_by", { k: id })) || [])[0];
+      if (e) {
+        title = e.title;
+        desc = [whenText(e.starts_at), e.location_name, e.host_name ? "hosted by " + e.host_name : null].filter(Boolean).join(" · ") + (e.going_count > 2 ? ` · ${e.going_count} going` : "");
+        image = img(e.cover_path);
+      }
+    } else if (kind === "o") {
+      const o = await rpc("public_org_by", { k: id });
+      if (o && o.name) { title = `${o.name}${o.school ? " at " + o.school : ""}`; desc = o.tagline || o.about || (o.members ? `${o.members} members on rally` : desc); image = img(o.banner_path || o.logo_path); }
+    } else if (kind === "v") {
+      const v = await rpc("public_vote_by", { k: id });
+      if (v && v.question) { title = v.question; desc = `a vote at ${v.event}${v.school ? " · " + v.school : ""}`; }
+    }
+  } catch { /* the plain rally card */ }
+  const url = `${SITE}/${kind}/${encodeURIComponent(id)}`;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+  res.status(200).send(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>${esc(title)} · rally</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:site_name" content="rally"><meta property="og:type" content="website">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(image)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}">
+</head><body><a href="${esc(url)}">${esc(title)}</a></body></html>`);
+};

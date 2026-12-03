@@ -141,7 +141,36 @@ export function useDragDown(onClose: () => void) {
     onTouchCancel: () => { const c = hd.current; const m = c.mode; c.mode = ""; if (m === "v" || m === "h") { settleX(); finish(0, false); } },
   });
   const onScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => { st.current.scroll = e.nativeEvent.contentOffset.y; };
-  return { y, x, head, handlers: pan.panHandlers, body, onScroll, locked };
+  // ---- on the web, the body drag listens to the page directly. the browser's own touch handling inside a scrolling
+  // area (the bounce at the top, and cancelling our touches when it decides to scroll) kept the sheet from following
+  // the finger on phones; claiming the gesture ourselves (preventDefault) stops that.
+  const card = useRef<any>(null);
+  useEffect(() => {
+    const el = card.current as HTMLElement | null;
+    if (!web || !el || !el.addEventListener) return;
+    const g = { x0: 0, y0: 0, on: false, dead: false, base: 0, last: 0, t: 0, top: 0 };
+    const scrollerTop = (t: EventTarget | null) => { let n = t as HTMLElement | null; while (n && n !== el) { if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n.scrollTop; n = n.parentElement; } return 0; };
+    const start = (e: TouchEvent) => { const t = e.touches[0]; g.x0 = t.clientX; g.y0 = t.clientY; g.on = false; g.dead = false; g.base = 0; g.last = 0; g.t = Date.now(); g.top = scrollerTop(e.target); };
+    const move = (e: TouchEvent) => {
+      if (g.dead) return;
+      const t = e.touches[0], dy = t.clientY - g.y0, dx = t.clientX - g.x0;
+      if (!g.on) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { g.dead = true; return; }   // a sideways drag belongs to something else
+        if (dy < -6 || g.top > 0) { g.dead = true; return; }                                // scrolling the list, not pulling the sheet
+        if (dy <= 8) return;
+        g.on = true; g.base = dy;
+      }
+      if (e.cancelable) e.preventDefault();
+      g.last = Math.max(0, dy - g.base);
+      y.setValue(g.last);
+    };
+    const end = () => { if (!g.on) return; g.on = false; finish(g.last, g.last > 40 && g.last / Math.max(1, Date.now() - g.t) > 0.9); };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
+    return () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move); el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", end); };
+  });
+  return { y, x, head, handlers: web ? {} : pan.panHandlers, body: web ? {} : body, onScroll, locked, card };
 }
 
 /** A knob on a line with a few stops: tap a stop or drag the knob and it snaps to the nearest. */

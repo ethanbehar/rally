@@ -21,7 +21,7 @@ import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Sheet, T, useToast, CloseX } from "@/components/ui";
+import { Avatar, Sheet, T, useToast, CloseX, floatGap } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
@@ -107,7 +107,7 @@ export default function Compose() {
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => toast("tap × to close · it saves as a draft")} />
       </Animated.View>
       <Animated.View {...(Platform.OS === "web" ? ({ dataSet: { fabin: "1" } } as object) : {})}
-        style={{ position: "absolute", left: 10, right: 10, bottom: 14 + insets.bottom, height: "86%", maxHeight: H - insets.top - 70, borderRadius: 26, backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 10, overflow: "hidden",
+        style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), height: "86%", maxHeight: H - insets.top - 70, borderRadius: 26, backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 10, overflow: "hidden",
           shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 },
           opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>

@@ -4,6 +4,39 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/e/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot|Applebot|SkypeUriPreview|Pinterest|redditbot|Snapchat|Instagram|Googlebot|bingbot|vkShare|Iframely|Embedly).*"
+        }
+      ],
+      "destination": "/api/preview?kind=e&id=:id"
+    },
+    {
+      "source": "/o/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot|Applebot|SkypeUriPreview|Pinterest|redditbot|Snapchat|Instagram|Googlebot|bingbot|vkShare|Iframely|Embedly).*"
+        }
+      ],
+      "destination": "/api/preview?kind=o&id=:id"
+    },
+    {
+      "source": "/v/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot|Applebot|SkypeUriPreview|Pinterest|redditbot|Snapchat|Instagram|Googlebot|bingbot|vkShare|Iframely|Embedly).*"
+        }
+      ],
+      "destination": "/api/preview?kind=v&id=:id"
+    },
+    {
       "source": "/clubs/:school",
       "destination": "/clubs/[school]"
     },

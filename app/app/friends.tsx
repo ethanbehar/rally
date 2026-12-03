@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { ContactsFind } from "@/components/ContactsFind";
 import { Icon } from "@/components/Icon";
-import { Avatar, Empty, Loading, Screen, T, useToast } from "@/components/ui";
+import { Avatar, Empty, Loading, Screen, T, useToast, SEARCH_BOX } from "@/components/ui";
 import { useFriends } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -37,8 +37,8 @@ export default function Friends() {
   const maybe = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name) && !sent[u.id]).slice(0, 8);
   return (
     <Screen title="friends">
-      <View style={{ height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: c.soft }}>
-        <Icon name="search" size={17} color={c.muted2} />
+      <View style={SEARCH_BOX}>
+        <Icon name="search" size={18} color={c.muted2} />
         <TextInput value={q} onChangeText={setQ} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       </View>
       <ContactsFind />

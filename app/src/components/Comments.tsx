@@ -7,9 +7,10 @@ import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { Avatar, IconButton, Row, T, useToast } from "./ui";
+import { Avatar, Row, T, useToast } from "./ui";
 
-export function Comments({ type, id, quick }: { type: "event" | "post" | "task" | "pin"; id: string; quick?: boolean }) {
+/** With `children` it hands back the list and the box separately, so a sheet can scroll one and pin the other. */
+export function Comments({ type, id, quick, children }: { type: "event" | "post" | "task" | "pin"; id: string; quick?: boolean; children?: (parts: { list: React.ReactNode; box: React.ReactNode; count: number }) => React.ReactNode }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -50,8 +51,8 @@ export function Comments({ type, id, quick }: { type: "event" | "post" | "task" 
     );
   };
   const tops = all.filter((m) => !m.parent_id);
-  return (
-    <View style={{ gap: 12 }}>
+  const listEl = (
+    <View style={{ gap: 14 }}>
       {quick ? null : <T size={13} weight="black" color={c.muted2}>comments{all.length ? ` · ${all.length}` : ""}</T>}
       {tops.map((m) => (
         <View key={m.id} style={{ gap: 10 }}>
@@ -60,6 +61,10 @@ export function Comments({ type, id, quick }: { type: "event" | "post" | "task" 
         </View>
       ))}
       {!all.length ? <T size={13.5} color={c.muted2} center={quick} style={quick ? { paddingVertical: 24 } : undefined}>{quick ? "no comments yet. say something nice" : "no comments yet"}</T> : null}
+    </View>
+  );
+  const boxEl = (
+    <View style={{ gap: 8 }}>
       {replyTo ? (
         <Row gap={8} style={{ paddingHorizontal: 4 }}>
           <T size={12.5} color={c.muted2} asis style={{ flex: 1 }}>replying to {firstName(replyTo.author?.full_name)}</T>
@@ -68,13 +73,16 @@ export function Comments({ type, id, quick }: { type: "event" | "post" | "task" 
       ) : null}
       {quick ? (
         <Row style={{ justifyContent: "space-between", paddingHorizontal: 6 }}>
-          {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={6} onPress={() => setDraft((d) => d + e)}><T size={24}>{e}</T></Pressable>)}
+          {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={6} onPress={() => setDraft((d) => d + e)}><T size={22}>{e}</T></Pressable>)}
         </Row>
       ) : null}
-      <Row gap={4} style={{ minHeight: 50, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
-        <TextInput value={draft} onChangeText={setDraft} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} style={{ flex: 1, minHeight: 42, paddingHorizontal: 10, fontSize: 16, color: c.ink, fontFamily: fonts.body }} onSubmitEditing={send} returnKeyType="send" />
-        <IconButton name="send" label="Send" onPress={send} size={18} bg={draft.trim() ? c.blue : "transparent"} />
+      {/* the same box as a chat's: soft pill, text, and the round dark arrow once there's something to send */}
+      <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
+        <TextInput value={draft} onChangeText={setDraft} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <Pressable accessibilityLabel="Send comment" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
       </Row>
     </View>
   );
+  if (children) return <>{children({ list: listEl, box: boxEl, count: all.length })}</>;
+  return <View style={{ gap: 12 }}>{listEl}{boxEl}</View>;
 }

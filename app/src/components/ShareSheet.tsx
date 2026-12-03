@@ -5,7 +5,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { Avatar, Sheet, T, useToast } from "./ui";
+import { Avatar, SEARCH_BOX, Sheet, T, useToast } from "./ui";
 
 /** `eventId` sends the event as a card in the chat (not a bare link). `outside` is the link to hand to other apps. */
 export type Shareable = { title: string; link: string; eventId?: string; outside?: string };
@@ -22,7 +22,9 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
-  const url = item ? item.outside ?? `https://${process.env.EXPO_PUBLIC_DOMAIN}${item.link}` : "";
+  // outside the app an event goes out as its public page (/e/…), which anyone can open and which carries the
+  // title, time and picture for the preview; the in-app address would just ask them to sign in
+  const url = item ? item.outside ?? `https://${process.env.EXPO_PUBLIC_DOMAIN}${item.link.replace(/^\/event\//, "/e/")}` : "";
   // your own chats only: one person, or a group chat. newest first (the chats list already is)
   const chats = (threads.data ?? []).filter((t) => (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !t.request).map((t) => {
     const others = t.members.map((m) => m.user).filter((u) => u.id !== me.data?.id);
@@ -60,10 +62,10 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   };
   return (
     <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title} max="72%">
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft }}>
-        <Icon name="search" size={15} color={c.muted2} />
+      <View style={SEARCH_BOX}>
+        <Icon name="search" size={18} color={c.muted2} />
         <TextInput accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false}
-          style={{ flex: 1, minWidth: 0, height: 40, fontSize: 15, fontFamily: fonts.bodySemi, color: c.ink }} />
+          style={{ flex: 1, minWidth: 0, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
         {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={13} color={c.muted2} /></Pressable> : null}
       </View>
       {!find && rows.length ? <T size={12.5} weight="bold" color={c.muted2}>recent</T> : null}
@@ -83,8 +85,8 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
         </View>
       ) : <T size={14} color={c.muted2} center style={{ paddingVertical: 14 }}>{find ? "no friend or group chat by that name" : "add friends to send things inside rally"}</T>}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pressable accessibilityLabel="Share outside rally" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent", flex: n ? undefined : 1 })}>
-          <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "other apps" : "share to another app"}</T>
+        <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent", flex: n ? undefined : 1 })}>
+          <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "share" : "share"}</T>
         </Pressable>
         {n ? (
           <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: pressed ? "#3a302c" : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy ? 0.6 : 1 })}>

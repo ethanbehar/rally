@@ -89,6 +89,31 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   );
 }
 
+/** A card's caption. Short ones just sit there; a long one is cut with "more". The first tap opens it up, and a tap
+ *  after that (or on a short one) goes to the comments. */
+function Caption({ name, text, lines, onComments }: { name: string; text: string; lines: number; onComments: () => void }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const long = text.length > lines * 44 || text.split("\n").length > lines;
+  return (
+    <View>
+      <T size={14} weight="regular" lines={open ? undefined : lines} asis onPress={() => (long && !open ? setOpen(true) : onComments())}><Name>{name}</Name> {text}</T>
+      {long && !open ? <T size={13} weight="bold" color={c.muted2} onPress={() => setOpen(true)} style={{ paddingTop: 1 }}>more</T> : null}
+    </View>
+  );
+}
+/** One line of the conversation under a card, and a way in to the rest. */
+function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
+  const c = useColors();
+  if (!talk?.top) return null;
+  return (
+    <Pressable accessibilityLabel="Open the comments" onPress={onOpen} style={({ pressed }) => ({ gap: 2, opacity: pressed ? 0.7 : 1 })}>
+      <T size={13.5} weight="regular" asis lines={2}><Name>{talk.top.name}</Name> {talk.top.body}</T>
+      {talk.count > 1 ? <T size={12.5} weight="bold" color={c.muted2}>view all {talk.count} comments</T> : null}
+    </Pressable>
+  );
+}
+
 const cream = "#FFFBF2";
 const dayPill = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
@@ -173,7 +198,8 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 5 }}>
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onPress={() => setWho(true)} style={{ alignSelf: "flex-start" }}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <T size={14} weight="regular" lines={2} asis onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })}><Name>{hostName}</Name> {e.description}</T> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
       <View style={{ marginHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.bg, paddingVertical: 4 }}>
         <T size={11.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, letterSpacing: 0.8 }}>{dates.length} dates</T>
@@ -257,7 +283,8 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
       </View>
       <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={8} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.7 : 1 })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <T size={14} weight="regular" lines={2} asis onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })}><Name>{hostName}</Name> {e.description}</T> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
         <T size={12} color={c.muted}>{agoLabel(e.created_at)}</T>
       </View>
     </Bounce>
@@ -349,7 +376,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
 }
 
 /** `here` is the post on its own page: tapping it must not open the same page again on top of itself. */
-export function PostCard({ post, onMenu, here }: { post: any; onMenu?: () => void; here?: boolean }) {
+export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () => void; here?: boolean; talk?: api.Talk }) {
   const c = useColors();
   const isOrg = !!post.org;
   const name = post.org?.name ?? post.author?.full_name ?? "rally";
@@ -415,7 +442,8 @@ export function PostCard({ post, onMenu, here }: { post: any; onMenu?: () => voi
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
       {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
-      {post.body ? <T size={14.5} lines={4} asis onPress={isNewOrg ? undefined : () => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })}><Name>{name}</Name> {post.body}</T> : null}
+      {post.body ? (isNewOrg ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : <Caption name={name} text={post.body} lines={3} onComments={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />) : null}
+      {isNewOrg ? null : <TalkLine talk={talk} onOpen={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />}
       <Row gap={8}>
         {isNewOrg ? null : <Upvote postId={post.id} />}
         {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}

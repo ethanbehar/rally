@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Bounce, Button, Faces, Field, Loading, Logo, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Bounce, Button, Faces, Field, Loading, Logo, Row, Sheet, T, useToast, SEARCH_BOX } from "@/components/ui";
 import { useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -299,8 +299,8 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
       {header}
       <PassportStrip />
       <Board />
-      <View style={{ marginHorizontal: 16, height: 46, borderRadius: 13, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.soft }}>
-        <Icon name="search" size={17} color={TOWN_INK} />
+      <View style={[SEARCH_BOX, { marginHorizontal: 16 }]}>
+        <Icon name="search" size={18} color={TOWN_INK} />
         <TextInput accessibilityLabel="Search places" value={find} onChangeText={setFind} placeholder="search places and things to do" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
       </View>

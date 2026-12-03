@@ -187,10 +187,12 @@ export async function myWeek() {
 }
 
 // ---------- feed ----------
+/** A peek at the conversation under a card: how many comments, and one worth showing. */
+export type Talk = { count: number; top: { name: string; body: string; friend: boolean } | null };
 export type FeedItem =
-  | { type: "event"; at: string; event: EventRow; saved: string[]; savedIds?: string[]; total: number; mine: "saved" | "going" | null }
+  | { type: "event"; at: string; event: EventRow; saved: string[]; savedIds?: string[]; total: number; mine: "saved" | "going" | null; talk?: Talk }
   | { type: "task"; at: string; task: Task }
-  | { type: "post"; at: string; post: any }
+  | { type: "post"; at: string; post: any; talk?: Talk }
   | { type: "update"; at: string; update: any }
   | { type: "caught"; at: string };
 
@@ -257,6 +259,18 @@ export async function feed(): Promise<FeedItem[]> {
     byEvent.set(r.event_id, e);
   }
   const mySaved = new Set([...byEvent.entries()].filter(([, v]) => v.mine).map(([k]) => k));
+  // ---- a line of the conversation on some cards. one comment shows when a friend said something, or when a few
+  // people have (two or more): a lone comment from a stranger isn't a conversation yet.
+  const talk = new Map<string, Talk>();
+  try {
+    const rows = ((await supabase.from("comments").select(`target_type, target_id, body, author_id, created_at, author:profiles!comments_author_id_fkey(full_name)`).is("deleted_at", null).is("parent_id", null).in("target_type", ["event", "post"]).order("created_at", { ascending: false }).limit(400)).data ?? []) as any[];
+    const by = new Map<string, any[]>();
+    for (const r of rows) { const k = r.target_type + ":" + r.target_id; (by.get(k) ?? by.set(k, []).get(k)!).push(r); }
+    for (const [k, list] of by) {
+      const pick = list.find((r) => friendIds.has(r.author_id) && r.author) ?? (list.length >= 2 ? list.find((r) => r.author && r.author_id !== me_) : null);
+      talk.set(k, { count: list.length, top: pick ? { name: String(pick.author.full_name).split(" ")[0], body: pick.body, friend: friendIds.has(pick.author_id) } : null });
+    }
+  } catch { /* cards work without it */ }
   const now = Date.now(), H = 3600e3;
   const myOrgs = new Set(gate.orgs), wide = new Set(gate.wide);
   // ---- how far it has travelled. on a small campus everything reaches everyone (the gate is off). once it's on,
@@ -285,14 +299,14 @@ export async function feed(): Promise<FeedItem[]> {
   for (const e of (ev.data ?? []) as EventRow[]) {
     const b = byEvent.get(e.id) ?? { saved: [], savedIds: [], total: 0, mine: null };
     const at = eventAt(e, !!b.mine);
-    (at ? fresh : resting).push({ type: "event", at: at ?? e.created_at, event: e, ...b });
+    (at ? fresh : resting).push({ type: "event", at: at ?? e.created_at, event: e, ...b, talk: talk.get("event:" + e.id) });
   }
   for (const t of ((tasks.data ?? []) as Task[]).filter((t: any) => t.poster)) {
     if (t.expires_at && new Date(t.expires_at).getTime() < now) continue;   // past its time: it has come down
     fresh.push({ type: "task", at: t.created_at, task: t });
   }
   // an ordinary post has a week in the feed; after that it lives on the org or the person's page
-  for (const p of (posts.data ?? []).filter((p: any) => p.author || p.org) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p });
+  for (const p of (posts.data ?? []).filter((p: any) => p.author || p.org) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
   for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
   const byNew = (a: FeedItem, b: FeedItem) => b.at.localeCompare(a.at);
   let list = fresh.filter(reaches).sort(byNew);
@@ -366,10 +380,10 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 export type ThreadRow = { id: string; kind: string; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
   /** a message request to me that i haven't answered */ request?: boolean;
   /** i messaged them and they haven't accepted yet */ pending?: boolean;
-  /** the chat began as a question about this task */ about_task?: string | null };
+  /** the chat began as a question about this task */ about_task?: string | null; about?: { status: string; claimer_id: string | null; poster_id: string } | null };
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, kind, name, org_id, task_id, home_id, project, org_ids, about_task, last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, kind, name, org_id, task_id, home_id, project, org_ids, about_task, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const ts = rows.filter((r) => r.thread).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));

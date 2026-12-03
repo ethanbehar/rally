@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Empty, Loading, Screen, T, useToast } from "@/components/ui";
+import { Avatar, Button, Empty, Loading, Screen, T, useToast, SEARCH_BOX } from "@/components/ui";
 import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, supabase } from "@/lib/supabase";
@@ -35,8 +35,8 @@ export default function Alumni() {
   const years = [...new Set(rows.map((u) => u.class_year))];
   return (
     <Screen title={`${(school.data?.short_name ?? "").toLowerCase()} alumni`}>
-      <View style={{ height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: c.soft }}>
-        <Icon name="search" size={17} color={c.muted2} />
+      <View style={SEARCH_BOX}>
+        <Icon name="search" size={18} color={c.muted2} />
         <TextInput value={find} onChangeText={setFind} placeholder="search by name, major or year" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       </View>
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="no alumni here yet" sub="they show up as people graduate and keep their accounts" /> : years.map((y) => (
