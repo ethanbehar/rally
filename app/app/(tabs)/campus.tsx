@@ -139,6 +139,8 @@ export default function Campus() {
     </Row>
   );
   const TILE = { height: 246, borderRadius: 10, overflow: "hidden" } as const;
+  // a soft shadow under the strip's words so they read on any photo sliding under them
+  const SH = { textShadowColor: "rgba(20,14,10,0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
   const go = (key: Exclude<Seg, "home"> | "services") => (key === "services" ? router.push("/services") : setSeg(key));
   /** A photo tile you can swipe through: the trending few, then an arrow to see them all. Tapping one opens the
    *  expanded page with that one up first. */
@@ -146,10 +148,10 @@ export default function Campus() {
     <View key={key} style={{ flex: 1 }}>
       <SwipeTile list={list} empty={empty} height={TILE.height} head={(i) => (
         <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
-          <T size={14} weight="black" color={cream}>{title}</T>
-          {count ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.85)">{count}</T> : null}
+          <T size={14} weight="black" color={cream} style={SH}>{title}</T>
+          {count ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.85)" style={SH}>{count}</T> : null}
           <View style={{ flex: 1 }} />
-          {list.length > 1 ? <Row gap={2}><Icon name="expand" size={10} color="#F3C9C6" stroke={2.8} /><T size={12} weight="black" color="#F3C9C6">{Math.min(i, list.length - 1) + 1}</T></Row> : null}
+          {list.length > 1 ? <Row gap={2}><Icon name="expand" size={10} color="#F3C9C6" stroke={2.8} /><T size={12} weight="black" color="#F3C9C6" style={SH}>{Math.min(i, list.length - 1) + 1}</T></Row> : null}
           <T size={13} weight="bold" color="rgba(255,253,246,0.85)">›</T>
         </Row>
       )} wash={WASH} onOpen={(i) => (key === "places" ? setSeg("places") : openAt(key, i))} />
@@ -169,8 +171,8 @@ export default function Campus() {
   /** A tile's top strip with which one of the trending few you're on. */
   const headN = (title: string, count: number, light: boolean, i: number, n = count) => (
     <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
-      <T size={14} weight="black" color={light ? cream : c.ink}>{title}</T>
-      {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>{count}</T> : null}
+      <T size={14} weight="black" color={light ? cream : c.ink} style={light ? SH : undefined}>{title}</T>
+      {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2} style={light ? SH : undefined}>{count}</T> : null}
       <View style={{ flex: 1 }} />
       {Math.min(n, 6) > 1 ? <Row gap={2}><Icon name="expand" size={10} color={light ? "#F3C9C6" : c.roseInk} stroke={2.8} /><T size={12} weight="black" color={light ? "#F3C9C6" : c.roseInk}>{Math.min(i, Math.min(n, 6) - 1) + 1}</T></Row> : null}
       <T size={13} weight="bold" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>›</T>
@@ -215,7 +217,7 @@ export default function Campus() {
     <WentHost>
     <TabIn style={{ backgroundColor: c.bg }}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
-      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg("home")} nextTab={seg === "home"} prevTab={seg === "home"}>
+      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + SUBS.length - 1) % SUBS.length])} nextTab={seg === "home"} prevTab={seg === "home"}>
       {showHome ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <>
@@ -345,7 +347,7 @@ export default function Campus() {
                   <T size={13} weight="bold" asis lines={2}>{t?.title ?? "get paid to help out"}</T>
                 </View>
               ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={greeks.length} height={150} bg={c.lav} label="Greek life" onOpen={(i) => router.push((greeks[i] ? `/org/${greeks[i].id}` : "/greek") as never)}
+            <View style={{ flex: 1 }}><Pager n={greeks.length} height={150} bg={c.lav} label="Greek life" onOpen={() => router.push("/greek" as never)}
               head={(i) => headN("greek life", greeks.length, false, i)}
               page={(i) => { const g = greeks[i]; return (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
@@ -509,29 +511,49 @@ function SwipeTile({ list, empty, height, head, wash, onOpen }: { list: { id: st
 function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number; height: number; bg: string; border?: string; label: string; head: (i: number) => React.ReactNode; page: (i: number) => React.ReactNode; onOpen: (i: number) => void }) {
   const c = useColors();
   const [w, setW] = useState(0);
+  const [at, setAt] = useState(0);
   const count = Math.min(n, 6);
   const GAP = 8;
+  const PULL = 64;                    // drag this far past the last card and letting go opens the full page
+  const x = useRef(new Animated.Value(0)).current;
+  const lastX = Math.max(0, (count - 1) * (w + GAP));
+  const pulled = useRef(false);
+  const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const tip = x.interpolate({ inputRange: [lastX, lastX + PULL - 1, lastX + PULL], outputRange: [0, 0, 1], extrapolate: "clamp" });
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 10, overflow: "hidden" }}>
       {w ? (
-        <ScrollView horizontal snapToInterval={w + GAP} decelerationRate="fast" disableIntervalMomentum showsHorizontalScrollIndicator={false} nestedScrollEnabled
+        <Animated.ScrollView horizontal snapToOffsets={Array.from({ length: Math.max(1, count) }, (_, k) => k * (w + GAP))} snapToEnd={false} decelerationRate="fast" disableIntervalMomentum showsHorizontalScrollIndicator={false} nestedScrollEnabled
+          scrollEventThrottle={16}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: false, listener: (e: any) => {
+            const px = e.nativeEvent.contentOffset.x; const k = Math.round(px / (w + GAP)); if (k !== at && k >= 0 && k < count) setAt(k);
+            if (count > 1 && px > lastX + PULL) pulled.current = true;
+            // the web has no "let go" event for a scroller: when it settles after being pulled that far, open
+            if (Platform.OS === "web") { clearTimeout(idle.current); idle.current = setTimeout(() => { if (pulled.current) { pulled.current = false; onOpen(0); } }, 180); }
+          } })}
+          onScrollEndDrag={() => { if (pulled.current) { pulled.current = false; onOpen(0); } }}
           style={[{ flex: 1 }, Platform.OS === "web" ? ({ scrollSnapType: "x mandatory" } as object) : null]} contentContainerStyle={{ gap: GAP }}>
           {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
             <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
               style={({ pressed }) => [{ width: w, height, borderRadius: 10, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.92 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
               {page(k)}
-              <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{head(k)}</View>
             </Pressable>
           ))}
+          {/* past the last card: pull into the arrow and it turns brown; let go to open everything */}
           {count > 1 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`See all ${label.toLowerCase()}`} onPress={() => onOpen(0)} style={[{ width: w * 0.5, height, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line }, Platform.OS === "web" ? ({ scrollSnapAlign: "end" } as object) : null]}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></View>
+            <Pressable accessibilityRole="button" accessibilityLabel={`See all ${label.toLowerCase()}`} onPress={() => onOpen(0)} style={{ width: w * 0.42, height, alignItems: "center", justifyContent: "center" }}>
+              <Animated.View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center", backgroundColor: tip.interpolate({ inputRange: [0, 1], outputRange: ["rgba(78,68,64,0)", c.ink] }), transform: [{ scale: tip.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
+                <Animated.View style={{ position: "absolute", opacity: Animated.subtract(1, tip) }}><Icon name="chevron" size={15} color={c.ink} stroke={2.4} /></Animated.View>
+                <Animated.View style={{ opacity: tip }}><Icon name="chevron" size={15} color={c.bg} stroke={2.4} /></Animated.View>
+              </Animated.View>
               <T size={12} weight="bold" style={{ marginTop: 6 }}>see all</T>
             </Pressable>
           ) : null}
-        </ScrollView>
+        </Animated.ScrollView>
       ) : null}
+      {/* the strip along the top stays put while the cards slide under it */}
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{head(at)}</View>
     </View>
   );
 }
