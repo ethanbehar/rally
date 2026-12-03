@@ -489,7 +489,8 @@ export function CheckInCard({ e, onAnswer }: { e: EventRow; onAnswer: (going: bo
   const c = useColors();
   const btn = { flex: 1, height: 36, borderRadius: 10, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   return (
-    <View style={{ padding: 14, paddingTop: 12, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+    // the app's own cards give under your finger like any post; this one opens the event
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} style={{ padding: 14, paddingTop: 12, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
       <Row>
         {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 50, height: 50, borderRadius: 12 }} /> : <View style={{ width: 50, height: 50, borderRadius: 12, backgroundColor: c.blue }} />}
         <View style={{ flex: 1, gap: 1 }}>
@@ -501,7 +502,7 @@ export function CheckInCard({ e, onAnswer }: { e: EventRow; onAnswer: (going: bo
         <Pressable accessibilityRole="button" onPress={() => onAnswer(true)} style={({ pressed }) => [btn, { backgroundColor: c.ink, borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><Icon name="check" size={14} color={c.bg} stroke={2.6} /><T size={13} weight="bold" color={c.bg}>yes</T></Pressable>
         <Pressable accessibilityRole="button" onPress={() => onAnswer(false)} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" }]}><T size={13} weight="bold">no</T></Pressable>
       </Row>
-    </View>
+    </Bounce>
   );
 }
 
@@ -511,7 +512,7 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
   const c = useColors();
   const [on, setOn] = useState<string[]>([]);
   return (
-    <View style={{ padding: 14, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+    <Bounce scale={0.99} onPress={() => {}} style={{ padding: 14, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
       <T size={15} weight="display">quick question</T>
       <T size={18} weight="black" style={{ lineHeight: 23, letterSpacing: -0.2 }}>what do you actually go to?</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -524,7 +525,7 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
         <T size={12.5} color={c.muted2} style={{ flex: 1 }}>pick a few, you can change it later</T>
         <Pressable accessibilityRole="button" disabled={!on.length} onPress={() => onDone(on)} style={{ height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: on.length ? c.ink : c.grey1, justifyContent: "center" }}><T size={13} weight="black" color={c.bg}>{on.length ? "done" : "pick a few"}</T></Pressable>
       </Row>
-    </View>
+    </Bounce>
   );
 }
 

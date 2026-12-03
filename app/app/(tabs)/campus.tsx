@@ -9,7 +9,7 @@ import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, FlatList, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Animated, FlatList, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
@@ -23,7 +23,10 @@ import * as ImagePicker from "expo-image-picker";
 import * as api from "@/lib/api";
 import { dollars, taskPay } from "@/lib/taskFlow";
 import { useQuery } from "@tanstack/react-query";
-import { navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
+import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
+import { MAP_ON_CAMPUS } from "@/lib/flags";
+import { useDrop } from "@/components/gestures";
+import { MapPane } from "../map";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
 type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
@@ -71,6 +74,17 @@ export default function Campus() {
   // the last few things you searched, kept on this phone
   const [recent, setRecent] = useState<string[]>([]);
   const pageY = useRef(new Animated.Value(0)).current;   // pulled past the top, the banner stretches to fill the gap
+  // ---- the map lives behind this tab (see flags.ts): a strip of it shows above the campus card; pulled down, the
+  // card leaves the screen, the map takes over and the tab bar slides away with it ----
+  const { height: winH } = useWindowDimensions();
+  const CARD_TOP = Math.max(insets.top - 12, 6) + 118;
+  const MAP_FULL = (winH || 800) - CARD_TOP + 40;
+  const [mapOpen, setMapOpen] = useState(false);
+  const gone = (to: number) => Animated.timing(navGone, { toValue: to, duration: 320, useNativeDriver: false }).start();
+  const drop = useDrop(MAP_FULL, () => { setMapOpen(true); gone(1); }, () => { setMapOpen(false); gone(0); });
+  const dropRef = useRef(drop); dropRef.current = drop;
+  useFocusEffect(useCallback(() => () => { if (MAP_ON_CAMPUS && dropRef.current.down) { dropRef.current.raise(); navGone.setValue(0); } }, []));
+  const bandMid = Math.round(CARD_TOP / 2) + 14;
   useEffect(() => { AsyncStorage.getItem("rally.searches").then((v) => v && setRecent(JSON.parse(v))).catch(() => {}); }, []);
   const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem("rally.searches", JSON.stringify(list)).catch(() => {}); };
   const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1 && t !== recent[0]) track("search", { q: t.slice(0, 60) }); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
@@ -199,7 +213,7 @@ export default function Campus() {
       <TextInput ref={searchRef} value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={remember} onBlur={remember} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       {q ? <Pressable accessibilityLabel="Clear search" onPress={() => { remember(); setQ(""); }} hitSlop={8}><Icon name="close" size={16} color={c.muted2} /></Pressable> : null}
       <Pressable accessibilityLabel={hoursAlert() ? "Hours on campus, hours may change soon" : "Hours on campus"} onPress={() => setHoursOpen(true)} hitSlop={6}><Icon name="clock" size={18} color={c.ink} />{hoursAlert() ? <View style={{ position: "absolute", top: -2, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: "#D9A441", borderWidth: 1.5, borderColor: cream }} /> : null}</Pressable>
-      <Pressable accessibilityLabel="Open the map" onPress={() => router.push("/map")} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
+      <Pressable accessibilityLabel="Open the map" onPress={() => (MAP_ON_CAMPUS ? drop.lower() : router.push("/map"))} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
     </View>
       {!q && recent.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, alignItems: "center" }}>
@@ -247,27 +261,49 @@ export default function Campus() {
   );
   return (
     <WentHost>
-    <TabIn style={{ backgroundColor: c.bg }}
+    <TabIn style={{ backgroundColor: c.bg }} swipeOff={MAP_ON_CAMPUS && mapOpen}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
       prev={seg === "home" ? () => router.navigate("/social") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + SUBS.length - 1) % SUBS.length])} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"}>
-      {showHome ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
+      {/* kept mounted under the category pages too, so coming back to campus never reloads the map */}
+      {MAP_ON_CAMPUS ? (
+          // the real map is the whole background. at rest it hangs so its middle sits in the strip above the card;
+          // as the card is pulled down it settles into place and its controls fade in. one map all the way.
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map, overflow: "hidden" }}>
+            <Animated.View style={{ flex: 1, transform: [{ translateY: drop.y.interpolate({ inputRange: [0, MAP_FULL], outputRange: [bandMid - (winH || 800) / 2, 0] }) }] }}>
+              <MapPane embedded open={mapOpen} reveal={drop.y.interpolate({ inputRange: [0, MAP_FULL * 0.55, MAP_FULL], outputRange: [0, 0, 1] })} onClose={() => drop.raise()} onBackDrag={drop.drag} onBackEnd={(close) => drop.settle(close)} />
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 190, opacity: drop.y.interpolate({ inputRange: [0, MAP_FULL * 0.5], outputRange: [1, 0], extrapolate: "clamp" }) }}>
+              <LinearGradient colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)"]} style={{ flex: 1 }} />
+            </Animated.View>
+            {!mapOpen ? <Pressable accessibilityLabel="Open the map" onPress={() => drop.lower()} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+          </View>
+      ) : null}
+      {showHome && MAP_ON_CAMPUS ? (
+        // the title rides on the strip of map, and fades as the card is pulled down
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: drop.y.interpolate({ inputRange: [0, MAP_FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>{titleBlock}</Animated.View>
+      ) : showHome ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {showHome ? (
         <>
+        {MAP_ON_CAMPUS ? null : (
         <BannerBack y={pageY} h={250 + insets.top}>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
             <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
         </BannerBack>
-        <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
+        )}
+        <Animated.View {...(MAP_ON_CAMPUS ? drop.touch : {})} style={MAP_ON_CAMPUS ? { position: "absolute", left: 0, right: 0, top: CARD_TOP, bottom: 0, transform: [{ translateY: drop.y }], borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } } : { flex: 1 }}>
+        {MAP_ON_CAMPUS ? <View pointerEvents="none" style={{ alignItems: "center", paddingTop: 8, paddingBottom: 2 }}><View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.22)" }} /></View> : null}
+        <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); if (MAP_ON_CAMPUS) drop.onScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
           {/* the campus photo washes down into the page; there is no sheet on this tab */}
+          {MAP_ON_CAMPUS ? null : (
           <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, height: 250 + insets.top }, stretchUp(pageY, 250 + insets.top)]}>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
             <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
           </Animated.View>
-          <View style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
-            <View style={{ height: 42 }} />
-            <View style={{ height: 31 }} />
+          )}
+          <View style={MAP_ON_CAMPUS ? { paddingTop: 6, paddingHorizontal: 14 } : { paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
+            {MAP_ON_CAMPUS ? null : <><View style={{ height: 42 }} /><View style={{ height: 31 }} /></>}
             {searchBar}
           </View>
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
@@ -444,6 +480,7 @@ export default function Campus() {
           </View>
           </View>
         </ScrollView>
+        </Animated.View>
         </>
       ) : (
       <View style={{ flex: 1 }}>

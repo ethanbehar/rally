@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
-import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList } from "@/components/ui";
+import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
 import { useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
@@ -20,6 +20,7 @@ import { Image } from "expo-image";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
 import { navGone, onNavScroll, onTabReset } from "@/lib/nav";
 import { MapPane } from "../map";
+import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { useDrop, swallowRelease } from "@/components/gestures";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -163,6 +164,21 @@ export default function Social() {
       {/* the real map is the whole background. at rest it is hung so its middle sits in the strip above the chats,
           a little zoomed out; as the card is pulled down it settles into place and its controls fade in. it is the
           same map all the way, so nothing reloads or jumps. */}
+      {MAP_ON_CAMPUS ? (
+        // no map here any more (it's behind the campus tab): a plain header, with one line saying who's out.
+        // tapping the line opens the map.
+        <View style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
+          <Row gap={10} style={{ height: 50 }}>
+            <Logo height={42} />
+            <T size={30} weight="display" style={{ flex: 1 }}>social</T>
+          </Row>
+          <Pressable accessibilityLabel={out.length ? `${out.length} friends out now. Open the map` : "Open the map"} onPress={() => router.push("/map")} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 34, marginTop: 4, opacity: pressed ? 0.6 : 1 })}>
+            {out.length ? <View style={{ flexDirection: "row" }}>{out.slice(0, 3).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 14, borderWidth: 2, borderColor: c.bg }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} size={24} /></View>)}</View> : <Icon name="pin" size={15} color={c.muted2} />}
+            <T size={13.5} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{out.length ? `${out.length} ${out.length === 1 ? "friend" : "friends"} out · ${(out[0].user?.full_name ?? "").split(" ")[0]} ${whereText(out[0])}` : "nobody's out right now · see the map"}</T>
+            <Icon name="chevron" size={12} color={c.muted} />
+          </Pressable>
+        </View>
+      ) : (<>
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map, overflow: "hidden" }}>
         <Animated.View style={{ flex: 1, transform: [{ translateY: drop.y.interpolate({ inputRange: [0, FULL], outputRange: [bandMid - (winH || 800) / 2, 0] }) }] }}>
           <MapPane embedded open={mapOpen} reveal={drop.y.interpolate({ inputRange: [0, FULL * 0.55, FULL], outputRange: [0, 0, 1] })} onClose={() => drop.raise()} onBackDrag={drop.drag} onBackEnd={(close) => drop.settle(close)} />
@@ -182,8 +198,9 @@ export default function Social() {
           <View style={{ height: 36 }} />
         </View>
       </Animated.View>
+      </>)}
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...drop.touch} style={{ position: "absolute", left: 0, right: 0, top: Math.max(insets.top - 12, 6) + 122, bottom: 0, transform: [{ translateY: drop.y }] }}>
+      <Animated.View {...(MAP_ON_CAMPUS ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: Math.max(insets.top - 12, 6) + (MAP_ON_CAMPUS ? 100 : 122), bottom: 0, transform: [{ translateY: MAP_ON_CAMPUS ? 0 : drop.y }] }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />

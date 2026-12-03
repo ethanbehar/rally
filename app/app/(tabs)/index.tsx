@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwVoteCard } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast } from "@/components/ui";
+import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when, shortName } from "@/lib/format";
@@ -140,7 +140,7 @@ export default function Home() {
   const taskTotal = taskItems.reduce((a, i) => a + i.task.pay_cents, 0), taskCount = taskItems.length;
 
   const dropCard = drop.data ? (
-  <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.lav, gap: 8 }}>
+  <Bounce scale={0.99} onPress={() => {}} style={{ padding: 14, borderRadius: 16, backgroundColor: c.lav, gap: 8 }}>
     <Row><T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 1, flex: 1 }}>daily drop</T><Pressable accessibilityLabel="Open the daily drop" hitSlop={10} onPress={() => router.push("/drop")}><T size={12} weight="bold" color={c.muted2}>open</T></Pressable></Row>
     <T size={18} weight="display" asis>{drop.data.prompt}</T>
     {drop.data.mine ? (
@@ -159,7 +159,7 @@ export default function Home() {
         <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={async () => { try { await api.answerDrop(dropText.trim()); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: dropText.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={17} color={dropText.trim() ? c.bg : c.muted} /></Pressable>
       </Row>
     )}
-  </View>
+  </Bounce>
 ) : null;
   // after something you went to: one tap, no stars. it goes to the host as totals and steers what the feed shows you
   const toRate = useQuery({ queryKey: ["eventToRate"], queryFn: api.eventToRate, staleTime: 10 * 60_000 });
@@ -169,7 +169,7 @@ export default function Home() {
     try { await api.howWasIt(ev.id, score); if (score) toast(score === 3 ? "glad it was good" : "thanks · that helps"); toRate.refetch(); } catch (e) { toast(friendlyError(e)); }
   };
   const rateCard = toRate.data ? (
-    <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${toRate.data!.id}`)} style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
       <Row gap={10}>
         <View style={{ flex: 1, minWidth: 0 }}><T size={12.5} weight="bold" color={c.muted2}>you went</T><T size={17} weight="display" asis lines={2}>how was {toRate.data.title}?</T></View>
         <Pressable accessibilityLabel="Skip" hitSlop={10} onPress={() => rate(0)}><Icon name="close" size={14} color={c.muted} /></Pressable>
@@ -180,7 +180,7 @@ export default function Home() {
         ))}
       </Row>
       <T size={11.5} color={c.muted2}>{toRate.data.host ? <T size={11.5} color={c.muted2} asis>{toRate.data.host}</T> : "the host"} only sees totals, never who said what</T>
-    </View>
+    </Bounce>
   ) : null;
   const todoCard = todo.length ? (
   <Card>
