@@ -16,7 +16,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn, useToast, stretchUp, BannerBack } from "@/components/ui";
-import { useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
+import { useIsAdmin, useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -38,6 +38,11 @@ export default function Campus() {
   const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
   const [q, setQ] = useState("");
   const [freshAt, setFreshAt] = useState<number | null>(null);
+  // the hub's layout: wide shelves (new) or the old grid of tiles, kept for comparing. remembered on this phone
+  const [tiles, setTiles] = useState(false);
+  const isAdmin = useIsAdmin();
+  useEffect(() => { AsyncStorage.getItem("rally.hub").then((v) => setTiles(v === "tiles")).catch(() => {}); }, []);
+  const flipHub = () => setTiles((t) => { AsyncStorage.setItem("rally.hub", t ? "shelves" : "tiles").catch(() => {}); return !t; });
   const [hoursOpen, setHoursOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [hotStart, setHotStart] = useState(0);
@@ -179,6 +184,31 @@ export default function Campus() {
     </Row>
   );
   const svc0 = (services.data ?? [])[0];
+  /** A shelf: one wide, short card per category, all built the same way. The photo of what's on top, the category
+   *  in the corner (it stays put while you swipe through the few trending things), the thing's name big, one line under. */
+  const shelf = (title: string, count: number, list: { title: string; sub?: string; photo: string | null; wash: number }[], open: (i: number) => void, all?: () => void) => (
+    <Pager key={title} n={list.length} height={124} bg={c.ink} label={title} onOpen={(i) => (i === 0 && all && list.length === 0 ? all() : open(i))}
+      head={(i) => (
+        <Row gap={6} style={{ height: 34, paddingHorizontal: 12 }}>
+          <T size={13.5} weight="black" color={cream} style={SH}>{title}</T>
+          {count ? <T size={12} weight="semi" color="rgba(255,253,246,0.8)" style={SH}>{count}</T> : null}
+          <View style={{ flex: 1 }} />
+          {list.length > 1 ? <T size={12} weight="bold" color="rgba(255,253,246,0.8)" style={SH}>{Math.min(i, list.length - 1) + 1} of {list.length}</T> : null}
+        </Row>
+      )}
+      page={(i) => { const x = list[i]; return (
+        <>
+          <LinearGradient colors={WASH[(x?.wash ?? i) % 4]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />
+          {x?.photo ? <Image source={{ uri: x.photo }} style={FILL} contentFit="cover" transition={200} /> : null}
+          {/* a photo needs a strong shade for the words; a plain color only a light one, or it all turns to mud */}
+          <LinearGradient colors={x?.photo ? ["rgba(30,20,15,0.72)", "rgba(30,20,15,0.2)"] : ["rgba(30,20,15,0.32)", "rgba(30,20,15,0)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />
+          <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 12, paddingBottom: 12, gap: 1 }}>
+            <T size={21} weight="display" color={cream} asis lines={1} style={SH}>{x?.title ?? "nothing here yet"}</T>
+            {x?.sub ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.88)" asis lines={1}>{x.sub}</T> : null}
+          </View>
+        </>
+      ); }} />
+  );
   const deal0 = (deals.data ?? [])[0];
 
   const searchBar = (
@@ -239,6 +269,8 @@ export default function Campus() {
             {searchBar}
           </View>
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
+          {tiles ? (
+          <>
           {fresh.length ? (
             <View style={{ gap: 8, marginBottom: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}><T size={14} weight="black" style={{ flexShrink: 0 }}>new this week</T><T size={12.5} weight="semi" color={c.muted2} style={{ marginLeft: 8, flexShrink: 0 }}>{fresh.length} new</T></View>
@@ -365,6 +397,29 @@ export default function Campus() {
               </Pressable>
             ))}
           </View>
+          </>
+          ) : (
+          <>
+            <WentNudge slim />
+            <QuestBanner style={{ height: 124 }} />
+            {fresh.length ? shelf("new at " + (school.data?.short_name ?? "your school").toLowerCase(), fresh.length, fresh.map((f, k) => ({ title: f.title, sub: f.tag, photo: f.photo ?? null, wash: k % 4 })), (i) => setFreshAt(i)) : null}
+            {shelf("things to do", acts.data?.length ?? 0, hotFor("activities").map((h) => ({ title: h.title, sub: [h.sub, h.tag].filter(Boolean).join(" · "), photo: h.photo, wash: h.wash })), (i) => openAt("activities", i), () => openAt("activities", 0))}
+            {shelf("this week", hotFor("events").length, hotFor("events").map((h) => ({ title: h.title, sub: [h.sub, h.tag].filter(Boolean).join(" · "), photo: h.photo, wash: h.wash })), (i) => openAt("events", i), () => openAt("events", 0))}
+            {shelf("deals", (deals.data ?? []).length, (deals.data ?? []).slice(0, 6).map((d, k) => ({ title: d.title, sub: `at ${d.business}`, photo: null, wash: (k + 2) % 4 })), () => router.push("/deals"))}
+            {shelf("orgs", (orgs.data ?? []).length, hotFor("orgs").map((h) => ({ title: h.title, sub: h.sub, photo: h.photo, wash: h.wash })), (i) => openAt("orgs", i), () => openAt("orgs", 0))}
+            {shelf("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, hotFor("places").map((h) => ({ title: h.title, sub: [h.sub, h.tag].filter(Boolean).join(" · "), photo: h.photo, wash: h.wash })), () => setSeg("places"))}
+            {/* the things you go looking for now and then, rather than browse */}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 4 }}>
+              {([["housing", "home", () => router.push("/market?kind=sublet")], ["tasks", "dollar", () => setSeg("tasks")], ["services", "star", () => router.push("/services")], ["greek life", "people", () => router.push("/greek" as never)],
+                 ["study spots", "pin", () => router.push("/study" as never)], ["hours", "clock", () => setHoursOpen(true)], ["opportunities", "cap", () => router.push("/opportunities" as never)], ["find people", "addfriend", () => setSeg("people")], ["move-out swap", "box", () => router.push("/market?kind=item")]] as [string, any, () => void][]).map(([l, ic, fn]) => (
+                <Pressable key={l} onPress={fn} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 11, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+                  <Icon name={ic} size={14} color={c.ink} /><T size={13} weight="bold">{l}</T>
+                </Pressable>
+              ))}
+            </View>
+          </>
+          )}
+          {isAdmin.data ? <T size={12} weight="bold" color={c.muted2} center onPress={flipHub} style={{ marginTop: 10 }}>{tiles ? "try the new shelves" : "compare with the old tiles"}</T> : null}
           </View>
         </ScrollView>
         </>

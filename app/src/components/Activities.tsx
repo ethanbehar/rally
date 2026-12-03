@@ -101,12 +101,23 @@ function PhotoAsk({ ask, onClose }: { ask: Ask; onClose: () => void }) {
 }
 
 /** "did you make it to …?" for something you saved a couple of days ago. One at a time. */
-export function WentNudge({ style }: { style?: object }) {
+export function WentNudge({ style, slim }: { style?: object; slim?: boolean }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["wentNudges"], queryFn: api.wentNudges });
   const w = useWent();
   const n = q.data?.[0];
   if (!n) return null;
+  // one thin line, so it never competes with the cards around it
+  if (slim) return (
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingLeft: 6, paddingRight: 4, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }, style]}>
+      <View style={{ width: 36, height: 36, borderRadius: 10, overflow: "hidden", backgroundColor: TOWN_FILL }}>{coverOf(n) ? <Image source={{ uri: coverOf(n)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+      <T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>did you make it to {n.name}?</T>
+      <Pressable accessibilityLabel={`Cross ${n.name} off your list`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: pressed ? "#3a302c" : c.ink })}>
+        <T size={13} weight="bold" color={c.bg}>did it</T>
+      </Pressable>
+      <Pressable accessibilityLabel="Not yet" hitSlop={8} onPress={() => w.later(n.id)} style={{ padding: 6 }}><Icon name="close" size={13} color={c.muted} stroke={2.6} /></Pressable>
+    </View>
+  );
   return (
     <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }, style]}>
       <View style={{ width: 52, height: 52, borderRadius: 12, overflow: "hidden", backgroundColor: TOWN_FILL }}>{coverOf(n) ? <Image source={{ uri: coverOf(n)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
