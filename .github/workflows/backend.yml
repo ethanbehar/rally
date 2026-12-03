@@ -38,13 +38,13 @@ jobs:
       # still says "delivered") when the subject is "your rally code", when the body is the designed card (table
       # layout, code in a bordered box, image), and when a large pink "rally" wordmark sits at the top (tested twice);
       # "rally" as an ordinary first line is fine (and was then dropped as unneeded). It accepts
-      # "welcome to rally!" with plain lines, a large code, and a cream rounded background. Change one thing at a time
+      # "welcome to rally!" (now "ok. you're almost in!") with plain lines, a large code, and a cream rounded background. Change one thing at a time
       # and test with a real RPI inbox before adding anything else.
       - name: Set both sign-in emails to the code email
         run: |
-          jq -n --rawfile body docs/email/sign-in-code.html \
-            '{mailer_subjects_confirmation: "welcome to rally!", mailer_templates_confirmation_content: $body,
-              mailer_subjects_magic_link: "welcome to rally!", mailer_templates_magic_link_content: $body}' > /tmp/auth.json
+          jq -n --rawfile body docs/email/sign-in-code.html --arg subj "ok. you're almost in!" \
+            '{mailer_subjects_confirmation: $subj, mailer_templates_confirmation_content: $body,
+              mailer_subjects_magic_link: $subj, mailer_templates_magic_link_content: $body}' > /tmp/auth.json
           code=$(curl -sS -o /tmp/auth.out -w "%{http_code}" -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/auth.json)
           echo "auth config update: HTTP $code"
