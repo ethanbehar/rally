@@ -331,6 +331,24 @@ export function Card({ children, style, onPress, onLongPress }: { children: Reac
   return onPress ? <Bounce onPress={onPress} onLongPress={onLongPress} style={s} scale={0.99}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
+/** On / off, drawn our way: a pill that fills dark when it's on, with a cream knob that slides across and shows a
+ *  tick. Used everywhere a setting is switched on or off (it takes the same props as the system switch). */
+export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: { value: boolean; onValueChange?: (v: boolean) => void; disabled?: boolean; accessibilityLabel?: string; trackColor?: unknown }) {
+  const c = useColors();
+  const x = useRef(new Animated.Value(value ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 170, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [value, x]);
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: value, disabled: !!disabled }} disabled={disabled} hitSlop={8}
+      onPress={() => { tap(); onValueChange?.(!value); }} style={{ opacity: disabled ? 0.45 : 1 }}>
+      <Animated.View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, borderWidth: 1.5, borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.ink] }), backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.soft, c.ink] }) }}>
+        <Animated.View style={{ width: 21, height: 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.muted, "#fffdf6"] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }}>
+          <Animated.View style={{ opacity: x }}><Icon name="check" size={11} color="#4E4440" stroke={3.2} /></Animated.View>
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function Row({ children, gap = 10, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: "row", alignItems: "center", gap }, style]}>{children}</View>;
 }

@@ -4,10 +4,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Linking, Modal, Platform, Pressable, Share, Switch, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Linking, Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
 import { BringRallySheet } from "@/components/BringRally";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
@@ -129,7 +129,7 @@ export default function Settings() {
       <Group label="yours" rows={[
         { icon: "dollar", title: "balance & payouts", sub: "your bank, cards and what you've earned", onPress: () => router.push("/money") },
         { icon: "clock", title: "history", sub: "events, tasks and posts from before", onPress: () => router.push("/history") },
-        { icon: "upload", title: "download your data", sub: "a copy of everything rally holds about you", onPress: () => setOpen("data") },
+        { icon: "download", title: "download your data", sub: "a copy of everything rally holds about you", onPress: () => setOpen("data") },
       ]} />
 
       <Group label="rally" rows={[
@@ -243,7 +243,7 @@ export default function Settings() {
 
       <Sheet open={open === "data"} onClose={close} title="download your data" sub="one file with everything rally holds that you made or that is about you">
         <T size={13.5} color={c.muted2}>your profile, friends, orgs, events, posts, comments, tasks, money history, your list, the messages you sent and your notifications. it's a .json file: any text editor opens it.</T>
-        <Button label="download" icon="upload" loading={busy} onPress={download} />
+        <Button label="download" icon="download" loading={busy} onPress={download} />
       </Sheet>
 
       <Sheet open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">

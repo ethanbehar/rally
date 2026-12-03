@@ -237,7 +237,7 @@ export default function You() {
     </ScrollView>
       <DaySheet day={day} setDay={setDay} today={today} classesOn={classesOn} itemsOn={itemsOn} />
       <Sheet open={exp} onClose={() => setExp(false)} title="put it in my calendar" sub="your saved events and tasks, in the calendar you already use">
-        <Opt c={c} icon="upload" title="download a calendar file" sub="a one-time copy of the weeks on screen. open it and your phone offers to add them to Apple or Google Calendar. it won't update itself later." onPress={() => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready · open it to add the events" : "nothing saved to export yet")); }} />
+        <Opt c={c} icon="download" title="download a calendar file" sub="a one-time copy of the weeks on screen. open it and your phone offers to add them to Apple or Google Calendar. it won't update itself later." onPress={() => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready · open it to add the events" : "nothing saved to export yet")); }} />
         {canLinkCalendar ? (calOn
           ? <Opt c={c} icon="close" title="stop keeping my phone's calendar in step" sub="rally stops adding events to it and forgets your busy times" onPress={() => { setExp(false); unlinkCalendar().then(() => { setCalOn(false); qc.invalidateQueries({ queryKey: ["classBlocks"] }); toast("calendar unlinked"); }); }} />
           : <Opt c={c} icon="cal" title="keep my phone's calendar in step" sub="events you save here show up there on their own, and the times you're busy there show on your week here" onPress={() => { setExp(false); linkCalendar().then(async (ok) => {

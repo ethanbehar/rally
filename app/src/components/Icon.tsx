@@ -25,6 +25,8 @@ export const I = {
   list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
   bank: "M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18",
   upload: "M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5",
+  // an arrow down onto a line: save a copy to this phone
+  download: "M12 4v11M7 10.500l5 5 5-5M5 20h14",
   share: "M22 3L10.5 13.5M22 3l-7 19-4.5-8.5L2 9z",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
   flag: "M5 21V4M5 4.5c3-1.8 6 1.8 9 0s5-1 5-1v9s-2-.8-5 1-6-1.8-9 0",

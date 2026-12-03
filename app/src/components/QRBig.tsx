@@ -32,7 +32,7 @@ export function QRBig({ open, onClose, value, title, sub }: { open: boolean; onC
         <View style={{ padding: 10, borderRadius: 22, backgroundColor: "#fffdf6" }}><QR value={value} size={size} /></View>
         <T size={13.5} color={c.muted2} center>{sub}</T>
       </View>
-      {Platform.OS === "web" ? <Button kind="soft" icon="upload" label="save as a picture" onPress={() => { try { savePng(value, title, sub); toast("saved · drop it into your slides or flyer"); } catch { toast("couldn't save it · take a screenshot instead"); } }} /> : null}
+      {Platform.OS === "web" ? <Button kind="soft" icon="download" label="save as a picture" onPress={() => { try { savePng(value, title, sub); toast("saved · drop it into your slides or flyer"); } catch { toast("couldn't save it · take a screenshot instead"); } }} /> : null}
     </Sheet>
   );
 }

@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Linking, Pressable, Switch, TextInput, View } from "react-native";
+import { Linking, Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast, SEARCH_BOX } from "@/components/ui";
+import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast, SEARCH_BOX, Toggle as Switch } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";

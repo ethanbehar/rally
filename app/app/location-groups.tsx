@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Pressable, Switch, View } from "react-native";
-import { Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { Alert, Pressable, View } from "react-native";
+import { Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
 import { stopSharing } from "@/lib/location";
 import { Icon } from "@/components/Icon";
 import { useFriends, useMe, useShareGroups } from "@/hooks/data";
