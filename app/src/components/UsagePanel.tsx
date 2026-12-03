@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { type IconName } from "@/components/Icon";
 import { Empty, Loading, Row, Segmented, T } from "@/components/ui";
 import { Bars, Columns, Funnel, Heat, Meter, Panel, Split, Stat } from "@/components/Viz";
+import { AppMap } from "@/components/AppMap";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
 
@@ -45,6 +46,10 @@ export function UsagePanel() {
             <Stat n={d.came_back_pct} suffix="%" label="came back" sub="of last period's people" />
             <Stat n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />
           </Row>
+
+          <Panel title="where people go" sub={`the app as a phone: share of active people who opened each part, ${range}`}>
+            <AppMap features={d.features} people={d.people} />
+          </Panel>
 
           <Panel title="people each day" sub={range}>
             {d.daily.length ? <Columns values={d.daily.map((x) => x.people)} labels={[d.daily[0].day, d.daily[d.daily.length - 1].day].map((x) => new Date(x + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase())} /> : <T size={13} color={c.muted2}>nothing yet</T>}

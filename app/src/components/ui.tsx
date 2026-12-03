@@ -248,9 +248,8 @@ export function Badge({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
   if (!n) return null;
   return (
     <Pop style={style}>
-      <View style={{ minWidth: 20, height: 18, borderRadius: 9, backgroundColor: "#E11D48", borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
-        <Text style={{ fontFamily: fonts.bodyBlack, fontSize: 10, lineHeight: 12, color: "#fffdf6" }}>{n > 9 ? "9+" : n}</Text>
-      </View>
+      {/* the same quiet rose dot an unread chat gets, so the tab and the list say it the same way */}
+      <View accessibilityLabel={`${n} unread`} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.card }} />
     </Pop>
   );
 }
@@ -519,6 +518,14 @@ export function HeroSheet({ children, style }: { children: ReactNode; style?: St
 }
 
 // ---------- inputs ----------
+/** How close a text box is to its limit: nothing until you're most of the way there, then how many are left. */
+export function Left({ value, max, style }: { value?: string | null; max?: number; style?: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  const n = (value ?? "").length;
+  if (!max || n < Math.max(max - 30, max * 0.8)) return null;
+  const left = max - n;
+  return <View style={style}><T size={11.5} weight="bold" color={left <= 0 ? c.danger : c.muted2} style={{ textAlign: "right" }}>{left <= 0 ? "that's the limit" : `${left} left`}</T></View>;
+}
 export function Field(props: TextInputProps & { label?: string }) {
   const c = useColors();
   return (
@@ -527,8 +534,10 @@ export function Field(props: TextInputProps & { label?: string }) {
       <TextInput
         placeholderTextColor={c.ph}
         {...props}
-        style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.style]}
+        // a box that grows: the first line sits in the middle of the box, the same as a one-line field
+        style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, props.style]}
       />
+      <Left value={props.value} max={props.maxLength} style={{ marginTop: -2 }} />
     </View>
   );
 }

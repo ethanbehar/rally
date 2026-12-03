@@ -96,7 +96,7 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
               <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
                 <T size={12} weight="bold" color={on ? c.roseInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
               </Animated.View>
-              {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: -1, left: "50%", marginLeft: 1 }} /> : null}
+              {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 0, left: "50%", marginLeft: 6 }} /> : null}
             </Animated.View>
           </Pressable>
         );

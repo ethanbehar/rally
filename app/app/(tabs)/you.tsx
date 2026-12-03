@@ -1,6 +1,7 @@
 import { IgChip } from "@/components/Instagram";
-import { BringRallySheet } from "@/components/BringRally";
-import * as ImagePicker from "expo-image-picker";
+import { Scanner } from "@/components/Scanner";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { QR } from "@/components/QR";
 import { router, useFocusEffect } from "expo-router";
@@ -44,6 +45,39 @@ function SoftButton({ label, icon, onPress, flex }: { label?: string; icon?: Par
   );
 }
 
+/** Which two weeks the calendar shows: a strip you drag sideways. The one in the middle is showing; the weeks
+ *  either side peek in and fade out under the arrows. */
+function WeekStrip({ labels, at, onAt }: { labels: string[]; at: number; onAt: (i: number) => void }) {
+  const c = useColors();
+  const [w, setW] = useState(0);
+  const ref = useRef<ScrollView>(null);
+  const item = Math.round(w * 0.46), side = (w - item) / 2;
+  const mine = useRef(at);
+  // moved from outside (the arrows, "today"): slide there
+  useEffect(() => { if (w && mine.current !== at) { mine.current = at; ref.current?.scrollTo({ x: at * item, animated: true }); } }, [at, w, item]);
+  const clear = c.bg.startsWith("#2") ? "rgba(33,26,22,0)" : "rgba(250,246,238,0)";
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 40, justifyContent: "center" }}>
+      {w ? (
+        <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item} decelerationRate="fast" scrollEventThrottle={16}
+          onScroll={(e) => { const i = Math.max(0, Math.min(labels.length - 1, Math.round(e.nativeEvent.contentOffset.x / item))); if (i !== mine.current) { mine.current = i; onAt(i); } }}
+          style={Platform.OS === "web" ? ({ scrollSnapType: "x mandatory" } as object) : undefined} contentContainerStyle={{ paddingHorizontal: side }}>
+          {labels.map((l, i) => (
+            <Pressable key={l} onPress={() => onAt(i)} style={[{ width: item, height: 40, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ scrollSnapAlign: "center" } as object) : null]}>
+              <T size={i === at ? 17 : 14} weight="display" color={i === at ? c.ink : c.muted2} lines={1}>{l}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+      {/* the neighbours fade out under an arrow at each edge */}
+      <LinearGradient pointerEvents="none" colors={[c.bg, clear]} locations={[0.12, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: side * 0.8 }} />
+      <LinearGradient pointerEvents="none" colors={[clear, c.bg]} locations={[0, 0.88]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: side * 0.8 }} />
+      <Pressable accessibilityLabel="Earlier weeks" disabled={at === 0} onPress={() => onAt(at - 1)} hitSlop={8} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 34, justifyContent: "center", opacity: at === 0 ? 0.25 : 1 }}><Icon name="back" size={16} color={c.ink} stroke={2.6} /></Pressable>
+      <Pressable accessibilityLabel="Later weeks" disabled={at >= labels.length - 1} onPress={() => onAt(at + 1)} hitSlop={8} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 34, alignItems: "flex-end", justifyContent: "center", opacity: at >= labels.length - 1 ? 0.25 : 1 }}><Icon name="chevron" size={16} color={c.ink} stroke={2.6} /></Pressable>
+    </View>
+  );
+}
+
 export default function You() {
   const c = useColors();
   const toast = useToast();
@@ -59,11 +93,10 @@ export default function You() {
   const classes = useClassBlocks();
   const [wkOff, setWkOff] = useState(0);   // how many weeks ahead the calendar is showing
   const [exp, setExp] = useState(false);
-  const [bring, setBring] = useState(false);
-  const pageY = useRef(new Animated.Value(0)).current;   // pulled past the top, the banner stretches to fill the gap
   const [calOn, setCalOn] = useState(false);
   useEffect(() => { calendarLinked().then(setCalOn).catch(() => {}); }, []);
-  const [prev, setPrev] = useState(false);
+  const [passTab, setPassTab] = useState<"mine" | "scan">("mine");
+  const insets = useSafeAreaInsets();
   const [allOrgs, setAllOrgs] = useState(false);
   const friends = useFriends();
   const groups = useShareGroups();
@@ -84,55 +117,36 @@ export default function You() {
   const myOrgs = (orgs.data ?? []) as any[];
   const officerOrgs = myOrgs.filter(isOfficer);
   const orgsHidden = !!((p as any).privacy ?? {}).orgs;
-  const shownOrgs = allOrgs || !officerOrgs.length ? (officerOrgs.length ? myOrgs : myOrgs.slice(0, allOrgs ? 99 : 3)) : officerOrgs;
-  const restOrgs = myOrgs.filter((m) => !(officerOrgs.length ? officerOrgs : myOrgs.slice(0, 3)).includes(m));
+  // the ones you help run come first; "view more" adds the rest underneath them, never mixed in
+  const firstOrgs = officerOrgs.length ? officerOrgs : myOrgs.slice(0, 3);
+  const restOrgs = myOrgs.filter((m) => !firstOrgs.includes(m));
+  const shownOrgs = allOrgs ? [...firstOrgs, ...restOrgs] : firstOrgs;
   const wkBtn = { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center" } as const;
   const outBtn = { flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.grey1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   const bigCard = { padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;
 
+  const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" } as const;
+  const weekLabels = [0, 1, 2, 3, 4].map((k) => range(new Date(weekStart.getTime() + k * 7 * DAY), new Date(weekStart.getTime() + (k * 7 + 13) * DAY)));
+  const openProfile = () => router.push(`/u/${p.id}`);
+
   return (
     <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={null}>
-    <HeroBack y={pageY} height={150} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile} />
-    <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
-      <Hero height={150} stretch={pageY} fade={c.bg} photo={publicUrl("media", p.banner_path) ?? BANNERS.profile}>
-        <Row style={{ justifyContent: "flex-end" }} gap={4}>
-          <Pressable accessibilityLabel={p.banner_path ? "Change your banner photo" : "Add a banner photo"} hitSlop={8} onPress={async () => {
-            try {
-              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
-              if (r.canceled) return;
-              await api.updateMe({ banner_path: await uploadImage("media", r.assets[0].uri, "banners") });
-              await qc.invalidateQueries({ queryKey: ["me"] }); toast("banner updated");
-            } catch (e) { toast(friendlyError(e)); }
-          }} style={{ height: 28, minWidth: 28, paddingHorizontal: p.banner_path ? 0 : 10, borderRadius: 14, backgroundColor: p.banner_path ? "rgba(255,251,242,0.2)" : "rgba(255,251,242,0.28)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 }}>
-            <Icon name="camera" size={13} color="#FFFBF2" />{p.banner_path ? null : <T size={12} weight="bold" color="#FFFBF2">add banner</T>}
-          </Pressable>
-          <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} hitSlop={10} style={{ padding: 6 }}><Icon name="menu" size={24} color="#FFFBF2" /></Pressable>
-        </Row>
-      </Hero>
-      <View style={{ paddingHorizontal: 16, marginTop: -72, gap: 11 }}>
-        {/* solid page under the banner, so nothing behind can show through on a fast scroll */}
-        <View pointerEvents="none" style={{ position: "absolute", top: 72, left: 0, right: 0, bottom: 0, backgroundColor: c.bg }} />
-        <Row style={{ alignItems: "flex-end" }}>
-          <Pressable onPress={() => router.push("/settings?edit=1")}>
-            <View style={{ borderRadius: 42, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={74} /></View>
-            <View style={{ position: "absolute", right: -1, bottom: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, borderWidth: 2.5, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={12} color={c.bg} /></View>
-          </Pressable>
-          <View style={{ flex: 1, paddingBottom: 2 }}>
-            <Row gap={5}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
-          </View>
-          <Pressable onPress={() => setPrev(true)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginBottom: 4 }}>
-            <Icon name="eye" size={14} color={c.ink} /><T size={13} weight="bold">preview</T>
-          </Pressable>
-        </Row>
-        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}<IgChip handle={(p as any).instagram} height={22} /></View> : (p as any).instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={(p as any).instagram} height={22} /></View> : null}
-        <Row gap={8}>
-          <SoftButton flex label="edit profile" onPress={() => router.push("/settings?edit=1")} />
-          <SoftButton flex label="share profile" onPress={() => router.push(`/u/${p.id}?share=1`)} />
-          <SoftButton icon="qr" onPress={() => setPass(true)} />
-          <SoftButton icon="addfriend" onPress={() => router.push("/friends")} />
-        </Row>
-
-        <Card style={{ borderRadius: 14, marginTop: 4 }} onPress={() => router.push("/money")}>
+    {/* you are the title of this page: your photo and name sit where "rally" does on home, and stay put */}
+    <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.bg, zIndex: 2 }}>
+      <Pressable accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.75 : 1 })}>
+        <Avatar name={p.full_name} path={p.avatar_path} size={46} />
+        <View style={{ flex: 1 }}>
+          <Row gap={5}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
+          <Row gap={3}><T size={12.5} weight="bold" color={c.muted2}>your profile</T><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></Row>
+        </View>
+      </Pressable>
+      <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="qr" size={18} color={c.ink} /></Pressable>
+      <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="addfriend" size={18} color={c.ink} /></Pressable>
+      <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={({ pressed }) => [round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="tune" size={18} color={c.bg} /></Pressable>
+    </View>
+    <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={onNavScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
+      <View style={{ paddingHorizontal: 16, gap: 11 }}>
+        <Card style={{ borderRadius: 14 }} onPress={() => router.push("/money")}>
           <Row style={{ justifyContent: "space-between" }}>
             <View style={{ gap: 2, flex: 1 }}>
               <Row gap={8} style={{ alignItems: "baseline" }}>
@@ -146,23 +160,15 @@ export default function You() {
           </Row>
         </Card>
 
-        <Row style={{ marginTop: 8 }} gap={8}>
-          <T size={17} weight="display" style={{ flex: 1 }}>{range(new Date(weekStart.getTime() + wkOff * 7 * DAY), new Date(weekStart.getTime() + (wkOff * 7 + 13) * DAY))}</T>
-          {wkOff ? <Pressable accessibilityLabel="Jump to today" onPress={() => setWkOff(0)} style={wkBtn}><Icon name="cal" size={14} color={c.ink} /></Pressable> : null}
-          <Pressable accessibilityLabel="Previous week" disabled={wkOff === 0} onPress={() => setWkOff(wkOff - 1)} style={[wkBtn, { opacity: wkOff === 0 ? 0.35 : 1 }]}><Icon name="back" size={13} color={c.ink} /></Pressable>
-          <Pressable accessibilityLabel="Next week" disabled={wkOff >= 4} onPress={() => setWkOff(wkOff + 1)} style={[wkBtn, { opacity: wkOff >= 4 ? 0.35 : 1 }]}><Icon name="chevron" size={13} color={c.ink} /></Pressable>
-        </Row>
+        <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
+        {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
-          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="upload" size={15} color={c.ink} /><T size={13} weight="bold">export & sync</T></Pressable>
-          <Pressable onPress={() => router.push("/history")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="clock" size={15} color={c.ink} /><T size={13} weight="bold">history</T></Pressable>
-          <Pressable onPress={() => router.push("/settings")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="gear" size={15} color={c.ink} /><T size={13} weight="bold">settings</T></Pressable>
+          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">put it in my calendar</T></Pressable>
+          <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cap" size={15} color={c.ink} /><T size={13} weight="bold">classes & busy times</T></Pressable>
         </Row>
-        <Pressable accessibilityLabel="Bring rally to another school" onPress={() => setBring(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.pink })}>
-          <Icon name="send" size={18} color={c.pinkInk} />
-          <View style={{ flex: 1 }}><T size={15} weight="black" color={c.pinkInk}>bring rally to another school</T><T size={12.5} color={c.pinkInk}>friends somewhere else? your link puts them on their school's list</T></View>
-          <Icon name="chevron" size={14} color={c.pinkInk} />
-        </Pressable>
+
+        <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
 
         <View style={[bigCard, { gap: 12, marginTop: 8 }]}>
           <Row style={{ justifyContent: "space-between" }}><T size={13} weight="black">close friends</T><Pressable hitSlop={10} onPress={() => router.push("/location-groups")}><T size={12} weight="bold" color={c.muted2}>edit</T></Pressable></Row>
@@ -181,14 +187,6 @@ export default function You() {
         </View>
 
         <View style={[bigCard, { gap: 10, marginTop: 8 }]}>
-          <Row style={{ justifyContent: "space-between" }}><T size={13} weight="black">how others see you</T><Pressable hitSlop={10} onPress={() => router.push("/settings?edit=1")}><T size={12} weight="bold" color={c.muted2}>edit</T></Pressable></Row>
-          <T size={14} asis color={p.bio ? c.ink : c.muted2} style={{ lineHeight: 20 }}>{p.bio || "add a line about you so people know who they're meeting"}</T>
-          {seeChips.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{seeChips.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}</View> : null}
-        </View>
-
-        <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
-
-        <View style={[bigCard, { gap: 10, marginTop: 8 }]}>
           <T size={13} weight="black">orgs</T>
           {shownOrgs.length || restOrgs.length ? (
             <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
@@ -202,7 +200,7 @@ export default function You() {
               {restOrgs.length && !allOrgs ? (
                 <Pressable onPress={() => setAllOrgs(true)} style={{ flexDirection: "row", alignItems: "center", minHeight: 54, paddingHorizontal: 12, borderTopWidth: shownOrgs.length ? 1 : 0, borderTopColor: c.div }}>
                   <Row gap={0}>{restOrgs.slice(0, 4).map((m: any) => <View key={m.org.id} style={{ marginRight: -8, borderRadius: 11, borderWidth: 2, borderColor: c.card, opacity: 0.6 }}><Avatar name={m.org.name} path={m.org.logo_path} size={28} square bg={m.org.color} /></View>)}</Row>
-                  <Row gap={6} style={{ flex: 1, marginLeft: 20 }}><T size={14} weight="bold" color={c.muted}>+{restOrgs.length} {restOrgs.length === 1 ? "org" : "orgs"}</T>{orgsHidden ? <Icon name="eyeoff" size={14} color={c.muted} /> : null}</Row>
+                  <Row gap={6} style={{ flex: 1, marginLeft: 20 }}><T size={14} weight="bold" color={c.muted}>+{restOrgs.length} more</T>{orgsHidden ? <Icon name="eyeoff" size={14} color={c.muted} /> : null}</Row>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.muted} /></View>
                 </Pressable>
               ) : null}
@@ -213,60 +211,45 @@ export default function You() {
       </View>
     </ScrollView>
       <DaySheet day={day} setDay={setDay} today={today} classesOn={classesOn} itemsOn={itemsOn} />
-      <BringRallySheet open={bring} onClose={() => setBring(false)} />
-      <Sheet open={exp} onClose={() => setExp(false)} title="export & sync" sub="keep rally events in your other calendars">
-        <ActionList items={[
-          { label: "add these weeks to my calendar", icon: "cal", onPress: () => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready" : "nothing saved to export yet")); } },
-          ...(canLinkCalendar ? [calOn
-            ? { label: "unlink my phone's calendar", icon: "cal" as const, onPress: () => { setExp(false); unlinkCalendar().then(() => { setCalOn(false); qc.invalidateQueries({ queryKey: ["classBlocks"] }); toast("calendar unlinked"); }); } }
-            : { label: "link my phone's calendar", icon: "cal" as const, onPress: () => { setExp(false); linkCalendar().then(async (ok) => {
-                if (!ok) { toast("rally needs permission to use your calendar"); return; }
-                setCalOn(true);
-                await syncOut((week.data ?? []) as api.WeekItem[]).catch(() => {});
-                const n = await importBusy().catch(() => 0);
-                qc.invalidateQueries({ queryKey: ["classBlocks"] });
-                toast(n ? `linked · ${n} busy times added to your week` : "linked · saved events now go to your calendar");
-              }); } }] : []),
-          { label: "share when i'm free", icon: "share", onPress: () => { setExp(false); router.push("/schedule"); } },
-          { label: "edit classes and busy times", icon: "cap", onPress: () => { setExp(false); router.push("/schedule"); } },
-        ]} />
+      <Sheet open={exp} onClose={() => setExp(false)} title="put it in my calendar" sub="your saved events and tasks, in the calendar you already use">
+        <Opt c={c} icon="upload" title="download a calendar file" sub="a one-time copy of the weeks on screen. open it and your phone offers to add them to Apple or Google Calendar. it won't update itself later." onPress={() => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready · open it to add the events" : "nothing saved to export yet")); }} />
+        {canLinkCalendar ? (calOn
+          ? <Opt c={c} icon="close" title="stop keeping my phone's calendar in step" sub="rally stops adding events to it and forgets your busy times" onPress={() => { setExp(false); unlinkCalendar().then(() => { setCalOn(false); qc.invalidateQueries({ queryKey: ["classBlocks"] }); toast("calendar unlinked"); }); }} />
+          : <Opt c={c} icon="cal" title="keep my phone's calendar in step" sub="events you save here show up there on their own, and the times you're busy there show on your week here" onPress={() => { setExp(false); linkCalendar().then(async (ok) => {
+              if (!ok) { toast("rally needs permission to use your calendar"); return; }
+              setCalOn(true);
+              await syncOut((week.data ?? []) as api.WeekItem[]).catch(() => {});
+              const n = await importBusy().catch(() => 0);
+              qc.invalidateQueries({ queryKey: ["classBlocks"] });
+              toast(n ? `linked · ${n} busy times added to your week` : "linked · saved events now go to your calendar");
+            }); }} />) : null}
+        <Opt c={c} icon="share" title="send someone when i'm free" sub="a picture of your open times this week, without what you're doing" onPress={() => { setExp(false); router.push("/schedule"); }} />
       </Sheet>
-      <Sheet open={prev} onClose={() => setPrev(false)}>
-        <View style={{ height: 120, borderRadius: 16, overflow: "hidden" }}>
-          <Image source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} resizeMode="cover" />
-          <View style={{ position: "absolute", top: 10, left: 12, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: "rgba(30,20,15,0.5)", flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color="#fffdf6" /><T size={12} weight="bold" color="#fffdf6">this is what others see</T></View>
+      <Sheet open={pass} onClose={() => setPass(false)}>
+        {/* two sides: the code people scan to find you, and the camera for scanning theirs (or an event's door code) */}
+        <View style={{ flexDirection: "row", padding: 3, borderRadius: 16, backgroundColor: c.soft, alignSelf: "center" }}>
+          {([["mine", "my code"], ["scan", "scan"]] as const).map(([k, label]) => (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: passTab === k }} onPress={() => setPassTab(k)} style={{ height: 34, paddingHorizontal: 20, borderRadius: 13, justifyContent: "center", backgroundColor: passTab === k ? c.card : "transparent" }}><T size={13.5} weight="bold" color={passTab === k ? c.ink : c.muted2}>{label}</T></Pressable>
+          ))}
         </View>
-        <Row style={{ alignItems: "flex-end", marginTop: -46 }}>
-          <View style={{ borderRadius: 42, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={74} /></View>
-          <Row gap={5} style={{ flex: 1, paddingBottom: 4 }}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
-        </Row>
-        {p.bio ? <T size={14.5} asis style={{ lineHeight: 20 }}>{p.bio}</T> : null}
-        {pills.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pills.map((x) => <View key={x} style={{ paddingHorizontal: 8, height: 22, justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: c.line }}><T size={12.5} weight="semi" asis style={{ lineHeight: 15 }}>{x}</T></View>)}<IgChip handle={(p as any).instagram} height={22} /></View> : (p as any).instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={(p as any).instagram} height={22} /></View> : null}
-        <BucketCard userId={p.id} />
-        {myOrgs.length && !orgsHidden ? (
-          <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-            {[...officerOrgs, ...myOrgs.filter((m) => !officerOrgs.includes(m))].slice(0, 6).map((m: any, i: number) => (
-              <Row key={m.org.id} gap={12} style={{ minHeight: 52, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-                <Avatar name={m.org.name} path={m.org.logo_path} size={34} square bg={m.org.color} />
-                <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{m.org.name}</T><T size={12} asis weight={isOfficer(m) ? "bold" : "body"} color={isOfficer(m) ? c.roseInk : c.muted2}>{m.title ?? m.role}</T></View>
-              </Row>
-            ))}
+        {passTab === "mine" ? (
+          <View style={{ alignItems: "center", gap: 12, paddingVertical: 6 }}>
+            <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={230} />
+            <T size={19} weight="display" asis>{me.data?.full_name}</T>
+            <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in</T>
+            <Pressable onPress={() => Share.share({ message: `${me.data?.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}` }).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
           </View>
-        ) : orgsHidden && myOrgs.length ? <T size={12.5} color={c.muted2}>your orgs are hidden from people who aren't your friends</T> : null}
-        <Row gap={8}>
-          <SoftButton flex label="edit profile" onPress={() => { setPrev(false); router.push("/settings?edit=1"); }} />
-          <SoftButton flex label="share profile" onPress={() => { setPrev(false); router.push(`/u/${p.id}?share=1`); }} />
-        </Row>
-        <Pressable onPress={() => { setPrev(false); router.push(`/u/${p.id}`); }}><T size={12.5} weight="bold" color={c.muted2} center>open the full page</T></Pressable>
-      </Sheet>
-    <Sheet open={pass} onClose={() => setPass(false)} title="my pass">
-        <View style={{ alignItems: "center", gap: 12, paddingVertical: 6 }}>
-          <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={230} />
-          <T size={19} weight="display" asis>{me.data?.full_name}</T>
-          <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in</T>
-          <Pressable onPress={() => Share.share({ message: `${me.data?.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}` }).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
-        </View>
+        ) : <Scanner on={pass && passTab === "scan"} onLink={(path) => { setPass(false); router.push(path as never); }} />}
       </Sheet>
       </TabIn>
+  );
+}
+
+function Opt({ c, icon, title, sub, onPress }: { c: ReturnType<typeof useColors>; icon: Parameters<typeof Icon>[0]["name"]; title: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
+      <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="bold">{title}</T><T size={12.5} color={c.muted2} style={{ lineHeight: 17 }}>{sub}</T></View>
+    </Pressable>
   );
 }

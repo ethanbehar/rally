@@ -3,7 +3,7 @@ import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { UsagePanel } from "@/components/UsagePanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, Pressable, ScrollView, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useModOrgs, useModQueue } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -25,14 +25,18 @@ export default function Admin() {
   const [allowOpen, setAllowOpen] = useState(false);
   const [allowAddr, setAllowAddr] = useState("");
   const [allowWhy, setAllowWhy] = useState("");
-  const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails });
+  const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails, enabled: allowOpen });
   const qc = useQueryClient();
   const admin = useIsAdmin();
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
-  const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!admin.data });
+  const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
+  const isMod = role.data === "mod";   // the mod tools for one school; everything else here is for admins
+  const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
+  const [modAddr, setModAddr] = useState("");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
+  const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
-  const wl = useQuery({ queryKey: ["waitlistAdmin"], queryFn: api.waitlistAdmin });
+  const wl = useQuery({ queryKey: ["waitlistAdmin"], queryFn: api.waitlistAdmin, enabled: role.data === "admin" });
   const [wlPick, setWlPick] = useState<api.WaitlistSchool | null>(null);
   const wlPeople = useQuery({ queryKey: ["waitlistPeople", wlPick?.key], queryFn: () => api.waitlistPeople(wlPick!.key), enabled: !!wlPick });
   const [launch, setLaunch] = useState<{ key: string; name: string; short: string; city: string } | null>(null);
@@ -40,8 +44,8 @@ export default function Admin() {
   const openNews = (news.data?.requests ?? []).filter((r) => r.open).length;
   const queue = useModQueue();
   const orgs = useModOrgs();
-  if (admin.isLoading) return <Screen title="admin"><Loading /></Screen>;
-  if (!admin.data) return <Screen title="admin"><Empty title="admins only" /></Screen>;
+  if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
+  if (!role.data) return <Screen title="admin"><Empty title="admins and moderators only" /></Screen>;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["modQueue"] }); qc.invalidateQueries({ queryKey: ["modOrgs"] }); toast(ok); } catch (e) { toast(friendlyError(e)); }
     setPicked(null);
@@ -51,9 +55,10 @@ export default function Admin() {
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
   return (
-    <Screen title="admin">
-      <Button kind="soft" icon="addfriend" label="let someone in without a school email" onPress={() => setAllowOpen(true)} />
-      <Button kind="soft" icon="star" label="quests · make, edit and end them" onPress={() => router.push("/quest-admin" as never)} />
+    <Screen title={isMod ? "moderator" : "admin"}>
+      {isMod ? <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access and RA requests. everything here stays inside your school.</T></View> : null}
+      {isMod ? null : <Button kind="soft" icon="addfriend" label="let someone in without a school email" onPress={() => setAllowOpen(true)} />}
+      {isMod ? null : <Button kind="soft" icon="star" label="quests · make, edit and end them" onPress={() => router.push("/quest-admin" as never)} />}
       <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
         <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
         <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
@@ -73,8 +78,37 @@ export default function Admin() {
           qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
         } catch (e) { toast(friendlyError(e)); }
       }} />
-      <Segmented look="tabs" options={[["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["schools", "schools"], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["usage", "usage"], ["errors", "errors"], ["incoming", "incoming"]]} value={tab} onChange={setTab} />
-      {tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
+        {([["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`],
+          ...(isMod ? [] : [["usage", "usage"], ["schools", "schools"], ["team", "team"], ["incoming", "incoming"], ["errors", "errors"]])] as [typeof tab, string][]).map(([k, label]) => (
+          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", backgroundColor: tab === k ? c.ink : c.soft }}>
+            <T size={13.5} weight="bold" color={tab === k ? c.bg : c.ink}>{label}</T>
+          </Pressable>
+        ))}
+      </ScrollView>
+      {tab === "team" ? (
+        <>
+          <T size={13} color={c.muted2}>admins can do everything, at every school. moderators get reports, new orgs, news access and RA requests for their own school only.</T>
+          <T size={13} weight="black" color={c.muted2}>admins</T>
+          {(team.data?.admins ?? []).map((a) => (
+            <Row key={a.id} gap={10}><Avatar name={a.full_name} path={a.avatar_path} size={36} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{a.email}{a.school ? " · " + a.school : ""}</T></View></Row>
+          ))}
+          <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>moderators</T>
+          {!(team.data?.mods ?? []).length ? <T size={13.5} color={c.muted2}>none yet</T> : (team.data?.mods ?? []).map((m) => (
+            <Row key={m.id} gap={10}>
+              <Avatar name={m.full_name} path={m.avatar_path} size={36} />
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{m.email}{m.school ? " · moderates " + m.school : ""}</T></View>
+              <Button small kind="outline" label="remove" onPress={async () => { try { await api.adminSetMod(m.id, false); team.refetch(); toast(`${m.full_name} is no longer a moderator`); } catch (e) { toast(friendlyError(e)); } }} />
+            </Row>
+          ))}
+          <Card>
+            <T size={14.5} weight="bold">add a moderator</T>
+            <Field value={modAddr} onChangeText={setModAddr} placeholder="the school email they sign in with" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
+            <Button label="make them a moderator" disabled={!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(modAddr.trim())} onPress={async () => { try { const n = await api.adminSetMod(modAddr.trim(), true); setModAddr(""); team.refetch(); toast(`${n} is a moderator now · they've been told`); } catch (e) { toast(friendlyError(e)); } }} />
+            <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
+          </Card>
+        </>
+      ) : tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
@@ -127,7 +161,15 @@ export default function Admin() {
               <Row key={o.id} gap={10}>
                 <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color ?? undefined} />
                 <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{o.name}</T><T size={12} color={c.muted2}>{api.newsCatLabel(o.cat)}{o.official ? " · official org" : ""}</T></View>
-                {o.official ? null : <Button small kind="outline" label="remove" onPress={async () => { try { await api.revokeNews(o.id); news.refetch(); toast(`news access removed · ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} />}
+                <Button small kind="outline" label="remove" onPress={async () => { try { await api.revokeNews(o.id); news.refetch(); toast(`news access removed · ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} />
+              </Row>
+            ))}
+            {(news.data?.off ?? []).length ? <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>official orgs you took it from</T> : null}
+            {(news.data?.off ?? []).map((o) => (
+              <Row key={o.id} gap={10}>
+                <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color ?? undefined} />
+                <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                <Button small kind="outline" label="give back" onPress={async () => { try { await api.restoreNews(o.id); news.refetch(); toast(`${o.name} can post news again`); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
             ))}
           </>

@@ -8,6 +8,7 @@ import { useOrgs, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { registerForPush } from "@/lib/push";
 import { askForLocation } from "@/lib/location";
+import { shortName } from "@/lib/names";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { useQueryClient } from "@tanstack/react-query";
@@ -90,7 +91,19 @@ export default function Onboarding() {
               <T size={12.5} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => pick(false)}>or choose from library</T>
             </View>
           </Row>
-          <Field label="the name people know you by" value={name} onChangeText={setName} placeholder="first and last name" autoCapitalize="words" textContentType="name" />
+          <Field label="the name people know you by" value={name} onChangeText={setName} placeholder="first and last name" autoCapitalize="words" textContentType="name" maxLength={60} />
+          {/* say plainly who sees what, at the moment they type it */}
+          <View style={{ marginTop: -8, padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 8 }}>
+            <Row gap={10}>
+              <Icon name="people" size={15} color={c.muted2} />
+              <T size={13} color={c.muted2} style={{ flex: 1 }}>friends see <T size={13} weight="bold" asis>{name.trim().split(/\s+/).length >= 2 ? name.trim() : "your full name"}</T></T>
+            </Row>
+            <Row gap={10}>
+              <Icon name="eye" size={15} color={c.muted2} />
+              <T size={13} color={c.muted2} style={{ flex: 1 }}>everyone else at your school sees <T size={13} weight="bold" asis>{name.trim().split(/\s+/).length >= 2 ? shortName(name) : "first name and last initial"}</T>, with your photo and class year</T>
+            </Row>
+            <T size={12} color={c.muted2}>only students at your school are on rally. use your real name: it can be changed once every 60 days.</T>
+          </View>
           <T size={13} weight="bold" color={c.muted2}>class of</T>
           <Row gap={8}>
             {YEARS().map((y) => (
@@ -157,11 +170,11 @@ export default function Onboarding() {
       {step === 3 && (
         <View style={{ gap: 12 }}>
           <T size={28} weight="display">see what's around you</T>
-          <T size={14} color={c.muted2}>rally shows what's happening near you. friends only see you on the map with location set to "always" · you can hide anytime.</T>
-          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, gap: 8 }}>
-            <Row><Icon name="pin" color={c.rose} /><T size={14} weight="bold">free food, pickup games and pins nearby</T></Row>
-            <Row><Icon name="people" color={c.rose} /><T size={14} weight="bold">friends you choose see where you are</T></Row>
-            <Row><Icon name="eye" color={c.rose} /><T size={14} weight="bold">go invisible with one tap</T></Row>
+          <T size={14} color={c.muted2}>rally shows what's happening near you, and shows your friends where you are on campus. here is exactly who sees what.</T>
+          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, gap: 10 }}>
+            <Row style={{ alignItems: "flex-start" }}><Icon name="people" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">only people you add as friends see where you are</T><T size={12.5} color={c.muted2}>never strangers, orgs or your school. friends see you only with location set to "always".</T></View></Row>
+            <Row style={{ alignItems: "flex-start" }}><Icon name="eye" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">hide whenever you want</T><T size={12.5} color={c.muted2}>settings → location: everyone, a few groups, or nobody.</T></View></Row>
+            <Row style={{ alignItems: "flex-start" }}><Icon name="chat" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">messages from strangers wait in requests</T><T size={12.5} color={c.muted2}>friends and people in your orgs reach you directly. anyone else gets three messages, and you only see them if you open it.</T></View></Row>
           </View>
         </View>
       )}

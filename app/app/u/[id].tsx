@@ -5,8 +5,8 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { BucketCard } from "@/components/Bucket";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, ScrollView, Share, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
@@ -39,7 +39,16 @@ export default function ProfileScreen() {
   const friends = useFriends();
   const links = useFriendLinks();
   const qc = useQueryClient();
-  const [fr, setFr] = useState(false);       // the small sheet behind "friends" and "requested"
+  // "remove" / "take it back" asks twice in place: the button changes, and goes back by itself if you leave it
+  const [armed, setArmed] = useState(false);
+  const armW = useRef(new Animated.Value(0)).current;
+  const armT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const arm = (on: boolean) => {
+    if (armT.current) clearTimeout(armT.current);
+    setArmed(on);
+    Animated.timing(armW, { toValue: on ? 1 : 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    if (on) armT.current = setTimeout(() => arm(false), 4000);
+  };
   const [frBusy, setFrBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
@@ -62,7 +71,7 @@ export default function ProfileScreen() {
   const friendDo = async (fn: () => Promise<unknown>, ok: string) => {
     setFrBusy(true);
     try { const st = await fn(); toast(st === "accepted" ? "you're friends now" : ok); await Promise.all([links.refetch(), friends.refetch()]); qc.invalidateQueries({ queryKey: ["friendRequests"] }); qc.invalidateQueries({ queryKey: ["sentRequests"] }); }
-    catch (e) { toast(friendlyError(e)); } finally { setFrBusy(false); setFr(false); }
+    catch (e) { toast(friendlyError(e)); } finally { setFrBusy(false); }
   };
   const pk = peek.data ?? {};
   const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = (pk.events ?? []).filter((e) => new Date(e.starts_at).getTime() < Date.now()), pos = pk.positions ?? [];   // only ones that have happened, and you both said going
@@ -105,14 +114,21 @@ export default function ProfileScreen() {
       {!isMe ? (
         // one row, slim, same shape as the buttons on an event. the second button follows where you two stand:
         // add friend → requested (tap to take it back) → friends (a small icon; tap for remove). if they asked you: accept.
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: 8, zIndex: 3 }}>
+          {armed ? <Pressable accessibilityLabel="Never mind" onPress={() => arm(false)} style={{ position: "absolute", top: -1200, bottom: -2400, left: -40, right: -40 }} /> : null}
           <Pressable accessibilityRole="button" onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}>
             <Icon name="chat" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T>
           </Pressable>
           {state === "friends" ? (
-            <Pressable accessibilityLabel={`You and ${first(u.full_name)} are friends`} onPress={() => setFr(true)} style={({ pressed }) => ({ ...slim, width: 44, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Icon name="isfriend" size={16} color={c.ink} />
-            </Pressable>
+            // the friends icon. tap it and it stretches out to say "remove"; tap that to go through with it. tapping
+            // anywhere else, or waiting a few seconds, folds it back
+            <Animated.View style={{ width: armW.interpolate({ inputRange: [0, 1], outputRange: [44, 118] }), zIndex: 3 }}>
+              <Pressable accessibilityLabel={armed ? `Remove ${first(u.full_name)} as a friend` : `You and ${first(u.full_name)} are friends`} disabled={frBusy} onPress={() => (armed ? (arm(false), friendDo(() => api.removeFriend(u.id), "removed from friends")) : arm(true))}
+                style={({ pressed }) => ({ ...slim, overflow: "hidden", borderWidth: 1, borderColor: armed ? c.danger : c.line, backgroundColor: armed ? (pressed ? "#9c4a50" : c.danger) : pressed ? c.press : "transparent" })}>
+                <Icon name={armed ? "close" : "isfriend"} size={armed ? 13 : 16} color={armed ? "#fffdf6" : c.ink} stroke={armed ? 2.6 : undefined} />
+                {armed ? <T size={13} weight="bold" color="#fffdf6" lines={1}>remove</T> : null}
+              </Pressable>
+            </Animated.View>
           ) : state === "incoming" ? (
             <>
               <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "you're friends now")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? c.rose : c.pink })}>
@@ -123,8 +139,8 @@ export default function ProfileScreen() {
               </Pressable>
             </>
           ) : state === "sent" ? (
-            <Pressable accessibilityLabel="Requested. Take it back" onPress={() => setFr(true)} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? c.line : c.soft })}>
-              <Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>requested</T>
+            <Pressable accessibilityLabel={armed ? "Take the request back" : "Requested"} disabled={frBusy} onPress={() => (armed ? (arm(false), friendDo(() => api.removeFriend(u.id), "request taken back")) : arm(true))} style={({ pressed }) => ({ ...slim, flex: 1, zIndex: 3, backgroundColor: armed ? c.danger : pressed ? c.line : c.soft })}>
+              <Icon name={armed ? "close" : "clock"} size={14} color={armed ? "#fffdf6" : c.muted2} /><T size={13} weight="bold" color={armed ? "#fffdf6" : c.muted2}>{armed ? "take it back" : "requested"}</T>
             </Pressable>
           ) : (
             <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "request sent")} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
@@ -132,7 +148,16 @@ export default function ProfileScreen() {
             </Pressable>
           )}
         </View>
-      ) : <Button kind="soft" label="edit profile" onPress={() => router.push("/settings?edit=1")} />}
+      ) : (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+            <Icon name="edit" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>edit</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => Share.share({ message: `${u.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}` }).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name="send" size={14} color={c.ink} /><T size={13} weight="bold">share</T>
+          </Pressable>
+        </View>
+      )}
       {stats.length ? (
         <View style={{ flexDirection: "row", borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingVertical: 14 }}>
           {stats.map((s, i) => (
@@ -235,13 +260,6 @@ export default function ProfileScreen() {
         ))}
         {!(tab === "friends" ? mf : mo).length ? <T size={14} color={c.muted2} center style={{ paddingVertical: 40 }}>{tab === "friends" ? "no friends in common yet" : "no orgs in common yet"}</T> : null}
         </ScrollView>
-      </Sheet>
-      {/* behind the friends icon and "requested": the one thing you can do from here */}
-      <Sheet open={fr} onClose={() => setFr(false)} title={state === "sent" ? "request sent" : `you and ${first(u.full_name)} are friends`} sub={state === "sent" ? `${first(u.full_name)} hasn't answered yet` : undefined}>
-        <ActionList items={state === "sent"
-          ? [{ label: "take the request back", icon: "close" as const, danger: true, onPress: () => friendDo(() => api.removeFriend(u.id), "request taken back") }]
-          : [{ label: `remove ${first(u.full_name)} as a friend`, icon: "close" as const, danger: true, onPress: () => friendDo(() => api.removeFriend(u.id), "removed from friends") }]} />
-        {state === "friends" ? <T size={12.5} color={c.muted2}>they aren't told. you can add each other again any time.</T> : null}
       </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[

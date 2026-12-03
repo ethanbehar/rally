@@ -1192,10 +1192,18 @@ export async function newsStatus(orgId: string) {
 export const requestNews = async (orgId: string, cat: string, why: string) => check(await supabase.rpc("request_news", { o: orgId, cat, w: why }));
 export const cancelNewsRequest = async (orgId: string) => check(await supabase.rpc("cancel_news_request", { o: orgId }));
 export const postNews = async (a: { org_id: string; headline: string; body?: string; sub?: string; image_path?: string | null }) => check(await supabase.rpc("post_news", { o: a.org_id, headline: a.headline, b: a.body ?? null, s: a.sub ?? null, img: a.image_path ?? null })) as string;
-export type ModNews = { requests: { id: string; org_id: string; category: string; why: string; status: string; created_at: string; open: boolean; name: string; logo_path: string | null; color: string | null; initials: string | null; members: number; officers: number }[]; have: { id: string; name: string; logo_path: string | null; color: string | null; initials: string | null; cat: string; official: boolean }[] };
-export const modNews = async () => { const d = (check(await supabase.rpc("mod_news")) ?? {}) as Partial<ModNews>; return { requests: d.requests ?? [], have: d.have ?? [] } as ModNews; };
+export type ModNews = { requests: { id: string; org_id: string; category: string; why: string; status: string; created_at: string; open: boolean; name: string; logo_path: string | null; color: string | null; initials: string | null; members: number; officers: number }[]; have: { id: string; name: string; logo_path: string | null; color: string | null; initials: string | null; cat: string; official: boolean }[] ; off?: { id: string; name: string; logo_path: string | null; color: string | null; initials: string | null }[] };
+export const modNews = async () => { const d = (check(await supabase.rpc("mod_news")) ?? {}) as Partial<ModNews>; return { requests: d.requests ?? [], have: d.have ?? [], off: d.off ?? [] } as ModNews; };
 export const decideNews = async (id: string, ok: boolean, cat?: string, note?: string) => check(await supabase.rpc("decide_news", { r: id, ok, cat: cat ?? null, n: note ?? null }));
 export const revokeNews = async (orgId: string) => check(await supabase.rpc("revoke_news", { o: orgId }));
+export const restoreNews = async (orgId: string) => check(await supabase.rpc("restore_news", { o: orgId }));
+// ---------- the team: admins, and moderators (the mod tools for one school) ----------
+export const myRole = async () => ((await supabase.rpc("my_role")).data ?? null) as "admin" | "mod" | null;
+export type TeamRow = { id: string; full_name: string; avatar_path: string | null; email: string; school: string | null; since: string };
+export const adminTeam = async () => { const d = (check(await supabase.rpc("admin_team")) ?? {}) as { admins?: TeamRow[]; mods?: TeamRow[] }; return { admins: d.admins ?? [], mods: d.mods ?? [] }; };
+export const adminSetMod = async (who: string, make: boolean) => check(await supabase.rpc("admin_set_mod", { who, make })) as string;
+/** Everything rally holds that you made or that is about you. */
+export const exportMyData = async () => check(await supabase.rpc("export_my_data")) as Record<string, unknown>;
 
 // ---------- places around town (thumbs up) and the recs on a profile ----------
 export type Place = { id: string; name: string; category: string; area: string | null; blurb: string | null; lat: number | null; lng: number | null; likes: number; liked: boolean; recs: number; friends: string[]; friend_count: number };

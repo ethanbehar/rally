@@ -22,7 +22,7 @@ import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Sheet, T, useToast, CloseX, floatGap, floatCorners } from "@/components/ui";
+import { Avatar, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
@@ -219,6 +219,7 @@ function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra }:
           style={{ flex: 1, minHeight: 52, paddingTop: 4, paddingLeft: 12, paddingRight: 36, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
         {!title.trim() ? <T size={18} weight="bold" color={c.roseInk} style={{ position: "absolute", right: 14, top: 18 }}>*</T> : null}
       </Animated.View>
+      <Left value={title} max={60} style={{ marginRight: 16, marginTop: -4 }} />
       <View style={{ height: 1, marginTop: 2, marginBottom: 10, marginHorizontal: 16, backgroundColor: c.div }} />
       <RichEditor id={id} value={body} onChange={setBody} placeholder={detailsPh} />
       {body.length > 200 ? <T size={11} weight="bold" color={body.length > 260 ? c.roseInk : c.muted} style={{ alignSelf: "flex-end", marginRight: 16, marginTop: -8 }}>{body.length}/280</T> : null}
@@ -881,6 +882,7 @@ function PinForm({ frame, report, restore }: FormProps) {
       <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
         <TextInput accessibilityLabel="What's happening" value={body} onChangeText={(v) => setBody(v.slice(0, 80))} placeholder={PLACEHOLDER[pk]} placeholderTextColor={c.ph} multiline
           style={{ minHeight: 64, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, fontSize: 17, fontFamily: fonts.bodyBold, color: c.ink, textAlignVertical: "top" }} />
+        <Left value={body} max={80} style={{ marginRight: 14, marginBottom: 4 }} />
         {photo ? (
           <View style={{ alignSelf: "flex-start", marginLeft: 16, marginTop: 2, marginBottom: 8 }}>
             <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: 12 }} />

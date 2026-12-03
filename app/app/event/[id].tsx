@@ -13,6 +13,7 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { CalendarSheet } from "@/components/CalendarSheet";
 import { ShareSheet } from "@/components/ShareSheet";
 import { QR } from "@/components/QR";
+import { QRBig } from "@/components/QRBig";
 import { Rich } from "@/components/Rich";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX } from "@/components/ui";
 import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks } from "@/hooks/data";
@@ -47,6 +48,7 @@ export default function EventScreen() {
   const went = useQuery({ queryKey: ["eventFeedback", id], queryFn: () => api.eventFeedbackTotals(id), enabled: !!id });
   const [shareOpen, setShareOpen] = useState(false);
   const [more, setMore] = useState(false);
+  const [qrBig, setQrBig] = useState<"door" | "link" | null>(null);
   const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: more });
   const pod = useQuery({ queryKey: ["eventPod", id], queryFn: () => api.eventPod(id), enabled: !!id });
   const [podBusy, setPodBusy] = useState(false);
@@ -278,8 +280,8 @@ export default function EventScreen() {
             <View style={{ alignItems: "center", gap: 2, paddingVertical: 6 }}>
               <T size={12.5} color={c.muted2}>show this code at the door</T>
               <T size={44} weight="display" style={{ letterSpacing: 8 }}>{code}</T>
-              <View style={{ marginTop: 8 }}><QR value={`https://${domain}/event/${e.id}?code=${code}`} size={170} /></View>
-              <T size={12} color={c.muted2}>or let them scan this with their camera</T>
+              <Pressable accessibilityLabel="Show the code big" onPress={() => setQrBig("door")} style={{ marginTop: 8 }}><QR value={`https://${domain}/event/${e.id}?code=${code}`} size={170} /></Pressable>
+              <T size={12} color={c.muted2}>or let them scan this with their camera · tap it to fill the screen</T>
             </View>
           ) : null}
           <Row>
@@ -312,10 +314,15 @@ export default function EventScreen() {
         </Card>
       ) : null}
       {toComments ? null : <Comments type="event" id={e.id} />}
+      <QRBig open={!!qrBig} onClose={() => setQrBig(null)} title={e.title}
+        value={qrBig === "door" && code ? `https://${domain}/event/${e.id}?code=${code}` : `https://${domain}/e/${e.id}`}
+        sub={qrBig === "door" ? "scan to check in" : "scan to see it on rally"} />
       <SignUpSheet event={e} open={signOpen} onClose={() => { setSignOpen(false); people.refetch(); }} />
       <Sheet open={more} onClose={() => setMore(false)}>
         <ActionList items={[
           { label: "add to my calendar", icon: "cal" as const, onPress: () => { setMore(false); setCal(true); } },
+          // for a slide at a meeting or a printed flyer: scanning it opens the event, where they can save it
+          { label: "qr code for this event", icon: "qr" as const, onPress: () => { setMore(false); setQrBig("link"); } },
           { label: "report", icon: "flag" as const, danger: true, onPress: () => { setMore(false); setRep(true); } },
         ]} />
         {/* how the link has done (shown to whoever can see it) */}

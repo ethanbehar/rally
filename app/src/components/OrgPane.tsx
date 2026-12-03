@@ -15,7 +15,7 @@ import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId }: { orgId: string }) {
+export function OrgPane({ orgId, part = "top" }: { orgId: string; part?: "top" | "foot" }) {
   const c = useColors();
   const me = useMe();
   const q = useOrg(orgId);
@@ -31,11 +31,37 @@ export function OrgPane({ orgId }: { orgId: string }) {
   const [about, setAbout] = useState(false);
   const activity = useQuery({ queryKey: ["orgActivity", orgId], queryFn: () => api.orgActivity(orgId), enabled: about && !!mine });
   const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
-  if (!o) return <View style={{ height: 120 }} />;
+  if (!o) return part === "foot" ? null : <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const label = { letterSpacing: 1, textTransform: "uppercase" as const, paddingHorizontal: 8, paddingTop: 14, paddingBottom: 6 };
+  // under the channels: what's coming up and the photo albums, kept small so the chats come first
+  if (part === "foot") return (
+    <View style={{ paddingBottom: 8 }}>
+      {events.length ? (
+        <>
+          <T size={11} weight="bold" color={c.muted2} style={label}>coming up</T>
+          {events.slice(0, 3).map((e) => (
+            <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.soft : "transparent" })}>
+              <View style={{ width: 16, alignItems: "center" }}><Icon name="cal" size={15} color={c.muted2} /></View>
+              <T size={15} asis lines={1} style={{ flex: 1 }}>{e.title}</T>
+              <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
+            </Pressable>
+          ))}
+        </>
+      ) : null}
+      {(page.gallery ?? []).length || officer ? (
+        <>
+          <T size={11} weight="bold" color={c.muted2} style={label}>photo albums</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}>
+            {officer ? <Pressable accessibilityLabel="New album" onPress={() => router.push(`/org/tools/${o.id}`)} style={{ width: 64, height: 64, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", gap: 4 }}><Icon name="plus" size={18} color={c.ink} /><T size={11.5} weight="bold">new album</T></Pressable> : null}
+            {(page.gallery ?? []).map((g) => <Pressable key={g} onPress={() => router.push(`/org/${o.id}`)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}
+          </ScrollView>
+        </>
+      ) : null}
+    </View>
+  );
   return (
     <View>
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)}>
@@ -45,15 +71,15 @@ export function OrgPane({ orgId }: { orgId: string }) {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingTop: 5 }}>
           <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={20} />
           <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{members.length} member{members.length === 1 ? "" : "s"}</T>
-          <Icon name="chevron" size={13} color={c.muted} />
+          {/* your role sits on the same line as who's in it */}
+          {mine ? (
+            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, height: 22, borderRadius: 7, backgroundColor: c.pink }}>
+              <T size={11.5} weight="bold" color={c.pinkInk} asis>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
+              {officer ? <Icon name="chevron" size={9} color={c.pinkInk} stroke={2.6} /> : null}
+            </Pressable>
+          ) : <Icon name="chevron" size={13} color={c.muted} />}
         </View>
       </Pressable>
-      {mine ? (
-        <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: 8, marginTop: 8, paddingHorizontal: 9, height: 22, borderRadius: 7, backgroundColor: c.pink }}>
-          <T size={11.5} weight="bold" color={c.pinkInk} asis>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
-          {officer ? <Icon name="chevron" size={9} color={c.pinkInk} stroke={2.6} /> : null}
-        </Pressable>
-      ) : null}
       {officer ? (
         <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, margin: 4, marginTop: 12, paddingHorizontal: 12, height: 50, borderRadius: 14, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
           <Icon name="box" size={17} color={c.tanInk ?? c.ink} />
@@ -78,30 +104,6 @@ export function OrgPane({ orgId }: { orgId: string }) {
               <T size={12} color={c.muted2}>{k.members}</T>
             </Pressable>
           ))}
-        </>
-      ) : null}
-      {events.length ? (
-        <>
-          <T size={11} weight="bold" color={c.muted2} style={label}>coming up</T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}>
-            {events.map((e) => (
-              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ width: 170, padding: 12, borderRadius: 14, backgroundColor: pressed ? c.warm : c.card, gap: 2 })}>
-                <T size={11.5} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
-                <T size={14.5} weight="black" asis lines={1}>{e.title}</T>
-                <T size={11.5} color={c.muted2} asis lines={1}>{e.location_name ?? "on campus"}</T>
-                <View style={{ alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 11, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: c.soft }}><T size={11.5} weight="bold">open</T></View>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </>
-      ) : null}
-      {(page.gallery ?? []).length || officer ? (
-        <>
-          <T size={11} weight="bold" color={c.muted2} style={label}>photo albums</T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}>
-            {officer ? <Pressable accessibilityLabel="New album" onPress={() => router.push(`/org/tools/${o.id}`)} style={{ width: 110, height: 130, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", gap: 4 }}><Icon name="plus" size={18} color={c.ink} /><T size={11.5} weight="bold">new album</T></Pressable> : null}
-            {(page.gallery ?? []).map((g) => <Pressable key={g} onPress={() => router.push(`/org/${o.id}`)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 110, height: 130, borderRadius: 14, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}
-          </ScrollView>
         </>
       ) : null}
       {projects.data?.length ? (

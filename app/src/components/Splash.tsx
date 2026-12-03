@@ -45,7 +45,9 @@ function AppSplash() {
     // straight from the goose to a full page: no spinner, no cards popping in. it never waits more than a few seconds
     const started = viaBoot ? Number((window as any).__rlBoot) || Date.now() : Date.now();
     let done = false;
-    const ready = () => qc.getQueriesData({ queryKey: ["feed"] }).some(([, d]) => d != null);
+    // only the home page is built from the feed. opened straight onto any other page (a link, a refresh), there's nothing to wait for
+    const onHome = Platform.OS !== "web" || typeof location === "undefined" || location.pathname === "/";
+    const ready = () => !onHome || qc.getQueriesData({ queryKey: ["feed"] }).some(([, d]) => d != null);
     const tick = setInterval(() => {
       const t = Date.now() - started;
       if (done || t < 1550 || (!ready() && t < 4000)) return;

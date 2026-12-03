@@ -1,11 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { Appear, Loading, T } from "@/components/ui";
-import { useMe, useWrapped } from "@/hooks/data";
+import { useIsAdmin, useMe, useWrapped } from "@/hooks/data";
 import { firstName } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
 
@@ -17,6 +17,9 @@ export default function Wrapped() {
   const me = useMe();
   const q = useWrapped();
   const [i, setI] = useState(0);
+  // not open to everyone yet: admins can look at it while it's being finished
+  const admin = useIsAdmin();
+  if (admin.data === false) return <Redirect href="/" />;
   if (q.isLoading || !me.data) return <View style={{ flex: 1, backgroundColor: "#93BFB0" }}><SafeAreaView><Loading /></SafeAreaView></View>;
   const w = q.data;
   const pages: { big: string; line: string; sub?: string }[] = w ? [

@@ -14,7 +14,7 @@ import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase
 import { fonts, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { ReportSheet } from "./ReportSheet";
-import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast } from "./ui";
+import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast, Left } from "./ui";
 
 type Person = { id: string; full_name: string; avatar_path: string | null };
 
@@ -303,10 +303,11 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           onAccessibilityTap={() => onPullNext?.()} style={[{ alignSelf: "stretch", height: 22, marginTop: -8, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ touchAction: "none", cursor: onPullNext ? "grab" : "default" } as object) : null]}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} />
         </View>
+      <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
         <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
           {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.8, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /></View></Pressable> : null}
-          <TextInput value={draft} onChangeText={setDraft} placeholder={placeholder} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          <TextInput value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           <Pressable accessibilityLabel="Send message" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
         </Row>
         )}

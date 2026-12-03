@@ -2,7 +2,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
 import { Icon } from "@/components/Icon";
-import { T } from "@/components/ui";
+import { T, Left } from "@/components/ui";
 import { fonts, useColors } from "@/lib/theme";
 
 /** The hairline between rows inside a card. */
@@ -112,6 +112,7 @@ export function IconInput({ icon, value, onChangeText, placeholder, onX, onFocus
       <Icon name={icon} size={16} color={c.muted2} />
       <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} onFocus={onFocus} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.ph} maxLength={maxLength} autoCorrect={false}
         style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
+      <Left value={value} max={maxLength} />
       {onX ? <Pressable accessibilityLabel={`Remove ${label}`} onPress={onX} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: soft ? c.soft : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
     </View>
   );

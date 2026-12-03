@@ -7,7 +7,7 @@ import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { Avatar, Row, T, useToast } from "./ui";
+import { Avatar, Row, T, useToast, Left } from "./ui";
 
 /** With `children` it hands back the list and the box separately, so a sheet can scroll one and pin the other. */
 export function Comments({ type, id, quick, children }: { type: "event" | "post" | "task" | "pin"; id: string; quick?: boolean; children?: (parts: { list: React.ReactNode; box: React.ReactNode; count: number }) => React.ReactNode }) {
@@ -76,9 +76,10 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
           {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={6} onPress={() => setDraft((d) => d + e)}><T size={22}>{e}</T></Pressable>)}
         </Row>
       ) : null}
+      <Left value={draft} max={1000} style={{ marginRight: 12, marginBottom: 2 }} />
       {/* the same box as a chat's: soft pill, text, and the round dark arrow once there's something to send */}
       <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
-        <TextInput value={draft} onChangeText={setDraft} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput value={draft} onChangeText={setDraft} maxLength={1000} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         <Pressable accessibilityLabel="Send comment" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
       </Row>
     </View>

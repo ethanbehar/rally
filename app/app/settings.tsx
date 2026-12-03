@@ -1,21 +1,19 @@
-import { igHandle } from "@/components/Instagram";
-import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { ChipPick, HometownField, MAJORS, PRONOUNS, SuggestField } from "@/components/Suggest";
+// Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
+// you (photo, name, bio, where you live, the check) lives on one page, /account.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Share, Switch, View } from "react-native";
-import { useQuery } from "@tanstack/react-query";
-import { Icon } from "@/components/Icon";
-import { Avatar, Button, Card, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
-import { useIsAdmin, useMe } from "@/hooks/data";
+import { Linking, Platform, Pressable, Share, Switch, View } from "react-native";
+import { BringRallySheet } from "@/components/BringRally";
+import { Icon, type IconName } from "@/components/Icon";
+import { Avatar, Button, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
-import { friendlyError, uploadImage } from "@/lib/supabase";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { shortName } from "@/lib/names";
+import { friendlyError } from "@/lib/supabase";
 import { setThemePref, useColors, useThemePref } from "@/lib/theme";
-
-const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
 
 const NOTIFY: [string, string, string][] = [
   ["message", "messages", "new chats and replies"],
@@ -26,167 +24,159 @@ const NOTIFY: [string, string, string][] = [
   ["election", "elections", "when your org opens a vote"],
   ["rush", "rush", "invitations and bids"],
 ];
+const DELETE_WORDS = "delete my account";
+const SITE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}`;
+/** Policies and help live on the website; open them there, outside the app. */
+const outside = (path: string) => { const url = SITE + path; if (Platform.OS === "web") window.open(url, "_blank", "noopener"); else Linking.openURL(url).catch(() => {}); };
 
-function RowLink({ title, sub, onPress, danger }: { title: string; sub?: string; onPress: () => void; danger?: boolean }) {
+type RowT = { icon: IconName; title: string; sub?: string; onPress: () => void; danger?: boolean; out?: boolean };
+function Group({ label, rows }: { label?: string; rows: (RowT | null | false | undefined)[] }) {
   const c = useColors();
+  const list = rows.filter(Boolean) as RowT[];
+  if (!list.length) return null;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 62, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-      <View style={{ flex: 1 }}><T size={15} weight="bold" color={danger ? c.danger : c.ink}>{title}</T>{sub ? <T size={12.5} color={c.muted2} asis>{sub}</T> : null}</View>
-      <Icon name="chevron" size={14} color={c.muted} />
-    </Pressable>
+    <View style={{ gap: 6 }}>
+      {label ? <T size={12.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 4 }}>{label}</T> : null}
+      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        {list.map((r, i) => (
+          <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name={r.icon} size={18} color={r.danger ? c.danger : c.ink} />
+            <View style={{ flex: 1 }}><T size={15} weight="bold" color={r.danger ? c.danger : c.ink}>{r.title}</T>{r.sub ? <T size={12.5} color={c.muted2} asis lines={1}>{r.sub}</T> : null}</View>
+            <Icon name={r.out ? "expand" : "chevron"} size={r.out ? 12 : 13} color={c.muted} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
 }
 
 export default function Settings() {
   const c = useColors();
   const themePref = useThemePref();
-  const [mutedList, setMutedList] = useState<Record<string, string>>({});
-  useEffect(() => { AsyncStorage.getItem("rally.muted").then((v) => v && setMutedList(JSON.parse(v))).catch(() => {}); }, []);
   const toast = useToast();
   const qc = useQueryClient();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const me = useMe();
-  const [editOpen, setEditOpen] = useState(edit === "1");
-  const [likesOpen, setLikesOpen] = useState(false);
-  const likes = useQuery({ queryKey: ["myInterests"], queryFn: () => api.myInterests(true), enabled: likesOpen });
-  const [nameOpen, setNameOpen] = useState(false);
-  const [altOpen, setAltOpen] = useState(false);
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [nameDraft, setNameDraft] = useState("");
-  const [alt, setAlt] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [intOpen, setIntOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [privOpen, setPrivOpen] = useState(false);
-  const [blocksOpen, setBlocksOpen] = useState(false);
+  const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
-  const home = useQuery({ queryKey: ["homes"], queryFn: api.homes, enabled: editOpen });
-  const admin = useIsAdmin();
-  useEffect(() => { if (me.data) { setDraft({ bio: me.data.bio ?? "", major: me.data.major ?? "", pronouns: me.data.pronouns ?? "", hometown: me.data.hometown ?? "", dorm: me.data.dorm ?? "", instagram: (me.data as any).instagram ?? "" }); setNameDraft(me.data.full_name); setAlt(me.data.personal_email ?? ""); } }, [me.data]);
+  const [open, setOpen] = useState<"" | "notif" | "privacy" | "look" | "where" | "hidden" | "delete" | "data">("");
+  const [bring, setBring] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [typed, setTyped] = useState("");
+  // posts you hid and people or orgs you muted are kept on this phone
+  const [muted, setMuted] = useState<Record<string, string>>({});
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    AsyncStorage.getItem("rally.muted").then((v) => v && setMuted(JSON.parse(v))).catch(() => {});
+    AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {});
+  }, []);
+  if (edit === "1") return <Redirect href="/account" />;
   if (!me.data) return <Screen title="settings"><Loading /></Screen>;
   const p = me.data;
+  const priv = ((p as any).privacy ?? {}) as Record<string, boolean>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
-  const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
-
-  const save = async (fn: () => Promise<unknown>, ok: string, after?: () => void) => {
+  const save = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); await refresh(); toast(ok); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
+  const close = () => setOpen("");
+  const nHidden = Object.keys(hidden).length, nMuted = Object.keys(muted).length, nBlocked = (blocks.data ?? []).length;
+  const whereSub = p.location_mode === "off" ? "hidden from everyone" : p.location_mode === "groups" ? "only the groups you picked" : "your friends";
+  const download = async () => {
     setBusy(true);
-    try { await fn(); await refresh(); toast(ok); after?.(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+    try {
+      const body = JSON.stringify(await api.exportMyData(), null, 2);
+      if (Platform.OS === "web") { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "application/json" })); a.download = "my-rally-data.json"; a.click(); toast("downloaded · my-rally-data.json"); }
+      else await Share.share({ message: body }).catch(() => {});
+      close();
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  const toggle = (label: string, sub: string | null, value: boolean, onChange: (v: boolean) => void) => (
+    <Row key={label} style={{ minHeight: 50 }}>
+      <View style={{ flex: 1 }}><T size={15} weight="bold">{label}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
+      <Switch accessibilityLabel={label} value={value} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={onChange} />
+    </Row>
+  );
 
   return (
     <Screen title="settings">
-      <View style={{ gap: 10 }}>
-        <RowLink title="edit profile" sub="photo, bio, major, pronouns" onPress={() => setEditOpen(true)} />
-        <RowLink title="your name" sub={p.full_name} onPress={() => setNameOpen(true)} />
-        <RowLink title="verification" sub={p.verified ? "verified · you have the check" : "not yet · id and a selfie, about 30 seconds"} onPress={() => router.push("/verify")} />
-        <RowLink title="interests" sub={p.interests?.length ? p.interests.join(" · ") : "pick a few so people know what you're into"} onPress={() => setIntOpen(true)} />
-        <RowLink title="after you graduate" sub={p.personal_email ?? "your school email shuts off after graduation"} onPress={() => setAltOpen(true)} />
-      </View>
+      {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
+      {role.data ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: 18, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+          <Icon name="verified" size={20} color={c.bg} />
+          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, new orgs, news and RAs for your school"}</T></View>
+          <Icon name="chevron" size={13} color={c.bg} />
+        </Pressable>
+      ) : null}
+      {role.data === "admin" ? <Group rows={[{ icon: "star", title: "your year on rally", sub: "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}
 
-      <T size={13} weight="black" color={c.muted2}>location</T>
-      <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
+      <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+        <Avatar name={p.full_name} path={p.avatar_path} size={48} />
+        <View style={{ flex: 1 }}><T size={16.5} weight="black" asis lines={1}>{p.full_name}</T><T size={12.5} color={c.muted2}>photo, name, bio, where you live, the verified check</T></View>
+        <Icon name="chevron" size={13} color={c.muted} />
+      </Pressable>
 
-      {p.location_mode === "groups" ? <View style={{ gap: 10 }}><RowLink title="location groups" sub="choose who can see where you are" onPress={() => router.push("/location-groups")} /></View> : null}
+      <Group rows={[
+        { icon: "bell", title: "notifications", sub: (p.muted_kinds ?? []).length ? `${(p.muted_kinds ?? []).length} switched off` : "everything on", onPress: () => setOpen("notif") },
+        { icon: "pin", title: "location & close friends", sub: "who sees where you are: " + whereSub, onPress: () => setOpen("where") },
+        { icon: "eye", title: "privacy", sub: "what people see · blocked · hidden", onPress: () => setOpen("privacy") },
+        { icon: "smile", title: "appearance", sub: themePref === "system" ? "matches your phone" : themePref + " mode", onPress: () => setOpen("look") },
+      ]} />
 
-      <View style={{ gap: 10 }}>
-        {admin.data ? <RowLink title="admin" sub="reports, orgs, news, school waitlists and usage" onPress={() => router.push("/admin")} /> : null}
-        <RowLink title="notifications" sub="choose what you hear about" onPress={() => setNotifOpen(true)} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 62, paddingLeft: 16, paddingRight: 10, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-          <T size={15} weight="bold" style={{ flex: 1 }}>appearance</T>
-          <View style={{ flexDirection: "row", padding: 3, borderRadius: 16, backgroundColor: c.soft }}>
-            {(["system", "light", "dark"] as const).map((k) => (
-              <Pressable key={k} accessibilityLabel={`Theme ${k}`} accessibilityState={{ selected: themePref === k }} onPress={() => setThemePref(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: themePref === k ? c.card : "transparent" }}><T size={13} weight="bold" color={themePref === k ? c.ink : c.muted2}>{k === "system" ? "auto" : k}</T></Pressable>
-            ))}
-          </View>
+      <Group label="yours" rows={[
+        { icon: "dollar", title: "balance & payouts", sub: "your bank, cards and what you've earned", onPress: () => router.push("/money") },
+        { icon: "clock", title: "history", sub: "events, tasks and posts from before", onPress: () => router.push("/history") },
+        { icon: "upload", title: "download your data", sub: "a copy of everything rally holds about you", onPress: () => setOpen("data") },
+      ]} />
+
+      <Group label="rally" rows={[
+        { icon: "send", title: "invite friends", sub: "at your school, or bring rally to theirs", onPress: () => setBring(true) },
+        { icon: "chat", title: "help & support", onPress: () => outside("/support"), out: true },
+        { icon: "list", title: "privacy policy", onPress: () => outside("/privacy"), out: true },
+        { icon: "list", title: "terms", onPress: () => outside("/terms"), out: true },
+      ]} />
+
+      <Group rows={[
+        { icon: "back", title: "sign out", onPress: () => api.signOut() },
+        { icon: "close", title: "delete account", danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
+      ]} />
+
+      <BringRallySheet open={bring} onClose={() => setBring(false)} />
+
+      <Sheet open={open === "look"} onClose={close} title="appearance">
+        <T size={13} weight="bold" color={c.muted2}>light or dark</T>
+        <Segmented options={[["system", "match my phone"], ["light", "light"], ["dark", "night"]]} value={themePref} onChange={(k) => setThemePref(k)} />
+        <T size={12.5} color={c.muted2}>night mode is easier on your eyes after dark. "match my phone" switches with your phone's own setting.</T>
+      </Sheet>
+
+      <Sheet open={open === "where"} onClose={close} title="location & close friends" sub="rally shows friends where you are on campus, like find my. you choose who.">
+        <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
+        <T size={12.5} color={c.muted2}>{p.location_mode === "off" ? "nobody sees where you are. you won't see friends on the map either." : p.location_mode === "groups" ? "only people in the groups you choose see you." : "everyone you've added as a friend sees you. never strangers, orgs or the school."}</T>
+        <Group rows={[
+          { icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => { close(); router.push("/location-groups"); } },
+          { icon: "addfriend", title: "friends and requests", onPress: () => { close(); router.push("/friends"); } },
+        ]} />
+      </Sheet>
+
+      <Sheet open={open === "privacy"} onClose={close} title="privacy" max="88%">
+        <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 4 }}>
+          <T size={13} weight="bold">always visible to students at your school</T>
+          <T size={12.5} color={c.muted2} asis>your photo, class year and the verified check. your name shows as {shortName(p.full_name)} to people who aren't your friends, and in full to friends.</T>
         </View>
-        {Object.keys(mutedList).length ? <RowLink title="muted in your feed" sub={Object.values(mutedList).join(", ") + " · tap to unmute all"} onPress={() => { AsyncStorage.removeItem("rally.muted").catch(() => {}); setMutedList({}); toast("unmuted · they'll show in your feed again"); }} /> : null}
-        <RowLink title="what people see" sub="keep parts of your profile to friends" onPress={() => setPrivOpen(true)} />
-        <RowLink title="invite friends" sub="rally is better with your people on it" onPress={() => Share.share({ message: `join me on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}` }).catch(() => {})} />
-        <RowLink title="your year on rally" sub="events, tasks and people, wrapped up" onPress={() => router.push("/wrapped")} />
-        <RowLink title="campus guide" sub="answer questions from visitors and admitted students" onPress={() => router.push("/guide")} />
-        <RowLink title="blocked people" sub={(blocks.data ?? []).length ? `${blocks.data!.length} blocked` : "nobody"} onPress={() => setBlocksOpen(true)} />
-        <RowLink title="what rally thinks you like" sub="built from what you do here · only you can see it" onPress={() => setLikesOpen(true)} />
-        <RowLink title="privacy policy" onPress={() => router.push("/privacy")} />
-        <RowLink title="terms" onPress={() => router.push("/terms")} />
-        <RowLink title="help & support" onPress={() => router.push("/support")} />
-      </View>
-      <View style={{ gap: 10 }}>
-        <RowLink title="sign out" onPress={() => api.signOut()} />
-        <RowLink danger title="delete account" sub="removes your profile, posts and chats" onPress={() => Alert.alert("delete your account?", "this can't be undone.", [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: () => api.deleteAccount().catch((e) => toast(friendlyError(e))) }])} />
-      </View>
-
-      <Sheet open={likesOpen} onClose={() => setLikesOpen(false)} title="what rally thinks you like" sub="used to pick what shows up first for you">
-        {!likes.data ? <T size={14} color={c.muted2}>working it out…</T> : (
-          <>
-            {likes.data.categories.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {likes.data.categories.map((k) => <View key={k.name} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="bold">{k.name}</T></View>)}
-              </View>
-            ) : <T size={14} color={c.muted2}>nothing yet. join an org or save a few events and this fills in.</T>}
-            {likes.data.terms.length ? <T size={13.5} color={c.muted2} asis>you've searched for: {likes.data.terms.map((t) => t.q).join(", ")}</T> : null}
-            <T size={12.5} color={c.muted2}>this comes from the orgs you're in, events you save or go to, interests on your profile and your searches. it isn't shown to other students or sold.</T>
-          </>
-        )}
-      </Sheet>
-      <Sheet open={editOpen} onClose={() => setEditOpen(false)} title="edit profile">
-        <Row>
-          <Avatar name={p.full_name} path={p.avatar_path} size={64} />
-          <View style={{ gap: 6 }}>
-            <Button small label="change photo" onPress={async () => {
-              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
-              if (!r.canceled) save(async () => api.updateMe({ avatar_path: await uploadImage("avatars", r.assets[0].uri) }), "profile photo updated");
-            }} />
-            {p.avatar_path ? <T size={13} weight="bold" color={c.muted2} onPress={() => save(() => api.updateMe({ avatar_path: null }), "photo removed · showing your initials")}>remove photo</T> : null}
-          </View>
-        </Row>
-        <Field label="bio" value={draft.bio} onChangeText={(v) => setDraft({ ...draft, bio: v.slice(0, 150) })} multiline />
-        <SuggestField label="major" value={draft.major} onChange={(v) => setDraft({ ...draft, major: v.slice(0, 60) })} options={MAJORS} placeholder="start typing · e.g. business analytics" />
-        <ChipPick label="pronouns" value={draft.pronouns} onChange={(v) => setDraft({ ...draft, pronouns: v })} options={PRONOUNS} />
-        <HometownField value={draft.hometown} onChange={(v) => setDraft({ ...draft, hometown: v })} />
-        {/* where you live is your hall space, not a free-text field: off campus counts, and only your hall sees it */}
-        <View style={{ gap: 6 }}>
-          <T size={13} weight="bold" color={c.muted2}>where you live</T>
-          <Pressable onPress={() => { setEditOpen(false); router.push("/home-space"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
-            <Icon name="home" size={16} color={c.muted2} />
-            <T size={15} weight="semi" asis style={{ flex: 1 }}>{home.data?.mine ? home.data.mine.name + (home.data.mine.area ? " · " + home.data.mine.area : "") : "pick your hall or off campus"}</T>
-            <Icon name="chevron" size={13} color={c.muted} />
-          </Pressable>
-          <T size={12} color={c.muted2}>only people who live there see it. it isn't on your profile.</T>
+        <T size={13} weight="black" color={c.muted2}>on your profile · off keeps it to friends</T>
+        {([["major", "major"], ["hometown", "where you're from"], ["interests", "interests"], ["orgs", "orgs you're in"]] as const).map(([k, label]) =>
+          toggle(label, null, !priv[k], (v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")))}
+        {toggle("open to meeting people", "puts you in a list others can browse and say hi from", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}
+        <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 4 }}>
+          <T size={13} weight="bold">who can message you</T>
+          <T size={12.5} color={c.muted2}>friends, people in your orgs and anyone you share a task with reach you straight away. anyone else lands in requests: they get three messages, and you only see them if you open it.</T>
         </View>
-        <Field label="instagram" value={draft.instagram} onChangeText={(v) => setDraft({ ...draft, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" />
-        <Button label="save" loading={busy} onPress={() => { if ((draft.instagram ?? "").trim() && !igHandle(draft.instagram)) { toast("that doesn't look like an instagram handle"); return; } save(() => api.updateMe({ bio: draft.bio || null, major: draft.major || null, pronouns: draft.pronouns || null, hometown: draft.hometown || null, instagram: igHandle(draft.instagram) }), "profile saved", () => setEditOpen(false)); }} />
+        <Group rows={[
+          { icon: "close", title: "blocked people", sub: nBlocked ? `${nBlocked} blocked` : "nobody", onPress: () => setOpen("hidden") },
+          { icon: "eyeoff", title: "hidden and muted", sub: nHidden || nMuted ? [nMuted ? `${nMuted} muted` : "", nHidden ? `${nHidden} hidden posts` : ""].filter(Boolean).join(" · ") : "nothing", onPress: () => setOpen("hidden") },
+          { icon: "pin", title: "who sees where you are", sub: whereSub, onPress: () => setOpen("where") },
+        ]} />
       </Sheet>
 
-      <Sheet open={privOpen} onClose={() => setPrivOpen(false)} title="what people see" sub="switched on means everyone at your school sees it. off keeps it to friends.">
-        {([["major", "major"], ["hometown", "where you're from"], ["interests", "interests"], ["orgs", "orgs you're in"]] as const).map(([k, label]) => {
-          const priv = ((p as any).privacy ?? {}) as Record<string, boolean>;
-          return (
-            <Row key={k} style={{ minHeight: 46 }}>
-              <T size={15} weight="bold" style={{ flex: 1 }}>{label}</T>
-              <Switch accessibilityLabel={label} value={!priv[k]} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={(v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")} />
-            </Row>
-          );
-        })}
-        <Row style={{ minHeight: 46 }}>
-          <View style={{ flex: 1 }}><T size={15} weight="bold">open to meeting people</T><T size={12.5} color={c.muted2}>shows you in a list others can browse and say hi from</T></View>
-          <Switch accessibilityLabel="Open to meeting people" value={!!((p as any).privacy ?? {}).open} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={(v) => save(() => api.updateMe({ privacy: { ...((p as any).privacy ?? {}), open: v } } as never), v ? "you're on the list" : "you're off the list")} />
-        </Row>
-        <T size={12.5} color={c.muted2}>your name, photo, class year and verified check are always visible to students at your school.</T>
-      </Sheet>
-      <Sheet open={notifOpen} onClose={() => setNotifOpen(false)} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
-        {NOTIFY.map(([kind, label, sub]) => {
-          const on = !(p.muted_kinds ?? []).includes(kind);
-          return (
-            <Row key={kind} style={{ minHeight: 52 }}>
-              <View style={{ flex: 1 }}><T size={15} weight="bold">{label}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
-              <Switch accessibilityLabel={label} value={on} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={(v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : "off")} />
-            </Row>
-          );
-        })}
-        <T size={12} color={c.muted2}>tasks, payments and safety notices always come through</T>
-        <Button kind="soft" label="see your notifications" onPress={() => { setNotifOpen(false); router.push("/notifications"); }} />
-      </Sheet>
-      <Sheet open={blocksOpen} onClose={() => setBlocksOpen(false)} title="blocked people" sub="they can't see you or message you">
+      <Sheet open={open === "hidden"} onClose={() => setOpen("privacy")} title="blocked, muted and hidden" max="88%">
+        <T size={13} weight="black" color={c.muted2}>blocked · they can't see you or message you</T>
         {(blocks.data ?? []).map((b) => (
           <Row key={b.user_id}>
             <Avatar name={b.full_name} path={b.avatar_path} size={36} />
@@ -194,39 +184,44 @@ export default function Settings() {
             <Button small kind="outline" label="unblock" onPress={async () => { try { await api.unblockUser(b.user_id); blocks.refetch(); toast("unblocked"); } catch (e) { toast(friendlyError(e)); } }} />
           </Row>
         ))}
-        {!(blocks.data ?? []).length ? <T size={14} color={c.muted2}>you haven't blocked anyone</T> : null}
-      </Sheet>
-      <Sheet open={intOpen} onClose={() => setIntOpen(false)} title="interests" sub="up to 8 · shown on your profile">
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {INTERESTS.map((x) => {
-            const on = (p.interests ?? []).includes(x);
-            return (
-              <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => {
-                const next = on ? p.interests.filter((i) => i !== x) : [...(p.interests ?? []), x];
-                if (next.length > 8) { toast("that's 8 · remove one first"); return; }
-                save(() => api.updateMe({ interests: next }), on ? "removed" : "added");
-              }} style={{ minHeight: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
-                <T size={13.5} weight="bold" color={on ? c.bg : c.ink}>{x}</T>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Sheet>
-
-      <Sheet open={nameOpen} onClose={() => setNameOpen(false)} title="your name" sub="the name people know you by">
-        <Field value={nameDraft} onChangeText={setNameDraft} placeholder="first and last name" autoCapitalize="words" />
-        <T size={12} color={c.muted2}>{daysLeft > 0 ? `you can change it again in ${daysLeft} days` : p.verified ? "you can change it once every 60 days · changing it removes your check until you scan your id again" : "you can change it once every 60 days"}</T>
-        <Button label="save" loading={busy} disabled={daysLeft > 0} onPress={() => save(() => api.setName(nameDraft), p.verified ? "name updated · scan your id to get the check back" : "name updated", () => setNameOpen(false))} />
+        {!nBlocked ? <T size={14} color={c.muted2}>you haven't blocked anyone</T> : null}
+        <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>muted · people and orgs left out of your feed</T>
+        {Object.entries(muted).map(([k, name]) => (
+          <Row key={k}>
+            <T size={15} weight="bold" asis style={{ flex: 1 }}>{name}</T>
+            <Button small kind="outline" label="unmute" onPress={() => { const next = { ...muted }; delete next[k]; setMuted(next); AsyncStorage.setItem("rally.muted", JSON.stringify(next)).catch(() => {}); qc.invalidateQueries({ queryKey: ["feed"] }); toast(`${name} is back in your feed`); }} />
+          </Row>
+        ))}
+        {!nMuted ? <T size={14} color={c.muted2}>nobody. mute someone from the three dots on their post.</T> : null}
+        <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>hidden posts</T>
+        {nHidden ? (
+          <Row>
+            <T size={15} weight="bold" style={{ flex: 1 }}>{nHidden} {nHidden === 1 ? "post" : "posts"} hidden from your feed</T>
+            <Button small kind="outline" label="show again" onPress={() => { setHidden({}); AsyncStorage.removeItem("rally.hidden").catch(() => {}); qc.invalidateQueries({ queryKey: ["feed"] }); toast("they're back in your feed"); }} />
+          </Row>
+        ) : <T size={14} color={c.muted2}>none. hide a post from its three dots.</T>}
+        <T size={12} color={c.muted2}>muted and hidden are kept on this phone, so they don't follow you to another one.</T>
       </Sheet>
 
-      <Sheet open={altOpen} onClose={() => setAltOpen(false)} title="keep rally after you graduate" sub="your school email shuts off after graduation · add a personal one">
-        <Field value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" keyboardType="email-address" />
-        <T size={12} color={c.muted2}>your account moves to alumni when you graduate · we only use this to sign you in</T>
-        <Button label="save" loading={busy} onPress={() => {
-          if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(alt.trim())) { toast("that doesn't look like an email"); return; }
-          if (/\.edu$/i.test(alt.trim())) { toast("use a personal email · your school one shuts off"); return; }
-          save(() => api.updateMe({ personal_email: alt.trim().toLowerCase() }), "saved", () => setAltOpen(false));
-        }} />
+      <Sheet open={open === "notif"} onClose={close} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
+        {NOTIFY.map(([kind, label, sub]) => toggle(label, sub, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : "off")))}
+        <T size={12} color={c.muted2}>tasks, payments and safety notices always come through</T>
+      </Sheet>
+
+      <Sheet open={open === "data"} onClose={close} title="download your data" sub="one file with everything rally holds that you made or that is about you">
+        <T size={13.5} color={c.muted2}>your profile, friends, orgs, events, posts, comments, tasks, money history, your list, the messages you sent and your notifications. it's a .json file: any text editor opens it.</T>
+        <Button label="download" icon="upload" loading={busy} onPress={download} />
+      </Sheet>
+
+      <Sheet open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">
+        {role.data ? <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a moderator"}. another admin has to take that off your account before it can be deleted.</T></View> : (
+          <>
+            <T size={13.5} color={c.muted2}>money still in your balance is lost, so cash out first. want a copy of your things? download your data before you go.</T>
+            <Field label={`type "${DELETE_WORDS}" to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} placeholder={DELETE_WORDS} />
+            <Button kind="danger" label="delete my account for good" loading={busy} disabled={typed.trim().toLowerCase() !== DELETE_WORDS} onPress={async () => { setBusy(true); try { await api.deleteAccount(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
+          </>
+        )}
+        <Button kind="soft" label="keep my account" onPress={close} />
       </Sheet>
     </Screen>
   );

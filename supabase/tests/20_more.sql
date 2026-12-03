@@ -9,7 +9,7 @@ select set_config('t.club', (select id::text from public.orgs where name = 'Clim
 
 -- ---------- moderation ----------
 select pg_temp.as_user(:'D');
-select pg_temp.expect_error($q$select * from public.mod_queue()$q$, 'admins only');
+select pg_temp.expect_error($q$select * from public.mod_queue()$q$, 'mods only');
 insert into public.posts (id, school_id, author_id, body) values ('44444444-0000-0000-0000-000000000001', public.my_school(), auth.uid(), 'buy my essay service');
 reset role;
 select pg_temp.as_user(:'C'); select public.report('post', '44444444-0000-0000-0000-000000000001', 'spam'); reset role;
@@ -31,7 +31,7 @@ reset role;
 select pg_temp.as_user(:'D');
 select pg_temp.expect_error($q$insert into public.posts (school_id, author_id, body) values (public.my_school(), auth.uid(), 'again')$q$, 'paused');
 select pg_temp.expect_error($q$update public.profiles set suspended_at = null where id = auth.uid()$q$, 'dedicated action');
-select pg_temp.expect_error($q$select public.mod_unsuspend(auth.uid())$q$, 'admins only');
+select pg_temp.expect_error($q$select public.mod_unsuspend(auth.uid())$q$, 'mods only');
 reset role;
 select pg_temp.as_user(:'A'); select public.mod_unsuspend(:'D');
 select public.mod_review_org(current_setting('t.club')::uuid, true);
@@ -1229,4 +1229,71 @@ begin
   perform set_config('request.jwt.claim.sub', h::text, false);
   assert (public.event_feedback_totals(e) ->> 'loved')::int = 1, 'the host sees totals';
   delete from public.events where id = e;
+end $$;
+
+-- moderators: the mod tools, for their own school only; an admin makes and removes them
+do $$
+declare ad uuid; m uuid; other uuid; rid uuid; ok boolean; n int; s1 uuid; s2 uuid;
+begin
+  select user_id into ad from public.admins limit 1;
+  if ad is null then return; end if;
+  select school_id into s1 from public.profiles where id = ad;
+  select p.id into m from public.profiles p where p.school_id = s1 and p.onboarded and not public.is_admin(p.id) limit 1;
+  select p.id into other from public.profiles p where p.school_id is not null and p.school_id <> s1 limit 1;
+  if m is null then return; end if;
+  perform set_config('request.jwt.claim.sub', m::text, false);
+  assert public.my_role() is null, 'nobody special yet';
+  begin perform public.mod_queue(); ok := false; exception when others then ok := true; end;
+  assert ok, 'the queue is closed to everyone else';
+  begin perform public.admin_set_mod(m::text, true); ok := false; exception when others then ok := true; end;
+  assert ok, 'only an admin makes mods';
+  perform set_config('request.jwt.claim.sub', ad::text, false);
+  perform public.admin_set_mod(m::text, true);
+  assert (public.admin_team() -> 'mods') @> jsonb_build_array(jsonb_build_object('id', m)), 'the team lists the new mod';
+  perform set_config('request.jwt.claim.sub', m::text, false);
+  assert public.my_role() = 'mod', 'now a mod';
+  begin perform public.admin_team(); perform public.admin_view_school(null); ok := false; exception when others then ok := true; end;
+  assert ok, 'a mod is not an admin';
+  -- a report from another school never reaches them
+  if other is not null then
+    insert into public.reports (reporter_id, target_type, target_id, reason) values (other, 'profile', other, 'spam') returning id into rid;
+    select count(*) into n from public.mod_queue() q where q.id = rid;
+    assert n = 0, 'another school''s report stays out of a mod''s queue';
+    begin perform public.mod_resolve(rid, 'dismiss'); ok := false; exception when others then ok := true; end;
+    assert ok, 'and can''t be resolved by them';
+    delete from public.reports where id = rid;
+  end if;
+  -- their own school's does, but they can't suspend an admin
+  insert into public.reports (reporter_id, target_type, target_id, reason) values (m, 'profile', ad, 'spam') returning id into rid;
+  select count(*) into n from public.mod_queue() q where q.id = rid;
+  assert n = 1, 'their school''s report is in the queue';
+  begin perform public.mod_resolve(rid, 'suspend'); ok := false; exception when others then ok := true; end;
+  assert ok, 'a mod can''t suspend an admin';
+  assert (select suspended_at from public.profiles where id = ad) is null, 'the admin is untouched';
+  perform public.mod_resolve(rid, 'dismiss');
+  begin perform public.delete_my_account(); ok := false; exception when others then ok := true; end;
+  assert ok, 'a mod hands the role off before deleting';
+  perform set_config('request.jwt.claim.sub', ad::text, false);
+  perform public.admin_set_mod(m::text, false);
+  delete from public.profile_flags where user_id = ad;
+  perform set_config('request.jwt.claim.sub', m::text, false);
+  assert public.my_role() is null, 'and it comes off again';
+  assert public.export_my_data() -> 'profile' ->> 'id' = m::text, 'your data comes back as one file';
+end $$;
+
+-- news access can be taken from an official org and given back
+do $$
+declare ad uuid; o uuid; j jsonb;
+begin
+  select user_id into ad from public.admins limit 1;
+  if ad is null then return; end if;
+  select id into o from public.orgs where kind = 'official' and status = 'active' and school_id = (select school_id from public.profiles where id = ad) limit 1;
+  if o is null then return; end if;
+  perform set_config('request.jwt.claim.sub', ad::text, false);
+  perform public.revoke_news(o);
+  j := public.mod_news();
+  assert not (j -> 'have') @> jsonb_build_array(jsonb_build_object('id', o)), 'it leaves the list of who can post';
+  assert (j -> 'off') @> jsonb_build_array(jsonb_build_object('id', o)), 'and shows as switched off';
+  perform public.restore_news(o);
+  assert (public.mod_news() -> 'have') @> jsonb_build_array(jsonb_build_object('id', o)), 'and comes back';
 end $$;

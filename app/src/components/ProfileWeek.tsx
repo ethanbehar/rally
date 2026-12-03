@@ -61,7 +61,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
         const first = k === 0 ? Math.max(0, Math.min(4, todayIdx)) : 0;   // open on today
         return (
           <View key={k} style={{ gap: 4 }}>
-            <Row gap={8} style={{ paddingHorizontal: 16 }}><T size={11.5} weight="black" color={c.muted2}>{k === 0 ? "this week" : k === 1 ? "next week" : "week of " + mon.toLocaleDateString("en", { month: "short", day: "numeric" })}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></Row>
+            <Row gap={8} style={{ paddingHorizontal: 16 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="black" color={c.muted2}>{k === 0 ? "this week" : k === 1 ? "next week" : "week of " + mon.toLocaleDateString("en", { month: "short", day: "numeric" })}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></Row>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} snapToAlignment="start" decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }}
               ref={(r) => { if (r && first && !(r as any).__placed) { (r as any).__placed = true; setTimeout(() => r.scrollTo({ x: first * (colW + 6), animated: false }), 0); } }}
               style={Platform.OS === "web" ? ({ scrollSnapType: "x mandatory", scrollPaddingLeft: 12 } as object) : undefined} contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
