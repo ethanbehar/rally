@@ -9,6 +9,7 @@ import { router } from "expo-router";
 import { Icon } from "@/components/Icon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MailButton } from "@/components/MailButton";
+import { OnItsWay } from "@/components/OnItsWay";
 import * as Clipboard from "expo-clipboard";
 
 const PENDING = "rally.pendingSignIn";
@@ -28,7 +29,7 @@ export default function SignIn() {
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(Date.now());
   const wait = Math.max(0, 60 - Math.floor((now - sentAt) / 1000));
-  useEffect(() => { if (!sent || !wait) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [sent, wait > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!sent || (!wait && now - sentAt > 32_000)) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [sent, wait > 0, now - sentAt > 32_000]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   // the "open rally" button in the email lands here with the address and code already filled in
@@ -82,6 +83,16 @@ export default function SignIn() {
     catch (e) { toast(friendlyError(e)); }
     finally { setBusy(false); }
   };
+  // "send a new code": answers the tap at once (the countdown restarts and the button says so) and sends in the
+  // background, rather than sitting still for a second while the request goes out
+  const [justSent, setJustSent] = useState(false);
+  const resend = () => {
+    const e = email.trim().toLowerCase(), was = sentAt;
+    setSentAt(Date.now()); setNow(Date.now()); setCode(""); setJustSent(true);
+    setTimeout(() => setJustSent(false), 2500);
+    AsyncStorage.setItem(PENDING, JSON.stringify({ email: e, at: Date.now() })).catch(() => {});
+    api.sendCode(e).catch((err) => { setJustSent(false); setSentAt(was); toast(friendlyError(err)); });
+  };
   const verify = async (v: string) => {
     setCode(v);
     if (v.length !== 6) return;
@@ -112,7 +123,7 @@ export default function SignIn() {
                 <Icon name="copy" size={12} color={c.ink} /><T size={12.5} weight="bold">paste</T>
               </Pressable>
             </Row>
-            <T size={12.5} color={c.muted2}>not there in a minute? check your junk folder</T>
+            {sentAt ? <OnItsWay sentAt={sentAt} now={now} /> : <T size={12.5} color={c.muted2}>not there in a minute? check your junk folder</T>}
             {/* six squares, one per digit. a single real text box lies invisibly over all of them, so typing,
                 pasting and the phone's "from messages / mail" code suggestion all still work */}
             <View style={{ height: 58 }}>
@@ -140,8 +151,9 @@ export default function SignIn() {
             </View>
             {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
             <MailButton email={email} />
-            <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={() => send()} style={({ pressed }) => ({ height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-              <T size={14} weight="bold" color={wait ? c.muted : c.ink}>{wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
+            <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={resend} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }], flexDirection: "row", gap: 6, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+              {justSent ? <Icon name="check" size={14} color={c.ink} stroke={2.8} /> : null}
+              <T size={14} weight="bold" color={justSent ? c.ink : wait ? c.muted : c.ink}>{justSent ? "new code on its way" : wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
             </Pressable>
             <Pressable onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}><T size={13} weight="bold" color={c.muted2}>wrong email?</T></Pressable>
           </View>
