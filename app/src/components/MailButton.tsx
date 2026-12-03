@@ -3,8 +3,10 @@
 // you pick another; after that it remembers.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Linking, Platform, View } from "react-native";
-import { ActionList, Button, Sheet } from "@/components/ui";
+import { Linking, Platform, Pressable, View } from "react-native";
+import { Icon } from "@/components/Icon";
+import { ActionList, Button, Sheet, T } from "@/components/ui";
+import { useColors } from "@/lib/theme";
 import * as api from "@/lib/api";
 
 type App = "apple" | "gmail" | "outlook";
@@ -54,6 +56,7 @@ export function MailButton({ email }: { email: string }) {
     }).catch(() => {});
     return () => { live = false; };
   }, [email]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const c = useColors();
   const open = (a: App) => {
     const url = target(a, d);
     if (Platform.OS !== "web") { Linking.openURL(url).catch(() => setPick(true)); return; }
@@ -64,7 +67,11 @@ export function MailButton({ email }: { email: string }) {
   const options: App[] = d === "desktop" ? ["gmail", "outlook"] : ["apple", "gmail", "outlook"];
   return (
     <View style={{ gap: 8 }}>
-      <Button label={`open ${NAME[options.includes(app) ? app : options[0]]}`} onPress={() => open(options.includes(app) ? app : options[0])} />
+      {/* a way out to your mail, not the next step: outlined in brown on a light fill, so solid brown stays "continue" */}
+      <Pressable accessibilityRole="button" onPress={() => open(options.includes(app) ? app : options[0])} style={({ pressed }) => ({ height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.line : c.soft, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
+        <T size={16} weight="bold">open {NAME[options.includes(app) ? app : options[0]]}</T>
+        <Icon name="chevron" size={14} color={c.ink} stroke={2.6} />
+      </Pressable>
       <Button kind="soft" label="another mail app" onPress={() => setPick(true)} />
       <Sheet open={pick} onClose={() => setPick(false)} title="where's your school mail?" sub="we'll remember it for next time">
         <ActionList items={options.map((a) => ({ label: NAME[a] + (d === "android" && a === "apple" ? " · your phone's mail app" : ""), onPress: () => choose(a) }))} />

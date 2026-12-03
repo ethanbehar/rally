@@ -90,8 +90,8 @@ export function useDragDown(onClose: () => void) {
   close.current = onClose;
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, g) => g.dy > 4 && Math.abs(g.dy) > Math.abs(g.dx),
-    onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy)),
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderMove: (_, g) => y.setValue(g.dy >= 0 ? g.dy : give(g.dy, 34, 120)),
     onPanResponderRelease: (_, g) => {
       if (g.dy > 110 || g.vy > 0.9) {
         Animated.timing(y, { toValue: 900, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { close.current(); setTimeout(() => y.setValue(0), 400); });
@@ -134,7 +134,7 @@ export function useDragDown(onClose: () => void) {
         else return;
       }
       if (c.mode === "no") return;
-      if (c.mode === "v") { c.last = dy; y.setValue(dy > 0 ? dy : give(dy, 46, 130)); x.setValue(give(dx, 12, 140)); }
+      if (c.mode === "v") { c.last = dy; y.setValue(dy > 0 ? dy : give(dy, 34, 120)); x.setValue(give(dx, 12, 140)); }
       else x.setValue(give(dx, 14, 110));
     },
     onTouchEnd: () => { const c = hd.current; const m = c.mode; c.mode = ""; if (m !== "v" && m !== "h") return; settleX(); if (m === "v") { if (c.last > 0) finish(c.last, c.last > 40 && c.last / Math.max(1, Date.now() - c.t) > 0.9); else Animated.spring(y, { toValue: 0, useNativeDriver: false, speed: 16, bounciness: 10 }).start(); } },
@@ -148,23 +148,32 @@ export function useDragDown(onClose: () => void) {
   useEffect(() => {
     const el = card.current as HTMLElement | null;
     if (!web || !el || !el.addEventListener) return;
-    const g = { x0: 0, y0: 0, on: false, dead: false, base: 0, last: 0, t: 0, top: 0 };
-    const scrollerTop = (t: EventTarget | null) => { let n = t as HTMLElement | null; while (n && n !== el) { if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n.scrollTop; n = n.parentElement; } return 0; };
-    const start = (e: TouchEvent) => { const t = e.touches[0]; g.x0 = t.clientX; g.y0 = t.clientY; g.on = false; g.dead = false; g.base = 0; g.last = 0; g.t = Date.now(); g.top = scrollerTop(e.target); };
+    const g = { x0: 0, y0: 0, on: false, up: false, dead: false, base: 0, last: 0, t: 0, top: 0, more: false };
+    // the list under the finger, if there is one: how far it's scrolled, and whether it has further to go
+    const scroller = (t: EventTarget | null) => { let n = t as HTMLElement | null; while (n && n !== el) { if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return { top: n.scrollTop, more: n.scrollTop + n.clientHeight < n.scrollHeight - 2 }; n = n.parentElement; } return { top: 0, more: false }; };
+    const start = (e: TouchEvent) => { const t = e.touches[0]; const sc = scroller(e.target); y.stopAnimation(); g.x0 = t.clientX; g.y0 = t.clientY; g.on = false; g.up = false; g.dead = false; g.base = 0; g.last = 0; g.t = Date.now(); g.top = sc.top; g.more = sc.more; };
     const move = (e: TouchEvent) => {
       if (g.dead) return;
       const t = e.touches[0], dy = t.clientY - g.y0, dx = t.clientX - g.x0;
       if (!g.on) {
         if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { g.dead = true; return; }   // a sideways drag belongs to something else
-        if (dy < -6 || g.top > 0) { g.dead = true; return; }                                // scrolling the list, not pulling the sheet
-        if (dy <= 8) return;
-        g.on = true; g.base = dy;
+        // pushed up with nothing left to scroll: the card gives a little and springs back, instead of a hard stop
+        if (dy < -6 && !g.more) { g.on = true; g.up = true; g.base = dy; }
+        else if (dy < -6 || g.top > 0) { g.dead = true; return; }                           // scrolling the list, not pulling the sheet
+        else if (dy <= 8) return;
+        else { g.on = true; g.base = dy; }
       }
       if (e.cancelable) e.preventDefault();
+      if (g.up) { y.setValue(give(Math.min(0, dy - g.base), 34, 120)); return; }
       g.last = Math.max(0, dy - g.base);
       y.setValue(g.last);
     };
-    const end = () => { if (!g.on) return; g.on = false; finish(g.last, g.last > 40 && g.last / Math.max(1, Date.now() - g.t) > 0.9); };
+    const end = () => {
+      if (!g.on) return;
+      g.on = false;
+      if (g.up) { g.up = false; Animated.spring(y, { toValue: 0, useNativeDriver: false, speed: 16, bounciness: 8 }).start(); return; }
+      finish(g.last, g.last > 40 && g.last / Math.max(1, Date.now() - g.t) > 0.9);
+    };
     el.addEventListener("touchstart", start, { passive: true });
     el.addEventListener("touchmove", move, { passive: false });
     el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
