@@ -517,9 +517,9 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
     const lit = on === (yes ? 1 : 2);
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)}
-        style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: lit || (yes && !on) ? c.ink : c.line, backgroundColor: lit ? c.ink : yes && !on ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
+        style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, borderWidth: 1, borderColor: (lit || !on) && yes ? c.tanInk : lit ? c.ink : c.line, backgroundColor: yes && (lit || !on) ? c.tanInk : lit ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
         {yes ? <Icon name="check" size={14} color={c.bg} stroke={2.6} /> : null}
-        <T size={14} weight="bold" color={yes || lit ? c.bg : c.ink}>{yes ? "still going" : "can't make it"}</T>
+        <T size={13} weight="bold" color={yes || lit ? c.bg : c.ink}>{yes ? "still going" : "can't make it"}</T>
       </Pressable>
     );
   };
