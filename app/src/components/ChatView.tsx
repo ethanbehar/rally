@@ -6,13 +6,14 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, TextInput, View } from "react-native";
-import { useEvent, useFriendLocations, useFriends, useMe, useMessages, usePoll } from "@/hooks/data";
+import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, usePoll } from "@/hooks/data";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
 import { clock, when } from "@/lib/format";
 import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
+import { useVisibleArea } from "@/lib/keyboard";
 import { ReportSheet } from "./ReportSheet";
 import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast, Left } from "./ui";
 
@@ -72,6 +73,68 @@ function PollCard({ id, myId }: { id: string; myId: string }) {
   );
 }
 
+/** A to-do list in a chat: tap a thing to tick it off (or back on), hold it to hand it to someone or take it off. */
+function ChecklistCard({ id, myId, people }: { id: string; myId: string; people: Person[] }) {
+  const c = useColors();
+  const toast = useToast();
+  const q = useChecklist(id);
+  const [adding, setAdding] = useState("");
+  const [held, setHeld] = useState<api.ChecklistItem | null>(null);
+  const [assign, setAssign] = useState(false);
+  const l = q.data;
+  if (!l) return <View style={{ height: 120, borderRadius: 14, backgroundColor: c.soft, maxWidth: 320 }} />;
+  const done = l.items.filter((x) => x.done_at).length;
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const act = async (fn: () => Promise<unknown>) => { try { await fn(); q.refetch(); } catch (e) { toast(friendlyError(e)); } };
+  const add = () => { const b = adding.trim(); if (!b) return; setAdding(""); void act(() => api.checklistAdd(l.id, b)); };
+  return (
+    <View style={{ padding: 12, paddingBottom: 8, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 320, gap: 2 }}>
+      <Row gap={8} style={{ marginBottom: 4 }}>
+        <Icon name="list" size={15} color={c.ink} />
+        <T size={15} weight="black" asis style={{ flex: 1 }} lines={2}>{l.title}</T>
+        <T size={12} weight="bold" color={done === l.items.length && done ? c.sageInk ?? c.muted2 : c.muted2}>{done}/{l.items.length}</T>
+      </Row>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: "hidden", marginBottom: 6 }}><View style={{ width: `${l.items.length ? (done / l.items.length) * 100 : 0}%`, height: 4, backgroundColor: c.ink }} /></View>
+      {l.items.map((it) => {
+        const who = it.assignee ? byId.get(it.assignee) : null;
+        const by = it.done_by ? byId.get(it.done_by) : null;
+        return (
+          <Pressable key={it.id} accessibilityRole="checkbox" accessibilityState={{ checked: !!it.done_at }} accessibilityLabel={it.body} onPress={() => act(() => api.checklistToggle(it.id))} onLongPress={() => { swallowRelease(); thump(); setHeld(it); }} delayLongPress={300}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, paddingHorizontal: 4, marginHorizontal: -4, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
+            <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 1.8, borderColor: it.done_at ? c.ink : c.line, backgroundColor: it.done_at ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{it.done_at ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={14.5} asis color={it.done_at ? c.muted2 : c.ink} style={it.done_at ? { textDecorationLine: "line-through" } : undefined}>{it.body}</T>
+              {it.done_at && by ? <T size={11.5} color={c.faint} asis>done by {by.id === myId ? "you" : by.full_name.split(" ")[0]}</T> : null}
+            </View>
+            {who && !it.done_at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingLeft: 2, paddingRight: 7, borderRadius: 11, backgroundColor: c.soft }}><Avatar name={who.full_name} path={who.avatar_path} size={18} /><T size={11.5} weight="bold" asis>{who.id === myId ? "you" : who.full_name.split(" ")[0]}</T></View> : null}
+          </Pressable>
+        );
+      })}
+      <Row gap={10} style={{ minHeight: 38 }}>
+        <Icon name="plus" size={16} color={c.muted2} />
+        <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} placeholder="add something" placeholderTextColor={c.ph} maxLength={120} returnKeyType="done" style={{ flex: 1, fontSize: 14.5, color: c.ink, fontFamily: fonts.body, paddingVertical: 6 }} />
+        {adding.trim() ? <T size={13} weight="bold" onPress={add}>add</T> : null}
+      </Row>
+      <Sheet open={!!held && !assign} onClose={() => setHeld(null)} title={held?.body}>
+        <ActionList items={[
+          { label: "hand it to someone", icon: "people", onPress: () => setAssign(true) },
+          ...(held?.assignee ? [{ label: "take the name off", icon: "close" as IconName, onPress: () => { const i = held!; setHeld(null); void act(() => api.checklistAssign(i.id, null)); } }] : []),
+          { label: "remove from the list", icon: "trash", danger: true, onPress: () => { const i = held!; setHeld(null); void act(() => api.checklistRemove(i.id)); } },
+        ]} />
+      </Sheet>
+      <Sheet open={assign} onClose={() => { setAssign(false); setHeld(null); }} title="who's on it?">
+        {people.filter((p) => p.id).map((p) => (
+          <Pressable key={p.id} onPress={() => { const i = held!; setAssign(false); setHeld(null); void act(() => api.checklistAssign(i.id, p.id)); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Avatar name={p.full_name} path={p.avatar_path} size={32} />
+            <T size={15} weight="bold" asis style={{ flex: 1 }}>{p.id === myId ? "you" : p.full_name}</T>
+            {held?.assignee === p.id ? <Icon name="check" size={15} color={c.ink} /> : null}
+          </Pressable>
+        ))}
+      </Sheet>
+    </View>
+  );
+}
+
 /** An event someone shared into the chat. */
 function EventShare({ id }: { id: string }) {
   const c = useColors();
@@ -111,6 +174,15 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
   const myId = me.data?.id ?? "";
   const msgs = useMessages(threadId);
   const [draft, setDraft] = useState("");
+  const kb = useVisibleArea();
+  const box = useRef<TextInput>(null);
+  // the keyboard coming up keeps the newest message in view
+  useEffect(() => { if (kb) setTimeout(() => list.current?.scrollToEnd({ animated: false }), 30); }, [kb?.height]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // @mentions: typing @ offers the people in this chat; the name goes into the box, and <@id> into the message
+  const [tagged, setTagged] = useState<{ label: string; id: string }[]>([]);
+  const [listOpen, setListOpen] = useState(false);
+  const [lt, setLt] = useState("");
+  const [litems, setLitems] = useState(["", "", ""]);
   const [picked, setPicked] = useState<api.Message | null>(null);
   const [replyTo, setReplyTo] = useState<api.Message | null>(null);
   const [rep, setRep] = useState<api.Message | null>(null);
@@ -195,15 +267,21 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
     } catch (e) {
       // the server said no (blocked, removed from the chat, a filtered word): say why and hand the words back
       const refused = !stop.signal.aborted && typeof navigator !== "undefined" && navigator.onLine !== false && !/fetch|network|abort|timeout/i.test(String((e as Error)?.message ?? e));
-      if (refused) { toast(friendlyError(e)); setOutbox((x) => x.filter((i) => i.id !== o.id)); setDraft((d) => d || o.body); }
+      if (refused) { toast(friendlyError(e)); setOutbox((x) => x.filter((i) => i.id !== o.id)); setDraft((d) => d || api.plainMentions(o.body, people)); }
       else setOutbox((x) => x.map((i) => (i.id === o.id ? { ...i, state: "failed" } : i)));
     } finally { clearTimeout(timer); }
   };
+  const others = people.filter((p) => p.id && p.id !== myId);
+  const labelOf = (p: Person) => { const f = p.full_name.split(" ")[0]; return others.filter((o) => o.full_name.split(" ")[0] === f).length > 1 ? `${f} ${(p.full_name.split(" ")[1] ?? "")[0] ?? ""}.` : f; };
+  const atQ = draft.match(/(?:^|\s)@([^\s@]*)$/)?.[1];
+  const atList = atQ === undefined ? [] : others.filter((p) => p.full_name.toLowerCase().split(" ").some((w) => w.startsWith(atQ.toLowerCase())) || p.full_name.toLowerCase().startsWith(atQ.toLowerCase())).slice(0, 5);
+  const tag = (p: Person) => { const l = labelOf(p); setDraft((d) => d.replace(/@([^\s@]*)$/, "@" + l + " ")); setTagged((t) => [...t.filter((x) => x.id !== p.id), { label: l, id: p.id }]); setTimeout(() => box.current?.focus(), 0); };
+  const encode = (b: string) => tagged.reduce((acc, t) => acc.split("@" + t.label).join(`<@${t.id}>`), b);
   const send = async () => {
-    const b = draft.trim();
+    const b = encode(draft.trim());
     if (!b) return;
     const o: Out = { id: "out-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), body: b, reply: replyTo?.id ?? null, at: new Date().toISOString(), state: "sending" };
-    setDraft(""); setReplyTo(null);
+    setDraft(""); setReplyTo(null); setTagged([]);
     setOutbox((x) => [...x, o]);
     void deliver(o);
   };
@@ -236,7 +314,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           <View style={{ transform: [{ rotate: "45deg" }] }}><Icon name="pin" size={14} color={c.roseInk} /></View>
           <View style={{ flex: 1 }}>
             <T size={11.5} weight="black" color={c.roseInk}>pinned{pins.length > 1 ? ` · ${pins.length}` : ""}</T>
-            <T size={13.5} weight="semi" asis lines={1}>{pins[0].body ?? (pins[0].image_path ? "photo" : "message")}</T>
+            <T size={13.5} weight="semi" asis lines={1}>{pins[0].body ? api.plainMentions(pins[0].body, people) : pins[0].image_path ? "photo" : "message"}</T>
           </View>
         </Pressable>
       ) : null}
@@ -283,21 +361,22 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
             <View style={pend === "sending" ? { opacity: 0.45 } : undefined}>
-            <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
+            <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
                 {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
                 {m.reply_to ? (
                   <Row gap={6} style={{ paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: c.line }}>
-                    <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>{parent?.body ? "  " + parent.body : parent?.image_path ? "  photo" : ""}</T>
+                    <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>{parent?.body ? "  " + api.plainMentions(parent.body, people) : parent?.image_path ? "  photo" : ""}</T>
                   </Row>
                 ) : null}
                 {m.body && /https:\/\/\S+/.test(m.body) ? <LinkPreview url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
+                  : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
-                  : m.body ? <Linked text={m.body} /> : null}
+                  : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
                 {counts.size ? (
                   <Row gap={6} style={{ flexWrap: "wrap" }}>
                     {[...counts.entries()].map(([r, x]) => (
@@ -322,12 +401,12 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         }}
       />
       </View>
-      <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
+      <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: kb ? 8 : 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
         {bottom}
         {replyTo ? (
           <Row gap={8} style={{ paddingHorizontal: 6 }}>
             <Icon name="reply" size={14} color={c.muted2} />
-            <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>replying to <T size={12.5} weight="bold" color={c.muted2} asis>{nameOf(replyTo.sender_id)}</T>{replyTo.body ? "  " + replyTo.body : ""}</T>
+            <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>replying to <T size={12.5} weight="bold" color={c.muted2} asis>{nameOf(replyTo.sender_id)}</T>{replyTo.body ? "  " + api.plainMentions(replyTo.body, people) : ""}</T>
             <IconButton name="close" label="Cancel reply" size={14} onPress={() => setReplyTo(null)} />
           </Row>
         ) : null}
@@ -335,12 +414,27 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
           onAccessibilityTap={() => onPullNext?.()} style={[{ alignSelf: "stretch", height: 22, marginTop: -8, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ touchAction: "none", cursor: onPullNext ? "grab" : "default" } as object) : null]}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} />
         </View>
+      {atList.length && !locked ? (
+        <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingVertical: 4, overflow: "hidden" }}>
+          <T size={11.5} weight="bold" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 2 }}>people in this chat</T>
+          {atList.map((p) => (
+            <Pressable key={p.id} accessibilityLabel={`Mention ${p.full_name}`} onPress={() => tag(p)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 42, paddingHorizontal: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Avatar name={p.full_name} path={p.avatar_path} size={26} />
+              <T size={14.5} weight="bold" asis style={{ flex: 1 }} lines={1}>{p.full_name}</T>
+              <T size={12.5} color={c.muted2} asis>@{labelOf(p)}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
-        <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.8, borderColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /></View></Pressable> : null}
-          <TextInput value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-          <Pressable accessibilityLabel="Send message" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
+        <Row gap={4} style={{ minHeight: 56, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: 18, backgroundColor: c.soft, alignItems: "flex-end" }}>
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 44, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1.7, borderColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={14} color={c.muted2} stroke={2.2} /></View></Pressable> : null}
+          <TextInput ref={box} value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 6, paddingTop: 12, paddingBottom: 10, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          {/* the arrow fills in, a warm brown, once there's something to send */}
+          <Pressable accessibilityLabel="Send message" hitSlop={8} onPress={send} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ scale: pressed && draft.trim() ? 0.92 : 1 }] })}>
+            <Icon name="arrow" size={20} color={draft.trim() ? c.bg : c.faint} stroke={2.3} />
+          </Pressable>
         </Row>
         )}
       </View>
@@ -349,7 +443,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         {pins.map((m) => (
           <View key={m.id} style={{ padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
             <Row><T size={12.5} weight="black" style={{ flex: 1 }} asis>{nameOf(m.sender_id)}</T><T size={11.5} color={c.muted2}>{new Date(m.created_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T></Row>
-            {m.body ? <Linked text={m.body} /> : <T size={13.5} color={c.muted2}>photo</T>}
+            {m.body ? <Linked text={m.body} people={people} myId={myId} /> : <T size={13.5} color={c.muted2}>photo</T>}
             <T size={12.5} weight="bold" color={c.muted2} onPress={() => run(() => api.pinMessage(m.id, false))}>unpin</T>
           </View>
         ))}
@@ -368,7 +462,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         <ActionList items={[
           { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
           { label: picked?.pinned_at ? "unpin" : "pin to the top", icon: "pin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
-          ...(picked?.body ? [{ label: "copy text", icon: "share" as IconName, onPress: async () => { const b = picked!.body!; setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
+          ...(picked?.body ? [{ label: "copy text", icon: "share" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
           ...(picked?.sender_id === myId
             ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }]
             : [{ label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
@@ -379,6 +473,7 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         <ActionList items={[
           { label: "photo", icon: "camera", onPress: photo },
           { label: "poll", icon: "poll", onPress: () => { setAdd(false); setPollOpen(true); } },
+          { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setListOpen(true); } },
         ]} />
         <T size={13} weight="black" color={c.muted2}>stickers</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -395,6 +490,12 @@ export function ChatView({ threadId, people, top, bottom, placeholder, canPhoto 
         {opts.map((o, i) => <Field key={i} value={o} onChangeText={(v) => setOpts(opts.map((x, j) => (j === i ? v : x)))} placeholder={`option ${i + 1}`} maxLength={60} />)}
         {opts.length < 6 ? <T size={13} weight="bold" color={c.muted2} onPress={() => setOpts([...opts, ""])}>add an option</T> : null}
         <Button label="send poll" onPress={makePoll} />
+      </Sheet>
+
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title="new to-do list" sub="anyone in this chat can tick things off or add to it">
+        <Field value={lt} onChangeText={setLt} placeholder="what's it for? e.g. spring fest setup" maxLength={80} />
+        {litems.map((o, i) => <Field key={i} value={o} onChangeText={(v) => { const n = litems.map((x, j) => (j === i ? v : x)); setLitems(i === litems.length - 1 && v && litems.length < 40 ? [...n, ""] : n); }} placeholder={i === 0 ? "first thing to do" : "another thing"} maxLength={120} />)}
+        <Button label="send list" disabled={!lt.trim()} onPress={async () => { try { await api.createChecklist(threadId, lt.trim(), litems.map((x) => x.trim()).filter(Boolean)); setListOpen(false); setLt(""); setLitems(["", "", ""]); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
 
       <ReportSheet target={rep ? { type: "message", id: rep.id } : null} onClose={() => setRep(null)} />
@@ -506,14 +607,22 @@ function LinkPreview({ url }: { url: string }) {
 }
 
 /** Message text with its links tappable. */
-function Linked({ text }: { text: string }) {
+function Linked({ text, people = [], myId, onPerson }: { text: string; people?: Person[]; myId?: string; onPerson?: (p: Person) => void }) {
   const c = useColors();
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  const parts = text.split(/(<@[0-9a-f-]{36}>|https?:\/\/[^\s]+)/g);
   return (
     <T size={15} asis>
-      {parts.map((p, i) => /^https?:\/\//.test(p)
-        ? <T key={i} size={15} asis color={c.blueInk} style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(p.replace(/[),.!?]+$/, ""))}>{p}</T>
-        : p)}
+      {parts.map((p, i) => {
+        const at = p.match(/^<@([0-9a-f-]{36})>$/);
+        if (at) {
+          const who = people.find((x) => x.id === at[1]);
+          const me = at[1] === myId;
+          return <T key={i} size={15} weight="bold" asis color={me ? c.roseInk : c.blueInk} style={{ backgroundColor: me ? c.pink : c.blue, borderRadius: 4, paddingHorizontal: 2 }} onPress={who && !me && onPerson ? () => onPerson(who) : undefined}>@{(who?.full_name ?? "someone").split(" ")[0]}</T>;
+        }
+        return /^https?:\/\//.test(p)
+          ? <T key={i} size={15} asis color={c.blueInk} style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(p.replace(/[),.!?]+$/, ""))}>{p}</T>
+          : p;
+      })}
     </T>
   );
 }

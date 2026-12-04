@@ -4,6 +4,7 @@ import Svg, { Path, Circle } from "react-native-svg";
 export const I = {
   back: "M15 18l-6-6 6-6",
   chevron: "M9 6l6 6-6 6",
+  arrow: "M5 12h14M13 6l6 6-6 6",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
   // a paper plane with soft corners

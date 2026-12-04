@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Alert, Animated, Dimensions, Easing, Pressable, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useVisibleArea } from "@/lib/keyboard";
 import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, GroupAvatar, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
@@ -22,6 +23,8 @@ export default function Chat() {
   const me = useMe();
   const friends = useFriends();
   const all = useThreads();
+  // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)
+  const seen = useVisibleArea();
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const chats = (all.data ?? []).filter((x) => x.kind !== "task" && !x.org_id);
   const here = chats.findIndex((x) => x.id === id);
@@ -79,7 +82,7 @@ export default function Chat() {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
   };
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: c.bg }, seen ? ({ position: "fixed", left: 0, right: 0, top: seen.top, height: seen.height } as object) : null]} edges={["top"]}>
       <Animated.View {...side.handlers} style={{ flex: 1, transform: [{ translateX: side.x }] }}>
       <Row gap={8} style={{ paddingLeft: 4, paddingRight: 12, paddingVertical: 8 }}>
         <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={{ height: 40, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 3 }}>

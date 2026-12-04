@@ -85,6 +85,7 @@ export const useShareGroups = () => useQuery({ queryKey: ["shareGroups"], queryF
 export const useServices = () => useQuery({ queryKey: ["services"], queryFn: api.services });
 export const useService = (id: string) => useQuery({ queryKey: ["service", id], queryFn: () => api.service(id) });
 export const usePoll = (id: string) => useQuery({ queryKey: ["poll", id], queryFn: () => api.poll(id) });
+export const useChecklist = (id: string) => useQuery({ queryKey: ["checklist", id], queryFn: () => api.checklist(id) });
 
 /** Messages in a thread, kept live with a realtime subscription. */
 export function useMessages(threadId: string | null | undefined) {
@@ -102,6 +103,7 @@ export function useMessages(threadId: string | null | undefined) {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `thread_id=eq.${threadId}` }, () => qc.invalidateQueries({ queryKey: ["messages", threadId] }))
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => qc.invalidateQueries({ queryKey: ["messages", threadId] }))
       .on("postgres_changes", { event: "*", schema: "public", table: "poll_votes" }, () => qc.invalidateQueries({ queryKey: ["poll"] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "checklist_items" }, () => qc.invalidateQueries({ queryKey: ["checklist"] }))
       .subscribe();
     api.markRead(threadId).catch(() => {});
     return () => { supabase.removeChannel(ch); };

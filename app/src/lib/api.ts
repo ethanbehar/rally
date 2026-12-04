@@ -600,6 +600,23 @@ export async function savePushToken(token: string, platform: "ios" | "android" |
 export type Reaction = "like" | "love" | "laugh" | "wow" | "sad" | "yes" | "no";
 export const react = async (messageId: string, reaction: Reaction) => check(await supabase.rpc("react", { m: messageId, r: reaction }));
 export const unsendMessage = async (messageId: string) => check(await supabase.rpc("unsend_message", { m: messageId }));
+export type ChecklistItem = { id: string; body: string; position: number; assignee: string | null; done_by: string | null; done_at: string | null };
+export type Checklist = { id: string; thread_id: string; title: string; created_by: string | null; items: ChecklistItem[] };
+export async function checklist(id: string) {
+  const l = check(await supabase.from("checklists").select("id, thread_id, title, created_by, items:checklist_items(id, body, position, assignee, done_by, done_at)").eq("id", id).single()) as Checklist;
+  l.items = [...(l.items ?? [])].sort((a, b) => a.position - b.position);
+  return l;
+}
+export const createChecklist = async (threadId: string, title: string, items: string[]) => check(await supabase.rpc("create_checklist", { t: threadId, title, items })) as string;
+export const checklistAdd = async (listId: string, body: string) => check(await supabase.rpc("checklist_add", { l: listId, body })) as string;
+export const checklistToggle = async (itemId: string) => check(await supabase.rpc("checklist_toggle", { i: itemId }));
+export const checklistAssign = async (itemId: string, who: string | null) => check(await supabase.rpc("checklist_assign", { i: itemId, who }));
+export const checklistRemove = async (itemId: string) => check(await supabase.rpc("checklist_remove", { i: itemId }));
+/** A message as plain words: mentions (<@id>) become @first name. */
+export function plainMentions(body: string | null | undefined, people: { id: string; full_name: string }[]) {
+  if (!body) return body ?? "";
+  return body.replace(/<@([0-9a-f-]{36})>/g, (_, id) => "@" + ((people.find((p) => p.id === id)?.full_name ?? "someone").split(" ")[0]));
+}
 export type Poll = { id: string; question: string; options: string[]; multi: boolean; closed_at: string | null; created_by: string | null; votes: { user_id: string; option_idx: number }[] };
 export async function poll(id: string) {
   return check(await supabase.from("polls").select("*, votes:poll_votes(user_id, option_idx)").eq("id", id).single()) as Poll;
