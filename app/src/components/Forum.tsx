@@ -13,13 +13,13 @@ import { Avatar, Button, Field, Row, Sheet, T, useToast } from "./ui";
 const shortName = (n?: string | null) => { const [a, b] = (n ?? "someone").split(" "); return b ? `${a} ${b[0]}.` : a; };
 const WEEK = 7 * 864e5;
 
-export function ForumView({ threadId, openPost, myId, canModerate }: { threadId: string; openPost?: string; myId: string; canModerate?: boolean }) {
+export function ForumView({ threadId, openPost, startNew, myId, canModerate }: { threadId: string; openPost?: string; startNew?: boolean; myId: string; canModerate?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["forum", threadId], queryFn: () => api.forumPosts(threadId) });
   const [open, setOpen] = useState<string | null>(openPost ?? null);
-  const [starting, setStarting] = useState(false);
+  const [starting, setStarting] = useState(!!startNew);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   useEffect(() => { if (openPost) setOpen(openPost); }, [openPost]);

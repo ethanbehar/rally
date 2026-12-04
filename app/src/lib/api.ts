@@ -1088,6 +1088,7 @@ export async function forumPosts(threadId: string) {
 export async function forumReplies(postId: string) {
   return ((await supabase.from("forum_replies").select(`id, body, created_at, author:profiles!forum_replies_author_id_fkey(${card})`).eq("post_id", postId).is("deleted_at", null).order("created_at")).data ?? []) as unknown as ForumReply[];
 }
+export const myClassThreads = async () => { const r = await supabase.rpc("my_class_threads"); return r.error ? null : (r.data as string | null); };
 export const startForumPost = async (threadId: string, title: string, body?: string) => check(await supabase.rpc("start_forum_post", { t: threadId, title, body: body ?? null })) as string;
 export const replyForumPost = async (postId: string, body: string) => check(await supabase.rpc("reply_forum_post", { p: postId, body })) as string;
 export const removeForumPost = async (postId: string) => check(await supabase.rpc("remove_forum_post", { p: postId }));

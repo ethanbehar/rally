@@ -23,7 +23,7 @@ export default function Chat() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id, open, post: forumPost } = useLocalSearchParams<{ id: string; open?: string; post?: string }>();
+  const { id, open, post: forumPost, new: forumNew } = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string }>();
   const th = useThread(id);
   const me = useMe();
   const friends = useFriends();
@@ -128,7 +128,7 @@ export default function Chat() {
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (t.org_id ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>

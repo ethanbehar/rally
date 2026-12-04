@@ -18,6 +18,8 @@ export default function ClassSpace() {
   const cls = useClassSpace();
   const mates = useQuery({ queryKey: ["classmates"], queryFn: api.classmates });
   const posts = useQuery({ queryKey: ["spacePosts"], queryFn: api.spacePosts });
+  const threadsId = useQuery({ queryKey: ["classThreads"], queryFn: api.myClassThreads });
+  const threadList = useQuery({ queryKey: ["forum", threadsId.data], queryFn: () => api.forumPosts(threadsId.data!), enabled: !!threadsId.data });
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState<any | null>(null);
@@ -43,6 +45,26 @@ export default function ClassSpace() {
         {cls.data ? <Pressable accessibilityLabel="Class chat" onPress={() => router.push(`/chat/${cls.data}`)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.blue, gap: 2 })}><Icon name="chat" size={18} color={c.ink} /><T size={15} weight="black">class chat</T><T size={12.5} color={c.blueInk}>everyone in your year</T></Pressable> : null}
         <Pressable accessibilityLabel="People in your class" onPress={() => setPeople(true)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.pink, gap: 2 })}><Icon name="people" size={18} color={c.ink} /><T size={15} weight="black">{(mates.data?.people ?? []).length} people</T><T size={12.5} color={c.pinkInk}>on rally in your year</T></Pressable>
       </Row>
+      {/* threads: one conversation per topic, each with its own replies */}
+      {threadsId.data ? (
+        <View style={{ gap: 2 }}>
+          <Row style={{ marginBottom: 2 }}>
+            <T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>threads</T>
+            <Pressable accessibilityLabel="New thread" hitSlop={8} onPress={() => router.push(`/chat/${threadsId.data}?new=1` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /><T size={13.5} weight="bold">new</T></Pressable>
+          </Row>
+          {(threadList.data ?? []).slice(0, 4).map((p) => (
+            <Pressable key={p.id} onPress={() => router.push(`/chat/${threadsId.data}?post=${p.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+              <View style={{ marginTop: 2 }}><Icon name="chat" size={17} color={c.muted} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={15.5} weight="bold" asis lines={1}>{p.title}</T>
+                <T size={12.5} color={c.muted2}>{p.replies} {p.replies === 1 ? "reply" : "replies"} · {ago(p.last_reply_at)}</T>
+              </View>
+            </Pressable>
+          ))}
+          {threadList.isSuccess && !threadList.data.length ? <T size={13.5} color={c.muted2} style={{ paddingHorizontal: 6, paddingVertical: 6 }}>start one: housing lottery, two 8ams, selling a textbook</T> : null}
+          {(threadList.data ?? []).length > 4 ? <T size={13.5} weight="bold" color={c.tanInk} style={{ paddingHorizontal: 6, paddingTop: 4 }} onPress={() => router.push(`/chat/${threadsId.data}` as never)}>see all {threadList.data!.length} threads</T> : null}
+        </View>
+      ) : null}
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>class board</T><View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="clock" size={12} color={c.muted2} /><T size={12} color={c.muted2}>slow mode · one post a minute</T></View></Row>
       <Row gap={6} style={{ minHeight: 50, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
         <TextInput value={draft} onChangeText={setDraft} placeholder="ask your class something" placeholderTextColor={c.ph} maxLength={600} multiline style={{ flex: 1, minHeight: 42, paddingHorizontal: 10, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
