@@ -7,12 +7,13 @@ import { Icon } from "@/components/Icon";
 import { TOWN, TOWN_INK } from "@/components/Local";
 import { Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
+import { openOutside } from "@/lib/outside";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 
 // the list borrows Sprints' look (our to-do app): quiet white cards, a square gold check, and a way to get the full app
 const GOLD = "#C4A25E";
-const openSprints = () => { if (Platform.OS === "web") window.location.href = "/sprints/"; else Linking.openURL(`https://${process.env.EXPO_PUBLIC_DOMAIN}/sprints/`); };
+const openSprints = () => openOutside("/sprints/");
 export function Check({ on, size = 19 }: { on: boolean; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: 5, borderWidth: on ? 0 : 1.5, borderColor: "rgba(55,53,47,0.45)", backgroundColor: on ? GOLD : "transparent", alignItems: "center", justifyContent: "center" }}>

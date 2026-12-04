@@ -12,6 +12,7 @@ import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
 import { shortName } from "@/lib/names";
+import { openOutside } from "@/lib/outside";
 import { friendlyError } from "@/lib/supabase";
 import { setThemePref, useColors, useThemePref } from "@/lib/theme";
 
@@ -27,7 +28,7 @@ const NOTIFY: [string, string, string][] = [
 const DELETE_WORDS = "delete my account";
 const SITE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}`;
 /** Policies and help live on the website; open them there, outside the app. */
-const outside = (path: string) => { const url = SITE + path; if (Platform.OS === "web") window.open(url, "_blank", "noopener"); else Linking.openURL(url).catch(() => {}); };
+const outside = openOutside;
 
 type RowT = { icon: IconName; title: string; sub?: string; onPress: () => void; danger?: boolean; out?: boolean };
 function Group({ label, rows }: { label?: string; rows: (RowT | null | false | undefined)[] }) {

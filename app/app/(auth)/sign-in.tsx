@@ -14,6 +14,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MailButton } from "@/components/MailButton";
 import { OnItsWay } from "@/components/OnItsWay";
 import { TOUR } from "@/lib/tour";
+import { openOutside } from "@/lib/outside";
 
 const PENDING = "rally.pendingSignIn";
 
@@ -150,8 +151,8 @@ export default function SignIn() {
               ) : <Button label="send code" onPress={() => send()} loading={busy} />}
               <T size={12} color={c.muted2}>
                 by continuing you confirm you're 18 or older and agree to the{" "}
-                <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/terms")}>terms</T> and{" "}
-                <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/privacy")}>privacy policy</T>.
+                <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => openOutside("/terms")}>terms</T> and{" "}
+                <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => openOutside("/privacy")}>privacy policy</T>.
               </T>
               <Pressable accessibilityRole="link" onPress={() => router.push("/visit")} style={({ pressed }) => ({ marginTop: 6, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
                 <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.blue }}><Icon name="compass" size={17} color={c.ink} /></View>

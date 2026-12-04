@@ -2,6 +2,7 @@ import { Linking } from "react-native";
 import { router } from "expo-router";
 import { Block, CONTACT, COMPANY, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
+import { openOutside } from "@/lib/outside";
 
 // A page of its own for deleting a Rally account. Google Play asks for a web address where anyone can find out how
 // to delete their account and data without installing the app; this is that address.
@@ -21,7 +22,7 @@ export default function DeleteAccount() {
       <Block title="what is kept">
         <T size={16.5} asis style={{ lineHeight: 25 }}>reports you filed are kept without your name. Stripe, which handles payments and identity checks for {COMPANY}, keeps its own records for as long as the law requires. copies in routine backups are removed as those backups expire.</T>
       </Block>
-      <T size={15} weight="bold" onPress={() => router.push("/privacy")}>read the full privacy policy  ›</T>
+      <T size={15} weight="bold" onPress={() => openOutside("/privacy")}>read the full privacy policy  ›</T>
     </SitePage>
   );
 }
