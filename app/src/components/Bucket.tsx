@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Linking, Platform, Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TOWN, TOWN_INK } from "@/components/Local";
-import { Row, T, useToast } from "@/components/ui";
+import { Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
@@ -23,18 +23,67 @@ export function Check({ on, size = 19 }: { on: boolean; size?: number }) {
 function Runner({ size = 15 }: { size?: number }) {
   return <Image source={{ uri: (Platform.OS === "web" ? "" : `https://${process.env.EXPO_PUBLIC_DOMAIN}`) + "/sprints/icon-192.png" }} style={{ width: size + 7, height: size + 7, borderRadius: (size + 7) / 2 }} contentFit="cover" />;
 }
-/** The way out to Sprints, for people who want their own lists. */
+/** The way out to Sprints, for people who want their own lists: a short pitch, then the app. */
 export function GetSprints({ compact }: { compact?: boolean }) {
   const c = useColors();
+  const [open, setOpen] = useState(false);
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel="Get Sprints, our to-do app" onPress={openSprints} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: compact ? 10 : 12, borderRadius: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-      <Runner size={compact ? 15 : 18} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={compact ? 13.5 : 14.5} weight="bold">make your own lists</T>
-        <T size={12} color={c.muted2} asis>Sprints, our to-do app · free</T>
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel="About Sprints, our to-do app" onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: compact ? 10 : 12, borderRadius: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Runner size={compact ? 15 : 18} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={compact ? 13.5 : 14.5} weight="bold">we made the simplest to-do list</T>
+          <T size={12} color={c.muted2} asis>Sprints · free · see why</T>
+        </View>
+        <Icon name="chevron" size={12} color={c.muted} />
+      </Pressable>
+      <SprintsSheet open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+const SAMPLE: [string, boolean][] = [["finish the problem set", true], ["laundry", false], ["plan the weekend with friends", false]];
+function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const c = useColors();
+  const ios = Platform.OS === "web" && typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const point = (title: string, body: string) => (
+    <View key={title} style={{ flexDirection: "row", gap: 10 }}>
+      <View style={{ marginTop: 3 }}><Check on size={15} /></View>
+      <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T><T size={13.5} color={c.muted2}>{body}</T></View>
+    </View>
+  );
+  return (
+    <Sheet open={open} onClose={onClose} footer={
+      <View style={{ marginHorizontal: 14, gap: 8 }}>
+        <Pressable accessibilityRole="link" onPress={() => { onClose(); openSprints(); }} style={({ pressed }) => ({ height: 50, borderRadius: 12, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <T size={16} weight="bold" color="#fff">open sprints</T>
+        </Pressable>
+        <T size={12} color={c.muted2} center>{ios ? "then tap share, then add to home screen, so it opens in one tap" : "add it to your home screen so it opens in one tap"}</T>
       </View>
-      <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 8, backgroundColor: GOLD, justifyContent: "center" }}><T size={12.5} weight="bold" color="#fff">get it</T></View>
-    </Pressable>
+    }>
+      <Row gap={12}>
+        <Runner size={34} />
+        <View style={{ flex: 1 }}>
+          <T size={24} weight="display" asis>Sprints</T>
+          <T size={13} color={c.muted2}>a to-do app from the people who make rally</T>
+        </View>
+      </Row>
+      <T size={17} weight="semi">we set out to make the best, simplest to-do list. you open it, you're on your week, you start typing.</T>
+      <View style={{ padding: 12, borderRadius: 12, backgroundColor: "#F7F6F3", gap: 7 }}>
+        <T size={12.5} weight="bold" color={GOLD}>today's top 3</T>
+        {SAMPLE.map(([label, on]) => (
+          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 38, paddingHorizontal: 10, borderRadius: 7, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(15,15,15,0.06)" }}>
+            <Check on={on} size={16} />
+            <T size={14} color="#37352F" style={on ? { textDecorationLine: "line-through", opacity: 0.5 } : undefined}>{label}</T>
+          </View>
+        ))}
+      </View>
+      <View style={{ gap: 12 }}>
+        {point("your whole week on one page", "each day gets its own list. drag anything to another day when plans change.")}
+        {point("today's top 3", "pick the three that matter, so the rest can wait without the guilt.")}
+        {point("no sign-up", "it's free, works offline, and your lists stay on your phone.")}
+      </View>
+    </Sheet>
   );
 }
 
