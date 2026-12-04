@@ -7,7 +7,8 @@ import { Icon } from "./Icon";
 import { Row } from "./ui";
 import { useColors } from "@/lib/theme";
 
-const CHOICES: [1 | 2 | 3, string][] = [[3, "loved it"], [2, "good"], [1, "meh"]];
+// low to high, left to right, like any scale: the best answer sits under the right thumb
+const CHOICES: [1 | 2 | 3, string][] = [[1, "meh"], [2, "good"], [3, "loved it"]];
 
 /** Two thumbs, the front one knocking out the lines of the one behind it. */
 function TwoThumbs({ color, bg }: { color: string; bg: string }) {

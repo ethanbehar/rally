@@ -541,7 +541,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
           <T size={12.5} color={c.muted2} asis lines={1}>still going? · {when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
         </View>
       </Row>
-      <Row gap={8}>{btn(true)}{btn(false)}</Row>
+      <Row gap={8}>{btn(false)}{btn(true)}</Row>
     </Bounce>
   );
 }
