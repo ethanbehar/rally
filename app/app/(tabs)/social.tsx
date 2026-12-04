@@ -400,27 +400,27 @@ export default function Social() {
           if (space) {
             const on = lastOpen === t.id;
             return (
-              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.975 : 1 }], flexDirection: "row", alignItems: "center", gap: 10, height: 36, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
+              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.975 : 1 }], flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
                 {/* unread: a small pill at the left edge, as in Discord */}
                 {t.unread && !on ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
-                <T size={18} weight="regular" color={on || t.unread ? c.ink : c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>
-                <T size={15} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
+                <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>
+                <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
                 {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               </Pressable>
             );
           }
           const on = lastOpen === t.id;
           return (
-            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.975 : 1 }], flexDirection: "row", alignItems: "center", gap: 10, height: 54, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 10, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
+            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.975 : 1 }], flexDirection: "row", alignItems: "center", gap: 12, height: 64, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 12, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
               {t.unread && !on ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
-              {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={38} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={38} />}
+              {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={46} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={46} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
-                  <T size={14.5} weight={t.unread || on ? "black" : "semi"} color={t.unread || on ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
+                  <T size={15.5} weight={t.unread || on ? "black" : "semi"} color={t.unread || on ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
                   <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
                 <Row gap={6}>
-                  <T size={13} weight={t.unread ? "semi" : "regular"} asis lines={1} color={t.unread ? c.ink : c.muted2} style={{ flex: 1 }}>{preview(t)}</T>
+                  <T size={13.5} weight={t.unread ? "semi" : "regular"} asis lines={1} color={t.unread ? c.ink : c.muted2} style={{ flex: 1, marginTop: 1 }}>{preview(t)}</T>
                   {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
                 </Row>
               </View>
