@@ -5,6 +5,7 @@ export const I = {
   back: "M15 18l-6-6 6-6",
   chevron: "M9 6l6 6-6 6",
   arrow: "M5 12h14M13 6l6 6-6 6",
+  mail: "M6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9A2.5 2.5 0 0 1 6.5 5zM4.6 7.2l6.3 4.6a1.9 1.9 0 0 0 2.2 0l6.3-4.6",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
   // a paper plane with soft corners

@@ -3,8 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Alert, Animated, Dimensions, Easing, Pressable, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVisibleArea } from "@/lib/keyboard";
+import { ChannelSheet } from "@/components/ChannelSheet";
 import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, GroupAvatar, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
@@ -18,13 +19,14 @@ export default function Chat() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, open } = useLocalSearchParams<{ id: string; open?: string }>();
   const th = useThread(id);
   const me = useMe();
   const friends = useFriends();
   const all = useThreads();
   // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)
   const seen = useVisibleArea();
+  const insets = useSafeAreaInsets();
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const chats = (all.data ?? []).filter((x) => x.kind !== "task" && !x.org_id);
   const here = chats.findIndex((x) => x.id === id);
@@ -35,6 +37,12 @@ export default function Chat() {
   // the chat slides in from the right when it opens (it used to just appear)
   useEffect(() => { const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
+  const [chan, setChan] = useState(false);
+  const [pinsTick, setPinsTick] = useState(0);
+  const chanOrgId = (th.data as any)?.org_id as string | null | undefined;
+  const chanOrg = useQuery({ queryKey: ["org", chanOrgId], queryFn: () => api.org(chanOrgId!), enabled: !!chanOrgId }).data?.org as { name: string } | undefined;
+  // opened from a channel's menu in the list: bring up what was asked for
+  useEffect(() => { const t = setTimeout(() => { if (open === "events") setEvents(true); else if (open === "shared") setShared(true); else if (open === "pins") setPinsTick((n) => n + 1); }, 450); return () => clearTimeout(t); }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const homeId = (th.data as any)?.home_id as string | null | undefined;
   const ras = useQuery({ queryKey: ["thread", id, "ras"], queryFn: () => api.threadRAs(id), enabled: !!homeId });
@@ -73,7 +81,7 @@ export default function Chat() {
   const guideTags = new Map((guides.data ?? []).map((g) => [g.user_id, `guide${g.class_year ? " · '" + String(g.class_year).slice(2) : ""}`]));
   const locked = (t as any).ra_only && !raSet.has(me.data.id) ? "only your RA posts here" : null;
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
-  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : homeId ? router.push("/home-space") : t.org_id ? router.push(`/org/${t.org_id}`) : setMenu(true));
+  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : homeId ? router.push("/home-space") : t.org_id ? setChan(true) : setMenu(true));
   const outNow = ((locs.data ?? []) as any[]).filter((l) => people.some((p) => p.id === l.user_id));
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
@@ -82,26 +90,31 @@ export default function Chat() {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
   };
   return (
-    <SafeAreaView style={[{ flex: 1, backgroundColor: c.bg }, seen ? ({ position: "fixed", left: 0, right: 0, top: seen.top, height: seen.height } as object) : null]} edges={["top"]}>
-      <Animated.View {...side.handlers} style={{ flex: 1, transform: [{ translateX: side.x }] }}>
-      <Row gap={8} style={{ paddingLeft: 4, paddingRight: 12, paddingVertical: 8 }}>
-        <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={{ height: 40, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 3 }}>
-          <Icon name="back" size={20} color={c.ink} />
-          {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}
+    <SafeAreaView style={[{ flex: 1, backgroundColor: "transparent" }, seen ? ({ position: "fixed", left: 0, right: 0, top: seen.top, height: seen.height } as object) : null]} edges={[]}>
+      {/* the chat is its own card: dragged right, the page it came from shows underneath */}
+      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
+      {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
+      <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 56, borderBottomWidth: 1, borderBottomColor: c.div }}>
+        <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Icon name="back" size={21} color={c.ink} stroke={2.2} />
+          {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", marginLeft: -2 }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}
         </Pressable>
-        <Pressable onPress={openInfo} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 9 }}>
-          {group && others.length > 1 ? (
-            <GroupAvatar people={others} size={40} />
-          ) : <Avatar name={title} path={dm?.avatar_path} size={40} square={t.kind === "org_channel"} />}
-          <View style={{ flex: 1 }}>
-            <T size={15} weight="bold" asis lines={1}>{title}</T>
-            <T size={12} color={group ? c.muted2 : c.roseInk} asis lines={1}>{t.kind === "dm" ? "direct message" : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, details`} onPress={openInfo} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 4, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+          {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Row gap={4}>
+              {t.kind === "org_channel" ? <T size={21} color={c.muted} style={{ marginTop: -2 }}>#</T> : null}
+              <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? (t.name ?? "general") : title}</T>
+              {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
+              <Icon name="chevron" size={11} color={c.muted} stroke={2.6} />
+            </Row>
+            <T size={12} color={c.muted2} asis lines={1}>{t.kind === "dm" ? "direct message" : t.kind === "org_channel" ? `${chanOrg?.name ?? "channel"} · ${people.length} people` : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
           </View>
         </Pressable>
-        <IconButton name="cal" label="Events in this chat" size={17} square bg={c.soft} onPress={() => setEvents(true)} />
-        <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
+        <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Chat details" onPress={() => (t.org_id ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      <ChatView pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>
@@ -134,6 +147,8 @@ export default function Chat() {
         {events ? <SharedEvents threadId={t.id} onOpen={() => setEvents(false)} /> : null}
         <Button kind="soft" icon="plus" label="make a plan" onPress={() => { setEvents(false); router.push("/compose?kind=event"); }} />
       </Sheet>
+      <ChannelSheet channel={chan ? { id: t.id, name: t.name, org_id: t.org_id, officers_only: (t as any).officers_only } : null} onClose={() => setChan(false)}
+        onPins={() => setPinsTick((n) => n + 1)} onEvents={() => setEvents(true)} onShared={() => setShared(true)} />
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <View style={{ alignItems: "center", gap: 6, paddingTop: 2 }}>
           <Row gap={0}>{(group ? people.slice(0, 3) : people.slice(0, 1)).map((p, i) => <View key={p.id} style={{ marginLeft: i ? -16 : 0, borderRadius: 34, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={60} /></View>)}</Row>
