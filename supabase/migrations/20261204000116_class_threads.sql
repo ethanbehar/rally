@@ -1,5 +1,7 @@
 -- Every class space gets a threads channel: titled conversations with their own replies, for a space with
 -- hundreds of people in it ("who's taking two 8ams", "selling my calc book").
+alter table public.threads drop constraint if exists threads_class_channel_check;
+alter table public.threads add constraint threads_class_channel_check check (class_channel in ('ask-upperclassmen', 'roommates', 'majors', 'threads'));
 create or replace function public.ensure_class_space(sch uuid, yr int) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare t uuid; ch text; yy text := lpad((yr % 100)::text, 2, '0');
