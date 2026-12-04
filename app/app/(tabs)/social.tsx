@@ -149,7 +149,8 @@ export default function Social() {
   const [moreOpen, setMoreOpen] = useState(false);
   const STALE = 14 * 864e5;
   const isStale = (id: string) => !!seenOrg[id] && Date.now() - new Date(seenOrg[id]).getTime() > STALE && !mentionsIn(id) && !newIn(id) && space !== id;
-  const newIn = (orgId: string) => boardNewIn(orgId) > 0 || all.some((t) => t.org_id === orgId && t.unread && (!seenOrg[orgId] || t.last_message_at > seenOrg[orgId]));
+  // the red dot on an org is for new board posts; chatter alone shows nothing (the channels inside go bold)
+  const newIn = (orgId: string) => boardNewIn(orgId) > 0;
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
   // a first message from someone you don't know (the server decides who that is) waits here until you answer it
   const isRequest = (t: api.ThreadRow) => t.kind === "dm" && !!t.request;
@@ -445,8 +446,6 @@ export default function Social() {
             const on = lastOpen === t.id;
             return (
               <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: (t as any).officers_only, unread: t.unread }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
-                {/* unread: a small pill at the left edge, as in Discord */}
-                {t.unread && !on ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
                 {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
@@ -456,7 +455,6 @@ export default function Social() {
           const on = lastOpen === t.id;
           return (
             <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 64, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 12, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
-              {t.unread && !on ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
               {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={46} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={46} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>

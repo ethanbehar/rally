@@ -136,7 +136,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
       <T size={13.5} weight="bold" color={c.muted2} style={label}>channels</T>
       {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
       <Pressable onPress={() => router.push(`/board/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
-        {boardNew ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
         <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew ? c.ink : c.muted} /></View>
         <T size={16} weight={boardNew ? "bold" : "semi"} color={boardNew ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}

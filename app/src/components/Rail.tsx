@@ -17,15 +17,16 @@ const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent"
 const native = Platform.OS !== "web";
 
 /** The bar on the left edge: tall for where you are, a dot for unread, nothing otherwise. */
-function Pill({ on, dot }: { on: boolean; dot: boolean }) {
+function Pill({ on }: { on: boolean; dot?: boolean }) {
   const c = useColors();
-  const h = useRef(new Animated.Value(on ? 44 : dot ? 8 : 0)).current;
-  useEffect(() => { Animated.spring(h, { toValue: on ? 44 : dot ? 8 : 0, useNativeDriver: false, speed: 18, bounciness: 6 }).start(); }, [on, dot, h]);
+  const h = useRef(new Animated.Value(on ? 44 : 0)).current;
+  useEffect(() => { Animated.spring(h, { toValue: on ? 44 : 0, useNativeDriver: false, speed: 18, bounciness: 6 }).start(); }, [on, h]);
   return <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 25, width: 3.5, height: h, transform: [{ translateY: Animated.multiply(h, -0.5) }], borderTopRightRadius: 3, borderBottomRightRadius: 3, backgroundColor: c.ink }} />;
 }
 
-function Count({ n }: { n: number }) {
+function Count({ n, dot }: { n: number; dot?: boolean }) {
   const c = useColors();
+  if (!n && dot) return <View style={{ position: "absolute", right: -2, bottom: -1, width: 14, height: 14, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2.5, borderColor: c.warm }} />;
   if (!n) return null;
   return <View style={{ position: "absolute", right: -5, bottom: -4, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View>;
 }
@@ -156,7 +157,7 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag
           <Animated.View style={{ width: 50, height: 50, borderRadius: rad, overflow: "hidden", backgroundColor: org.color, ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
             <Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square />
           </Animated.View>
-          <Count n={n} />
+          <Count n={n} dot={dot} />
         </Animated.View>
       </Pressable>
     </Animated.View>

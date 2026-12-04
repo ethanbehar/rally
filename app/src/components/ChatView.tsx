@@ -455,8 +455,8 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
           {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 44, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1.7, borderColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={14} color={c.muted2} stroke={2.2} /></View></Pressable> : null}
           <TextInput ref={box} value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ flex: 1, minHeight: 40, maxHeight: 120, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           {/* the arrow fills in, a warm brown, once there's something to send */}
-          <Pressable accessibilityLabel="Send message" hitSlop={8} onPress={send} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ scale: pressed && draft.trim() ? 0.92 : 1 }] })}>
-            <Icon name="arrow" size={20} color={draft.trim() ? c.bg : c.faint} stroke={2.3} />
+          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 4, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
+            <Icon name="arrow" size={18} color={draft.trim() ? c.bg : c.faint} stroke={2.4} />
           </Pressable>
         </Row>
         )}

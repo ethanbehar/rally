@@ -97,7 +97,7 @@ function ForumThread({ post, onClose, myId, canModerate, onChange }: { post: api
     <Sheet open={!!post} onClose={onClose} max="92%" footer={
       <Row gap={8} style={{ marginHorizontal: 14, minHeight: 52, paddingLeft: 16, paddingRight: 6, borderRadius: 18, backgroundColor: c.soft }}>
         <TextInput value={draft} onChangeText={setDraft} placeholder="reply to the thread" placeholderTextColor={c.ph} maxLength={2000} multiline style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body, paddingVertical: 12 }} />
-        <Pressable accessibilityLabel="Send reply" disabled={!draft.trim()} onPress={send} style={{ width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent" }}><Icon name="arrow" size={18} color={draft.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
+        <Pressable accessibilityLabel="Send reply" disabled={!draft.trim()} onPress={send} style={{ width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ rotate: "-90deg" }] }}><Icon name="arrow" size={17} color={draft.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
       </Row>
     }>
       {post ? (
