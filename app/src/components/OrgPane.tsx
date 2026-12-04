@@ -66,7 +66,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
     <View>
       {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)}>
-        <Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, backgroundColor: c.soft }} contentFit="cover" />
+        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, overflow: "hidden", backgroundColor: c.soft }}><Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /></View>
         <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 15, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /></View>
         <Row gap={5} style={{ paddingHorizontal: 8, paddingTop: 6 }}>
           <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{o.name}</T>

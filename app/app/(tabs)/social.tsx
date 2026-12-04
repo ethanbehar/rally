@@ -71,7 +71,11 @@ export default function Social() {
   // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
   const TUCK = 60;
   const tuck = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(tuck, { toValue: space ? 1 : 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [space, tuck]);
+  // inside an org nothing moves when you open it (your finger and eyes stay where they were); the search line folds
+  // away only once you scroll down the org, and comes back at the top
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => { setTucked(false); }, [space]);
+  useEffect(() => { Animated.timing(tuck, { toValue: tucked && space ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [tucked, space, tuck]);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
   const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
@@ -252,7 +256,7 @@ export default function Social() {
         // pulled down for the map, the card still has to leave the screen completely, however high it started
         transform: [{ translateY: MAP_ON_CAMPUS ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
         {/* inside an org the search line folds away and the card takes its place */}
-        <Animated.View pointerEvents={space ? "none" : "auto"} style={MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
+        <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
@@ -298,7 +302,7 @@ export default function Social() {
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
-          onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const u = e.nativeEvent.contentOffset.y > 2; if (u !== under) setUnder(u); }}
+          onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; const u = y > 2; if (u !== under) setUnder(u); if (space) { if (!tucked && y > 70) setTucked(true); else if (tucked && y < 8) setTucked(false); } }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
           ListFooterComponent={space ? <OrgPane orgId={space} part="foot" /> : null}

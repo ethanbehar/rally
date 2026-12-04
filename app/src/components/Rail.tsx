@@ -11,7 +11,9 @@ import * as api from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { fonts, useColors } from "@/lib/theme";
 
-const STEP = 58;   // one item (50) and the gap (8)
+const STEP = 58;
+// no grey tap square, text selection or picture callout while holding an icon on a phone
+const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent", WebkitTouchCallout: "none", userSelect: "none", outlineStyle: "none" } : {}) as object;   // one item (50) and the gap (8)
 const native = Platform.OS !== "web";
 
 /** The bar on the left edge: tall for where you are, a dot for unread, nothing otherwise. */
@@ -33,7 +35,7 @@ export function RailItem({ on, n, onPress, label, children }: { on: boolean; n: 
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
   return (
-    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={() => to(0.88)} onPressOut={() => to(1, 12)} onPress={() => { tap(); onPress(); }} style={{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }}>
+    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={() => to(0.88)} onPressOut={() => to(1, 12)} onPress={() => { tap(); onPress(); }} style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       <Pill on={on} dot={!!n} />
       <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>{children}<Count n={n} /></Animated.View>
     </Pressable>
@@ -109,6 +111,8 @@ function OrgItem({ org, on, n, shift, lifted, dragY, onOpen, onHold, onDrag, onD
   const box = useRef<View>(null);
   const s = useRef(new Animated.Value(1)).current;
   const sh = useRef(new Animated.Value(0)).current;
+  const rad = useRef(new Animated.Value(on || lifted ? 16 : 25)).current;
+  useEffect(() => { Animated.spring(rad, { toValue: on || lifted ? 16 : 25, useNativeDriver: false, speed: 20, bounciness: 4 }).start(); }, [on, lifted, rad]);
   useEffect(() => { Animated.spring(sh, { toValue: shift, useNativeDriver: false, speed: 26, bounciness: 4 }).start(); }, [shift, sh]);
   useEffect(() => { Animated.spring(s, { toValue: lifted ? 1.12 : 1, useNativeDriver: false, speed: 30, bounciness: lifted ? 8 : 10 }).start(); }, [lifted, s]);
   const g = useRef({ y0: 0, timer: 0 as any, held: false, moved: false, touch: false, used: false });
@@ -141,10 +145,13 @@ function OrgItem({ org, on, n, shift, lifted, dragY, onOpen, onHold, onDrag, onD
         // a mouse (no touch): holding the button opens the menu
         onLongPress={() => { if (!g.current.touch) where(); }}
         onHoverIn={() => { g.current.touch = false; }}
-        style={{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }}>
+        style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
         {lifted ? null : <Pill on={on} dot={!!n} />}
-        <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }], ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
-          <Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} />
+        <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
+          {/* like Discord: round at rest, a soft square while it's the one you're in (or being held) */}
+          <Animated.View style={{ width: 50, height: 50, borderRadius: rad, overflow: "hidden", backgroundColor: org.color, ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
+            <Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square />
+          </Animated.View>
           <Count n={n} />
         </Animated.View>
       </Pressable>
