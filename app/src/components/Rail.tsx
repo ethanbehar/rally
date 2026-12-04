@@ -35,7 +35,8 @@ export function RailItem({ on, n, onPress, label, children }: { on: boolean; n: 
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
   return (
-    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={() => to(0.88)} onPressOut={() => to(1, 12)} onPress={() => { tap(); onPress(); }} style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+    // the squish starts the instant a finger lands (touch), not when the press is recognized
+    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onTouchStart={() => to(0.86)} onTouchEnd={() => to(1, 14)} onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { tap(); onPress(); }} style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       <Pill on={on} dot={!!n} />
       <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>{children}<Count n={n} /></Animated.View>
     </Pressable>

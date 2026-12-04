@@ -321,8 +321,8 @@ export default function Social() {
               </>
             );
           })()}
-          <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 90)}>
-            <View style={{ width: 50, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: c.dimPink, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
+          <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
+            <View style={{ width: 50, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
           </RailItem>
         </ScrollView>
         {/* the title stays put while the chats scroll under it */}
