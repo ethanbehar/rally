@@ -1257,7 +1257,22 @@ export async function findSongs(q: string): Promise<{ title: string; artist: str
 export const setOrgClaimCode = async (orgId: string, code: string) => check(await supabase.rpc("set_org_claim_code", { o: orgId, code }));
 export async function recapPhotos(eventId: string) {
   const rows = ((await supabase.from("posts").select(`id, title, image_paths, created_at, author:profiles!posts_author_id_fkey(${card})`).eq("event_id", eventId).eq("kind", "recap").is("deleted_at", null).order("created_at")).data ?? []) as any[];
-  return rows.flatMap((p) => ((p.image_paths ?? []) as string[]).map((path) => ({ path, post_id: p.id as string, by: p.author?.full_name as string | undefined })));
+  return rows.flatMap((p) => ((p.image_paths ?? []) as string[]).map((path) => ({ path, post_id: p.id as string, by: p.author?.full_name as string | undefined, by_id: p.author?.id as string | undefined, by_path: (p.author?.avatar_path ?? null) as string | null })));
+}
+/** Add your photos to an event's album (anyone who went, or whoever ran it). */
+export const addEventPhotos = async (eventId: string, paths: string[], caption?: string) => check(await supabase.rpc("add_event_photos", { e: eventId, paths, caption: caption ?? null })) as string;
+export type Album = { event_id: string; title: string; starts_at: string; photos: string[]; people: number };
+/** An org's albums: one per event that has photos, newest event first. */
+export async function orgAlbums(orgId: string): Promise<Album[]> {
+  const rows = ((await supabase.from("posts").select("event_id, image_paths, author_id, event:events!inner(id, title, starts_at, org_id)").eq("kind", "recap").is("deleted_at", null).eq("event.org_id", orgId).order("created_at")).data ?? []) as any[];
+  const by = new Map<string, Album & { who: Set<string> }>();
+  for (const r of rows) {
+    if (!r.event) continue;
+    const a = by.get(r.event.id) ?? { event_id: r.event.id, title: r.event.title, starts_at: r.event.starts_at, photos: [] as string[], people: 0, who: new Set<string>() };
+    a.photos.push(...((r.image_paths ?? []) as string[])); a.who.add(r.author_id); a.people = a.who.size;
+    by.set(r.event.id, a);
+  }
+  return [...by.values()].filter((a) => a.photos.length).sort((x, y) => y.starts_at.localeCompare(x.starts_at)).map(({ who: _w, ...a }) => a);
 }
 // ---------- org channels, saved places, service details ----------
 export const createOrgChannel = async (orgId: string, name: string, officers: boolean) => check(await supabase.rpc("create_org_channel", { o: orgId, channel_name: name, officers })) as string;

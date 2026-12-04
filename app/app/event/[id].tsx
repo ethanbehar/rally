@@ -25,6 +25,7 @@ import { Clip } from "@/components/Clip";
 import { EventSchedule } from "@/components/EventSchedule";
 import { SignUpSheet } from "@/components/SignUpSheet";
 import { RateThumbs } from "@/components/RateThumbs";
+import { EventPhotos } from "@/components/Albums";
 import { openComments } from "@/components/CommentsSheet";
 import { ago } from "@/lib/format";
 import { maybeAskNotify } from "@/components/NotifyPrompt";
@@ -228,6 +229,7 @@ export default function EventScreen() {
           <T size={12.5} color={c.muted2}>{going.length} {ended ? "went" : "going"} · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
         </Card>
       ) : null}
+      {started ? <EventPhotos eventId={e.id} canAdd={mine === "going" || !!myRow?.checked_in_at || canEdit} /> : null}
       {/* going alone is the hard part: join a small group of others going and meet up first */}
       {!past ? (
         <View style={{ padding: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
@@ -319,17 +321,7 @@ export default function EventScreen() {
             }} />
             <Button small kind="soft" icon="megaphone" label="post an update" style={{ flex: 1 }} onPress={() => setUpd(true)} />
           </Row>
-          {started ? <Button small kind="soft" icon="camera" label="post a recap with photos" onPress={async () => {
-            try {
-              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: true, selectionLimit: 10 });
-              if (r.canceled) return;
-              toast("uploading photos");
-              const paths: string[] = [];
-              for (const a of r.assets.slice(0, 10)) paths.push(await uploadImage("media", a.uri, "recaps"));
-              await api.postRecap({ event_id: e.id, org_id: e.org_id, title: e.title, image_paths: paths });
-              toast("recap posted to the feed");
-            } catch (er) { toast(friendlyError(er)); }
-          }} /> : null}
+
           <Button small kind="soft" icon="share" label="make a flyer" onPress={() => router.push(`/flyer/${e.id}`)} />
           <Button small kind="soft" icon="camera" label="see the recap album" onPress={() => router.push(`/recap/${e.id}`)} />
           <Button small kind="soft" icon="poll" label="start a live vote" onPress={() => { setVq(""); setVopts(["", ""]); setVoteOpen(true); }} />

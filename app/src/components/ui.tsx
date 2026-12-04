@@ -85,7 +85,7 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
       {title !== undefined && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 6 }}>
           {back ? <IconButton name="back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} label="Back" /> : <View style={{ width: 8 }} />}
-          <T size={22} weight="display" style={{ flex: 1 }}>{title}</T>
+          <T size={22} weight="display" asis style={{ flex: 1 }} lines={1}>{title}</T>
           {right}
         </View>
       )}

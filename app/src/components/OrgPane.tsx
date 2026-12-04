@@ -11,6 +11,7 @@ import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { OrgBanner } from "./OrgBanner";
+import { AlbumsFolder } from "./Albums";
 import { Icon } from "./Icon";
 import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 
@@ -52,15 +53,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
           ))}
         </>
       ) : null}
-      {(page.gallery ?? []).length || officer ? (
-        <>
-          <T size={13.5} weight="bold" color={c.muted2} style={label}>photo albums</T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}>
-            {officer ? <Pressable accessibilityLabel="New album" onPress={() => router.push(`/org/tools/${o.id}`)} style={{ width: 64, height: 64, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", gap: 4 }}><Icon name="plus" size={18} color={c.ink} /><T size={11.5} weight="bold">new album</T></Pressable> : null}
-            {(page.gallery ?? []).map((g) => <Pressable key={g} onPress={() => router.push(`/org/${o.id}`)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}
-          </ScrollView>
-        </>
-      ) : null}
+      <AlbumsFolder orgId={o.id} extra={(page.gallery ?? []).length} />
     </View>
   );
   return (

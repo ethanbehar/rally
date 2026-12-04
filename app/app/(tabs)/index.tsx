@@ -177,14 +177,45 @@ export default function Home() {
 ) : null;
   // after something you went to: one tap, no stars. it goes to the host as totals and steers what the feed shows you
   const toRate = useQuery({ queryKey: ["eventToRate"], queryFn: api.eventToRate, staleTime: 10 * 60_000 });
+  // liked it: the card turns into a quick note to the host, posted as a comment on the event where others can agree
+  const [afterRate, setAfterRate] = useState<{ id: string; title: string; host: string | null; loved: boolean } | null>(null);
+  const [note, setNote] = useState("");
   const rate = async (score: 0 | 1 | 2 | 3) => {
     const ev = toRate.data; if (!ev) return;
+    if (score >= 2) { setNote(""); setAfterRate({ id: ev.id, title: ev.title, host: ev.host, loved: score === 3 }); }
     qc.setQueryData(["eventToRate"], null);
-    try { await api.howWasIt(ev.id, score); if (score) toast(score === 3 ? "glad it was good" : "thanks · that helps"); toRate.refetch(); } catch (e) { toast(friendlyError(e)); }
+    try { await api.howWasIt(ev.id, score); if (score === 1) toast("thanks · that helps"); toRate.refetch(); } catch (e) { toast(friendlyError(e)); }
   };
+  const sendNote = async (body: string) => {
+    const a = afterRate; if (!a || !body.trim()) return;
+    setAfterRate(null);
+    try { await api.addComment("event", a.id, body.trim()); toast(`posted on ${a.title}`); } catch (e) { toast(friendlyError(e)); }
+  };
+  const noteCard = afterRate ? (
+    <Appear from={6}>
+      <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+        <Row gap={10}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={15.5} weight="black">{afterRate.loved ? "glad you loved it" : "glad it was good"}</T>
+            <T size={12.5} color={c.muted2} asis lines={1}>say something to {afterRate.host ?? "the host"}?</T>
+          </View>
+          <Pressable accessibilityLabel="No thanks" hitSlop={10} onPress={() => setAfterRate(null)}><Icon name="close" size={14} color={c.muted} /></Pressable>
+        </Row>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {(afterRate.loved ? ["do it again!!", "so fun", "thanks for hosting"] : ["thanks for hosting", "would come again"]).map((q) => (
+            <Pressable key={q} onPress={() => sendNote(q)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
+          ))}
+        </View>
+        <Row gap={8} style={{ height: 44, paddingLeft: 14, paddingRight: 5, borderRadius: 22, backgroundColor: c.soft }}>
+          <TextInput value={note} onChangeText={setNote} placeholder="or write your own" placeholderTextColor={c.ph} maxLength={300} onSubmitEditing={() => sendNote(note)} returnKeyType="send" style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
+          <Pressable accessibilityLabel="Post" disabled={!note.trim()} onPress={() => sendNote(note)} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: note.trim() ? c.tanInk : "transparent" }}><Icon name="arrow" size={16} color={note.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
+        </Row>
+      </View>
+    </Appear>
+  ) : null;
   // what you went to, small (it's a look back, not a new event to go to), then one tap. hold it for more
   const [rateMenu, setRateMenu] = useState(false);
-  const rateCard = toRate.data ? (() => {
+  const rateCard = noteCard ?? (toRate.data ? (() => {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
     return (
@@ -206,7 +237,7 @@ export default function Home() {
         <RateThumbs key={ev.id} onRate={(s2) => rate(s2)} />
       </Bounce>
     );
-  })() : null;
+  })() : null);
   const todoCard = todo.length ? (
   <Card>
     <SectionHead title="something to do" action="see all" onAction={() => router.push("/map")} />

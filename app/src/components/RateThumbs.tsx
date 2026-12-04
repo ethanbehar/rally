@@ -1,5 +1,5 @@
-// "how was it?" after an event: two thumbs (loved it), a thumb (good), a shrug (meh). No thumbs down: nobody
-// taps it on a friend's event, and the shrug says the same thing kindly. The one you tap fills in and grows a
+// "how was it?" after an event: two thumbs (loved it), a thumb (good), a fist on its side (meh). No thumbs down:
+// nobody taps it on a friend's event, and the sideways thumb says the same thing kindly. The one you tap fills in and grows a
 // little, then the answer goes off. The host only ever sees totals.
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -31,7 +31,7 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
         return (
           <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} disabled={!!on} onPress={() => { setOn(s); setTimeout(() => onRate(s), 380); }}
             style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: lit ? c.ink : c.line, backgroundColor: lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.05 : 1 }] })}>
-            {s === 3 ? <TwoThumbs color={ink} bg={lit ? c.ink : c.card} /> : <Icon name={s === 2 ? "thumb" : "shrug"} size={20} color={ink} />}
+            {s === 3 ? <TwoThumbs color={ink} bg={lit ? c.ink : c.card} /> : <Icon name={s === 2 ? "thumb" : "fist"} size={21} color={ink} />}
           </Pressable>
         );
       })}
