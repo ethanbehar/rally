@@ -121,16 +121,17 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
   const c = useColors();
   if (!talk?.top) return null;
   return (
-    <View style={{ gap: 8, marginTop: 4 }}>
+    // a hairline above: the post's own words end here and other people's start, so a bold name below never reads as the caption
+    <View style={{ gap: 8, marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.div }}>
       <Pressable accessibilityLabel="Open the comments" onPress={onOpen} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
         <T size={13.5} weight="regular" asis lines={2}><Name>{talk.top.name}</Name> {talk.top.body}</T>
       </Pressable>
       {/* a real button, with room above it, rather than a faint line of text */}
       {talk.count > 1 ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`View all ${talk.count} comments`} onPress={onOpen} hitSlop={4}
-          style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`View ${talk.count} comments`} onPress={onOpen} hitSlop={4}
+          style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
           <Icon name="chat" size={14} color={c.ink} />
-          <T size={13} weight="bold">view all {talk.count} comments</T>
+          <T size={13} weight="bold">view {talk.count} comments</T>
         </Pressable>
       ) : null}
     </View>
@@ -517,7 +518,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
     const lit = on === (yes ? 1 : 2);
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)}
-        style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, borderWidth: 1, borderColor: (lit || !on) && yes ? c.pink : lit ? c.ink : c.line, backgroundColor: yes && (lit || !on) ? c.pink : lit ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
+        style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, borderWidth: 1, borderColor: (lit || !on) && yes ? c.grey3 : lit ? c.ink : c.line, backgroundColor: yes && (lit || !on) ? c.grey3 : lit ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
         {yes ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : <Icon name="close" size={11} color={lit ? c.bg : c.ink} stroke={2.6} />}
         <T size={13} weight="bold" color={!yes && lit ? c.bg : c.ink}>{yes ? "still going" : "can't make it"}</T>
       </Pressable>
