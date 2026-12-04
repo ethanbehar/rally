@@ -11,6 +11,7 @@ import { OrgPane } from "@/components/OrgPane";
 import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
 import { RailItem, RailOrgs, useOrgOrder } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
+import { useBoardNew } from "@/lib/boardSeen";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
 import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -140,7 +141,8 @@ export default function Social() {
   useEffect(() => { AsyncStorage.getItem("rally.orgSeen").then((v) => v && setSeenOrg(JSON.parse(v))).catch(() => {}); }, []);
   const lookAt = (orgId: string) => setSeenOrg((m) => { const n = { ...m, [orgId]: new Date().toISOString() }; AsyncStorage.setItem("rally.orgSeen", JSON.stringify(n)).catch(() => {}); return n; });
   useEffect(() => { if (space) lookAt(space); }, [space, all.length]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const newIn = (orgId: string) => all.some((t) => t.org_id === orgId && t.unread && (!seenOrg[orgId] || t.last_message_at > seenOrg[orgId]));
+  const boardNewIn = useBoardNew();
+  const newIn = (orgId: string) => boardNewIn(orgId) > 0 || all.some((t) => t.org_id === orgId && t.unread && (!seenOrg[orgId] || t.last_message_at > seenOrg[orgId]));
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
   // a first message from someone you don't know (the server decides who that is) waits here until you answer it
   const isRequest = (t: api.ThreadRow) => t.kind === "dm" && !!t.request;

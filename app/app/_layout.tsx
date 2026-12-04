@@ -118,6 +118,7 @@ function Gate() {
         <Stack.Screen name="event/[id]" options={sheetOpts} />
         {/* a chat sits over the page it came from, so swiping it away shows that page underneath, not a blank */}
         <Stack.Screen name="chat/[id]" options={sheetOpts} />
+        <Stack.Screen name="board/[id]" options={sheetOpts} />
         <Stack.Screen name="verify" options={{ presentation: "modal" }} />
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>

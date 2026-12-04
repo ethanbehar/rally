@@ -5,6 +5,7 @@ import { Alert, Animated, Dimensions, Easing, Platform, Pressable, View } from "
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVisibleArea } from "@/lib/keyboard";
+import { useBoardNew } from "@/lib/boardSeen";
 import { ChannelSheet } from "@/components/ChannelSheet";
 import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
@@ -40,7 +41,12 @@ export default function Chat() {
   const [chan, setChan] = useState(false);
   const [pinsTick, setPinsTick] = useState(0);
   const chanOrgId = (th.data as any)?.org_id as string | null | undefined;
-  const chanOrg = useQuery({ queryKey: ["org", chanOrgId], queryFn: () => api.org(chanOrgId!), enabled: !!chanOrgId }).data?.org as { name: string } | undefined;
+  const chanOrgQ = useQuery({ queryKey: ["org", chanOrgId], queryFn: () => api.org(chanOrgId!), enabled: !!chanOrgId });
+  const chanOrg = chanOrgQ.data?.org as { name: string } | undefined;
+  // titles beside names in an org's channels (president, treasurer…), and new board posts since you last looked
+  const roles = new Map<string, string>(((chanOrgQ.data?.members ?? []) as any[]).filter((m) => m.user && (m.title || m.role !== "member")).map((m) => [m.user.id, (m.title || (m.role === "owner" ? "owner" : "officer")).toLowerCase()]));
+  const boardNewIn = useBoardNew();
+  const boardNew = chanOrgId ? boardNewIn(chanOrgId) : 0;
   // opened from a channel's menu in the list: bring up what was asked for
   useEffect(() => { const t = setTimeout(() => { if (open === "events") setEvents(true); else if (open === "shared") setShared(true); else if (open === "pins") setPinsTick((n) => n + 1); }, 450); return () => clearTimeout(t); }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
@@ -111,10 +117,15 @@ export default function Chat() {
             <T size={12} color={c.muted2} asis lines={1}>{t.kind === "dm" ? "direct message" : t.kind === "org_channel" ? `${chanOrg?.name ?? "channel"} · ${people.length} people` : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
           </View>
         </Pressable>
+        {t.org_id && boardNew ? (
+          <Pressable accessibilityLabel={`${boardNew} new on the board`} onPress={() => router.push(`/board/${t.org_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.rose, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <Icon name="save" size={12} color="#fffdf6" solid /><T size={13} weight="black" color="#fffdf6">{boardNew} new</T>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (t.org_id ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      <ChatView pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>

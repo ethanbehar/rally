@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, TextInput, View } from "react-native";
+import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, usePoll } from "@/hooks/data";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
@@ -20,8 +20,9 @@ import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, She
 type Person = { id: string; full_name: string; avatar_path: string | null };
 type Out = { id: string; body: string; reply: string | null; at: string; state: "sending" | "failed" };
 
-const REACTIONS: [api.Reaction, IconName, string][] = [["like", "thumb", "Like"], ["love", "heart", "Love"], ["laugh", "smile", "Funny"], ["yes", "check", "Yes"], ["no", "close", "No"]];
-const reactionIcon = (r: api.Reaction): IconName => REACTIONS.find((x) => x[0] === r)?.[1] ?? "thumb";
+// reactions are emoji, like Discord: the picker offers these six; older ones still show as their emoji
+const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laugh: "😂", fire: "🔥", party: "🎉", wow: "😮", sad: "😢", eyes: "👀", yes: "✅", no: "❌" };
+const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"], ["laugh", "Funny"], ["fire", "Fire"], ["party", "Party"], ["wow", "Wow"]];
 
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   const c = useColors();
@@ -166,7 +167,7 @@ const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$
 /** set when the last chat was pulled away, so the next one slides in from above */
 let cameByPull = false;
 
-export function ChatView({ pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -326,6 +327,7 @@ export function ChatView({ pinsTick = 0, threadId, people, top, bottom, placehol
         overScrollMode="always"
         data={rows}
         keyExtractor={(r) => r.m.id}
+        onScrollToIndexFailed={() => {}}
         contentContainerStyle={[{ padding: 14, gap: 2 }, BOUNCE, !rows.length && intro ? { flexGrow: 1, justifyContent: "flex-end" } : null]}
         ListEmptyComponent={msgs.isSuccess && intro ? <View>{intro}</View> : null}
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
@@ -335,6 +337,20 @@ export function ChatView({ pinsTick = 0, threadId, people, top, bottom, placehol
           </View>
         )}
         renderItem={({ item: { m, first } }) => {
+          if (m.kind === "system" && (m.meta as any)?.type === "board") {
+            // something went up on the org's board: a quiet dashed card, tap to see it
+            const bm = m.meta as any;
+            return (
+              <Pressable accessibilityLabel={`${m.body}: ${bm.title}`} onPress={() => boardOf && router.push(`/board/${boardOf}?post=${bm.post_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14, marginBottom: 4, marginHorizontal: 6, padding: 12, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.dimPink, backgroundColor: pressed ? c.press : "transparent" })}>
+                <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="megaphone" size={15} color={c.pinkInk} /></View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={12.5} color={c.muted2} asis lines={1}>{m.body}</T>
+                  <T size={14.5} weight="black" asis lines={1}>{bm.title}</T>
+                </View>
+                <T size={13} weight="bold" color={c.tanInk}>view</T>
+              </Pressable>
+            );
+          }
           if (m.kind === "system") {
             const money = !!(m.meta as any)?.money;
             return (
@@ -362,15 +378,21 @@ export function ChatView({ pinsTick = 0, threadId, people, top, bottom, placehol
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
             <View style={pend === "sending" ? { opacity: 0.45 } : undefined}>
+            {m.reply_to ? (
+              // Discord-style: a thin elbow from the avatar up to the message it answers
+              <Pressable accessibilityLabel="Replying to" onPress={() => { const i = rows.findIndex((r) => r.m.id === m.reply_to); if (i >= 0) list.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.3 }); }} style={{ flexDirection: "row", alignItems: "center", marginTop: 10, marginBottom: -6, paddingLeft: 18 }}>
+                <View style={{ width: 28, height: 12, marginTop: 10, borderLeftWidth: 2, borderTopWidth: 2, borderColor: c.line, borderTopLeftRadius: 8 }} />
+                <Row gap={5} style={{ flex: 1, minWidth: 0, marginLeft: 4 }}>
+                  {parent ? <Avatar name={nameOf(parent.sender_id)} path={byId.get(parent.sender_id ?? "")?.avatar_path} size={18} /> : null}
+                  <T size={13} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>
+                  <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{parent?.body ? api.plainMentions(parent.body, people) : parent?.image_path ? "photo" : ""}</T>
+                </Row>
+              </Pressable>
+            ) : null}
             <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
-                {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
-                {m.reply_to ? (
-                  <Row gap={6} style={{ paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: c.line }}>
-                    <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}><T size={12.5} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>{parent?.body ? "  " + api.plainMentions(parent.body, people) : parent?.image_path ? "  photo" : ""}</T>
-                  </Row>
-                ) : null}
+                {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
                 {m.body && /https:\/\/\S+/.test(m.body) ? <LinkPreview url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
@@ -381,9 +403,9 @@ export function ChatView({ pinsTick = 0, threadId, people, top, bottom, placehol
                 {counts.size ? (
                   <Row gap={6} style={{ flexWrap: "wrap" }}>
                     {[...counts.entries()].map(([r, x]) => (
-                      <Pressable key={r} onPress={() => run(() => api.react(m.id, r))} accessibilityLabel={`${r}, ${x.n}`} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 13, backgroundColor: x.mine ? c.blue : c.soft }}>
-                        <Icon name={reactionIcon(r)} size={13} color={x.mine ? c.blueInk : c.muted2} />
-                        <T size={12} weight="black" color={x.mine ? c.blueInk : c.muted2}>{x.n}</T>
+                      <Pressable key={r} onPress={() => run(() => api.react(m.id, r))} accessibilityLabel={`${r}, ${x.n}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1.5, borderColor: x.mine ? c.rose : c.line, backgroundColor: x.mine ? c.pinkTint : c.card, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                        <Text style={{ fontSize: 15 }}>{EMOJI[r] ?? "👍"}</Text>
+                        <T size={12.5} weight="black" color={c.ink}>{x.n}</T>
                       </Pressable>
                     ))}
                   </Row>
@@ -451,11 +473,11 @@ export function ChatView({ pinsTick = 0, threadId, people, top, bottom, placehol
       </Sheet>
       <Sheet open={!!picked} onClose={() => setPicked(null)}>
         <Row gap={8} style={{ justifyContent: "center" }}>
-          {REACTIONS.map(([r, icon, label]) => {
+          {REACTIONS.map(([r, label]) => {
             const on = picked?.reactions?.some((x) => x.user_id === myId && x.reaction === r);
             return (
-              <Pressable key={r} accessibilityRole="button" accessibilityLabel={label} onPress={() => { const m = picked!; setPicked(null); run(() => api.react(m.id, r)); }} style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.blue : c.card }}>
-                <Icon name={icon} size={22} color={on ? c.blueInk : c.ink} />
+              <Pressable key={r} accessibilityRole="button" accessibilityLabel={label} onPress={() => { const m = picked!; setPicked(null); run(() => api.react(m.id, r)); }} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : c.card, borderWidth: on ? 1.5 : 0, borderColor: c.rose, transform: [{ scale: pressed ? 0.88 : 1 }] })}>
+                <Text style={{ fontSize: 24 }}>{EMOJI[r]}</Text>
               </Pressable>
             );
           })}

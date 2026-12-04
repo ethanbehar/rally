@@ -451,7 +451,9 @@ function EventForm({ frame, report, restore }: FormProps) {
   useEffect(() => { if (firstOrg && !picked.current) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);
   const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
   const [host, setHost] = useState<string | null>(null);
-  useEffect(() => { if (officerOrgs[0] && host === null && !restore) setHost(officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // opened from an org's board: that org hosts
+  const orgParam = useLocalSearchParams<{ org?: string }>().org;
+  useEffect(() => { if (officerOrgs[0] && host === null && !restore) setHost(officerOrgs.find((o) => o.id === orgParam)?.id ?? officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const hostOrg = officerOrgs.find((o) => o.id === host) ?? null;
   const [title, setTitle] = useState(restore?.kind === "event" ? restore.title : "");
   const [body, setBody] = useState(restore?.kind === "event" ? restore.body : "");

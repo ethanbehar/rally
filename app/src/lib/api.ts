@@ -600,7 +600,7 @@ export async function savePushToken(token: string, platform: "ios" | "android" |
 }
 
 // ---------- chat extras ----------
-export type Reaction = "like" | "love" | "laugh" | "wow" | "sad" | "yes" | "no";
+export type Reaction = "like" | "love" | "laugh" | "wow" | "sad" | "yes" | "no" | "fire" | "party" | "eyes";
 export const react = async (messageId: string, reaction: Reaction) => check(await supabase.rpc("react", { m: messageId, r: reaction }));
 export const unsendMessage = async (messageId: string) => check(await supabase.rpc("unsend_message", { m: messageId }));
 export type ChecklistItem = { id: string; body: string; position: number; assignee: string | null; done_by: string | null; done_at: string | null };
@@ -1058,6 +1058,24 @@ export async function orgPosts(orgId: string) {
   const r = await supabase.from("posts").select(`id, title, body, created_at, kind, author:profiles!posts_author_id_fkey(${card})`).eq("org_id", orgId).is("deleted_at", null).order("created_at", { ascending: false }).limit(10);
   return (r.data ?? []) as any[];
 }
+export type BoardPost = { id: string; title: string | null; body: string | null; created_at: string; kind: string; audience: "all" | "members" | "officers"; meta: { type?: string; date?: string; where?: string; home?: boolean }; poll_options: string[] | null; image_paths: string[]; event_id: string | null; author: { id: string; full_name: string; avatar_path: string | null } | null; reactions: { user_id: string; emoji: string }[]; votes: { user_id: string; option_idx: number }[] };
+/** The org's board, newest first, with reactions and poll votes. */
+export async function boardPosts(orgId: string) {
+  const r = await supabase.from("posts").select(`id, title, body, created_at, kind, audience, meta, poll_options, image_paths, event_id, author:profiles!posts_author_id_fkey(${card}), reactions:post_reactions(user_id, emoji), votes:post_poll_votes(user_id, option_idx)`).eq("org_id", orgId).is("deleted_at", null).order("created_at", { ascending: false }).limit(40);
+  return (r.data ?? []) as unknown as BoardPost[];
+}
+export const postToBoard = async (orgId: string, a: { title: string; body: string; audience: "all" | "members" | "officers"; poll?: string[] | null; extra?: Record<string, unknown> }) =>
+  check(await supabase.rpc("post_to_board", { o: orgId, t: a.title, b: a.body, aud: a.audience, poll: a.poll?.length ? a.poll : null, extra: a.extra ?? {} })) as string;
+export async function orgPastEvents(orgId: string) {
+  return ((await supabase.from("events").select("id, title, starts_at, cover_path").eq("org_id", orgId).lt("starts_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(8)).data ?? []) as { id: string; title: string; starts_at: string; cover_path: string | null }[];
+}
+/** When each of these orgs last posted to its board (the newest 100 posts across them). */
+export async function boardTimes(orgIds: string[]) {
+  if (!orgIds.length) return [] as { org_id: string; created_at: string; author_id: string | null }[];
+  return ((await supabase.from("posts").select("org_id, created_at, author_id").in("org_id", orgIds).is("deleted_at", null).neq("kind", "recap").order("created_at", { ascending: false }).limit(100)).data ?? []) as { org_id: string; created_at: string; author_id: string | null }[];
+}
+export const votePostPoll = async (postId: string, idx: number) => check(await supabase.rpc("vote_post_poll", { p: postId, idx }));
+export const reactPost = async (postId: string, emoji: string) => check(await supabase.rpc("react_post", { p: postId, e: emoji }));
 export const postToOrg = async (orgId: string, title: string, body: string) => check(await supabase.rpc("post_to_org", { o: orgId, t: title, b: body })) as string;
 export const handOverOrg = async (orgId: string, to: string) => check(await supabase.rpc("hand_over_org", { o: orgId, to_user: to }));
 /** The last week of drops: each day's prompt, what you said, and how many friends answered. */

@@ -12,6 +12,7 @@ import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { OrgBanner } from "./OrgBanner";
 import { AlbumsFolder } from "./Albums";
+import { useBoardNew } from "@/lib/boardSeen";
 import { Icon } from "./Icon";
 import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 
@@ -25,6 +26,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
   const members = ((q.data?.members ?? []) as any[]);
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const officer = !!mine && mine.role !== "member";
+  const boardNew = useBoardNew()(orgId);
   const inbox = useQuery({ queryKey: ["orgInbox", orgId], queryFn: () => api.orgInbox(orgId), enabled: officer });
   const fam = useQuery({ queryKey: ["orgFamily", orgId], queryFn: () => api.orgFamily(orgId) });
   const projects = useQuery({ queryKey: ["orgProjects", orgId], queryFn: () => api.orgProjects(orgId), enabled: !!mine });
@@ -132,9 +134,12 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
         </>
       ) : null}
       <T size={13.5} weight="bold" color={c.muted2} style={label}>channels</T>
-      <Pressable onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
-        <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={c.muted} /></View>
-        <T size={16} weight="semi" color={c.muted2} style={{ flex: 1 }}>board</T>
+      {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
+      <Pressable onPress={() => router.push(`/board/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
+        {boardNew ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
+        <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew ? c.ink : c.muted} /></View>
+        <T size={16} weight={boardNew ? "bold" : "semi"} color={boardNew ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
+        {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}
       </Pressable>
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
