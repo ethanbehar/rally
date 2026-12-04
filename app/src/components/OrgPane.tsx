@@ -18,7 +18,7 @@ import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void }) {
+export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void }) {
   const c = useColors();
   const me = useMe();
   const q = useOrg(orgId);
@@ -92,10 +92,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
       </Row>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
-        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 44, marginHorizontal: 4, marginTop: 10, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#28140a", shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
-          <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={18} color={c.ink} /></View>
-          <T size={15.5} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
-          {waiting ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11} weight="bold" color="#fffdf6">{waiting}</T></View> : <Icon name="chevron" size={12} color={c.muted} />}
+        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
+          <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
+          <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
+          {waiting ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11} weight="bold" color="#fffdf6">{waiting}</T></View> : null}
         </Pressable>
       ) : null}
       {fam.data?.parent ? (
@@ -135,9 +135,9 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
       ) : null}
       <T size={13.5} weight="bold" color={c.muted2} style={label}>channels</T>
       {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
-      <Pressable onPress={() => router.push(`/board/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
-        <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew ? c.ink : c.muted} /></View>
-        <T size={16} weight={boardNew ? "bold" : "semi"} color={boardNew ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
+      <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: boardOn ? c.card : pressed ? c.press : "transparent" })}>
+        <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew || boardOn ? c.ink : c.muted} /></View>
+        <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}
       </Pressable>
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
