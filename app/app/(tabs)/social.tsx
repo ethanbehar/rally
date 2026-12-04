@@ -140,7 +140,8 @@ export default function Social() {
   const mentionThreads = ((notes.data ?? []) as any[]).filter((n) => n.kind === "mention" && !n.read_at).map((n) => String(n.link ?? "").replace("/chat/", ""));
   const mentionsIn = (orgId: string) => all.filter((t) => t.org_id === orgId && mentionThreads.includes(t.id)).length;
   const [seenOrg, setSeenOrg] = useState<Record<string, string>>({});
-  useEffect(() => { AsyncStorage.getItem("rally.orgSeen").then((v) => v && setSeenOrg(JSON.parse(v))).catch(() => {}); }, []);
+  const [seenLoaded, setSeenLoaded] = useState(false);
+  useEffect(() => { AsyncStorage.getItem("rally.orgSeen").then((v) => { if (v) setSeenOrg(JSON.parse(v)); setSeenLoaded(true); }).catch(() => setSeenLoaded(true)); }, []);
   const lookAt = (orgId: string) => setSeenOrg((m) => { const n = { ...m, [orgId]: new Date().toISOString() }; AsyncStorage.setItem("rally.orgSeen", JSON.stringify(n)).catch(() => {}); return n; });
   useEffect(() => { if (space) lookAt(space); }, [space, all.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const boardNewIn = useBoardNew();
@@ -148,7 +149,14 @@ export default function Social() {
   // strip. if that's every org, nothing tucks: the strip just shows them all
   const [moreOpen, setMoreOpen] = useState(false);
   const STALE = 14 * 864e5;
-  const isStale = (id: string) => !!seenOrg[id] && Date.now() - new Date(seenOrg[id]).getTime() > STALE && !mentionsIn(id) && !newIn(id) && space !== id;
+  // tucked even if the org is busy posting: losing interest is exactly when the list gets long. only a mention of
+  // you brings one back out on its own
+  const isStale = (id: string) => !!seenOrg[id] && Date.now() - new Date(seenOrg[id]).getTime() > STALE && !mentionsIn(id) && space !== id;
+  // an org you've joined but never opened starts its clock now, so it can tuck in two weeks too
+  useEffect(() => {
+    const ids = ((orgs.data ?? []) as any[]).map((m) => m.org?.id).filter((x) => x && !seenOrg[x]);
+    if (seenLoaded && ids.length) setSeenOrg((m) => { const n = { ...m }; for (const x of ids) if (!n[x]) n[x] = new Date().toISOString(); AsyncStorage.setItem("rally.orgSeen", JSON.stringify(n)).catch(() => {}); return n; });
+  }, [orgs.data, seenLoaded]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the red dot on an org is for new board posts; chatter alone shows nothing (the channels inside go bold)
   const newIn = (orgId: string) => boardNewIn(orgId) > 0;
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
