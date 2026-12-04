@@ -233,7 +233,7 @@ export function seenKey(i: FeedItem): string {
   return "";
 }
 type Gate = { on: boolean; people: number; need: number; orgs: string[]; wide: string[] };
-/** "how was it?" after an event you went to. 3 loved it · 2 it was ok · 1 not for me · 0 skip. */
+/** "how was it?" after an event you went to. 3 loved it · 2 good · 1 meh · 0 skip. */
 export type ToRate = { id: string; title: string; cover_path: string | null; host: string | null; starts_at?: string; location_name?: string | null; org?: { id: string; name: string; logo_path: string | null; color: string } | null; host_avatar?: string | null };
 export const eventToRate = async () => ((await supabase.rpc("event_to_rate")).data ?? null) as ToRate | null;
 export async function howWasIt(id: string, score: 0 | 1 | 2 | 3) {

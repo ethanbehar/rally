@@ -24,7 +24,7 @@ import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
 import { EventSchedule } from "@/components/EventSchedule";
 import { SignUpSheet } from "@/components/SignUpSheet";
-import { RateThumbs } from "@/components/RateThumbs";
+import { Face, RateThumbs } from "@/components/RateThumbs";
 import { EventPhotos } from "@/components/Albums";
 import { openComments } from "@/components/CommentsSheet";
 import { ago } from "@/lib/format";
@@ -138,7 +138,7 @@ export default function EventScreen() {
           <T size={15} weight="bold" asis>{invite.data.host.full_name.split(" ")[0]} added you as their guest</T>
           <T size={13.5} color={c.pinkInk}>confirm so the organizers know you're really coming</T>
           <Row gap={8}>
-            <Button small kind="outline" label="can't make it" style={{ flex: 1 }} onPress={async () => { try { await api.answerGuestInvite(invite.data!.id, false); toast("okay · they've been told"); invite.refetch(); } catch (er) { toast(friendlyError(er)); } }} />
+            <Button small kind="outline" icon="close" label="can't make it" style={{ flex: 1 }} onPress={async () => { try { await api.answerGuestInvite(invite.data!.id, false); toast("okay · they've been told"); invite.refetch(); } catch (er) { toast(friendlyError(er)); } }} />
             <Button small label="i'm coming" style={{ flex: 1 }} onPress={async () => { try { await api.answerGuestInvite(invite.data!.id, true); toast("confirmed · it's in your plans"); invite.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["feed"] }); } catch (er) { toast(friendlyError(er)); } }} />
           </Row>
         </View>
@@ -215,7 +215,7 @@ export default function EventScreen() {
         <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           <T size={15} weight="black">still going?</T>
           <Row gap={8}>
-            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={14} weight="bold">can't make it</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={14} weight="bold">can't make it</T></Pressable>
             <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: c.tanInk, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="check" size={14} color={c.bg} stroke={2.6} /><T size={14} weight="bold" color={c.bg}>still going</T></Pressable>
           </Row>
         </View>
@@ -265,8 +265,8 @@ export default function EventScreen() {
         <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 8 }}>
           <T size={13.5} weight="bold">how it went <T size={12.5} color={c.muted2}>· only you and your officers see this</T></T>
           <Row gap={8}>
-            {([[went.data.loved, "loved it", c.pink], [went.data.ok, "it was ok", c.butter], [went.data.no, "not for me", c.soft]] as [number, string, string][]).map(([n, l, bg]) => (
-              <View key={l} style={{ flex: 1, paddingVertical: 9, borderRadius: 12, backgroundColor: bg, alignItems: "center" }}><T size={20} weight="display">{n}</T><T size={11.5} weight="bold" color={c.muted2}>{l}</T></View>
+            {([[went.data.no, "meh", 1], [went.data.ok, "good", 2], [went.data.loved, "loved it", 3]] as [number, string, 1 | 2 | 3][]).map(([n, l, lv]) => (
+              <View key={l} style={{ flex: 1, paddingVertical: 9, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", gap: 2 }}><Face level={lv} size={18} color={c.muted2} /><T size={20} weight="display">{n}</T><T size={11.5} weight="bold" color={c.muted2}>{l}</T></View>
             ))}
           </Row>
         </View>
