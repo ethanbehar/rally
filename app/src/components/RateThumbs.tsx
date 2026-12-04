@@ -1,25 +1,37 @@
-// "how was it?" after an event: thumbs up, a shrug, thumbs down. The one you tap fills in and grows a little,
-// then the answer goes off. The host only ever sees totals.
+// "how was it?" after an event: two thumbs (loved it), a thumb (good), a shrug (meh). No thumbs down: nobody
+// taps it on a friend's event, and the shrug says the same thing kindly. The one you tap fills in and grows a
+// little, then the answer goes off. The host only ever sees totals.
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Icon, type IconName } from "./Icon";
-import { Row, T } from "./ui";
+import { Icon } from "./Icon";
+import { Row } from "./ui";
 import { useColors } from "@/lib/theme";
 
-const CHOICES: [1 | 2 | 3, string, IconName, string?][] = [[3, "loved it", "thumb"], [2, "it was ok", "shrug"], [1, "not for me", "thumb", "down"]];
+const CHOICES: [1 | 2 | 3, string][] = [[3, "loved it"], [2, "good"], [1, "meh"]];
 
-export function RateThumbs({ onRate, labels }: { onRate: (s: 1 | 2 | 3) => void; labels?: boolean }) {
+/** Two thumbs, the front one knocking out the lines of the one behind it. */
+function TwoThumbs({ color, bg }: { color: string; bg: string }) {
+  return (
+    <View style={{ width: 26, height: 21 }}>
+      <View style={{ position: "absolute", left: 0, top: 0 }}><Icon name="thumb" size={17} color={color} stroke={2.1} /></View>
+      <View style={{ position: "absolute", left: 7, top: 3 }}><Icon name="thumb" size={18} color={bg} stroke={4.2} solid /></View>
+      <View style={{ position: "absolute", left: 7, top: 3 }}><Icon name="thumb" size={18} color={color} stroke={2.2} /></View>
+    </View>
+  );
+}
+
+export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
   const c = useColors();
   const [on, setOn] = useState<0 | 1 | 2 | 3>(0);
   return (
     <Row gap={8}>
-      {CHOICES.map(([s, label, icon, down]) => {
+      {CHOICES.map(([s, label]) => {
         const lit = on === s;
+        const ink = lit ? c.bg : c.ink;
         return (
           <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} disabled={!!on} onPress={() => { setOn(s); setTimeout(() => onRate(s), 380); }}
-            style={({ pressed }) => ({ flex: 1, height: labels ? 58 : 46, borderRadius: labels ? 16 : 23, borderWidth: 1.5, borderColor: lit ? c.ink : c.line, backgroundColor: lit ? c.ink : pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", gap: 3, opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
-            <View style={down ? { transform: [{ rotate: "180deg" }, { scaleX: -1 }] } : undefined}><Icon name={icon} size={19} color={lit ? c.bg : c.ink} /></View>
-            {labels ? <T size={11.5} weight="bold" color={lit ? c.bg : c.muted2}>{label}</T> : null}
+            style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: lit ? c.ink : c.line, backgroundColor: lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.05 : 1 }] })}>
+            {s === 3 ? <TwoThumbs color={ink} bg={lit ? c.ink : c.card} /> : <Icon name={s === 2 ? "thumb" : "shrug"} size={20} color={ink} />}
           </Pressable>
         );
       })}

@@ -174,7 +174,7 @@ export default function EventScreen() {
                 <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
                 {toRateQ.data?.id === e.id ? <T size={15} weight="black">how was it?</T> : <T size={13} color={c.muted2}>thanks for coming</T>}
               </Row>
-              {toRateQ.data?.id === e.id ? <RateThumbs labels onRate={async (s2) => { try { await api.howWasIt(e.id, s2); toast(s2 === 3 ? "glad it was good" : "thanks · that helps"); qcEv.setQueryData(["eventToRate"], null); toRateQ.refetch(); } catch (er) { toast(friendlyError(er)); } }} /> : null}
+              {toRateQ.data?.id === e.id ? <RateThumbs onRate={async (s2) => { try { await api.howWasIt(e.id, s2); toast(s2 === 3 ? "glad it was good" : "thanks · that helps"); qcEv.setQueryData(["eventToRate"], null); toRateQ.refetch(); } catch (er) { toast(friendlyError(er)); } }} /> : null}
             </>
           ) : (
             <View style={{ gap: 2 }}><T size={15} weight="black">this one's over</T><T size={13} color={c.muted2} asis>{host} puts on more · follow along so you catch the next one</T></View>

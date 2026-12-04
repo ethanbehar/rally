@@ -1,3 +1,4 @@
+import { tap } from "@/lib/haptics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
@@ -9,7 +10,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
-import { OrgPeekHost } from "@/components/OrgPeek";
+import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { OrgBanner } from "@/components/OrgBanner";
 import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -181,36 +182,29 @@ export default function Home() {
     qc.setQueryData(["eventToRate"], null);
     try { await api.howWasIt(ev.id, score); if (score) toast(score === 3 ? "glad it was good" : "thanks · that helps"); toRate.refetch(); } catch (e) { toast(friendlyError(e)); }
   };
-  // what you went to, who put it on and when, then one tap: thumbs up, a shrug, thumbs down
+  // what you went to, small (it's a look back, not a new event to go to), then one tap. hold it for more
+  const [rateMenu, setRateMenu] = useState(false);
   const rateCard = toRate.data ? (() => {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
     return (
-      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
-        <Pressable accessibilityLabel={`Open ${ev.title}`} onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => ({ height: 138, opacity: pressed ? 0.94 : 1 })}>
-          {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <OrgBanner org={ev.org ?? null} />}
-          <LinearGradient colors={["rgba(20,14,10,0.35)", "rgba(20,14,10,0)", "rgba(20,14,10,0.72)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-          <Row gap={7} style={{ position: "absolute", top: 10, left: 10, right: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 28, paddingLeft: 3, paddingRight: 10, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.9)", maxWidth: "80%" }}>
-              {ev.org ? <Avatar name={ev.org.name} path={ev.org.logo_path} size={22} square bg={ev.org.color} /> : <Avatar name={ev.host ?? "host"} path={ev.host_avatar} size={22} />}
-              <T size={12.5} weight="bold" color="#4E4440" asis lines={1} style={{ flexShrink: 1 }}>{ev.host ?? "rally"}</T>
-            </View>
-            <View style={{ flex: 1 }} />
-            <Pressable accessibilityLabel="Skip" hitSlop={10} onPress={() => rate(0)} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(20,14,10,0.35)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color="#fffdf6" stroke={2.4} /></Pressable>
-          </Row>
-          <View style={{ position: "absolute", left: 14, right: 14, bottom: 12, gap: 2 }}>
-            <T size={12.5} weight="bold" color="rgba(255,253,246,0.85)" asis lines={1}>you went{day ? ` · ${day}` : ""}{ev.location_name ? ` · ${ev.location_name}` : ""}</T>
-            <T size={20} weight="display" color="#fffdf6" asis lines={2}>{ev.title}</T>
+      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
+        <Row gap={12} style={{ alignItems: "flex-start" }}>
+          <View style={{ width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
+            {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <OrgBanner org={ev.org ?? null} />}
           </View>
-        </Pressable>
-        <View style={{ padding: 14, gap: 10 }}>
-          <Row style={{ justifyContent: "space-between" }}>
-            <T size={15.5} weight="black">how was it?</T>
-            <T size={11.5} color={c.muted2}>only totals go to the host</T>
-          </Row>
-          <RateThumbs key={ev.id} labels onRate={(s2) => rate(s2)} />
-        </View>
-      </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <Pressable accessibilityLabel={`About ${ev.host ?? "the host"}`} disabled={!ev.org} hitSlop={4} onPress={() => ev.org && peekOrg({ id: ev.org.id, name: ev.org.name, logo_path: ev.org.logo_path, color: ev.org.color })} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: -4, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 8, backgroundColor: pressed ? c.soft : "transparent" })}>
+              {ev.org ? <Avatar name={ev.org.name} path={ev.org.logo_path} size={16} square bg={ev.org.color} /> : null}
+              <T size={12.5} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{ev.host ?? "rally"}</T>
+            </Pressable>
+            <T size={16.5} weight="display" asis lines={1}>{ev.title}</T>
+            <T size={12.5} color={c.muted2} asis lines={1}>you went{day ? ` ${day}` : ""}{ev.location_name ? ` · ${ev.location_name}` : ""}</T>
+          </View>
+          <Pressable accessibilityLabel="Skip" hitSlop={10} onPress={() => rate(0)}><Icon name="close" size={14} color={c.muted} /></Pressable>
+        </Row>
+        <RateThumbs key={ev.id} onRate={(s2) => rate(s2)} />
+      </Bounce>
     );
   })() : null;
   const todoCard = todo.length ? (
@@ -440,6 +434,14 @@ export default function Home() {
       {/* switch schools (or over to the town community), dropping from the school name like the prototype */}
       <SpaceMenu open={spaceOpen} onClose={() => setSpaceOpen(false)} />
       {/* hold a card for the same menu the prototype opens */}
+      <Sheet open={rateMenu && !!toRate.data} onClose={() => setRateMenu(false)} title={toRate.data?.title}>
+        <ActionList items={[
+          { label: "open the event", icon: "chevron", onPress: () => { setRateMenu(false); router.push(`/event/${toRate.data!.id}`); } },
+          { label: "add your photos to the recap", icon: "camera", onPress: () => { setRateMenu(false); router.push(`/recap/${toRate.data!.id}`); } },
+          ...(toRate.data?.org ? [{ label: `see ${toRate.data.org.name}`, icon: "people" as const, onPress: () => { const o = toRate.data!.org!; setRateMenu(false); peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color }); } }] : []),
+          { label: "don't ask about this one", icon: "close", onPress: () => { setRateMenu(false); rate(0); } },
+        ]} />
+      </Sheet>
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
         {menu?.event ? (
           <Pressable accessibilityLabel="Open" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={{ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
