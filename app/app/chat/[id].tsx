@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useVisibleArea } from "@/lib/keyboard";
 import { useBoardNew } from "@/lib/boardSeen";
 import { ChannelSheet } from "@/components/ChannelSheet";
+import { ForumView } from "@/components/Forum";
 import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, GroupAvatar, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
@@ -20,7 +21,7 @@ export default function Chat() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id, open } = useLocalSearchParams<{ id: string; open?: string }>();
+  const { id, open, post: forumPost } = useLocalSearchParams<{ id: string; open?: string; post?: string }>();
   const th = useThread(id);
   const me = useMe();
   const friends = useFriends();
@@ -109,7 +110,7 @@ export default function Chat() {
           {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={4}>
-              {t.kind === "org_channel" ? <T size={21} color={c.muted} style={{ marginTop: -2 }}>#</T> : null}
+              {(t as any).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.kind === "org_channel" ? <T size={21} color={c.muted} style={{ marginTop: -2 }}>#</T> : null}
               <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? (t.name ?? "general") : title}</T>
               {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <Icon name="chevron" size={11} color={c.muted} stroke={2.6} />
@@ -125,7 +126,7 @@ export default function Chat() {
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (t.org_id ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>
@@ -151,7 +152,7 @@ export default function Chat() {
             <T size={12.5} color={c.muted2}>you can send up to 3 messages until they accept.</T>
           </View>
         ) : null}</>}
-        onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? nextName : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />
+        onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? nextName : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />}
       </Animated.View>
 
       <Sheet open={events} onClose={() => setEvents(false)} title="events in this chat" sub="everything that's been shared here">

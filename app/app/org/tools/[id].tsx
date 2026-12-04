@@ -31,6 +31,7 @@ export default function OrgTools() {
   const chans = useQuery({ queryKey: ["orgChannels", id], queryFn: () => api.orgChannels(id), enabled: !!id });
   const [chName, setChName] = useState("");
   const [chOfficers, setChOfficers] = useState(false);
+  const [chForum, setChForum] = useState(false);
   const [chPick, setChPick] = useState<{ id: string; name: string | null } | null>(null);
   const [chNew, setChNew] = useState("");
   const [rmName, setRmName] = useState("");
@@ -162,7 +163,12 @@ export default function OrgTools() {
             <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: chOfficers ? c.ink : c.line, backgroundColor: chOfficers ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{chOfficers ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
             <T size={14.5} weight="bold">officers only</T>
           </Pressable>
-          <Button label="add channel" disabled={chName.trim().length < 2} onPress={async () => { try { await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added · it's in social"); } catch (e) { toast(friendlyError(e)); } }} />
+          {/* a threads channel: each topic gets a title and its own replies (rides, gear, questions) */}
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: chForum }} onPress={() => { setChForum(!chForum); setChOfficers(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
+            <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: chForum ? c.ink : c.line, backgroundColor: chForum ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{chForum ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold">threads</T><T size={12} color={c.muted2}>each topic gets a title and its own replies · good for rides, gear, questions</T></View>
+          </Pressable>
+          <Button label="add channel" disabled={chName.trim().length < 2} onPress={async () => { try { if (chForum) await api.createForumChannel(id, chName); else await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); setChForum(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added · it's in social"); } catch (e) { toast(friendlyError(e)); } }} />
           <T size={13} weight="black" color={c.muted2} style={{ marginTop: 10 }}>or a room for a few people</T>
           <T size={13} color={c.muted2}>pick who's in it. give it an end date and it clears itself, for a trip or an event crew.</T>
           <Field value={rmName} onChangeText={setRmName} maxLength={24} autoCapitalize="none" placeholder="room name · e.g. spring-trip" />

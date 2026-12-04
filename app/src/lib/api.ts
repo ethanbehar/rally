@@ -404,13 +404,13 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 }
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
+export type ThreadRow = { id: string; kind: string; forum?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
   /** a message request to me that i haven't answered */ request?: boolean;
   /** i messaged them and they haven't accepted yet */ pending?: boolean;
   /** the chat began as a question about this task */ about_task?: string | null; about?: { status: string; claimer_id: string | null; poster_id: string } | null };
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, name, org_id, task_id, home_id, project, org_ids, about_task, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const sch = await keepTo();
   const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch)).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
@@ -1074,6 +1074,19 @@ export async function boardTimes(orgIds: string[]) {
   if (!orgIds.length) return [] as { org_id: string; created_at: string; author_id: string | null }[];
   return ((await supabase.from("posts").select("org_id, created_at, author_id").in("org_id", orgIds).is("deleted_at", null).neq("kind", "recap").order("created_at", { ascending: false }).limit(100)).data ?? []) as { org_id: string; created_at: string; author_id: string | null }[];
 }
+// ---------- threads: channels where each conversation has a title and its own replies ----------
+export type ForumPost = { id: string; thread_id: string; title: string; body: string | null; replies: number; last_reply_at: string; created_at: string; author: { id: string; full_name: string; avatar_path: string | null } | null };
+export type ForumReply = { id: string; body: string; created_at: string; author: { id: string; full_name: string; avatar_path: string | null } | null };
+export async function forumPosts(threadId: string) {
+  return ((await supabase.from("forum_posts").select(`id, thread_id, title, body, replies, last_reply_at, created_at, author:profiles!forum_posts_author_id_fkey(${card})`).eq("thread_id", threadId).is("deleted_at", null).order("last_reply_at", { ascending: false }).limit(60)).data ?? []) as unknown as ForumPost[];
+}
+export async function forumReplies(postId: string) {
+  return ((await supabase.from("forum_replies").select(`id, body, created_at, author:profiles!forum_replies_author_id_fkey(${card})`).eq("post_id", postId).is("deleted_at", null).order("created_at")).data ?? []) as unknown as ForumReply[];
+}
+export const startForumPost = async (threadId: string, title: string, body?: string) => check(await supabase.rpc("start_forum_post", { t: threadId, title, body: body ?? null })) as string;
+export const replyForumPost = async (postId: string, body: string) => check(await supabase.rpc("reply_forum_post", { p: postId, body })) as string;
+export const removeForumPost = async (postId: string) => check(await supabase.rpc("remove_forum_post", { p: postId }));
+export const createForumChannel = async (orgId: string, name: string) => check(await supabase.rpc("create_forum_channel", { o: orgId, channel_name: name })) as string;
 export const votePostPoll = async (postId: string, idx: number) => check(await supabase.rpc("vote_post_poll", { p: postId, idx }));
 export const reactPost = async (postId: string, emoji: string) => check(await supabase.rpc("react_post", { p: postId, e: emoji }));
 export const postToOrg = async (orgId: string, title: string, body: string) => check(await supabase.rpc("post_to_org", { o: orgId, t: title, b: body })) as string;
