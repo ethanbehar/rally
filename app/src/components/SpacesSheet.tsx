@@ -23,7 +23,9 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
   const [busy, setBusy] = useState<string | null>(null);
   const yr = me.data?.class_year;
   const myIds = new Set(((mine.data ?? []) as any[]).map((m) => m.org?.id));
-  const groups = ((orgs.data ?? []) as any[]).filter((o) => o.student_group && o.listed).map((o) => ({ ...o, n: o.members?.[0]?.count ?? 0 })).sort((a, b) => b.n - a.n).slice(0, 18);
+  const groups = ((orgs.data ?? []) as any[]).filter((o) => o.student_group && o.listed).map((o) => ({ ...o, n: o.members?.[0]?.count ?? 0 })).sort((a, b) => b.n - a.n);
+  const [allGroups, setAllGroups] = useState(false);
+  const shownGroups = allGroups ? groups : groups.slice(0, 12);
   const home = homes.data?.mine ?? null;
   const halls = (homes.data?.homes ?? []).filter((h) => h.id !== home?.id && (!find.trim() || h.name.toLowerCase().includes(find.trim().toLowerCase())));
   const join = async (o: any) => {
@@ -52,7 +54,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
         <>
           {label("groups · join any, lurking is fine")}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {groups.map((g) => {
+            {shownGroups.map((g) => {
               const inIt = myIds.has(g.id);
               return (
                 <Pressable key={g.id} disabled={busy === g.id} onPress={() => join(g)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: inIt ? c.ink : c.dimPink, backgroundColor: inIt ? c.ink : pressed ? c.press : c.card, opacity: busy === g.id ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
@@ -62,6 +64,11 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
                 </Pressable>
               );
             })}
+            {groups.length > 12 ? (
+              <Pressable onPress={() => setAllGroups(!allGroups)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 14, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
+                <T size={14} weight="bold" color={c.muted2}>{allGroups ? "show fewer" : `see all ${groups.length}`}</T>
+              </Pressable>
+            ) : null}
           </View>
         </>
       ) : null}

@@ -191,11 +191,8 @@ export default function Social() {
     const m = t.last;
     if (!m) return "say hi";
     if (m.kind === "system") return m.body ?? "";
-    const who = m.sender_id === myId ? "you" : firstName(t.members.find((x) => x.user.id === m.sender_id)?.user.full_name);
-    const text = m.kind === "photo" ? "sent a photo" : m.body ?? "";
-    // just the message, like a text thread: only your own get a "you:" so you can tell you've replied
-    void who;
-    return m.sender_id === myId ? `you: ${text}` : text;
+    // just the message, like a text thread: no name in front, yours or anyone's
+    return m.kind === "photo" ? "sent a photo" : m.body ?? "";
   };
 
   const startWith = async (id: string) => {

@@ -127,6 +127,8 @@ export default function Campus() {
     tasks: { title: "tasks", sub: "get paid to help out", action: "post a task", icon: "plus", act: () => router.push("/compose?kind=task" as never) },
     people: { title: "people", sub: "find classmates", action: "invite", icon: "addfriend", act: () => router.push("/you") },
   };
+  // student groups (anyone can join, no officers needed) get their own chip so they're easy to find
+  const hasGroups = (orgs.data ?? []).some((o: any) => o.student_group && o.listed !== false);
   const orgCats = [...new Set((orgs.data ?? []).map((o) => o.category).filter(Boolean))].slice(0, 12) as string[];
   type Hot = { id: string; title: string; sub?: string; tag?: string; photo: string | null; go: string; wash: number; n?: number };
   // the same "trending" list drives the swipeable tile on the hub and the carousel at the top of the expanded page
@@ -512,9 +514,9 @@ export default function Campus() {
           </Pressable>
         </Row>
         {q.trim() ? <View style={{ marginTop: 10 }}>{searchBar}</View> : null}
-        {listSeg === "orgs" && orgCats.length > 1 ? (
+        {listSeg === "orgs" && (orgCats.length > 1 || hasGroups) ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
-            {["all", ...orgCats].map((k) => (
+            {["all", ...(hasGroups ? ["groups"] : []), ...orgCats].map((k) => (
               <Pressable key={k} onPress={() => setOrgCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.line, backgroundColor: orgCat === k ? c.ink : "transparent" }}>
                 <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>
               </Pressable>
@@ -534,7 +536,7 @@ export default function Campus() {
       </View>
       {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} /></View> : listSeg === "activities" ? <View style={{ flex: 1 }}><ActivitiesPage focus={hotFor("activities")[hotStart]?.id} header={hot.length ? trendRow : null} /></View> : (
       <FlatList
-        data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => o.category === orgCat) : data) as any[]}
+        data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => (orgCat === "groups" ? o.student_group : o.category === orgCat)) : data) as any[]}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 120 }}
         onScrollBeginDrag={() => setMenu(false)}
