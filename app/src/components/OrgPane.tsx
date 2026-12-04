@@ -10,6 +10,7 @@ import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
+import { OrgBanner } from "./OrgBanner";
 import { Icon } from "./Icon";
 import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 
@@ -66,7 +67,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
     <View>
       {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)}>
-        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, overflow: "hidden", backgroundColor: c.soft }}><Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /></View>
+        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, overflow: "hidden", backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>
         <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 15, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /></View>
         <Row gap={5} style={{ paddingHorizontal: 8, paddingTop: 6 }}>
           <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{o.name}</T>
@@ -143,7 +144,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: str
         <T size={16} weight="semi" color={c.muted2} style={{ flex: 1 }}>board</T>
       </Pressable>
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
-      <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ flex: 1 }} contentFit="cover" /></View>}>
+      <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
         <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={64} square bg={o.color} /></View>
         <View style={{ gap: 3, marginTop: -4 }}>
           <T size={24} weight="display" asis>{o.name}</T>

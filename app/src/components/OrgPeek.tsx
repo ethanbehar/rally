@@ -9,6 +9,7 @@ import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
+import { OrgBanner } from "./OrgBanner";
 import { Avatar, BANNERS, Button, Field, Row, Sheet, T, VerifiedBadge, useToast } from "./ui";
 
 type Peek = { id: string; name: string; logo_path?: string | null; color?: string; kind?: string } | null;
@@ -57,7 +58,7 @@ export function OrgPeekHost() {
     <Sheet open={!!org} onClose={close} max="78%" under={o ? (
       // the banner runs edge to edge across the top of the card
       <View style={{ height: 112, backgroundColor: c.blue }}>
-        <Image source={banner ? { uri: banner } : BANNERS.campus} style={{ flex: 1 }} contentFit="cover" />
+        <OrgBanner org={o} banner={(o?.page as api.OrgPage | undefined)?.banner_path} />
       </View>
     ) : undefined}>
       {o ? (

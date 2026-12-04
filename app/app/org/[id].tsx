@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { track } from "@/lib/track";
 import { Linking, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
+import { OrgBanner } from "@/components/OrgBanner";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
@@ -59,7 +60,7 @@ export default function OrgScreen() {
 
   return (
     <SheetScreen pad={false}>
-      <Hero height={124} photo={pg.banner_path ? publicUrl("media", pg.banner_path)! : BANNERS.campus}>
+      <Hero height={124} background={<OrgBanner org={o as any} banner={pg.banner_path} />}>
         <Row style={{ justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color="#FFFBF2" /></Pressable>
           <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color="#FFFBF2" /></Pressable>

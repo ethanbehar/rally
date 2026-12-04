@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
+import { OrgBanner } from "@/components/OrgBanner";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
@@ -75,9 +76,14 @@ export default function OrgTools() {
       {tab === "page" ? (
         <>
           <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
-            {page.banner_path ? <Image source={{ uri: publicUrl("media", page.banner_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+            <OrgBanner org={o} banner={page.banner_path} />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.9)" }}><Icon name="camera" size={15} color="#4E4440" /><T size={13} weight="bold" color="#4E4440">{page.banner_path ? "change banner" : "add a banner"}</T></View>
           </Pressable>
+          {/* without its own banner the page uses the logo (and follows it when the logo changes) */}
+          <Row style={{ marginTop: -4, paddingHorizontal: 4, justifyContent: "space-between" }}>
+            <T size={12} color={c.muted2}>{page.banner_path ? "your banner" : "made from your logo until you add one"}</T>
+            {page.banner_path ? <T size={12.5} weight="bold" color={c.roseInk} onPress={async () => { try { await save({ ...page, banner_path: null as any }); } catch (e) { toast(friendlyError(e)); } }}>remove · use the logo</T> : null}
+          </Row>
           <T size={13} weight="black" color={c.muted2} style={label}>tagline</T>
           <Field value={tagline} onChangeText={setTagline} maxLength={40} placeholder="one line about the org" />
           <T size={13} weight="black" color={c.muted2} style={label}>about</T>
