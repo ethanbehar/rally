@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Animated, Dimensions, Easing, Pressable, View } from "react-native";
+import { Alert, Animated, Dimensions, Easing, Platform, Pressable, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVisibleArea } from "@/lib/keyboard";
@@ -90,7 +90,7 @@ export default function Chat() {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
   };
   return (
-    <SafeAreaView style={[{ flex: 1, backgroundColor: "transparent" }, seen ? ({ position: "fixed", left: 0, right: 0, top: seen.top, height: seen.height } as object) : null]} edges={[]}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: "transparent" }, Platform.OS === "web" ? ({ position: "fixed", left: 0, right: 0, ...(seen ? { top: seen.top, height: seen.height } : { top: 0, bottom: 0 }), zIndex: 30 } as object) : null]} edges={[]}>
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
       <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}

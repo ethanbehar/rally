@@ -21,7 +21,7 @@ import { useLive, whereText } from "@/lib/live";
 import { PIN_STOPS } from "@/lib/pins";
 import { Image } from "expo-image";
 import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
-import { navGone, onNavScroll, onTabReset, setNavPinned } from "@/lib/nav";
+import { navGone, onNavScroll, onTabReset } from "@/lib/nav";
 import { MapPane } from "../map";
 import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { useDrop, swallowRelease } from "@/components/gestures";
@@ -44,8 +44,7 @@ export default function Social() {
   useEffect(() => () => navGone.setValue(0), []);
   const dropRef = useRef(drop); dropRef.current = drop;
   useFocusEffect(useCallback(() => () => { if (dropRef.current.down) dropRef.current.raise(); navGone.setValue(0); }, []));
-  // the chats need the room: on social the page bar stays the small pill the whole time
-  useFocusEffect(useCallback(() => { setNavPinned(true); return () => setNavPinned(false); }, []));
+
   // tapping social again: back to messages at the top, search cleared, menus shut
   const chatList = useRef<any>(null);
   useFocusEffect(useCallback(() => {

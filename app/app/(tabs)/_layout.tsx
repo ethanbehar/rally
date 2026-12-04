@@ -20,7 +20,7 @@ import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
 import { TaskPreviewHost } from "@/components/TaskPreview";
 import { CommunityApp } from "@/components/Community";
-import { navGone, navPull, campusSearch, navHide, navIsHidden, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
+import { navGone, navPull, campusSearch, navHide, navIsHidden, setNavHidden, setNavPinned, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
 const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
@@ -211,6 +211,8 @@ function SchoolTabs() {
   const me = useMe();
   const threads = useThreads();
   const [tabName, setTabName] = useState("index");
+  // the chats need the room: on social the page bar stays the small pill, also while a chat is open over it
+  useEffect(() => { setNavPinned(tabName === "social"); }, [tabName]);
   // the number on social counts conversations with people: a friend or a group chat you're in. busy org channels,
   // your class and your dorm show as unread inside social, but don't light the tab up all day.
   const unread = (threads.data ?? []).filter((t) => t.unread && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !t.request).length;
