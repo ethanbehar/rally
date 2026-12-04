@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
-import { useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads, useFriends, useWarmProfiles } from "@/hooks/data";
+import { useNotifications, useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads, useFriends, useWarmProfiles } from "@/hooks/data";
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
 import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
@@ -215,7 +215,10 @@ function SchoolTabs() {
   useEffect(() => { setNavPinned(tabName === "social"); }, [tabName]);
   // the number on social counts conversations with people: a friend or a group chat you're in. busy org channels,
   // your class and your dorm show as unread inside social, but don't light the tab up all day.
-  const unread = (threads.data ?? []).filter((t) => t.unread && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !t.request).length;
+  // plus anyone who @mentioned you in an org or anywhere else; ordinary org chatter never adds to it
+  const notes = useNotifications();
+  const mentions = ((notes.data ?? []) as any[]).filter((n) => n.kind === "mention" && !n.read_at).length;
+  const unread = (threads.data ?? []).filter((t) => t.unread && !!t.last && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !t.request).length + mentions;
   // the + rides above the live task bar when one is showing
   const active = useActiveTasks();
   // warm the pages you're most likely to open next (your orgs), so tapping one doesn't start with a loading screen

@@ -248,8 +248,8 @@ export function Badge({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
   if (!n) return null;
   return (
     <Pop style={style}>
-      {/* the same quiet rose dot an unread chat gets, so the tab and the list say it the same way */}
-      <View accessibilityLabel={`${n} unread`} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.card }} />
+      {/* how many people are waiting on you: chats with friends, and anyone who @mentioned you */}
+      <View accessibilityLabel={`${n} unread`} style={{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fffdf6" style={{ lineHeight: 12 }}>{n > 9 ? "9+" : n}</T></View>
     </Pop>
   );
 }

@@ -12,7 +12,7 @@ import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
 import { RailItem, RailOrgs, useOrgOrder } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
-import { useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
+import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -130,7 +130,17 @@ export default function Social() {
   const all = (threads.data ?? []).filter((t) => t.kind !== "task" && !quietAsk(t));
   const hasHome = all.some((t) => t.home_id);
   const clsId = cls.data ?? null;
-  const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && t.id !== clsId && (orgId ? t.org_id === orgId : !t.org_id)).length;
+  const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && !!t.last && t.id !== clsId && !isRequest(t) && (orgId ? t.org_id === orgId : !t.org_id && !t.home_id)).length;
+  // orgs: a number only for @mentions of you; otherwise just the little bar for something new since you last
+  // looked, and opening the org counts as looking (the channels inside still show which ones are new)
+  const notes = useNotifications();
+  const mentionThreads = ((notes.data ?? []) as any[]).filter((n) => n.kind === "mention" && !n.read_at).map((n) => String(n.link ?? "").replace("/chat/", ""));
+  const mentionsIn = (orgId: string) => all.filter((t) => t.org_id === orgId && mentionThreads.includes(t.id)).length;
+  const [seenOrg, setSeenOrg] = useState<Record<string, string>>({});
+  useEffect(() => { AsyncStorage.getItem("rally.orgSeen").then((v) => v && setSeenOrg(JSON.parse(v))).catch(() => {}); }, []);
+  const lookAt = (orgId: string) => setSeenOrg((m) => { const n = { ...m, [orgId]: new Date().toISOString() }; AsyncStorage.setItem("rally.orgSeen", JSON.stringify(n)).catch(() => {}); return n; });
+  useEffect(() => { if (space) lookAt(space); }, [space, all.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const newIn = (orgId: string) => all.some((t) => t.org_id === orgId && t.unread && (!seenOrg[orgId] || t.last_message_at > seenOrg[orgId]));
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
   // a first message from someone you don't know (the server decides who that is) waits here until you answer it
   const isRequest = (t: api.ThreadRow) => t.kind === "dm" && !!t.request;
@@ -284,7 +294,7 @@ export default function Social() {
             </View>, `Class of ${incYY}, incoming students`) : null}
           {railItem("home", false, all.filter((t) => t.home_id && t.unread).length, () => router.push("/home-space"),
             <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: hasHome ? c.pink : c.card, borderWidth: hasHome ? 0 : 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={21} color={hasHome ? c.pinkInk : c.muted2} /></View>, "Where you live")}
-          <RailOrgs orgs={orgList.map((m: any) => m.org)} active={space} unread={unreadIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={setOrgOrder} refCode={(me.data as any)?.ref_code}
+          <RailOrgs orgs={orgList.map((m: any) => m.org)} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={setOrgOrder} refCode={(me.data as any)?.ref_code}
             onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
           <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>

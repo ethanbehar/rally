@@ -105,7 +105,7 @@ export function useMessages(threadId: string | null | undefined) {
       .on("postgres_changes", { event: "*", schema: "public", table: "poll_votes" }, () => qc.invalidateQueries({ queryKey: ["poll"] }))
       .on("postgres_changes", { event: "*", schema: "public", table: "checklist_items" }, () => qc.invalidateQueries({ queryKey: ["checklist"] }))
       .subscribe();
-    api.markRead(threadId).catch(() => {});
+    api.markRead(threadId).then(() => qc.invalidateQueries({ queryKey: ["notifications"] })).catch(() => {});
     return () => { supabase.removeChannel(ch); };
   }, [threadId, qc]);
   return q;

@@ -55,10 +55,13 @@ export function useOrgOrder<T extends { org: O }>(list: T[]): [T[], (ids: string
   return [sorted, save];
 }
 
-export function RailOrgs({ orgs, active, unread, onOpen, onLock, onOrder, onRead, refCode }: {
+export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, onRead, refCode }: {
   orgs: O[];
   active: string | null;
+  /** the number on an org: only @mentions of you */
   unread: (id: string) => number;
+  /** the little bar: something new since you last opened it */
+  dot: (id: string) => boolean;
   onOpen: (id: string) => void;
   /** the strip mustn't scroll while an org is being held */
   onLock: (on: boolean) => void;
@@ -91,21 +94,21 @@ export function RailOrgs({ orgs, active, unread, onOpen, onLock, onOrder, onRead
   return (
     <>
       {orgs.map((o, i) => (
-        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY}
+        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY}
           onOpen={() => onOpen(o.id)}
           onHold={() => { setLifted(o.id); setTarget(i); onLock(true); }}
           onDrag={(dy) => { dragY.setValue(dy); const t = Math.max(0, Math.min(orgs.length - 1, i + Math.round(dy / STEP))); if (t !== target) { setTarget(t); tap(); } }}
           onDrop={drop}
           onMenu={(r) => { drop(false); setMenu({ org: o, ...r }); }} />
       ))}
-      <OrgMenu menu={menu} n={menu ? unread(menu.org.id) : 0} onClose={() => setMenu(null)} onOpen={onOpen} onRead={onRead} refCode={refCode}
+      <OrgMenu menu={menu} n={menu ? unread(menu.org.id) : 0} fresh={menu ? dot(menu.org.id) : false} onClose={() => setMenu(null)} onOpen={onOpen} onRead={onRead} refCode={refCode}
         onTop={(id) => { onOrder([id, ...orgs.map((x) => x.id).filter((x) => x !== id)]); }} />
     </>
   );
 }
 
-function OrgItem({ org, on, n, shift, lifted, dragY, onOpen, onHold, onDrag, onDrop, onMenu }: {
-  org: O; on: boolean; n: number; shift: number; lifted: boolean; dragY: Animated.Value;
+function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag, onDrop, onMenu }: {
+  org: O; on: boolean; n: number; dot: boolean; shift: number; lifted: boolean; dragY: Animated.Value;
   onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void;
 }) {
   const box = useRef<View>(null);
@@ -146,7 +149,7 @@ function OrgItem({ org, on, n, shift, lifted, dragY, onOpen, onHold, onDrag, onD
         onLongPress={() => { if (!g.current.touch) where(); }}
         onHoverIn={() => { g.current.touch = false; }}
         style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
-        {lifted ? null : <Pill on={on} dot={!!n} />}
+        {lifted ? null : <Pill on={on} dot={dot || !!n} />}
         <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
           {/* like Discord: round at rest, a soft square while it's the one you're in (or being held) */}
           <Animated.View style={{ width: 50, height: 50, borderRadius: rad, overflow: "hidden", backgroundColor: org.color, ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
@@ -160,7 +163,7 @@ function OrgItem({ org, on, n, shift, lifted, dragY, onOpen, onHold, onDrag, onD
 }
 
 /** The little menu that opens beside a held org. */
-function OrgMenu({ menu, n, onClose, onOpen, onRead, onTop, refCode }: { menu: { org: O; x: number; y: number; h: number } | null; n: number; onClose: () => void; onOpen: (id: string) => void; onRead: (id: string) => void; onTop: (id: string) => void; refCode?: string | null }) {
+function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { menu: { org: O; x: number; y: number; h: number } | null; n: number; fresh: boolean; onClose: () => void; onOpen: (id: string) => void; onRead: (id: string) => void; onTop: (id: string) => void; refCode?: string | null }) {
   const c = useColors();
   const { height: H } = useWindowDimensions();
   const up = useRef(new Animated.Value(0)).current;
@@ -173,7 +176,7 @@ function OrgMenu({ menu, n, onClose, onOpen, onRead, onTop, refCode }: { menu: {
   const o = kept.org;
   const items: [string, IconName, () => void][] = [
     ["open the org page", "layers", () => router.push(`/org/${o.id}`)],
-    ...(n ? [["mark as read", "check", () => onRead(o.id)] as [string, IconName, () => void]] : []),
+    ...(n || fresh ? [["mark as read", "check", () => onRead(o.id)] as [string, IconName, () => void]] : []),
     ["invite people", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o as any, refCode ?? undefined)}` }).catch(() => {}); }],
     ["move to the top", "expand", () => onTop(o.id)],
   ];
@@ -187,7 +190,7 @@ function OrgMenu({ menu, n, onClose, onOpen, onRead, onTop, refCode }: { menu: {
           <Avatar name={o.name} path={o.logo_path} size={36} bg={o.color} square />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={15} weight="black" asis lines={1} style={{ fontFamily: fonts.displayBold }}>{o.name}</T>
-            <T size={12} color={c.muted2}>{n ? `${n} unread` : "all caught up"}</T>
+            <T size={12} color={c.muted2}>{n ? `${n} mention${n === 1 ? "" : "s"}` : fresh ? "new messages" : "all caught up"}</T>
           </View>
         </Pressable>
         {items.map(([label, icon, run]) => (
