@@ -24,6 +24,7 @@ import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
 import { EventSchedule } from "@/components/EventSchedule";
 import { SignUpSheet } from "@/components/SignUpSheet";
+import { RateThumbs } from "@/components/RateThumbs";
 import { maybeAskNotify } from "@/components/NotifyPrompt";
 import { useColors } from "@/lib/theme";
 
@@ -45,6 +46,7 @@ export default function EventScreen() {
   const isHost = useIsEventHost(id);
   const threads = useThreads();
   const blocks = useClassBlocks();
+  const toRateQ = useQuery({ queryKey: ["eventToRate"], queryFn: api.eventToRate, staleTime: 60_000 });
   const went = useQuery({ queryKey: ["eventFeedback", id], queryFn: () => api.eventFeedbackTotals(id), enabled: !!id });
   const [shareOpen, setShareOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -83,6 +85,9 @@ export default function EventScreen() {
   const myRow = rows.find((r) => r.user?.id === me.data?.id);
   const mine = myRow?.status as "saved" | "going" | undefined;
   const started = new Date(e.starts_at).getTime() < Date.now();
+  // once it's over the page says so: when it happened, who went, how it was, and what's next from the host
+  const ended = (e.ends_at ? new Date(e.ends_at).getTime() : new Date(e.starts_at).getTime() + 2 * 3600e3) < Date.now() && !(e.dates?.length && api.sortedDates(e).some((d) => new Date(d.starts_at).getTime() > Date.now()));
+  const liveNow = started && !ended;
   const checkinOpen = !!(e as any).checkin_open;
   const going = rows.filter((r) => r.status === "going");
   const canEdit = !!isHost.data;
@@ -135,7 +140,9 @@ export default function EventScreen() {
       {e.video_path ? <Clip uri={publicUrl("media", e.video_path)!} /> : null}
       <View style={{ gap: 3, marginTop: 6 }}>
         <T size={26} weight="display" asis style={{ marginBottom: 6 }}>{e.title}</T>
-        {series ? <T size={14.5} weight="bold" color={c.roseInk}>{e.dates!.length} dates</T> : <T size={14.5} weight="bold" color={c.roseInk}>{when(e.starts_at)}</T>}
+        {ended ? <T size={14.5} weight="bold" color={c.muted2} asis>happened {new Date(e.starts_at).toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" }).toLowerCase()}</T>
+          : liveNow ? <Row gap={7}><LiveDot /><T size={14.5} weight="bold" color={c.roseInk}>happening now</T></Row>
+          : series ? <T size={14.5} weight="bold" color={c.roseInk}>{e.dates!.length} dates</T> : <T size={14.5} weight="bold" color={c.roseInk}>{when(e.starts_at)}</T>}
         {series && nextDate ? <T size={14.5} color={c.muted2} asis>next {new Date(nextDate.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}{e.location_name ? ` · ${e.location_name}` : ""}</T> : null}
         {e.location_name && !series ? <T size={14.5} asis color={c.muted2} onPress={() => e.lat && Linking.openURL(`http://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location_name!)}`)}>{e.location_name}</T> : null}
         {e.is_online && e.link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.link!)} style={{ textDecorationLine: "underline" }}>join online</T> : null}
@@ -153,12 +160,30 @@ export default function EventScreen() {
           </View>
         ) : null}
         {/* your week: says whether you're free then when it knows your schedule; tap for the week itself */}
-        <Pressable accessibilityRole="button" onPress={() => router.push("/schedule")} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, height: 30, paddingLeft: 9, paddingRight: 8, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}>
+        {ended ? null : <Pressable accessibilityRole="button" onPress={() => router.push("/schedule")} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, height: 30, paddingLeft: 9, paddingRight: 8, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}>
           <Icon name="cal" size={13} color={fits === false ? c.roseInk : c.ink} />
           <T size={12.5} weight="bold" color={fits === false ? c.roseInk : c.ink}>{fits === true ? "you're free then" : fits === false ? "overlaps something in your week" : "see if this fits your week"}</T>
           <Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
-        </Pressable>
+        </Pressable>}
       </View>
+      {ended ? (
+        <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+          {mine === "going" || myRow?.checked_in_at ? (
+            <>
+              <Row gap={8}>
+                <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
+                {toRateQ.data?.id === e.id ? <T size={15} weight="black">how was it?</T> : <T size={13} color={c.muted2}>thanks for coming</T>}
+              </Row>
+              {toRateQ.data?.id === e.id ? <RateThumbs labels onRate={async (s2) => { try { await api.howWasIt(e.id, s2); toast(s2 === 3 ? "glad it was good" : "thanks · that helps"); qcEv.setQueryData(["eventToRate"], null); toRateQ.refetch(); } catch (er) { toast(friendlyError(er)); } }} /> : null}
+            </>
+          ) : (
+            <View style={{ gap: 2 }}><T size={15} weight="black">this one's over</T><T size={13} color={c.muted2} asis>{host} puts on more · follow along so you catch the next one</T></View>
+          )}
+          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={({ pressed }) => ({ height: 40, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+            <T size={13.5} weight="bold" asis>what's next from {host}</T><Icon name="chevron" size={11} color={c.ink} stroke={2.6} />
+          </Pressable>
+        </View>
+      ) : (
       <Row gap={8}>
         <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="save" size={15} color={c.ink} solid={!!mine} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
@@ -167,13 +192,14 @@ export default function EventScreen() {
           <Icon name="check" size={15} color={mine === "going" ? c.bg : c.ink} stroke={2.4} /><T size={14} weight="bold" color={mine === "going" ? c.bg : c.ink}>i'm going</T>
         </Pressable>
       </Row>
+      )}
       {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
       <EventSchedule event={e} />
       {rows.length ? (
         <Card style={{ borderRadius: 14 }} onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />
-            <T size={14} weight="bold" asis style={{ flex: 1 }}>{proofLine(going.map((r) => r.user.full_name), going.length, "going") || `${rows.length} saved`}</T></Row>
-          <T size={12.5} color={c.muted2}>{going.length} going · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
+            <T size={14} weight="bold" asis style={{ flex: 1 }}>{proofLine(going.map((r) => r.user.full_name), going.length, ended ? "went" : "going") || `${rows.length} saved`}</T></Row>
+          <T size={12.5} color={c.muted2}>{going.length} {ended ? "went" : "going"} · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
         </Card>
       ) : null}
       {/* going alone is the hard part: join a small group of others going and meet up first */}
