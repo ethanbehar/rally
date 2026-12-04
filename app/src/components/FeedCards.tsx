@@ -89,16 +89,29 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   );
 }
 
-/** A card's caption. Short ones just sit there; a long one is cut with "more". The first tap opens it up, and a tap
- *  after that (or on a short one) goes to the comments. */
+/** A card's caption. Short ones just sit there; a long one is cut at the end of its last line with a quiet
+ *  "… more", the way Instagram does it. The first tap opens it up, and a tap after that (or on a short one) goes to
+ *  the comments. Whether it's long is measured, not guessed: a hidden copy of the full text is laid out alongside. */
 function Caption({ name, text, lines, onComments }: { name: string; text: string; lines: number; onComments: () => void }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
-  const long = text.length > lines * 44 || text.split("\n").length > lines;
+  const [full, setFull] = useState(0);
+  const [cut, setCut] = useState(0);
+  const long = full > cut + 2;
   return (
     <View>
-      <T size={14} weight="regular" lines={open ? undefined : lines} asis onPress={() => (long && !open ? setOpen(true) : onComments())}><Name>{name}</Name> {text}</T>
-      {long && !open ? <T size={13} weight="bold" color={c.muted2} onPress={() => setOpen(true)} style={{ paddingTop: 1 }}>more</T> : null}
+      <View onLayout={(e) => setCut(e.nativeEvent.layout.height)}>
+        <T size={14} weight="regular" lines={open ? undefined : lines} asis onPress={() => (long && !open ? setOpen(true) : onComments())}><Name>{name}</Name> {text}</T>
+      </View>
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View onLayout={(e) => setFull(e.nativeEvent.layout.height)}><T size={14} weight="regular" asis><Name>{name}</Name> {text}</T></View>
+      </View>
+      {long && !open ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Show the whole caption" onPress={() => setOpen(true)} hitSlop={6} style={{ position: "absolute", right: 0, bottom: 0, flexDirection: "row" }}>
+          <LinearGradient colors={[c.card + "00", c.card]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 28 }} />
+          <View style={{ backgroundColor: c.card, paddingLeft: 2 }}><T size={14} color={c.muted2}>… more</T></View>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

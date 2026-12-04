@@ -3,19 +3,19 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
 import { ago } from "@/lib/format";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { Pressable, ScrollView, Share, TextInput, View } from "react-native";
+import { fonts, useColors } from "@/lib/theme";
 import { useState } from "react";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId, part = "top" }: { orgId: string; part?: "top" | "foot" }) {
+export function OrgPane({ orgId, part = "top", q: find = "", onQ }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void }) {
   const c = useColors();
   const me = useMe();
   const q = useOrg(orgId);
@@ -35,7 +35,7 @@ export function OrgPane({ orgId, part = "top" }: { orgId: string; part?: "top" |
   const page = (o.page ?? {}) as api.OrgPage;
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
-  const label = { letterSpacing: 1, textTransform: "uppercase" as const, paddingHorizontal: 8, paddingTop: 14, paddingBottom: 6 };
+  const label = { letterSpacing: 0.8, textTransform: "uppercase" as const, paddingHorizontal: 12, paddingTop: 14, paddingBottom: 4 };
   // under the channels: what's coming up and the photo albums, kept small so the chats come first
   if (part === "foot") return (
     <View style={{ paddingBottom: 8 }}>
@@ -43,9 +43,9 @@ export function OrgPane({ orgId, part = "top" }: { orgId: string; part?: "top" |
         <>
           <T size={11} weight="bold" color={c.muted2} style={label}>coming up</T>
           {events.slice(0, 3).map((e) => (
-            <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.soft : "transparent" })}>
-              <View style={{ width: 16, alignItems: "center" }}><Icon name="cal" size={15} color={c.muted2} /></View>
-              <T size={15} asis lines={1} style={{ flex: 1 }}>{e.title}</T>
+            <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 36, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
+              <View style={{ width: 16, alignItems: "center" }}><Icon name="cal" size={14} color={c.muted} /></View>
+              <T size={15} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{e.title}</T>
               <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
             </Pressable>
           ))}
@@ -64,22 +64,37 @@ export function OrgPane({ orgId, part = "top" }: { orgId: string; part?: "top" |
   );
   return (
     <View>
+      {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)}>
-        <Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ height: 96, borderRadius: 14, marginHorizontal: 4, marginTop: 4, backgroundColor: c.soft }} contentFit="cover" />
-        <View style={{ marginTop: -26, marginLeft: 16, alignSelf: "flex-start", borderRadius: 14, borderWidth: 3, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /></View>
-        <T size={17} weight="black" asis lines={2} style={{ paddingHorizontal: 8, paddingTop: 6, letterSpacing: 0.1 }}>{o.name}</T>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingTop: 5 }}>
-          <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={20} />
+        <Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, backgroundColor: c.soft }} contentFit="cover" />
+        <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 15, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /></View>
+        <Row gap={5} style={{ paddingHorizontal: 8, paddingTop: 6 }}>
+          <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{o.name}</T>
+          <Icon name="chevron" size={13} color={c.muted2} stroke={2.6} />
+        </Row>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingTop: 4 }}>
+          <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={18} />
           <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{members.length} member{members.length === 1 ? "" : "s"}</T>
           {/* your role sits on the same line as who's in it */}
           {mine ? (
-            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, height: 22, borderRadius: 7, backgroundColor: c.pink }}>
+            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: 7, backgroundColor: c.pink }}>
               <T size={11.5} weight="bold" color={c.pinkInk} asis>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
               {officer ? <Icon name="chevron" size={9} color={c.pinkInk} stroke={2.6} /> : null}
             </Pressable>
-          ) : <Icon name="chevron" size={13} color={c.muted} />}
+          ) : null}
         </View>
       </Pressable>
+      {/* search the org's chats, invite someone, see what's coming up: one slim row, like Discord's */}
+      <Row gap={6} style={{ paddingHorizontal: 4, paddingTop: 10 }}>
+        <View style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10 }}>
+          <Icon name="search" size={14} color={c.muted2} stroke={2.2} />
+          <TextInput value={find} onChangeText={onQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
+          {find ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => onQ?.("")}><Icon name="close" size={11} color={c.muted2} /></Pressable> : null}
+        </View>
+        <Pressable accessibilityLabel="Invite someone" onPress={() => Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {})} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 10, backgroundColor: pressed ? c.line : c.soft, alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={16} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="What's coming up" onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 10, backgroundColor: pressed ? c.line : c.soft, alignItems: "center", justifyContent: "center" })}><Icon name="cal" size={16} color={c.ink} /></Pressable>
+      </Row>
+      <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
         <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, margin: 4, marginTop: 12, paddingHorizontal: 12, height: 50, borderRadius: 14, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
           <Icon name="box" size={17} color={c.tanInk ?? c.ink} />
@@ -123,15 +138,13 @@ export function OrgPane({ orgId, part = "top" }: { orgId: string; part?: "top" |
         </>
       ) : null}
       <T size={11} weight="bold" color={c.muted2} style={label}>channels</T>
-      <Pressable onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 42, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.soft : "transparent" })}>
-        <View style={{ width: 16, alignItems: "center" }}><Icon name="save" size={15} color={c.muted2} /></View>
-        <T size={15} style={{ flex: 1 }}>board</T>
+      <Pressable onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 36, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
+        <View style={{ width: 16, alignItems: "center" }}><Icon name="save" size={14} color={c.muted} /></View>
+        <T size={15} weight="semi" color={c.muted2} style={{ flex: 1 }}>board</T>
       </Pressable>
-      <Sheet open={about} onClose={() => setAbout(false)}>
-        <View style={{ marginHorizontal: -16, marginTop: -4 }}>
-          <Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ height: 130, backgroundColor: c.soft }} contentFit="cover" />
-          <View style={{ marginTop: -34, marginLeft: 16, alignSelf: "flex-start", borderRadius: 18, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={60} square bg={o.color} /></View>
-        </View>
+      {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
+      <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><Image source={page.banner_path ? { uri: publicUrl("media", page.banner_path)! } : BANNERS.campus} style={{ flex: 1 }} contentFit="cover" /></View>}>
+        <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={64} square bg={o.color} /></View>
         <View style={{ gap: 3, marginTop: -4 }}>
           <T size={24} weight="display" asis>{o.name}</T>
           <Row gap={12}>

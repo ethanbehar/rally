@@ -456,7 +456,14 @@ function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
 export function stretchUp(_y: Animated.Value, _h: number) {
   return {};
 }
-export function BannerBack({ y, h, children, always }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean }) {
+export function BannerBack({ y, h, children, always, pin }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean; pin?: boolean }) {
+  // pin: one banner, behind the page and outside its scroll. scrolling up carries it away with the page; pulling
+  // down past the top leaves it exactly where it is while the page slides over it. nothing stretches, nothing fades
+  // in, so a late or skipped scroll event during the bounce can't make it jump.
+  if (pin) return (
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
+      transform: [{ translateY: y.interpolate({ inputRange: [0, 2000], outputRange: [0, -2000], extrapolateLeft: "clamp" }) }] }}>{children}</Animated.View>
+  );
   return (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
       // `always`: sits there the whole time (under an opaque page), so a pull never shows a blank gap before the scroll event lands

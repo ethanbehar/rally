@@ -208,7 +208,7 @@ export default function Campus() {
 
   const searchBar = (
     <View style={{ gap: 8 }}>
-    <View style={{ height: 44, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
+    <View style={{ height: 48, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
       <Icon name="search" size={18} color={c.muted2} />
       <TextInput ref={searchRef} value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={remember} onBlur={remember} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       {q ? <Pressable accessibilityLabel="Clear search" onPress={() => { remember(); setQ(""); }} hitSlop={8}><Icon name="close" size={16} color={c.muted2} /></Pressable> : null}
@@ -285,7 +285,7 @@ export default function Campus() {
       {showHome ? (
         <>
         {MAP_ON_CAMPUS ? null : (
-        <BannerBack y={pageY} h={250 + insets.top}>
+        <BannerBack y={pageY} h={250 + insets.top} pin>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
             <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
@@ -294,14 +294,6 @@ export default function Campus() {
         <Animated.View {...(MAP_ON_CAMPUS ? drop.touch : {})} style={MAP_ON_CAMPUS ? { position: "absolute", left: 0, right: 0, top: CARD_TOP, bottom: 0, transform: [{ translateY: drop.y }], borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } } : { flex: 1 }}>
         {MAP_ON_CAMPUS ? <View pointerEvents="none" style={{ alignItems: "center", paddingTop: 8, paddingBottom: 2 }}><View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.22)" }} /></View> : null}
         <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); if (MAP_ON_CAMPUS) drop.onScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
-          {/* the campus photo washes down into the page; there is no sheet on this tab */}
-          {MAP_ON_CAMPUS ? null : (
-          <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, height: 250 + insets.top }, stretchUp(pageY, 250 + insets.top)]}>
-            <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
-            <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
-            <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
-          </Animated.View>
-          )}
           <View style={MAP_ON_CAMPUS ? { paddingTop: 6, paddingHorizontal: 14 } : { paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
             {MAP_ON_CAMPUS ? null : <><View style={{ height: 42 }} /><View style={{ height: 31 }} /></>}
             {searchBar}

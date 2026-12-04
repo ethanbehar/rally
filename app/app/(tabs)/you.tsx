@@ -10,7 +10,7 @@ import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unl
 import { Image as Banner } from "expo-image";
 import { Animated, Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, stretchUp } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, BannerBack } from "@/components/ui";
 import { DaySheet, WeekRows } from "@/components/ProfileWeek";
 import { BucketCard } from "@/components/Bucket";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
@@ -164,26 +164,27 @@ export default function You() {
       <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{head(false)}</Animated.View>
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{head(true)}</Animated.View>
     </View>
+    {/* the same banner as your profile card, behind the page (see BannerBack's pin): it scrolls away with the page and
+        holds still when the page is pulled down */}
+    <BannerBack y={pageY} h={HEAD_H + 96} pin>
+      <Banner source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+      <LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 0.92]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+    </BannerBack>
     <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
-      {/* the same banner as your profile card, washing down into the page */}
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, height: HEAD_H + 96 }, stretchUp(pageY, HEAD_H + 96)]}>
-        <Banner source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
-        <LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 0.92]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      </Animated.View>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
-        <Card style={{ borderRadius: 14 }} onPress={() => router.push("/money")}>
-          <Row style={{ justifyContent: "space-between" }}>
-            <View style={{ gap: 2, flex: 1 }}>
-              <Row gap={8} style={{ alignItems: "baseline" }}>
-                <T size={22} weight="display">{dollars(bal.data ?? 0)}</T>
-                <T size={12} weight="bold">balance</T>
-              </Row>
-              {lastEarned ? <T size={12.5} weight="regular" color={c.muted2} asis lines={1}><T size={12.5} weight="bold" color={c.money}>+{dollars(lastEarned.amount_cents)}</T>  {lastEarned.note ?? lastEarned.kind?.replace("_", " ")}</T>
-                : <T size={12.5} color={c.muted2}>{p.verified ? "do a task to earn" : "cashing out needs the verified check"}</T>}
-            </View>
-            <Icon name="chevron" color={c.muted} />
-          </Row>
-        </Card>
+        {/* your balance, in the same light raised strip as the campus search bar */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
+          <Icon name="dollar" size={18} color={c.muted2} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Row gap={7} style={{ alignItems: "baseline" }}>
+              <T size={19} weight="display">{dollars(bal.data ?? 0)}</T>
+              <T size={12.5} weight="bold" color={c.muted2}>balance</T>
+            </Row>
+            {lastEarned ? <T size={12.5} color={c.muted2} asis lines={1}><T size={12.5} weight="bold" color={c.money}>+{dollars(lastEarned.amount_cents)}</T>  {lastEarned.note ?? lastEarned.kind?.replace("_", " ")}</T>
+              : <T size={12.5} color={c.muted2} lines={1}>{p.verified ? "do a task to earn" : "cashing out needs the verified check"}</T>}
+          </View>
+          <Icon name="chevron" size={13} color={c.muted} />
+        </Pressable>
 
         <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
         {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}

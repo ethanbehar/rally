@@ -60,6 +60,9 @@ export default function Social() {
   const incYY = inc.data ? "'" + String(inc.data.year).slice(2) : "";
   const [proj, setProj] = useState<{ name: string; people: string[]; orgs: string[] } | null>(null);
   const [space, setSpace] = useState<string | null>(null);
+  // the chat you opened last stays highlighted in the list, the way Discord marks the channel you're in
+  const [lastOpen, setLastOpen] = useState<string | null>(null);
+  const openChat = (id: string) => { setLastOpen(id); router.push(`/chat/${id}`); };
   // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
   const TUCK = 60;
   const tuck = useRef(new Animated.Value(0)).current;
@@ -142,7 +145,9 @@ export default function Social() {
     if (m.kind === "system") return m.body ?? "";
     const who = m.sender_id === myId ? "you" : firstName(t.members.find((x) => x.user.id === m.sender_id)?.user.full_name);
     const text = m.kind === "photo" ? "sent a photo" : m.body ?? "";
-    return t.kind === "dm" && m.sender_id !== myId ? text : `${who}: ${text}`;
+    // just the message, like a text thread: only your own get a "you:" so you can tell you've replied
+    void who;
+    return m.sender_id === myId ? `you: ${text}` : text;
   };
 
   const startWith = async (id: string) => {
@@ -203,9 +208,9 @@ export default function Social() {
               <Animated.View style={{ opacity: tuck.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }}><T size={13} weight="semi" color="#fffdf6" style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>friends, chats and orgs</T></Animated.View>
             </View>
           </View>
-          <Pressable accessibilityLabel="Friends out now" disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ position: "absolute", top: 9, right: 0, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(30,20,15,0.32)", opacity: pressed ? 0.7 : 1 })}>
+          <Pressable accessibilityLabel={`${out.length} friends out now`} disabled={!out.length} onPress={() => setOutOpen(true)} hitSlop={8} style={({ pressed }) => ({ position: "absolute", top: 9, right: 0, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(30,20,15,0.32)", opacity: pressed ? 0.7 : 1 })}>
             <Icon name="people" size={12} color="rgba(255,253,246,0.85)" />
-            <T size={11.5} weight="semi" color="rgba(255,253,246,0.92)">{out.length ? `${out.length} out now` : "nobody out"}</T>
+            <T size={11.5} weight="bold" color="rgba(255,253,246,0.92)">{out.length}</T>
           </Pressable>
           <View style={{ height: 36 }} />
         </View>
@@ -215,6 +220,8 @@ export default function Social() {
       <Animated.View {...(MAP_ON_CAMPUS ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: MAP_ON_CAMPUS ? Math.max(insets.top - 12, 6) + 100 : tuck.interpolate({ inputRange: [0, 1], outputRange: [Math.max(insets.top - 12, 6) + 122, Math.max(insets.top - 12, 6) + 122 - TUCK] }), bottom: 0,
         // pulled down for the map, the card still has to leave the screen completely, however high it started
         transform: [{ translateY: MAP_ON_CAMPUS ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
+        {/* inside an org the search line folds away and the card takes its place */}
+        <Animated.View pointerEvents={space ? "none" : "auto"} style={MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
@@ -230,9 +237,10 @@ export default function Social() {
           </View>
           <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Icon name="edit" size={20} color={c.ink} /></Pressable>
         </Row>
+        </Animated.View>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
         <ScrollView style={{ width: 68, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
-          {railItem("msgs", space === null, unreadIn(null), () => setSpace(null), <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
+          {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
           {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", false, inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? router.push("/class?incoming=1") : setGuideOpen(true)),
@@ -263,7 +271,7 @@ export default function Social() {
           contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
           ListFooterComponent={space ? <OrgPane orgId={space} part="foot" /> : null}
           ListHeaderComponent={<View>
-            {space ? <OrgPane orgId={space} /> : null}
+            {space ? <OrgPane orgId={space} q={q} onQ={setQ} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
@@ -283,7 +291,7 @@ export default function Social() {
                 {projOpen ? (
                   <View style={{ marginLeft: 20, paddingLeft: 10, borderLeftWidth: 1.5, borderLeftColor: c.div, marginBottom: 4 }}>
                     {projects.map((t) => (
-                      <Pressable key={t.id} onPress={() => router.push(`/chat/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+                      <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
                         <T size={14} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flexShrink: 0, maxWidth: "55%" }}>{t.name}</T>
                         <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{preview(t)}</T>
                         {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
@@ -361,26 +369,31 @@ export default function Social() {
           ))}
         renderItem={({ item: t }) => {
           const av = avatarOf(t);
-          if (space) return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 42, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed || t.unread ? c.soft : "transparent" })}>
-              <T size={17} color={c.muted2} style={{ width: 16, textAlign: "center" }}>#</T>
-              <T size={15} weight={t.unread ? "bold" : "regular"} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
-              {(t as any).officers_only ? <T size={11} weight="bold" color={c.roseInk}>officers</T> : null}
-              {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
-            </Pressable>
-          );
+          if (space) {
+            const on = lastOpen === t.id;
+            return (
+              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 36, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
+                {/* unread: a small pill at the left edge, as in Discord */}
+                {t.unread && !on ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
+                <T size={18} weight="regular" color={on || t.unread ? c.ink : c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>
+                <T size={15} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
+                {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
+              </Pressable>
+            );
+          }
+          const on = lastOpen === t.id;
           return (
-            <Pressable onPress={() => router.push(`/chat/${t.id}`)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 68, marginBottom: 2, paddingHorizontal: 9, borderRadius: 14, backgroundColor: pressed ? c.press : t.unread ? c.card : "transparent" })}>
-              <View style={{ borderRadius: 26, borderWidth: 2, borderColor: t.unread ? c.card : c.bg }}>{t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={47} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={47} />}</View>
-              <View style={{ flex: 1, gap: 1 }}>
+            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 54, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 10, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
+              {t.unread && !on ? <View style={{ position: "absolute", left: -8, width: 4, height: 8, borderRadius: 2, backgroundColor: c.ink }} /> : null}
+              {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={38} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={38} />}
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
-                  {/* unread: dark and heavy, like the prototype; read: soft brown */}
-                  <T size={15} weight={t.unread ? "black" : "semi"} color={t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
-                  <T size={12.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
+                  <T size={14.5} weight={t.unread || on ? "black" : "semi"} color={t.unread || on ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
+                  <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
                 <Row gap={6}>
-                  <T size={14} weight={t.unread ? "semi" : "regular"} asis lines={1} color={t.unread ? c.ink : c.muted2} style={{ flex: 1 }}>{preview(t)}</T>
-                  {t.unread ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.rose }} /> : null}
+                  <T size={13} weight={t.unread ? "semi" : "regular"} asis lines={1} color={t.unread ? c.ink : c.muted2} style={{ flex: 1 }}>{preview(t)}</T>
+                  {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
                 </Row>
               </View>
             </Pressable>
