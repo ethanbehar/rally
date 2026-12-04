@@ -120,10 +120,19 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
   const c = useColors();
   if (!talk?.top) return null;
   return (
-    <Pressable accessibilityLabel="Open the comments" onPress={onOpen} style={({ pressed }) => ({ gap: 2, opacity: pressed ? 0.7 : 1 })}>
-      <T size={13.5} weight="regular" asis lines={2}><Name>{talk.top.name}</Name> {talk.top.body}</T>
-      {talk.count > 1 ? <T size={12.5} weight="bold" color={c.muted2}>view all {talk.count} comments</T> : null}
-    </Pressable>
+    <View style={{ gap: 8, marginTop: 4 }}>
+      <Pressable accessibilityLabel="Open the comments" onPress={onOpen} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+        <T size={13.5} weight="regular" asis lines={2}><Name>{talk.top.name}</Name> {talk.top.body}</T>
+      </Pressable>
+      {/* a real button, with room above it, rather than a faint line of text */}
+      {talk.count > 1 ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`View all ${talk.count} comments`} onPress={onOpen} hitSlop={4}
+          style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+          <Icon name="chat" size={14} color={c.ink} />
+          <T size={13} weight="bold">view all {talk.count} comments</T>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -275,7 +284,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
           </Row>
           <View style={{ gap: 9 }}>
             {e.free_note ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
-            <T size={20} weight="display" color={cream} asis lines={3} style={{ letterSpacing: 0.3 }}>{e.title}</T>
+            <T size={21} weight="display" color={cream} asis lines={3} style={{ lineHeight: 26 }}>{e.title}</T>
             <Row gap={16} style={{ flexWrap: "wrap" }}>
               <Row gap={6}><Icon name="cal" size={14} color={cream} /><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
               {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e as any).meet_at ? ` · meet at ${(e as any).meet_at}` : ""}</T></Row> : null}
