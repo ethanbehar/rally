@@ -87,8 +87,10 @@ export const useService = (id: string) => useQuery({ queryKey: ["service", id], 
 export const usePoll = (id: string) => useQuery({ queryKey: ["poll", id], queryFn: () => api.poll(id) });
 export const useChecklist = (id: string) => useQuery({ queryKey: ["checklist", id], queryFn: () => api.checklist(id) });
 
-/** Messages in a thread, kept live with a realtime subscription. */
-export function useMessages(threadId: string | null | undefined) {
+/** Messages in a thread, kept live with a realtime subscription. With `read` (the chat itself, not a side panel),
+ * the chat counts as read the moment it opens: the list loses its bold and dot right away, before the server answers,
+ * and anything that arrives while you're looking at it is read too. */
+export function useMessages(threadId: string | null | undefined, read = true) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["messages", threadId], queryFn: () => api.messages(threadId!), enabled: !!threadId });
   useEffect(() => {
@@ -97,7 +99,8 @@ export function useMessages(threadId: string | null | undefined) {
       .channel("thread:" + threadId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${threadId}` }, (p) => {
         qc.setQueryData<api.Message[]>(["messages", threadId], (old) => (old?.some((m) => m.id === (p.new as api.Message).id) ? old : [...(old ?? []), p.new as api.Message]));
-        qc.invalidateQueries({ queryKey: ["threads"] });
+        if (read) seen();
+        else qc.invalidateQueries({ queryKey: ["threads"] });
       })
       // unsends, reactions and poll votes: refetch (these tables carry no thread filter)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `thread_id=eq.${threadId}` }, () => qc.invalidateQueries({ queryKey: ["messages", threadId] }))
@@ -105,9 +108,17 @@ export function useMessages(threadId: string | null | undefined) {
       .on("postgres_changes", { event: "*", schema: "public", table: "poll_votes" }, () => qc.invalidateQueries({ queryKey: ["poll"] }))
       .on("postgres_changes", { event: "*", schema: "public", table: "checklist_items" }, () => qc.invalidateQueries({ queryKey: ["checklist"] }))
       .subscribe();
-    api.markRead(threadId).then(() => qc.invalidateQueries({ queryKey: ["notifications"] })).catch(() => {});
-    return () => { supabase.removeChannel(ch); };
-  }, [threadId, qc]);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    function seen() {
+      qc.setQueryData<api.ThreadRow[]>(["threads"], (old) => old?.map((t) => (t.id === threadId ? { ...t, unread: false } : t)));
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        api.markRead(threadId!).then(() => { qc.invalidateQueries({ queryKey: ["notifications"] }); qc.invalidateQueries({ queryKey: ["threads"] }); }).catch(() => {});
+      }, 250);
+    }
+    if (read) seen();
+    return () => { if (timer) clearTimeout(timer); supabase.removeChannel(ch); };
+  }, [threadId, qc, read]);
   return q;
 }
 

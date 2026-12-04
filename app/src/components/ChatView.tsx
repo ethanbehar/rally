@@ -605,7 +605,7 @@ export function SharedEvents({ threadId, onOpen }: { threadId: string; onOpen?: 
 
 export function SharedPhotos({ threadId }: { threadId: string }) {
   const c = useColors();
-  const msgs = useMessages(threadId);
+  const msgs = useMessages(threadId, false);
   const photos = (msgs.data ?? []).filter((m) => m.kind === "photo" && m.image_path).reverse();
   if (!photos.length) return <T size={14} color={c.muted2}>photos sent here show up in this list</T>;
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{photos.map((m) => <View key={m.id} style={{ width: "47%" }}><PhotoMsg path={m.image_path!} /></View>)}</View>;

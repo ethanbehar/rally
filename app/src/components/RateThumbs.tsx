@@ -1,10 +1,10 @@
 // "how was it?" after an event: three faces, low to high. An unimpressed meh (half-shut eyes, flat mouth), a plain
 // smile (good), and star eyes with a big grin (loved it). No sad face: nobody taps it on a friend's event, and the
-// unimpressed one says it with a wink. The one you tap fills in and grows a little, then the answer goes off.
+// unimpressed one says it with a wink. Each sits in its own rounded square; the one you tap fills pink and grows a little, then the answer goes off.
 // The host only ever sees totals.
 import { useState } from "react";
 import { Pressable } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { Row } from "./ui";
 import { useColors } from "@/lib/theme";
 
@@ -15,7 +15,7 @@ const CHOICES: [1 | 2 | 3, string][] = [[1, "meh"], [2, "good"], [3, "loved it"]
 export function Face({ level, size = 22, color }: { level: 1 | 2 | 3; size?: number; color: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-      <Circle cx={12} cy={12} r={10} />
+      <Rect x={2.5} y={2.5} width={19} height={19} rx={6} />
       {level === 1 ? (
         <>
           {/* heavy lids over half-moon eyes: not mad, just unimpressed */}
@@ -43,14 +43,13 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
   const c = useColors();
   const [on, setOn] = useState<0 | 1 | 2 | 3>(0);
   return (
-    <Row gap={8}>
+    <Row gap={14} style={{ justifyContent: "center" }}>
       {CHOICES.map(([s, label]) => {
         const lit = on === s;
-        const ink = lit ? c.bg : c.ink;
         return (
           <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} disabled={!!on} onPress={() => { setOn(s); setTimeout(() => onRate(s), 380); }}
-            style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, borderWidth: 1, borderColor: lit ? c.tanInk : c.line, backgroundColor: lit ? c.tanInk : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
-            <Face level={s} size={23} color={ink} />
+            style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 17, borderWidth: 1, borderColor: lit ? c.pink : c.line, backgroundColor: lit ? c.pink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.93 : lit ? 1.06 : 1 }] })}>
+            <Face level={s} size={30} color={c.ink} />
           </Pressable>
         );
       })}
