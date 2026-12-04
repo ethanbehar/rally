@@ -380,7 +380,7 @@ export default function Home() {
           </Pressable>
         ))}
         {(town ? [] : checkins).map((i) => (
-          <CheckInCard key={i.event.id} e={i.event} onAnswer={async (going) => {
+          <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {
             setAnswered({ ...answered, [i.event.id]: true });
             try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? "you're going" : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
           }} />

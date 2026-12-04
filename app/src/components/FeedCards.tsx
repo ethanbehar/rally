@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
 import { peekOrg } from "./OrgPeek";
+import { OrgBanner } from "./OrgBanner";
 import { SignUpSheet } from "./SignUpSheet";
 import { maybeAskNotify } from "./NotifyPrompt";
 import { MapWindow } from "./MiniMap";
@@ -507,23 +508,40 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
 /** "still going?" check-in for something you saved that starts soon. */
 const ART = { borderRadius: 14, paddingVertical: 13, paddingHorizontal: 14 } as const;
 
-export function CheckInCard({ e, onAnswer }: { e: EventRow; onAnswer: (going: boolean) => void }) {
+export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (going: boolean) => void; onMenu?: () => void }) {
   const c = useColors();
-  const btn = { flex: 1, height: 36, borderRadius: 10, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const [on, setOn] = useState<0 | 1 | 2>(0);
+  const host = e.org?.name ?? e.host?.full_name ?? null;
+  const answer = (yes: boolean) => { if (on) return; setOn(yes ? 1 : 2); setTimeout(() => onAnswer(yes), 320); };
+  const btn = (yes: boolean) => {
+    const lit = on === (yes ? 1 : 2);
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)}
+        style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: lit || (yes && !on) ? c.ink : c.line, backgroundColor: lit ? c.ink : yes && !on ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
+        {yes ? <Icon name="check" size={14} color={c.bg} stroke={2.6} /> : null}
+        <T size={14} weight="bold" color={yes || lit ? c.bg : c.ink}>{yes ? "still going" : "can't make it"}</T>
+      </Pressable>
+    );
+  };
   return (
-    // the app's own cards give under your finger like any post; this one opens the event
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} style={{ padding: 14, paddingTop: 12, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-      <Row>
-        {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 50, height: 50, borderRadius: 12 }} /> : <View style={{ width: 50, height: 50, borderRadius: 12, backgroundColor: c.blue }} />}
-        <View style={{ flex: 1, gap: 1 }}>
-          <T size={15} weight="bold" lines={1}>still going to <Name>{e.title}</Name>?</T>
-          <T size={12.5} weight="regular" color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
+    // a quick check before something you saved starts: who's putting it on, when, and one tap. hold it for more
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ padding: 12, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+      <Row gap={12} style={{ alignItems: "flex-start" }}>
+        <View style={{ width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
+          {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org as any) ?? null} />}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          {host ? (
+            <Pressable accessibilityLabel={`About ${host}`} hitSlop={4} onPress={() => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`))} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: -4, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 8, backgroundColor: pressed ? c.soft : "transparent" })}>
+              {e.org ? <Avatar name={e.org.name} path={(e.org as any).logo_path} size={16} square bg={(e.org as any).color} /> : <Avatar name={host} path={e.host?.avatar_path} size={16} />}
+              <T size={12.5} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{host}</T>
+            </Pressable>
+          ) : null}
+          <T size={16.5} weight="display" asis lines={1}>{e.title}</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>still going? · {when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
         </View>
       </Row>
-      <Row gap={8}>
-        <Pressable accessibilityRole="button" onPress={() => onAnswer(true)} style={({ pressed }) => [btn, { backgroundColor: c.ink, borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><Icon name="check" size={14} color={c.bg} stroke={2.6} /><T size={13} weight="bold" color={c.bg}>yes</T></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onAnswer(false)} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" }]}><T size={13} weight="bold">no</T></Pressable>
-      </Row>
+      <Row gap={8}>{btn(true)}{btn(false)}</Row>
     </Bounce>
   );
 }

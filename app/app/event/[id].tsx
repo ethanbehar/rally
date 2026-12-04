@@ -210,6 +210,15 @@ export default function EventScreen() {
             <T size={13.5} weight="bold" asis>what's next from {host}</T><Icon name="chevron" size={11} color={c.ink} stroke={2.6} />
           </Pressable>
         </View>
+      ) : mine === "saved" && !started && new Date(e.starts_at).getTime() - Date.now() < 24 * 3600e3 ? (
+        // saved and it's soon: the same quick question as the home card
+        <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+          <T size={15} weight="black">still going?</T>
+          <Row gap={8}>
+            <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 21, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="check" size={14} color={c.bg} stroke={2.6} /><T size={14} weight="bold" color={c.bg}>still going</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={14} weight="bold">can't make it</T></Pressable>
+          </Row>
+        </View>
       ) : (
       <Row gap={8}>
         <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
