@@ -12,6 +12,7 @@ import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
 import { RailItem, RailOrgs, useOrgOrder } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
 import { useBoardNew } from "@/lib/boardSeen";
+import { SpacesSheet } from "@/components/SpacesSheet";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
 import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -81,6 +82,7 @@ export default function Social() {
   const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
   const [runOpen, setRunOpen] = useState(false);
   const [railAdd, setRailAdd] = useState(false);
+  const [spacesOpen, setSpacesOpen] = useState(false);
   const [waved, setWaved] = useState<Record<string, boolean>>({});
   const folders = useChatFolders();
   const [openFolder, setOpenFolder] = useState<string | null>(null);
@@ -142,6 +144,11 @@ export default function Social() {
   const lookAt = (orgId: string) => setSeenOrg((m) => { const n = { ...m, [orgId]: new Date().toISOString() }; AsyncStorage.setItem("rally.orgSeen", JSON.stringify(n)).catch(() => {}); return n; });
   useEffect(() => { if (space) lookAt(space); }, [space, all.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const boardNewIn = useBoardNew();
+  // orgs you haven't opened in two weeks (and that have nothing for you) tuck under "N more" at the bottom of the
+  // strip. if that's every org, nothing tucks: the strip just shows them all
+  const [moreOpen, setMoreOpen] = useState(false);
+  const STALE = 14 * 864e5;
+  const isStale = (id: string) => !!seenOrg[id] && Date.now() - new Date(seenOrg[id]).getTime() > STALE && !mentionsIn(id) && !newIn(id) && space !== id;
   const newIn = (orgId: string) => boardNewIn(orgId) > 0 || all.some((t) => t.org_id === orgId && t.unread && (!seenOrg[orgId] || t.last_message_at > seenOrg[orgId]));
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
   // a first message from someone you don't know (the server decides who that is) waits here until you answer it
@@ -296,9 +303,27 @@ export default function Social() {
             </View>, `Class of ${incYY}, incoming students`) : null}
           {railItem("home", false, all.filter((t) => t.home_id && t.unread).length, () => router.push("/home-space"),
             <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: hasHome ? c.pink : c.card, borderWidth: hasHome ? 0 : 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={21} color={hasHome ? c.pinkInk : c.muted2} /></View>, "Where you live")}
-          <RailOrgs orgs={orgList.map((m: any) => m.org)} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={setOrgOrder} refCode={(me.data as any)?.ref_code}
+          {(() => {
+            const allO = orgList.map((m: any) => m.org);
+            const stale = allO.filter((o: any) => isStale(o.id));
+            const tuck = stale.length && stale.length < allO.length;
+            const shown = tuck && !moreOpen ? allO.filter((o: any) => !isStale(o.id)) : allO;
+            return (
+              <>
+          <RailOrgs orgs={shown} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data as any)?.ref_code}
             onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
-          <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
+          {tuck ? (
+            <Pressable accessibilityLabel={moreOpen ? "Show fewer orgs" : `${stale.length} more orgs`} onPress={() => setMoreOpen(!moreOpen)} style={({ pressed }) => ({ alignItems: "center", gap: 1, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
+              <View style={{ transform: [{ rotate: moreOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
+              <T size={12} weight="bold" color={c.muted2}>{moreOpen ? "less" : `${stale.length} more`}</T>
+            </Pressable>
+          ) : null}
+              </>
+            );
+          })()}
+          <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 90)}>
+            <View style={{ width: 50, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: c.dimPink, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
+          </RailItem>
         </ScrollView>
         {/* the title stays put while the chats scroll under it */}
         <View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden" }}>
@@ -477,15 +502,23 @@ export default function Social() {
           </>
         ) : null}
       </Sheet>
-      <Sheet open={railAdd} onClose={() => setRailAdd(false)} title="add to social">
-        <ActionList items={[
-          { label: "find an org to join", icon: "search", onPress: () => { setRailAdd(false); router.push("/campus?seg=orgs"); } },
-          { label: "start an org", icon: "plus", onPress: () => { setRailAdd(false); router.push("/org/new"); } },
-          { label: "your class space", icon: "cap", onPress: () => { setRailAdd(false); router.push("/class"); } },
-          { label: "where you live", icon: "home", onPress: () => { setRailAdd(false); router.push("/home-space"); } },
-          { label: "friends and requests", icon: "addfriend", onPress: () => { setRailAdd(false); router.push("/friends"); } },
-        ]} />
+      <Sheet open={railAdd} onClose={() => setRailAdd(false)}>
+        <View>
+          {([
+            ["new group chat", "people", () => setPicker(true)],
+            ["find an org", "search", () => router.push("/campus?seg=orgs")],
+            ["your spaces", "home", () => setSpacesOpen(true)],
+            ["start an org", "plus", () => router.push("/org/new")],
+          ] as [string, any, () => void][]).map(([label, icon, run], i) => (
+            <Pressable key={label} onPress={() => { setRailAdd(false); setTimeout(run, 220); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingHorizontal: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+              <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>
+              <T size={16.5} weight="semi" style={{ flex: 1 }}>{label}</T>
+              <Icon name="chevron" size={13} color={c.muted} />
+            </Pressable>
+          ))}
+        </View>
       </Sheet>
+      <SpacesSheet open={spacesOpen} onClose={() => setSpacesOpen(false)} onOpenOrg={(id) => setSpace(id)} />
       <Sheet open={runOpen} onClose={() => setRunOpen(false)} title="orgs you run">
         {run.map((m: any) => {
           const go = (path: string) => { setRunOpen(false); router.push(path as never); };
