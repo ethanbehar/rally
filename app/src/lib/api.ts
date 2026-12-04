@@ -358,6 +358,9 @@ export async function createEvent(e: Partial<EventRow> & { title: string; starts
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();
   return check(await supabase.from("events").insert({ ...e, school_id: p!.school_id, created_by: me_, host_user_id: e.org_id ? null : me_ }).select().single());
 }
+export async function eventUpdatesFor(eventId: string) {
+  return ((await supabase.from("event_updates").select("id, body, created_at").eq("event_id", eventId).order("created_at", { ascending: false }).limit(10)).data ?? []) as { id: string; body: string; created_at: string }[];
+}
 export async function postEventUpdate(eventId: string, body: string) {
   check(await supabase.from("event_updates").insert({ event_id: eventId, body, created_by: await uid() }));
 }

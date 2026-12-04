@@ -7,7 +7,8 @@ import { useColors } from "@/lib/theme";
 
 export type CommentsFor = { type: "event" | "post" | "task" | "pin"; id: string; title?: string | null; by?: string | null; byPath?: string | null; body?: string | null };
 let opener: ((x: CommentsFor) => void) | null = null;
-export const openComments = (x: CommentsFor) => opener?.(x);
+/** false when no popup is mounted (a page opened straight from a link): the caller shows comments in place */
+export const openComments = (x: CommentsFor) => { if (!opener) return false; opener(x); return true; };
 
 export function CommentsHost() {
   const c = useColors();

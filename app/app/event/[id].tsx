@@ -16,7 +16,7 @@ import { QR } from "@/components/QR";
 import { QRBig } from "@/components/QRBig";
 import { Rich } from "@/components/Rich";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX } from "@/components/ui";
-import { useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks } from "@/hooks/data";
+import { useComments, useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
@@ -25,6 +25,8 @@ import { Clip } from "@/components/Clip";
 import { EventSchedule } from "@/components/EventSchedule";
 import { SignUpSheet } from "@/components/SignUpSheet";
 import { RateThumbs } from "@/components/RateThumbs";
+import { openComments } from "@/components/CommentsSheet";
+import { ago } from "@/lib/format";
 import { maybeAskNotify } from "@/components/NotifyPrompt";
 import { useColors } from "@/lib/theme";
 
@@ -46,7 +48,10 @@ export default function EventScreen() {
   const isHost = useIsEventHost(id);
   const threads = useThreads();
   const blocks = useClassBlocks();
-  const toRateQ = useQuery({ queryKey: ["eventToRate"], queryFn: api.eventToRate, staleTime: 60_000 });
+  const updates = useQuery({ queryKey: ["eventUpdates", id], queryFn: () => api.eventUpdatesFor(id), enabled: !!id });
+  const [allUpd, setAllUpd] = useState(false);
+  const [inlineC, setInlineC] = useState(false);
+  const comments = useComments("event", id);
   const went = useQuery({ queryKey: ["eventFeedback", id], queryFn: () => api.eventFeedbackTotals(id), enabled: !!id });
   const [shareOpen, setShareOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -166,15 +171,36 @@ export default function EventScreen() {
           <Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
         </Pressable>}
       </View>
+      {/* what it is, right under when and where */}
+      {e.description ? <Rich text={e.description} size={15} /> : null}
+      {/* updates from the host: the newest one, small, with the rest a tap away */}
+      {(updates.data ?? []).length ? (
+        <View style={{ gap: 8, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: c.rose }}>
+          {(allUpd ? updates.data! : updates.data!.slice(0, 1)).map((u) => (
+            <View key={u.id} style={{ gap: 1 }}>
+              <Row gap={6}><Icon name="megaphone" size={12} color={c.roseInk} /><T size={12} weight="bold" color={c.roseInk} asis>update from {host} · {ago(u.created_at)}</T></Row>
+              <T size={14.5} asis>{u.body}</T>
+            </View>
+          ))}
+          {updates.data!.length > 1 ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setAllUpd(!allUpd)}>{allUpd ? "show less" : `${updates.data!.length - 1} earlier ${updates.data!.length === 2 ? "update" : "updates"}`}</T> : null}
+        </View>
+      ) : null}
       {ended ? (
         <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           {mine === "going" || myRow?.checked_in_at ? (
             <>
               <Row gap={8}>
                 <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
-                {toRateQ.data?.id === e.id ? <T size={15} weight="black">how was it?</T> : <T size={13} color={c.muted2}>thanks for coming</T>}
+                <T size={15} weight="black">{myRating.data ? "thanks · that helps" : "how was it?"}</T>
               </Row>
-              {toRateQ.data?.id === e.id ? <RateThumbs onRate={async (s2) => { try { await api.howWasIt(e.id, s2); toast(s2 === 3 ? "glad it was good" : "thanks · that helps"); qcEv.setQueryData(["eventToRate"], null); toRateQ.refetch(); } catch (er) { toast(friendlyError(er)); } }} /> : null}
+              {!myRating.data && !canEdit ? <RateThumbs onRate={async (s2) => { try { await api.howWasIt(e.id, s2); myRating.refetch(); qcEv.setQueryData(["eventToRate"], null); qcEv.invalidateQueries({ queryKey: ["eventToRate"] }); } catch (er) { toast(friendlyError(er)); } }} /> : null}
+              {myRating.data && myRating.data >= 4 ? <Button small kind="soft" label="want to help with the next one?" onPress={async () => {
+                try {
+                  if (e.org_id) await api.writeToOrg(e.org_id, `i went to ${e.title} and i'd like to help with the next one`);
+                  else if (e.host_user_id) await api.sendMessage(await api.startDm(e.host_user_id), `i went to ${e.title} and i'd like to help with the next one`);
+                  toast("sent · the hosts will reach out");
+                } catch (er) { toast(friendlyError(er)); }
+              }} /> : null}
             </>
           ) : (
             <View style={{ gap: 2 }}><T size={15} weight="black">this one's over</T><T size={13} color={c.muted2} asis>{host} puts on more · follow along so you catch the next one</T></View>
@@ -246,7 +272,6 @@ export default function EventScreen() {
           </Pressable>
         </Row>
       </View>
-      {e.description ? <Card style={{ borderRadius: 14 }}><Row gap={7}><Icon name="megaphone" size={14} color={c.ink} /><T size={13.5} weight="bold">from the host</T></Row><Rich text={e.description} size={14.5} /></Card> : null}
       {vote.data ? (() => {
         const v = vote.data!;
         const total = v.results ? v.results.reduce((a, b) => a + b, 0) : 0;
@@ -272,31 +297,6 @@ export default function EventScreen() {
       {checkinOpen && !canEdit ? (
         myRow?.checked_in_at ? <Card><Row><Icon name="check" color={c.money} /><T size={15} weight="black">you're checked in</T></Row></Card>
           : <Button kind="ink" icon="check" label="check in" onPress={() => setCheckOpen(true)} />
-      ) : null}
-      {started && !canEdit && (mine === "going" || myRow?.checked_in_at) ? (
-        <Card>
-          <T size={14} weight="black">{myRating.data ? "thanks · that helps" : "how was it?"}</T>
-          {/* three plain answers, no stars */}
-          <Row gap={8}>
-            {([[3, "loved it", c.pink, 5], [2, "it was ok", c.butter, 3], [1, "not for me", c.soft, 1]] as [1 | 2 | 3, string, string, number][]).map(([sc, l, bg, stars]) => {
-              const on = myRating.data === stars || (stars === 5 && myRating.data === 4) || (stars === 1 && myRating.data === 2);
-              return (
-                <Pressable key={l} disabled={!!myRating.data} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={async () => { try { await api.howWasIt(e.id, sc); myRating.refetch(); qcEv.invalidateQueries({ queryKey: ["eventToRate"] }); } catch (er) { toast(friendlyError(er)); } }}
-                  style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: 10, backgroundColor: bg, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : "transparent", opacity: myRating.data && !on ? 0.45 : pressed ? 0.75 : 1 })}>
-                  <T size={13} weight="bold">{l}</T>
-                </Pressable>
-              );
-            })}
-          </Row>
-          <T size={12} color={c.muted2}>the host only sees totals, never who said what</T>
-          {myRating.data && myRating.data >= 4 ? <Button small kind="soft" label="want to help with the next one?" onPress={async () => {
-            try {
-              if (e.org_id) await api.writeToOrg(e.org_id, `i went to ${e.title} and i'd like to help with the next one`);
-              else if (e.host_user_id) await api.sendMessage(await api.startDm(e.host_user_id), `i went to ${e.title} and i'd like to help with the next one`);
-              toast("sent · the hosts will reach out");
-            } catch (er) { toast(friendlyError(er)); }
-          }} /> : null}
-        </Card>
       ) : null}
       {canEdit && e.signup_required ? <HostSignups eventId={e.id} /> : null}
       {canEdit ? (
@@ -339,16 +339,35 @@ export default function EventScreen() {
           ))}
         </Card>
       ) : null}
-      {toComments ? null : <Comments type="event" id={e.id} />}
+      {inlineC && !toComments ? <Comments type="event" id={e.id} /> : null}
+      {/* questions and comments live in their own popup; here, one clear way in */}
+      {(() => {
+        const list = (comments.data ?? []) as any[];
+        const last = list[list.length - 1];
+        return (
+          <Pressable accessibilityRole="button" onPress={() => { if (!openComments({ type: "event", id: e.id, title: e.title, by: host, body: null })) setInlineC(true); }} style={({ pressed }) => ({ padding: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, gap: 8 })}>
+            <Row gap={8}>
+              <Icon name="chat" size={18} color={c.ink} />
+              <T size={15.5} weight="black" style={{ flex: 1 }}>{list.length ? `${list.length} ${list.length === 1 ? "comment" : "comments"}` : ended ? "comments" : "questions? ask here"}</T>
+              <Icon name="chevron" size={13} color={c.muted} />
+            </Row>
+            {last ? <Row gap={8}><Avatar name={last.author?.full_name ?? "?"} path={last.author?.avatar_path} size={24} /><T size={14} asis lines={2} style={{ flex: 1 }}><T size={14} weight="bold" asis>{(last.author?.full_name ?? "").split(" ")[0]} </T>{last.body}</T></Row>
+              : <T size={13} color={c.muted2}><T size={13} color={c.muted2}>{ended ? "how it went, photos, shout-outs" : "is it free, can i bring a friend, where exactly"} · </T><T size={13} color={c.muted2} asis>{host}</T> sees these</T>}
+          </Pressable>
+        );
+      })()}
       <QRBig open={!!qrBig} onClose={() => setQrBig(null)} title={e.title}
         value={qrBig === "door" && code ? `https://${domain}/event/${e.id}?code=${code}` : `https://${domain}/e/${e.id}`}
         sub={qrBig === "door" ? "scan to check in" : "scan to see it on rally"} />
       <SignUpSheet event={e} open={signOpen} onClose={() => { setSignOpen(false); people.refetch(); }} />
       <Sheet open={more} onClose={() => setMore(false)}>
         <ActionList items={[
-          { label: "add to my calendar", icon: "cal" as const, onPress: () => { setMore(false); setCal(true); } },
-          // for a slide at a meeting or a printed flyer: scanning it opens the event, where they can save it
-          { label: "qr code for this event", icon: "qr" as const, onPress: () => { setMore(false); setQrBig("link"); } },
+          ...(ended ? [] : [
+            { label: "add to my calendar", icon: "cal" as const, onPress: () => { setMore(false); setCal(true); } },
+            // for a slide at a meeting or a printed flyer: scanning it opens the event, where they can save it
+            { label: "qr code for this event", icon: "qr" as const, onPress: () => { setMore(false); setQrBig("link"); } },
+          ]),
+          ...(ended ? [{ label: "see the recap album", icon: "camera" as const, onPress: () => { setMore(false); router.push(`/recap/${e.id}`); } }] : []),
           { label: "report", icon: "flag" as const, danger: true, onPress: () => { setMore(false); setRep(true); } },
         ]} />
         {/* how the link has done (shown to whoever can see it) */}
