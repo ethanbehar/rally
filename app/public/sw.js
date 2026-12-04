@@ -67,7 +67,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
+    // Sprints (the to-do app) has its own worker and offline copy
+    if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js" || url.pathname.startsWith("/sprints")) return;
     if (req.mode === "navigate") { if (!url.searchParams.has("code") && !url.hash.includes("access_token")) e.respondWith(page(e)); return; }
     if (STATIC.test(url.pathname)) e.respondWith(fromPhone(req, SHELL));
     return;

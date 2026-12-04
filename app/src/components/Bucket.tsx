@@ -1,13 +1,42 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Linking, Platform, Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TOWN, TOWN_INK } from "@/components/Local";
 import { Row, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
+
+// the list borrows Sprints' look (our to-do app): quiet white cards, a square gold check, and a way to get the full app
+const GOLD = "#C4A25E";
+const openSprints = () => { if (Platform.OS === "web") window.location.href = "/sprints/"; else Linking.openURL(`https://${process.env.EXPO_PUBLIC_DOMAIN}/sprints/`); };
+export function Check({ on, size = 19 }: { on: boolean; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: 5, borderWidth: on ? 0 : 1.5, borderColor: "rgba(55,53,47,0.45)", backgroundColor: on ? GOLD : "transparent", alignItems: "center", justifyContent: "center" }}>
+      {on ? <Icon name="check" size={size * 0.6} color="#fff" stroke={3} /> : null}
+    </View>
+  );
+}
+function Runner({ size = 15 }: { size?: number }) {
+  return <Image source={{ uri: (Platform.OS === "web" ? "" : `https://${process.env.EXPO_PUBLIC_DOMAIN}`) + "/sprints/icon-192.png" }} style={{ width: size + 7, height: size + 7, borderRadius: (size + 7) / 2 }} contentFit="cover" />;
+}
+/** The way out to Sprints, for people who want their own lists. */
+export function GetSprints({ compact }: { compact?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel="Get Sprints, our to-do app" onPress={openSprints} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: compact ? 10 : 12, borderRadius: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Runner size={compact ? 15 : 18} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T size={compact ? 13.5 : 14.5} weight="bold">make your own lists</T>
+        <T size={12} color={c.muted2} asis>Sprints, our to-do app · free</T>
+      </View>
+      <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 8, backgroundColor: GOLD, justifyContent: "center" }}><T size={12.5} weight="bold" color="#fff">get it</T></View>
+    </Pressable>
+  );
+}
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase();
 
@@ -23,13 +52,12 @@ export function BucketList() {
   const add = async (label: string, place?: string | null) => { if (label.trim().length < 2) return; try { await api.addBucket(label, place); setText(""); refresh(); } catch (e) { toast(friendlyError(e)); } };
   const todo = (list.data ?? []).filter((b) => !b.done_at), done = (list.data ?? []).filter((b) => b.done_at);
   const row = (b: api.BucketItem) => (
-    <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done_at }} accessibilityLabel={b.label} onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); refresh(); if (!b.done_at) toast("crossed off"); } catch (e) { toast(friendlyError(e)); } }}
-        style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: b.done_at ? TOWN : c.line, backgroundColor: b.done_at ? TOWN : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {b.done_at ? <Icon name="check" size={13} color="#fffdf6" stroke={3} /> : null}
+    <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 46, paddingHorizontal: 12, borderRadius: 8, backgroundColor: c.card, shadowColor: "#0f0f0f", shadowOpacity: 0.07, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, borderWidth: 1, borderColor: c.div }}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done_at }} accessibilityLabel={b.label} hitSlop={8} onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); refresh(); if (!b.done_at) toast("crossed off"); } catch (e) { toast(friendlyError(e)); } }}>
+        <Check on={!!b.done_at} />
       </Pressable>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={15} weight="bold" asis lines={2} style={b.done_at ? { textDecorationLine: "line-through", opacity: 0.6 } : undefined}>{b.label}</T>
+        <T size={15} weight="semi" asis lines={2} style={b.done_at ? { textDecorationLine: "line-through", opacity: 0.55 } : undefined}>{b.label}</T>
         {b.done_at ? <T size={12} color={c.muted2}>done {day(b.done_at)}</T> : null}
       </View>
       <Pressable accessibilityLabel="Remove" hitSlop={8} onPress={async () => { try { await api.dropBucket(b.id); refresh(); } catch (e) { toast(friendlyError(e)); } }}><Icon name="close" size={12} color={c.muted} stroke={2.6} /></Pressable>
@@ -37,11 +65,11 @@ export function BucketList() {
   );
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingLeft: 14, paddingRight: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line }}>
-        <Icon name="plus" size={16} color={c.muted2} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingLeft: 10, paddingRight: 6, borderRadius: 8, backgroundColor: c.soft }}>
+        <View style={{ width: 19, height: 19, borderRadius: 5, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.muted2} stroke={2.4} /></View>
         <TextInput accessibilityLabel="Add to your bucket list" value={text} onChangeText={(v) => setText(v.slice(0, 60))} onSubmitEditing={() => add(text)} placeholder="add your own · e.g. go skydiving" placeholderTextColor={c.ph} returnKeyType="done"
           style={{ flex: 1, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
-        {text.trim().length > 1 ? <Pressable onPress={() => add(text)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable> : null}
+        {text.trim().length > 1 ? <Pressable onPress={() => add(text)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 8, backgroundColor: GOLD, justifyContent: "center" }}><T size={13} weight="bold" color="#fff">add</T></Pressable> : null}
       </View>
       {todo.map(row)}
       {!todo.length && !done.length ? <T size={13.5} color={c.muted2} style={{ paddingHorizontal: 4 }}>nothing on it yet · add your own or grab an idea below</T> : null}
@@ -63,6 +91,7 @@ export function BucketList() {
           {done.map(row)}
         </View>
       ) : null}
+      <View style={{ marginTop: 10 }}><GetSprints /></View>
     </View>
   );
 }
@@ -87,13 +116,14 @@ export function BucketCard({ userId, own, boxed }: { userId: string; own?: boole
         <Row key={b.id} gap={10} style={{ minHeight: 30 }}>
           <Pressable disabled={!own} accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done_at }} accessibilityLabel={b.label}
             onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); qc.invalidateQueries({ queryKey: ["bucket"] }); if (!b.done_at) toast("crossed off"); } catch (e) { toast(friendlyError(e)); } }}
-            style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: b.done_at ? TOWN : c.line, backgroundColor: b.done_at ? TOWN : "transparent", alignItems: "center", justifyContent: "center" }}>
-            {b.done_at ? <Icon name="check" size={11} color="#fffdf6" stroke={3} /> : null}
+            hitSlop={6}>
+            <Check on={!!b.done_at} size={18} />
           </Pressable>
           <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{b.label}</T>
           {b.done_at ? <T size={11.5} color={TOWN_INK}>{day(b.done_at)}</T> : null}
         </Row>
       )) : <T size={13.5} color={c.muted2}>places and things you want to do while you're here. add some</T>}
+      {own ? <GetSprints compact /> : null}
     </View>
   );
 }

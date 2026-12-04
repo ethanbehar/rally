@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
 import { WentHost, coverOf, useAskPhoto } from "@/components/Activities";
+import { Check, GetSprints } from "@/components/Bucket";
 import { Icon } from "@/components/Icon";
 import { Loading, Row, Screen, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
@@ -64,17 +65,17 @@ function List() {
     const pic = coverOf(it);
     const crossed = !!it.done_at;
     return (
-      <View key={it.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 8, paddingLeft: 10, borderRadius: 16,
-        backgroundColor: own ? c.butter : c.card, borderWidth: own ? 1.5 : 1, borderStyle: own ? "dashed" : "solid", borderColor: own ? "rgba(138,90,18,0.25)" : c.div, opacity: crossed ? 0.6 : 1 }}>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: crossed }} accessibilityLabel={crossed ? `Put ${it.label} back on your list` : `Cross off ${it.label}`} hitSlop={8} onPress={() => cross(it)}
-          style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: crossed ? TOWN : c.line, backgroundColor: crossed ? TOWN : "transparent", alignItems: "center", justifyContent: "center" }}>
-          {crossed ? <Icon name="check" size={14} color="#fffdf6" stroke={3} /> : null}
+      // Sprints' look: quiet white cards with a hairline and soft shadow, a square gold check; your own ideas in its pale yellow
+      <View key={it.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, padding: 8, paddingLeft: 12, borderRadius: 8,
+        backgroundColor: own ? "#EEE3C6" : c.card, borderWidth: own ? 0 : 1, borderColor: c.div, shadowColor: "#0f0f0f", shadowOpacity: own ? 0 : 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, opacity: crossed ? 0.6 : 1 }}>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: crossed }} accessibilityLabel={crossed ? `Put ${it.label} back on your list` : `Cross off ${it.label}`} hitSlop={10} onPress={() => cross(it)}>
+          <Check on={crossed} size={20} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <T size={15.5} weight="bold" asis lines={2} style={crossed ? { textDecorationLine: "line-through" } : undefined}>{it.label}</T>
+          <T size={15} weight="semi" asis lines={2} style={crossed ? { textDecorationLine: "line-through" } : undefined}>{it.label}</T>
           {own ? (
             <Row gap={8}>
-              <T size={12} weight="bold" color={c.butterInk}>your idea</T>
+              <T size={12} weight="bold" color="#6b5428">your idea</T>
               {!crossed && !suggested[it.id] ? <T size={12} weight="bold" color={c.muted2} onPress={async () => { try { await api.suggestIdea(it.label); setSuggested((s) => ({ ...s, [it.id]: true })); toast("sent · if others would like it too, we'll add it for everyone"); } catch { toast("already sent"); } }}>suggest it to everyone</T> : null}
               {suggested[it.id] ? <T size={12} color={c.muted2}>suggested</T> : null}
             </Row>
@@ -82,7 +83,7 @@ function List() {
             <T size={12.5} color={c.muted2} asis lines={1}>{[it.kind === "place" ? it.area : null, it.friends ? `${it.friends} ${it.friends === 1 ? "friend has" : "friends have"} been` : null].filter(Boolean).join(" · ")}</T>
           )}
         </View>
-        {pic ? <View style={{ width: 52, height: 52, borderRadius: 12, overflow: "hidden", backgroundColor: TOWN_FILL }}><Image source={{ uri: pic }} style={{ flex: 1 }} contentFit="cover" /></View> : null}
+        {pic ? <View style={{ width: 44, height: 44, borderRadius: 6, overflow: "hidden", backgroundColor: TOWN_FILL }}><Image source={{ uri: pic }} style={{ flex: 1 }} contentFit="cover" /></View> : null}
         {!crossed ? <Pressable accessibilityLabel={`Take ${it.label} off your list`} hitSlop={8} onPress={() => drop(it)} style={{ padding: 4 }}><Icon name="close" size={12} color={c.muted} stroke={2.6} /></Pressable> : null}
       </View>
     );
@@ -141,6 +142,7 @@ function List() {
             </>
           ) : null}
           <Pressable onPress={() => router.push("/passport")}><T size={13} weight="bold" color={TOWN_INK}>everything you've done is on your passport ›</T></Pressable>
+          <GetSprints />
         </>
       )}
 

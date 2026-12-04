@@ -1,0 +1,14 @@
+{
+  "name": "Sprints",
+  "short_name": "Sprints",
+  "description": "A to-do list that stays out of your way.",
+  "start_url": "/sprints/",
+  "scope": "/sprints/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/sprints/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/sprints/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
