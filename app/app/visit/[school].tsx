@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/site/PageHead";
 import { Image } from "expo-image";
 import { useSiteScroll } from "@/lib/siteScroll";
 import { LinearGradient } from "expo-linear-gradient";
@@ -69,6 +70,8 @@ export default function Visit() {
   return (
     // an ordinary web page (the document scrolls, so a phone's browser bars tuck away): see the [data-site] rules
     <View {...({ dataSet: { site: "1" } } as object)} style={{ backgroundColor: c.bg }}>
+      {/* a live look-around page: its content loads in the browser, so it stays out of search (the clubs pages are the indexed ones) */}
+      <PageHead title={`What's happening at ${String(school ?? "").toUpperCase()}`} desc="A look at events and clubs on Rally." path={`/visit/${school}`} noindex />
       {/* the top: kraft paper, like the rest of the website */}
       <View style={{ backgroundColor: KRAFT, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 46 }}>
         <View style={[wide, { gap: 26 }]}>

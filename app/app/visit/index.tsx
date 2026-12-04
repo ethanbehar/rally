@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/site/PageHead";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -16,6 +17,7 @@ export default function PickSchool() {
   const list = (schools.data ?? []).filter((s) => !q.trim() || (s.name + " " + s.short_name).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 60, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
+      <PageHead title="Look around Rally" desc="See what's happening at a school on Rally before you sign in." path="/visit" />
       <View style={{ width: "100%", maxWidth: 520, gap: 14 }}>
         <T size={16} weight="black" onPress={() => router.push("/welcome")}>rally</T>
         <T size={34} weight="display">{add ? "add a school" : "pick a school"}</T>

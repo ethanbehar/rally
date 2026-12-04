@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/site/PageHead";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -99,6 +100,7 @@ export default function Join() {
   const card = { borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 16, gap: 8 } as const;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 54, paddingBottom: 90 }} keyboardShouldPersistTaps="handled">
+      <PageHead title="Join Rally" desc="Sign in to Rally with your school email. Students only, at RPI and NYU." path="/join" />
       <View style={{ width: "100%", maxWidth: 560, gap: 16 }}>
         <Row gap={8}><Logo height={34} /><T size={22} weight="display" onPress={() => router.push("/welcome")}>rally</T></Row>
         {loading ? <Loading /> : joined && st ? (

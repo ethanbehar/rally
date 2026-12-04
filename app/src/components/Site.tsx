@@ -1,3 +1,5 @@
+import { usePathname } from "expo-router";
+import { PageHead } from "./site/PageHead";
 // The public website's frame: top navigation and footer shared by every signed-out page.
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -65,13 +67,17 @@ export function SiteFooter() {
 /** A full public page: gradient header with the nav and a title, content, footer. */
 export function SitePage({ title, lead, children, wide }: { title: string; lead?: string; children: ReactNode; wide?: boolean }) {
   const c = useColors();
+  const path = usePathname();
   // on the website: the kraft-paper wall with the title on it, then the page on paper (see components/site)
   if (Platform.OS === "web") return (
+    <>
+    <PageHead title={title.charAt(0).toUpperCase() + title.slice(1)} desc={lead ?? undefined} path={path} />
     <SiteShell head={<header className="pagehead"><h1>{title}</h1>{lead ? <p>{lead}</p> : null}</header>}>
       <div className="wrap" style={{ paddingTop: 56, paddingBottom: 90 }}>
         <View {...({ dataSet: { selectable: "1" } } as object)} style={{ width: "100%", maxWidth: wide ? 1132 : 760, gap: 30 }}>{children}</View>
       </div>
     </SiteShell>
+    </>
   );
   return (
     <ScrollView {...({ dataSet: { selectable: "1" } } as object)} style={{ backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1 }}>

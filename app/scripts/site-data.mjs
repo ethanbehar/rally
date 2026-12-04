@@ -23,7 +23,7 @@ const today = new Date().toISOString().slice(0, 10);
 const pages = ["/", "/features", "/for-orgs", "/for-businesses", "/visit", "/schools", "/clubs", "/join", "/safety", "/about", "/contact", "/support", "/privacy", "/terms"];
 for (const s of schools) {
   const k = s.short.toLowerCase();
-  pages.push(`/clubs/${k}`, `/clubs/${k}/greek-life`, `/visit/${k}`);
+  pages.push(`/clubs/${k}`, `/clubs/${k}/greek-life`);
   for (const c of s.clubs) pages.push(`/clubs/${k}/${c.slug}`);
 }
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`;

@@ -1,4 +1,4 @@
-import Head from "expo-router/head";
+import { PageHead } from "./PageHead";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { SiteShell, Go } from "./SiteChrome.web";
@@ -15,7 +15,7 @@ export default function Schools() {
   const open = d?.open ?? [];
   return (
     <>
-      <Head><title>schools on rally</title><meta property="og:title" content="schools on rally" /><meta name="description" content="Every campus on Rally, and the schools that are next." /></Head>
+      <PageHead title="Schools on Rally" desc="Every campus on Rally, and the schools that are next." path="/schools" />
       <SiteShell head={<header className="pagehead"><h1>schools on rally</h1><p>{d ? `${open.length} ${open.length === 1 ? "campus" : "campuses"} open${d.waiting.length ? `, and ${d.waiting.length} more ${d.waiting.length === 1 ? "school" : "schools"} with students on the list` : ""}.` : "every campus on rally, and the ones that are next."}</p></header>}>
         <div className="wrap" style={{ paddingTop: 56, paddingBottom: 90, maxWidth: 900 }}>
           <h2 style={{ fontSize: 34, marginBottom: 16 }}>open now</h2>
