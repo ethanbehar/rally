@@ -56,7 +56,9 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
   );
   const link = () => `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${ch!.id}`;
   const rows: [string, IconName, () => void, boolean?][] = [
-    ...(ch?.unread ? [["mark as read", "check", async () => { onClose(); try { await api.markRead(ch!.id); done(); } catch (e) { toast(friendlyError(e)); } }] as [string, IconName, () => void]] : []),
+    ch?.unread
+      ? ["mark as read", "check", async () => { onClose(); try { await api.markRead(ch!.id); done(); } catch (e) { toast(friendlyError(e)); } }] as [string, IconName, () => void]
+      : ["mark unread", "eye", async () => { onClose(); try { await api.markUnread(ch!.id); done(); } catch (e) { toast(friendlyError(e)); } }] as [string, IconName, () => void],
     ["copy link", "link", async () => { onClose(); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(link()); toast("link copied"); } else await Share.share({ message: link() }); } catch { toast("couldn't copy the link"); } }],
     ...(o ? [["open " + o.name, "layers", () => { onClose(); router.push(`/org/${o.id}`); }] as [string, IconName, () => void]] : []),
     ...(officer ? [["rename channel", "edit", () => { setName(ch?.name ?? ""); setRenaming(true); }] as [string, IconName, () => void]] : []),

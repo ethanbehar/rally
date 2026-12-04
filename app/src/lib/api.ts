@@ -501,6 +501,11 @@ export const startDm = async (other: string, aboutTask?: string) => check(await 
 export const acceptRequest = async (threadId: string) => check(await supabase.rpc("accept_request", { t: threadId }));
 export const declineRequest = async (threadId: string) => check(await supabase.rpc("decline_request", { t: threadId }));
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
+export const groupInviteCode = async (t: string) => check(await supabase.rpc("group_invite_code", { t })) as string;
+export const resetGroupLink = async (t: string) => check(await supabase.rpc("reset_group_link", { t })) as string;
+export const joinGroup = async (code: string) => check(await supabase.rpc("join_group", { code })) as string;
+export const removeFromGroup = async (t: string, uid: string) => check(await supabase.rpc("remove_from_group", { t, uid }));
+export const markUnread = async (t: string) => check(await supabase.rpc("mark_unread", { t }));
 
 // ---------- tasks ----------
 export async function task(id: string) {

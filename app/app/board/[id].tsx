@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Animated, Dimensions, Easing, FlatList, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSideSwipe } from "@/components/gestures";
+import { Overlay } from "@/components/Overlay";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Button, Empty, Loading, Row, Sheet, T, Toggle, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
@@ -48,7 +49,7 @@ export default function Board() {
 
   const posts = q.data ?? [];
   return (
-    <View style={[{ flex: 1, backgroundColor: "transparent" }, Platform.OS === "web" ? ({ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 30 } as object) : null]}>
+    <Overlay onClose={close}>
       <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
         {/* the header, like a channel's: the org, "board", and posting for officers */}
         <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: 60, borderBottomWidth: 1, borderBottomColor: c.div }}>
@@ -82,7 +83,7 @@ export default function Board() {
           </View>
         </Sheet>
       </Animated.View>
-    </View>
+    </Overlay>
   );
 }
 

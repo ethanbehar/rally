@@ -77,6 +77,18 @@
       "destination": "/chat/[id]"
     },
     {
+      "source": "/board/:id",
+      "destination": "/board/[id]"
+    },
+    {
+      "source": "/g/:code",
+      "destination": "/g/[code]"
+    },
+    {
+      "source": "/org/albums/:id",
+      "destination": "/org/albums/[id]"
+    },
+    {
       "source": "/e/:id",
       "destination": "/e/[id]"
     },

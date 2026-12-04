@@ -1,14 +1,16 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Animated, Dimensions, Easing, Platform, Pressable, View } from "react-native";
+import { Alert, Animated, Dimensions, Easing, Platform, Pressable, Share, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVisibleArea } from "@/lib/keyboard";
 import { useBoardNew } from "@/lib/boardSeen";
 import { ChannelSheet } from "@/components/ChannelSheet";
+import { Overlay } from "@/components/Overlay";
 import { ForumView } from "@/components/Forum";
 import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
+import { MapView, Marker } from "@/components/Map";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, GroupAvatar, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import { useFriendLocations, useFriends, useMe, useThread, useThreads } from "@/hooks/data";
@@ -97,7 +99,7 @@ export default function Chat() {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
   };
   return (
-    <SafeAreaView style={[{ flex: 1, backgroundColor: "transparent" }, Platform.OS === "web" ? ({ position: "fixed", left: 0, right: 0, ...(seen ? { top: seen.top, height: seen.height } : { top: 0, bottom: 0 }), zIndex: 30 } as object) : null]} edges={[]}>
+    <Overlay onClose={() => (router.canGoBack() ? router.back() : router.replace("/social"))}>
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
       <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
@@ -168,17 +170,30 @@ export default function Chat() {
           <T size={13} color={c.muted2}>{group ? "group chat" : t.kind === "org_channel" ? "channel" : "chat"} · {people.length} people</T>
         </View>
         <Row gap={8}>
-          {group ? <Pressable onPress={() => { setMenu(false); setAdding(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={19} color={c.ink} /><T size={12.5} weight="bold">add people</T></Pressable> : null}
+          {group ? <Pressable onPress={() => { setMenu(false); setAdding(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={19} color={c.ink} /><T size={12.5} weight="bold">add friends</T></Pressable> : null}
+          {group ? <Pressable onPress={async () => { try { const code = await api.groupInviteCode(t.id); const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/g/${code}`; if (Platform.OS === "web" && navigator.clipboard) { await navigator.clipboard.writeText(url); toast("invite link copied · anyone at your school can join with it"); } else await Share.share({ message: url }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="link" size={19} color={c.ink} /><T size={12.5} weight="bold">invite link</T></Pressable> : null}
           <Pressable onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="bell" size={19} color={c.ink} /><T size={12.5} weight="bold">{muted.data ? "muted" : "notifications"}</T></Pressable>
           <Pressable onPress={() => { setMenu(false); setShared(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="camera" size={19} color={c.ink} /><T size={12.5} weight="bold">shared</T></Pressable>
         </Row>
-        <Pressable onPress={() => { setMenu(false); router.push("/map"); }} style={{ height: 96, borderRadius: 16, overflow: "hidden", backgroundColor: c.map, padding: 12, justifyContent: "space-between" }}>
-          <Row gap={0}>{outNow.slice(0, 5).map((l: any, i: number) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 18, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View>)}</Row>
-          <Row style={{ justifyContent: "space-between" }}>
-            <T size={14} weight="bold" color="#fffdf6">{outNow.length ? `out now · ${outNow.map((l: any) => (l.user?.full_name ?? "").split(" ")[0]).slice(0, 3).join(", ")}` : "nobody here is out right now"}</T>
+        {/* a real little map of where everyone here is (who shares it with you), then what's been shared */}
+        <Pressable onPress={() => { setMenu(false); router.push("/map"); }} style={{ height: 170, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+            <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false}
+              initialRegion={{ latitude: outNow.length ? outNow.reduce((a: number, l: any) => a + l.lat, 0) / outNow.length : 42.7302, longitude: outNow.length ? outNow.reduce((a: number, l: any) => a + l.lng, 0) / outNow.length : -73.6788, latitudeDelta: 0.014, longitudeDelta: 0.014 }}>
+              {outNow.map((l: any) => (
+                <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}>
+                  <View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View>
+                </Marker>
+              ))}
+            </MapView>
+          </View>
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", justifyContent: "space-between", backgroundColor: "rgba(30,22,18,0.55)" }}>
+            <T size={13.5} weight="bold" color="#fffdf6" asis lines={1} style={{ flex: 1 }}>{outNow.length ? `out now · ${outNow.map((l: any) => (l.user?.full_name ?? "").split(" ")[0]).slice(0, 3).join(", ")}` : "nobody here is out right now"}</T>
             <T size={13} weight="bold" color="#fffdf6">open map ›</T>
-          </Row>
+          </View>
         </Pressable>
+        <T size={13} weight="black" color={c.muted2}>events shared here</T>
+        <SharedEvents threadId={t.id} onOpen={() => setMenu(false)} />
         {group ? (
           <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name="plus" size={18} color={c.ink} />
@@ -189,7 +204,8 @@ export default function Chat() {
         <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {people.map((p, i) => (
             <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={p.full_name} path={p.avatar_path} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : null}
+              <Avatar name={p.full_name} path={p.avatar_path} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : (t as any).created_by === p.id ? <T size={12} color={c.muted2}>started it</T> : null}
+              {group && (t as any).created_by === me.data!.id && p.id !== me.data!.id ? <T size={12.5} weight="bold" color={c.danger} onPress={() => run(() => api.removeFromGroup(t.id, p.id), `${p.full_name.split(" ")[0]} removed`)}>remove</T> : null}
             </Pressable>
           ))}
         </View>
@@ -209,6 +225,6 @@ export default function Chat() {
           </Pressable>
         )) : <T size={14} color={c.muted2}>all your friends are already here</T>}
       </Sheet>
-    </SafeAreaView>
+    </Overlay>
   );
 }
