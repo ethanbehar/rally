@@ -60,7 +60,10 @@ export default function Chat() {
       <Icon name="chevron" size={12} color={c.muted} />
     </Pressable>
   ) : null;
-  const next = (all.data ?? []).find((x) => x.unread && x.id !== t.id && x.kind !== "task");
+  // pull down: the next unread chat, or if you're caught up, the next one down your list
+  const listed = (all.data ?? []).filter((x) => x.kind !== "task" && !x.home_id && !(x as any).request && (x.last || x.org_id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
+  const at = listed.findIndex((x) => x.id === t.id);
+  const next = listed.find((x) => x.unread && x.id !== t.id) ?? (listed.length > 1 ? listed[(at + 1) % listed.length] : undefined);
   const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
   const group = t.kind === "group" && !(t as any).class_year && !homeId;
   const raSet = new Set(ras.data ?? []);
@@ -96,6 +99,14 @@ export default function Chat() {
         <IconButton name="more" label="Chat details" square bg={c.soft} onPress={() => setMenu(true)} />
       </Row>
       <ChatView threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+        intro={
+          // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
+          <View style={{ gap: 6, paddingBottom: 18 }}>
+            {dm ? <Avatar name={dm.full_name} path={dm.avatar_path} size={72} /> : others.length ? <GroupAvatar people={others} size={72} /> : null}
+            <T size={24} weight="display" asis style={{ marginTop: 6 }}>{dm ? dm.full_name : title}</T>
+            <T size={14} color={c.muted2} asis>{dm ? `this is the start of your messages with ${dm.full_name.split(" ")[0]}. say hi!` : t.kind === "org_channel" ? `this is the start of ${title}.` : `this is the start of ${title}. ${others.length + 1} people are in here.`}</T>
+          </View>
+        }
         top={<>{aboutCard}{dm && (t as api.ThreadRow).request ? (
           // a request to you: nothing is shared back until you answer. replying accepts it too.
           <View style={{ margin: 12, padding: 12, gap: 9, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>

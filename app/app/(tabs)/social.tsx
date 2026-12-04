@@ -134,7 +134,8 @@ export default function Social() {
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
   const folderNames = [...new Set(Object.values(folders.data ?? {}))].sort();
   const projects = all.filter((t) => t.project);
-  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  // like iMessage, a conversation shows up once something has been said in it (channels always do)
+  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
@@ -181,7 +182,7 @@ export default function Social() {
   const friendRow = (f: { id: string; full_name: string; avatar_path: string | null }) => ({ key: "f" + f.id, title: f.full_name, sub: "message", avatar: { name: f.full_name, path: f.avatar_path }, onPress: () => startWith(f.id) });
   const orgItem = (o: any) => ({ key: "o" + o.id, title: o.name, sub: "open in social", avatar: { name: o.name, path: o.logo_path, square: true, bg: o.color }, onPress: () => setSpace(o.id) });
   const myOrgList = (orgs.data ?? []).map((m: any) => m.org).filter(Boolean);
-  const byRecent = [...all].filter((t) => !isRequest(t)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
+  const byRecent = [...all].filter((t) => !isRequest(t) && (!!t.last || !!t.org_id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
   const has = (t: string, ...xs: (string | null | undefined)[]) => xs.some((x) => (x ?? "").toLowerCase().includes(t.toLowerCase()));
   const suggest: SearchSection[] = [
     { title: "friends", faces: true, items: (friends.data ?? []).slice(0, 14).map(friendRow) },
