@@ -267,20 +267,20 @@ export default function Social() {
         </Row>
         </Animated.View>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
-        <ScrollView scrollEnabled={!railLock} style={{ width: 68, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
-          {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.ink} /></View>, "Messages")}
+        <ScrollView scrollEnabled={!railLock} style={{ width: 74, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+          {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
-            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
+            <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold" color={c.bg} style={{ letterSpacing: 0.2 }}>{me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"}</T></View>, "Your class") : null}
           {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", false, inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? router.push("/class?incoming=1") : setGuideOpen(true)),
-            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}>
-              <T size={13} weight="bold" color={c.blueInk}>{incYY}</T>
+            <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}>
+              <T size={15} weight="bold" color={c.blueInk}>{incYY}</T>
               {!inc.data.guide ? <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={9} color="#fffdf6" stroke={3} /></View> : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
           {railItem("home", false, all.filter((t) => t.home_id && t.unread).length, () => router.push("/home-space"),
-            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: hasHome ? c.pink : c.card, borderWidth: hasHome ? 0 : 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={19} color={hasHome ? c.pinkInk : c.muted2} /></View>, "Where you live")}
+            <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: hasHome ? c.pink : c.card, borderWidth: hasHome ? 0 : 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={21} color={hasHome ? c.pinkInk : c.muted2} /></View>, "Where you live")}
           <RailOrgs orgs={orgList.map((m: any) => m.org)} active={space} unread={unreadIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={setOrgOrder} refCode={(me.data as any)?.ref_code}
             onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
-          <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
+          <Pressable accessibilityLabel="Add an org or chat" onPress={() => setRailAdd(true)} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={18} color={c.muted2} /></Pressable>
         </ScrollView>
         {/* the title stays put while the chats scroll under it */}
         <View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden" }}>

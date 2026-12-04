@@ -11,15 +11,15 @@ import * as api from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { fonts, useColors } from "@/lib/theme";
 
-const STEP = 52;   // one item (44) and the gap (8)
+const STEP = 58;   // one item (50) and the gap (8)
 const native = Platform.OS !== "web";
 
 /** The bar on the left edge: tall for where you are, a dot for unread, nothing otherwise. */
 function Pill({ on, dot }: { on: boolean; dot: boolean }) {
   const c = useColors();
-  const h = useRef(new Animated.Value(on ? 40 : dot ? 8 : 0)).current;
-  useEffect(() => { Animated.spring(h, { toValue: on ? 40 : dot ? 8 : 0, useNativeDriver: false, speed: 18, bounciness: 6 }).start(); }, [on, dot, h]);
-  return <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 22, width: 3.5, height: h, transform: [{ translateY: Animated.multiply(h, -0.5) }], borderTopRightRadius: 3, borderBottomRightRadius: 3, backgroundColor: c.ink }} />;
+  const h = useRef(new Animated.Value(on ? 44 : dot ? 8 : 0)).current;
+  useEffect(() => { Animated.spring(h, { toValue: on ? 44 : dot ? 8 : 0, useNativeDriver: false, speed: 18, bounciness: 6 }).start(); }, [on, dot, h]);
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 25, width: 3.5, height: h, transform: [{ translateY: Animated.multiply(h, -0.5) }], borderTopRightRadius: 3, borderBottomRightRadius: 3, backgroundColor: c.ink }} />;
 }
 
 function Count({ n }: { n: number }) {
@@ -33,9 +33,9 @@ export function RailItem({ on, n, onPress, label, children }: { on: boolean; n: 
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
   return (
-    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={() => to(0.88)} onPressOut={() => to(1, 12)} onPress={() => { tap(); onPress(); }} style={{ width: 68, height: 44, alignItems: "center", justifyContent: "center" }}>
+    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={() => to(0.88)} onPressOut={() => to(1, 12)} onPress={() => { tap(); onPress(); }} style={{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }}>
       <Pill on={on} dot={!!n} />
-      <Animated.View style={{ width: 44, height: 44, transform: [{ scale: s }] }}>{children}<Count n={n} /></Animated.View>
+      <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>{children}<Count n={n} /></Animated.View>
     </Pressable>
   );
 }
@@ -141,10 +141,10 @@ function OrgItem({ org, on, n, shift, lifted, dragY, onOpen, onHold, onDrag, onD
         // a mouse (no touch): holding the button opens the menu
         onLongPress={() => { if (!g.current.touch) where(); }}
         onHoverIn={() => { g.current.touch = false; }}
-        style={{ width: 68, height: 44, alignItems: "center", justifyContent: "center" }}>
+        style={{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }}>
         {lifted ? null : <Pill on={on} dot={!!n} />}
-        <Animated.View style={{ width: 44, height: 44, transform: [{ scale: s }], ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
-          <Avatar name={org.name} path={org.logo_path} size={44} bg={org.color} />
+        <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }], ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
+          <Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} />
           <Count n={n} />
         </Animated.View>
       </Pressable>
