@@ -1,0 +1,195 @@
+// The strip down the left of social, like Discord's server list: messages, your class, home, then your orgs.
+// Every item squishes when pressed and the little bar on its left grows into place when it's chosen.
+// Hold an org: it lifts. Let go and a small menu opens beside it; drag instead and it moves to a new place in the list.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router } from "expo-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Easing, Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
+import { Icon, type IconName } from "@/components/Icon";
+import { Avatar, T } from "@/components/ui";
+import * as api from "@/lib/api";
+import { tap } from "@/lib/haptics";
+import { fonts, useColors } from "@/lib/theme";
+
+const STEP = 52;   // one item (44) and the gap (8)
+const native = Platform.OS !== "web";
+
+/** The bar on the left edge: tall for where you are, a dot for unread, nothing otherwise. */
+function Pill({ on, dot }: { on: boolean; dot: boolean }) {
+  const c = useColors();
+  const h = useRef(new Animated.Value(on ? 40 : dot ? 8 : 0)).current;
+  useEffect(() => { Animated.spring(h, { toValue: on ? 40 : dot ? 8 : 0, useNativeDriver: false, speed: 18, bounciness: 6 }).start(); }, [on, dot, h]);
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 22, width: 3.5, height: h, transform: [{ translateY: Animated.multiply(h, -0.5) }], borderTopRightRadius: 3, borderBottomRightRadius: 3, backgroundColor: c.ink }} />;
+}
+
+function Count({ n }: { n: number }) {
+  const c = useColors();
+  if (!n) return null;
+  return <View style={{ position: "absolute", right: -5, bottom: -4, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View>;
+}
+
+/** One plain item (messages, class, home). */
+export function RailItem({ on, n, onPress, label, children }: { on: boolean; n: number; onPress: () => void; label: string; children: ReactNode }) {
+  const s = useRef(new Animated.Value(1)).current;
+  const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
+  return (
+    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={() => to(0.88)} onPressOut={() => to(1, 12)} onPress={() => { tap(); onPress(); }} style={{ width: 68, height: 44, alignItems: "center", justifyContent: "center" }}>
+      <Pill on={on} dot={!!n} />
+      <Animated.View style={{ width: 44, height: 44, transform: [{ scale: s }] }}>{children}<Count n={n} /></Animated.View>
+    </Pressable>
+  );
+}
+
+type O = { id: string; name: string; logo_path: string | null; color: string };
+const KEY = "rally.orgOrder";
+
+/** Your orgs in the order you've put them in (new ones go to the end). */
+export function useOrgOrder<T extends { org: O }>(list: T[]): [T[], (ids: string[]) => void] {
+  const [order, setOrder] = useState<string[]>([]);
+  useEffect(() => { AsyncStorage.getItem(KEY).then((v) => { if (v) setOrder(JSON.parse(v)); }).catch(() => {}); }, []);
+  const save = (ids: string[]) => { setOrder(ids); AsyncStorage.setItem(KEY, JSON.stringify(ids)).catch(() => {}); };
+  const at = (id: string) => { const i = order.indexOf(id); return i < 0 ? 1e6 : i; };
+  const sorted = list.map((m, i) => ({ m, i })).sort((a, b) => at(a.m.org.id) - at(b.m.org.id) || a.i - b.i).map((x) => x.m);
+  return [sorted, save];
+}
+
+export function RailOrgs({ orgs, active, unread, onOpen, onLock, onOrder, onRead, refCode }: {
+  orgs: O[];
+  active: string | null;
+  unread: (id: string) => number;
+  onOpen: (id: string) => void;
+  /** the strip mustn't scroll while an org is being held */
+  onLock: (on: boolean) => void;
+  onOrder: (ids: string[]) => void;
+  onRead: (id: string) => void;
+  refCode?: string | null;
+}) {
+  const [lifted, setLifted] = useState<string | null>(null);
+  const [target, setTarget] = useState(-1);
+  const dragY = useRef(new Animated.Value(0)).current;
+  const [menu, setMenu] = useState<{ org: O; x: number; y: number; h: number } | null>(null);
+  const from = lifted ? orgs.findIndex((o) => o.id === lifted) : -1;
+  const shiftOf = (i: number) => {
+    if (from < 0 || target < 0 || i === from) return 0;
+    if (from < target && i > from && i <= target) return -STEP;
+    if (from > target && i < from && i >= target) return STEP;
+    return 0;
+  };
+  const drop = (moved: boolean) => {
+    if (moved && from >= 0 && target >= 0 && target !== from) {
+      const ids = orgs.map((o) => o.id);
+      const [x] = ids.splice(from, 1);
+      ids.splice(target, 0, x);
+      onOrder(ids);
+      tap();
+    }
+    Animated.spring(dragY, { toValue: moved && target >= 0 ? (target - from) * STEP : 0, useNativeDriver: false, speed: 30, bounciness: 4 }).start(() => { dragY.setValue(0); setLifted(null); setTarget(-1); });
+    onLock(false);
+  };
+  return (
+    <>
+      {orgs.map((o, i) => (
+        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY}
+          onOpen={() => onOpen(o.id)}
+          onHold={() => { setLifted(o.id); setTarget(i); onLock(true); }}
+          onDrag={(dy) => { dragY.setValue(dy); const t = Math.max(0, Math.min(orgs.length - 1, i + Math.round(dy / STEP))); if (t !== target) { setTarget(t); tap(); } }}
+          onDrop={drop}
+          onMenu={(r) => { drop(false); setMenu({ org: o, ...r }); }} />
+      ))}
+      <OrgMenu menu={menu} n={menu ? unread(menu.org.id) : 0} onClose={() => setMenu(null)} onOpen={onOpen} onRead={onRead} refCode={refCode}
+        onTop={(id) => { onOrder([id, ...orgs.map((x) => x.id).filter((x) => x !== id)]); }} />
+    </>
+  );
+}
+
+function OrgItem({ org, on, n, shift, lifted, dragY, onOpen, onHold, onDrag, onDrop, onMenu }: {
+  org: O; on: boolean; n: number; shift: number; lifted: boolean; dragY: Animated.Value;
+  onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void;
+}) {
+  const box = useRef<View>(null);
+  const s = useRef(new Animated.Value(1)).current;
+  const sh = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.spring(sh, { toValue: shift, useNativeDriver: false, speed: 26, bounciness: 4 }).start(); }, [shift, sh]);
+  useEffect(() => { Animated.spring(s, { toValue: lifted ? 1.12 : 1, useNativeDriver: false, speed: 30, bounciness: lifted ? 8 : 10 }).start(); }, [lifted, s]);
+  const g = useRef({ y0: 0, timer: 0 as any, held: false, moved: false, touch: false, used: false });
+  const py = (e: any) => (e.nativeEvent.touches?.[0]?.pageY ?? e.nativeEvent.changedTouches?.[0]?.pageY ?? e.nativeEvent.pageY ?? 0) as number;
+  const where = () => box.current?.measureInWindow((x, y, w, h) => onMenu({ x: x + w, y, h }));
+  const reset = () => { clearTimeout(g.current.timer); g.current.held = false; g.current.moved = false; };
+  return (
+    <Animated.View style={{ zIndex: lifted ? 10 : 0, transform: [{ translateY: lifted ? dragY : sh }] }}
+      onTouchStart={(e) => {
+        g.current = { y0: py(e), timer: 0, held: false, moved: false, touch: true, used: false };
+        Animated.spring(s, { toValue: 0.9, useNativeDriver: false, speed: 40, bounciness: 0 }).start();
+        g.current.timer = setTimeout(() => { g.current.held = true; g.current.used = true; tap(); onHold(); }, 320);
+      }}
+      onTouchMove={(e) => {
+        const dy = py(e) - g.current.y0;
+        if (!g.current.held) { if (Math.abs(dy) > 8) { clearTimeout(g.current.timer); Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 8 }).start(); } return; }
+        // held: this finger is moving the org, not the page or the card behind it
+        e.stopPropagation();
+        if (Math.abs(dy) > 6) g.current.moved = true;
+        if (g.current.moved) onDrag(dy);
+      }}
+      onTouchEnd={(e) => {
+        const { held, moved } = g.current; reset();
+        if (held) { e.stopPropagation(); if (moved) onDrop(true); else where(); }
+        else Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 12 }).start();
+      }}
+      onTouchCancel={() => { const { held } = g.current; reset(); if (held) onDrop(false); else s.setValue(1); }}>
+      <Pressable ref={box} accessibilityLabel={org.name} accessibilityHint="hold for options, or hold and drag to move" accessibilityState={{ selected: on }}
+        onPress={() => { if (g.current.used) return; tap(); onOpen(); }}
+        // a mouse (no touch): holding the button opens the menu
+        onLongPress={() => { if (!g.current.touch) where(); }}
+        onHoverIn={() => { g.current.touch = false; }}
+        style={{ width: 68, height: 44, alignItems: "center", justifyContent: "center" }}>
+        {lifted ? null : <Pill on={on} dot={!!n} />}
+        <Animated.View style={{ width: 44, height: 44, transform: [{ scale: s }], ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
+          <Avatar name={org.name} path={org.logo_path} size={44} bg={org.color} />
+          <Count n={n} />
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** The little menu that opens beside a held org. */
+function OrgMenu({ menu, n, onClose, onOpen, onRead, onTop, refCode }: { menu: { org: O; x: number; y: number; h: number } | null; n: number; onClose: () => void; onOpen: (id: string) => void; onRead: (id: string) => void; onTop: (id: string) => void; refCode?: string | null }) {
+  const c = useColors();
+  const { height: H } = useWindowDimensions();
+  const up = useRef(new Animated.Value(0)).current;
+  const [kept, setKept] = useState(menu);
+  useEffect(() => {
+    if (menu) { setKept(menu); up.setValue(0); Animated.spring(up, { toValue: 1, useNativeDriver: false, speed: 22, bounciness: 7 }).start(); }
+    else Animated.timing(up, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setKept(null));
+  }, [menu, up]);
+  if (!kept) return null;
+  const o = kept.org;
+  const items: [string, IconName, () => void][] = [
+    ["open the org page", "layers", () => router.push(`/org/${o.id}`)],
+    ...(n ? [["mark as read", "check", () => onRead(o.id)] as [string, IconName, () => void]] : []),
+    ["invite people", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o as any, refCode ?? undefined)}` }).catch(() => {}); }],
+    ["move to the top", "expand", () => onTop(o.id)],
+  ];
+  const MENU_H = 64 + items.length * 44;
+  const top = Math.max(12, Math.min(kept.y - 6, H - MENU_H - 24));
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
+      <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
+        <Pressable onPress={() => { onClose(); onOpen(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, marginBottom: 4 }}>
+          <Avatar name={o.name} path={o.logo_path} size={36} bg={o.color} square />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={15} weight="black" asis lines={1} style={{ fontFamily: fonts.displayBold }}>{o.name}</T>
+            <T size={12} color={c.muted2}>{n ? `${n} unread` : "all caught up"}</T>
+          </View>
+        </Pressable>
+        {items.map(([label, icon, run]) => (
+          <Pressable key={label} onPress={() => { onClose(); setTimeout(run, 80); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 44, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name={icon} size={16} color={c.ink} />
+            <T size={14.5} weight="bold">{label}</T>
+          </Pressable>
+        ))}
+      </Animated.View>
+    </Modal>
+  );
+}

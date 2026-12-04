@@ -25,6 +25,7 @@ import { dollars, taskPay } from "@/lib/taskFlow";
 import { useQuery } from "@tanstack/react-query";
 import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
 import { MAP_ON_CAMPUS } from "@/lib/flags";
+import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
 import { MapPane } from "../map";
 import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
@@ -40,6 +41,7 @@ export default function Campus() {
   const params = useLocalSearchParams<{ seg?: Seg }>();
   const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
   const [q, setQ] = useState("");
+  const [finding, setFinding] = useState(false);
   const [freshAt, setFreshAt] = useState<number | null>(null);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -89,7 +91,7 @@ export default function Campus() {
   const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem("rally.searches", JSON.stringify(list)).catch(() => {}); };
   const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1 && t !== recent[0]) track("search", { q: t.slice(0, 60) }); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
   const pageRef = useRef<ScrollView>(null);
-  useEffect(() => { onCampusSearch(() => { pageRef.current?.scrollTo({ y: 0, animated: true }); setTimeout(() => searchRef.current?.focus(), 120); }); return () => onCampusSearch(null); }, []);
+  useEffect(() => { onCampusSearch(() => setFinding(true)); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
 
   const data = useMemo(() => {
@@ -210,19 +212,35 @@ export default function Campus() {
     <View style={{ gap: 8 }}>
     <View style={{ height: 48, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
       <Icon name="search" size={18} color={c.muted2} />
-      <TextInput ref={searchRef} value={q} onChangeText={setQ} placeholder="search events, orgs, places" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={remember} onBlur={remember} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-      {q ? <Pressable accessibilityLabel="Clear search" onPress={() => { remember(); setQ(""); }} hitSlop={8}><Icon name="close" size={16} color={c.muted2} /></Pressable> : null}
+      <Pressable accessibilityRole="search" accessibilityLabel="Search campus" onPress={() => setFinding(true)} style={{ flex: 1, height: 48, justifyContent: "center" }}>
+        <T size={16} color={c.ph} lines={1}>search events, orgs, places</T>
+      </Pressable>
       <Pressable accessibilityLabel={hoursAlert() ? "Hours on campus, hours may change soon" : "Hours on campus"} onPress={() => setHoursOpen(true)} hitSlop={6}><Icon name="clock" size={18} color={c.ink} />{hoursAlert() ? <View style={{ position: "absolute", top: -2, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: "#D9A441", borderWidth: 1.5, borderColor: cream }} /> : null}</Pressable>
       <Pressable accessibilityLabel="Open the map" onPress={() => (MAP_ON_CAMPUS ? drop.lower() : router.push("/map"))} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
     </View>
-      {!q && recent.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, alignItems: "center" }}>
-          {recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => setQ(r)} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: "rgba(255,250,240,0.82)", justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
-          <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={() => keep([])} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
-        </ScrollView>
-      ) : null}
     </View>
   );
+  // the search panel: suggestions while it's empty, grouped results as you type
+  const has = (t: string, ...xs: (string | null | undefined)[]) => xs.some((x) => (x ?? "").toLowerCase().includes(t.toLowerCase()));
+  const evRow = (e: any) => ({ key: "e" + e.id, title: e.title, sub: [when(e.starts_at), e.location_name].filter(Boolean).join(" · "), photo: e.cover_path ? publicUrl("media", e.cover_path) : null, icon: "cal" as const, onPress: () => router.push(`/event/${e.id}`) });
+  const orgRow = (o: any) => ({ key: "o" + o.id, title: o.name, sub: o.tagline ?? o.category, avatar: { name: o.name, path: o.logo_path, square: true, bg: o.color }, onPress: () => router.push(`/org/${o.id}`) });
+  const personRow = (p: any) => ({ key: "p" + p.id, title: p.full_name, sub: p.major ?? null, avatar: { name: p.full_name, path: p.avatar_path }, onPress: () => router.push(`/u/${p.id}`) });
+  const upcoming = events.filter((e: any) => new Date(e.starts_at).getTime() > Date.now() - 3 * 36e5);
+  const placesAll = (Array.isArray(local.data) ? local.data : []) as api.LocalPlace[];
+  const suggest: SearchSection[] = [
+    { title: "browse", chips: true, items: ([["events", "cal", "events"], ["orgs", "people", "orgs"], ["places", "pin", "places"], ["tasks", "check", "tasks"], ["people", "social", "people"], ["activities", "star", "activities"]] as const).map(([k, icon, label]) => ({ key: "b" + k, title: label, icon, onPress: () => { setHotStart(0); setSeg(k as Seg); } })) },
+    { title: "people you may know", faces: true, items: (people.data ?? []).slice(0, 12).map(personRow) },
+    { title: "trending this week", items: (trending.length ? trending.map((i: any) => i.event) : upcoming.slice(0, 3)).map(evRow) },
+    { title: "orgs to check out", items: (orgs.data ?? []).filter((o: any) => o.listed !== false).slice(0, 4).map(orgRow) },
+  ];
+  const results = (t: string): SearchSection[] => [
+    { title: "events", items: upcoming.filter((e: any) => has(t, e.title, e.location_name, e.org?.name)).slice(0, 6).map(evRow) },
+    { title: "orgs", items: (orgs.data ?? []).filter((o: any) => has(t, o.name, o.category, o.tagline)).slice(0, 6).map(orgRow) },
+    { title: "people", items: (people.data ?? []).filter((p: any) => has(t, p.full_name, p.major)).slice(0, 6).map(personRow) },
+    { title: "places", items: placesAll.filter((x) => has(t, x.name, x.category, x.area, ...(x.tags ?? []))).slice(0, 5).map((x) => ({ key: "l" + x.id, title: x.name, sub: [x.category, x.area].filter(Boolean).join(" · "), photo: (x.cover?.path ?? x.image_path) ? publicUrl("media", x.cover?.path ?? x.image_path) : null, icon: "pin" as const, onPress: () => { setHotStart(0); setSeg("places"); } })) },
+    { title: "tasks", items: tasks.filter((x: any) => has(t, x.title)).slice(0, 4).map((x: any) => ({ key: "t" + x.id, title: x.title, sub: x.location_name ?? null, icon: "check" as const, onPress: () => router.push(`/task/${x.id}`) })) },
+    { title: "services", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
+  ];
   const titleBlock = (
     <Row gap={10}>
       <Logo height={42} />
@@ -261,6 +279,8 @@ export default function Campus() {
   );
   return (
     <WentHost>
+    <>
+    <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search events, orgs, people, places" store="rally.searches" suggest={suggest} results={results} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={MAP_ON_CAMPUS && mapOpen}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
       prev={seg === "home" ? () => router.navigate("/social") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + SUBS.length - 1) % SUBS.length])} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"}>
@@ -561,6 +581,7 @@ export default function Campus() {
       <FreshSheet items={fresh} at={freshAt} onClose={() => setFreshAt(null)} />
       <HoursSheet open={hoursOpen} onClose={() => setHoursOpen(false)} />
     </TabIn>
+    </>
     </WentHost>
   );
 }

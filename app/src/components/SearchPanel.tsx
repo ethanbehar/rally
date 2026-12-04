@@ -1,0 +1,151 @@
+// Tapping a search bar opens this: a full page with your recent searches and some suggestions while it's empty,
+// and grouped results as you type. Each page (campus, social) brings its own suggestions and results.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Image } from "expo-image";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon, type IconName } from "@/components/Icon";
+import { Avatar, Row, T } from "@/components/ui";
+import { tap } from "@/lib/haptics";
+import { fonts, useColors } from "@/lib/theme";
+
+export type SearchItem = {
+  key: string;
+  title: string;
+  sub?: string | null;
+  avatar?: { name: string; path?: string | null; square?: boolean; bg?: string };
+  photo?: string | null;
+  icon?: IconName;
+  onPress: () => void;
+};
+/** `faces`: a row of round photos (people) rather than a list. `chips`: small words to search for. */
+export type SearchSection = { title: string; items: SearchItem[]; faces?: boolean; chips?: boolean };
+
+export function SearchPanel({ open, onClose, placeholder, store, suggest, results, initial = "" }: {
+  open: boolean;
+  onClose: () => void;
+  placeholder: string;
+  /** where this page keeps its recent searches */
+  store: string;
+  suggest: SearchSection[];
+  results: (q: string) => SearchSection[];
+  initial?: string;
+}) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const [q, setQ] = useState(initial);
+  const [recent, setRecent] = useState<string[]>([]);
+  const input = useRef<TextInput>(null);
+  const up = useRef(new Animated.Value(0)).current;
+  const [shown, setShown] = useState(open);
+  useEffect(() => { AsyncStorage.getItem(store).then((v) => { if (v) setRecent(JSON.parse(v)); }).catch(() => {}); }, [store]);
+  useEffect(() => {
+    if (open) {
+      setShown(true); setQ(initial); up.setValue(0);
+      Animated.timing(up, { toValue: 1, duration: 260, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }).start();
+      // the keyboard comes up with the panel
+      const t = setTimeout(() => input.current?.focus(), Platform.OS === "web" ? 30 : 120);
+      return () => clearTimeout(t);
+    }
+    Animated.timing(up, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
+  }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem(store, JSON.stringify(list)).catch(() => {}); };
+  const remember = (s = q) => { const t = s.trim().toLowerCase(); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 8)); };
+  const pick = (it: SearchItem) => { tap(); remember(); onClose(); setTimeout(it.onPress, 60); };
+  const term = q.trim();
+  const found = term ? results(term).filter((s) => s.items.length) : [];
+
+  const lead = (it: SearchItem) =>
+    it.avatar ? <Avatar name={it.avatar.name} path={it.avatar.path} size={38} square={it.avatar.square} bg={it.avatar.bg} /> :
+    it.photo ? <Image source={{ uri: it.photo }} style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft }} contentFit="cover" /> :
+    <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={it.icon ?? "search"} size={17} color={c.ink} /></View>;
+  const row = (it: SearchItem) => (
+    <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+      {lead(it)}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T size={15} weight="bold" asis lines={1}>{it.title}</T>
+        {it.sub ? <T size={12.5} color={c.muted2} asis lines={1}>{it.sub}</T> : null}
+      </View>
+      <Icon name="chevron" size={13} color={c.muted2} stroke={2.4} />
+    </Pressable>
+  );
+  const head = (title: string, extra?: ReactNode) => (
+    <Row style={{ paddingHorizontal: 10, marginTop: 14, marginBottom: 4, justifyContent: "space-between" }}>
+      <T size={13} weight="black" color={c.muted2}>{title}</T>
+      {extra}
+    </Row>
+  );
+  const section = (s: SearchSection) => (
+    <View key={s.title}>
+      {head(s.title)}
+      {s.faces ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingHorizontal: 10, paddingVertical: 4 }}>
+          {s.items.map((it) => (
+            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ width: 60, alignItems: "center", gap: 5, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              {it.avatar ? <Avatar name={it.avatar.name} path={it.avatar.path} size={54} square={it.avatar.square} bg={it.avatar.bg} /> : lead(it)}
+              <T size={11.5} weight="bold" asis lines={1} center>{it.title.split(" ")[0]}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : s.chips ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 10, paddingTop: 2 }}>
+          {s.items.map((it) => (
+            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+              {it.icon ? <Icon name={it.icon} size={14} color={c.ink} /> : null}
+              <T size={13} weight="bold" asis>{it.title}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : s.items.map(row)}
+    </View>
+  );
+
+  if (!shown) return null;
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View style={{ flex: 1, backgroundColor: c.bg, opacity: up }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, paddingTop: Math.max(insets.top, 10) }}>
+          <Animated.View style={{ flex: 1, transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
+            <Row gap={10} style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 }}>
+              <View style={{ flex: 1, height: 46, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+                <Icon name="search" size={17} color={c.muted2} />
+                <TextInput ref={input} value={q} onChangeText={setQ} placeholder={placeholder} placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => remember()} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                {q ? <Pressable accessibilityLabel="Clear" onPress={() => { setQ(""); input.current?.focus(); }} hitSlop={8} style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.card} stroke={3} /></Pressable> : null}
+              </View>
+              <Pressable accessibilityLabel="Cancel" onPress={() => { remember(); onClose(); }} hitSlop={8}><T size={15} weight="bold">cancel</T></Pressable>
+            </Row>
+            <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: 40 + insets.bottom }}>
+              {term ? (
+                found.length ? found.map(section) : (
+                  <View style={{ alignItems: "center", paddingTop: 60, gap: 6, paddingHorizontal: 30 }}>
+                    <Icon name="search" size={26} color={c.muted2} />
+                    <T size={15} weight="bold" center asis>nothing matches “{term}”</T>
+                    <T size={13} color={c.muted2} center>try a shorter word, or a name</T>
+                  </View>
+                )
+              ) : (
+                <>
+                  {recent.length ? (
+                    <View>
+                      {head("recent", <Pressable accessibilityLabel="Clear recent searches" onPress={() => keep([])} hitSlop={8}><T size={13} weight="bold" color={c.roseInk}>clear</T></Pressable>)}
+                      {recent.map((r) => (
+                        <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => setQ(r)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                          <Icon name="clock" size={16} color={c.muted2} />
+                          <T size={15} asis lines={1} style={{ flex: 1 }}>{r}</T>
+                          <Pressable accessibilityLabel={`Remove ${r}`} onPress={() => keep(recent.filter((x) => x !== r))} hitSlop={10}><Icon name="close" size={13} color={c.muted2} /></Pressable>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                  {suggest.filter((s) => s.items.length).map(section)}
+                </>
+              )}
+            </ScrollView>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </Animated.View>
+    </Modal>
+  );
+}

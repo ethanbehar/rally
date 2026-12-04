@@ -20,7 +20,7 @@ import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
 import { TaskPreviewHost } from "@/components/TaskPreview";
 import { CommunityApp } from "@/components/Community";
-import { navGone, navPull, campusSearch, navHide, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
+import { navGone, navPull, campusSearch, navHide, navIsHidden, setNavHidden, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors } from "@/lib/theme";
 
 const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
@@ -66,7 +66,9 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
     onTouchMove: (e: any) => {
       const d = dragBar.current, px = fx(e);
       if (!d.on) { if (Math.abs(px - d.x0) < 10) return; d.on = true; setNavHidden(false); }
-      const f = Math.max(0, Math.min(TABS.length - 1, (px - 20) / cellNow - 0.5));
+      // a bar that stays small (social) is narrower: measure along the pill as it is drawn
+      const small = navIsHidden();
+      const f = Math.max(0, Math.min(TABS.length - 1, (px - (small ? 80 : 20)) / (small ? (W - 148 - 14) / TABS.length : cellNow) - 0.5));
       x.setValue(f);
       navPull.setValue(Math.max(-1, Math.min(1, f - index)));
       const i = Math.round(f);

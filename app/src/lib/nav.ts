@@ -10,7 +10,13 @@ let lastY: number | null = null;
 let acc = 0;
 let flippedAt = 0;
 
-export function setNavHidden(h: boolean) {
+export const navIsHidden = () => hidden;
+/** A page that wants the small bar the whole time it's open (social: the chats need the room). */
+let pinned = false;
+export function setNavPinned(on: boolean) { pinned = on; if (on) setNavHidden(true, true); else setNavHidden(false, true); }
+
+export function setNavHidden(h: boolean, force?: boolean) {
+  if (pinned && !force) return;
   if (h === hidden) return;
   hidden = h;
   flippedAt = Date.now();
@@ -19,6 +25,7 @@ export function setNavHidden(h: boolean) {
 }
 
 export function onNavScroll(e: NativeSyntheticEvent<NativeScrollEvent>, loose?: boolean) {
+  if (pinned) return;
   const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
   const y = contentOffset.y;
   // a list that barely scrolls (a few chats) only bounces: that must never tuck the bar away
