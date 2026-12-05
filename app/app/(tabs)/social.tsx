@@ -332,8 +332,8 @@ export default function Social() {
           {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
             <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
           {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", false, inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? router.push("/class?incoming=1") : setGuideOpen(true)),
-            <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}>
-              <T size={15} weight="bold" color={c.blueInk}>{incYY}</T>
+            <View style={{ width: 50, height: 50 }}>
+              <SpaceAvatar bg={c.lav} label={incYY} />
               {!inc.data.guide ? <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={9} color="#fffdf6" stroke={3} /></View> : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
           {railItem("home", false, all.filter((t) => t.home_id && t.unread).length, () => router.push("/home-space"),
@@ -635,7 +635,7 @@ export default function Social() {
       </Sheet>
       <Sheet open={guideOpen} onClose={() => setGuideOpen(false)}>
         <View style={{ gap: 12 }}>
-          <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={18} weight="black" color={c.blueInk}>{incYY}</T></View>
+          <SpaceAvatar bg={c.lav} label={incYY} size={56} />
           <T size={24} weight="display">help the class of {incYY}</T>
           <T size={14} color={c.muted2}>incoming students have their own class chat. guides hang out in #ask-upperclassmen and answer what they can. no dms, no schedule.</T>
           <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, gap: 8 }}>

@@ -78,7 +78,9 @@ function Gate() {
       else if (hiddenAt && Date.now() - hiddenAt > 20_000) void check();
     };
     document.addEventListener("visibilitychange", onVis);
-    const first = setTimeout(check, 4000);
+    // opening the app: check straight away, so a newer version swaps in while the opening goose is still up rather
+    // than a few seconds into using it
+    const first = setTimeout(check, 600);
     return () => { document.removeEventListener("visibilitychange", onVis); clearTimeout(first); };
   }, []);
 
