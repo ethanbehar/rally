@@ -8,7 +8,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unlinkCalendar } from "@/lib/calLink";
 import { Image as Banner } from "expo-image";
-import { Animated, Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
+import { Animated, Image, Linking, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, BannerBack } from "@/components/ui";
 import { DaySheet, WeekRows, snapAfter } from "@/components/ProfileWeek";
@@ -95,6 +95,15 @@ export default function You() {
   const classes = useClassBlocks();
   const [wkOff, setWkOff] = useState(0);   // how many weeks ahead the calendar is showing
   const [exp, setExp] = useState(false);
+  // a live feed the calendar app subscribes to: new saves show up there by themselves
+  const subscribe = async (where: "apple" | "google") => {
+    try {
+      const t = await api.myCalendarToken();
+      const feed = `${(process.env.EXPO_PUBLIC_SUPABASE_URL ?? "").replace(/^https?:\/\//, "")}/functions/v1/calendar?t=${t}`;
+      const url = where === "apple" ? `webcal://${feed}` : `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(`webcal://${feed}`)}`;
+      if (Platform.OS === "web") { if (where === "apple") window.location.href = url; else window.open(url, "_blank"); } else await Linking.openURL(url);
+    } catch (e) { toast(friendlyError(e)); }
+  };
   const [calOn, setCalOn] = useState(false);
   useEffect(() => { calendarLinked().then(setCalOn).catch(() => {}); }, []);
   const [passTab, setPassTab] = useState<"mine" | "scan">("mine");
@@ -194,8 +203,8 @@ export default function You() {
         {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
-          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">put it in my calendar</T></Pressable>
-          <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cap" size={15} color={c.ink} /><T size={13} weight="bold">classes & busy times</T></Pressable>
+          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="share" size={15} color={c.ink} /><T size={13} weight="bold">export</T></Pressable>
+          <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={13} weight="bold">add to my week</T></Pressable>
         </Row>
 
         <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
@@ -241,8 +250,10 @@ export default function You() {
       </View>
     </ScrollView>
       <DaySheet day={day} setDay={setDay} today={today} classesOn={classesOn} itemsOn={itemsOn} />
-      <Sheet open={exp} onClose={() => setExp(false)} title="put it in my calendar" sub="your saved events and tasks, in the calendar you already use">
-        <Opt c={c} icon="download" title="download a calendar file" sub="a one-time copy of the weeks on screen. open it and your phone offers to add them to Apple or Google Calendar. it won't update itself later." onPress={() => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready · open it to add the events" : "nothing saved to export yet")); }} />
+      <Sheet open={exp} onClose={() => setExp(false)} title="export" sub="your saved events and tasks, in the calendar you already use. it stays up to date by itself.">
+        <Opt c={c} icon="cal" title="apple calendar" sub="opens calendar to subscribe" onPress={() => { setExp(false); subscribe("apple"); }} />
+        <Opt c={c} icon="cal" title="google calendar" sub="opens google calendar to add it" onPress={() => { setExp(false); subscribe("google"); }} />
+        <Opt c={c} icon="download" title="download a file" sub="a one-time copy for any other calendar. it won't update itself." onPress={() => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready · open it to add the events" : "nothing saved to export yet")); }} />
         {canLinkCalendar ? (calOn
           ? <Opt c={c} icon="close" title="stop keeping my phone's calendar in step" sub="rally stops adding events to it and forgets your busy times" onPress={() => { setExp(false); unlinkCalendar().then(() => { setCalOn(false); qc.invalidateQueries({ queryKey: ["classBlocks"] }); toast("calendar unlinked"); }); }} />
           : <Opt c={c} icon="cal" title="keep my phone's calendar in step" sub="events you save here show up there on their own, and the times you're busy there show on your week here" onPress={() => { setExp(false); linkCalendar().then(async (ok) => {

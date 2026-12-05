@@ -1555,3 +1555,4 @@ export async function upcomingLite() {
   return ((await supabase.from("events").select("id, title, description, starts_at, cover_path, org:orgs(id, name, category)").gte("starts_at", new Date().toISOString()).neq("status", "cancelled").order("starts_at").limit(150)).data ?? []) as any[];
 }
 export const setGraduation = async (j: Record<string, unknown>) => { check(await supabase.rpc("set_graduation", { j })); };
+export const myCalendarToken = async () => check(await supabase.rpc("my_calendar_token")) as string;

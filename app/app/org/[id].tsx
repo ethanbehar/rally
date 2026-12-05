@@ -59,16 +59,20 @@ export default function OrgScreen() {
   };
 
   return (
-    <SheetScreen pad={false}>
-      <Hero height={124} background={<OrgBanner org={o as any} banner={pg.banner_path} />}>
-        <Row style={{ justifyContent: "space-between" }}>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color="#FFFBF2" /></Pressable>
-          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,251,242,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color="#FFFBF2" /></Pressable>
+    <SheetScreen pad={false} under={
+      // the banner is pinned behind the page: pulled down it stretches, with no gap above it
+      <View style={{ height: 150, overflow: "hidden" }}><OrgBanner org={o as any} banner={pg.banner_path} /></View>
+    } over={
+        <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color="#FFFBF2" /></Pressable>
+          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color="#FFFBF2" /></Pressable>
         </Row>
-      </Hero>
+    }>
+      <View style={{ height: 150 }} />
+      <View style={{ backgroundColor: c.bg, paddingBottom: 56, flexGrow: 1 }}>
       <View style={{ paddingHorizontal: 16, marginTop: -30, gap: 14 }}>
       <Row style={{ alignItems: "flex-end" }}>
-        <View style={{ borderRadius: 22, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={76} square bg={o.color} /></View>
+        <View style={{ borderRadius: Math.round(76 * 0.28) + 4, borderWidth: 4, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={76} square bg={o.color} /></View>
         <View style={{ flex: 1, height: 50, justifyContent: "flex-end" }}>
           <Row gap={6}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
           <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · in review" : ""}</T>
@@ -172,6 +176,7 @@ export default function OrgScreen() {
           <T size={12.5} color={c.muted2}>{m.title ?? m.role}</T>
         </Pressable>
       ))}
+      </View>
       </View>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
     </SheetScreen>
