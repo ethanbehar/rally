@@ -119,10 +119,11 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag
   const box = useRef<View>(null);
   const s = useRef(new Animated.Value(1)).current;
   const sh = useRef(new Animated.Value(0)).current;
-  const rad = useRef(new Animated.Value(on || lifted ? 16 : 25)).current;
-  useEffect(() => { Animated.spring(rad, { toValue: on || lifted ? 16 : 25, useNativeDriver: false, speed: 20, bounciness: 4 }).start(); }, [on, lifted, rad]);
+  // picked up to move, the org looks exactly as it did: same size, same shape, no shadow. it just follows the finger
+  const rad = useRef(new Animated.Value(on ? 16 : 25)).current;
+  useEffect(() => { Animated.spring(rad, { toValue: on ? 16 : 25, useNativeDriver: false, speed: 20, bounciness: 4 }).start(); }, [on, rad]);
   useEffect(() => { Animated.spring(sh, { toValue: shift, useNativeDriver: false, speed: 26, bounciness: 4 }).start(); }, [shift, sh]);
-  useEffect(() => { Animated.spring(s, { toValue: lifted ? 1.12 : 1, useNativeDriver: false, speed: 30, bounciness: lifted ? 8 : 10 }).start(); }, [lifted, s]);
+  useEffect(() => { Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 30, bounciness: 10 }).start(); }, [lifted, s]);
   // hold: the org lifts (you can drag it to move it); keep holding still a moment longer and its menu opens right
   // there, under your finger, without having to let go. moving after that closes the menu and carries on the drag.
   const g = useRef({ y0: 0, timer: 0 as any, menuTimer: 0 as any, held: false, moved: false, touch: false, used: false, menu: false });
@@ -166,8 +167,8 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag
         style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
         {lifted ? null : <Pill on={on} dot={dot || !!n} />}
         <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
-          {/* like Discord: round at rest, a soft square while it's the one you're in (or being held) */}
-          <Animated.View style={{ width: 50, height: 50, borderRadius: rad, overflow: "hidden", backgroundColor: org.color, ...(lifted ? { shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : {}) }}>
+          {/* like Discord: round at rest, a soft square while it's the one you're in */}
+          <Animated.View style={{ width: 50, height: 50, borderRadius: rad, overflow: "hidden", backgroundColor: org.color }}>
             <Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square />
           </Animated.View>
           <Count n={n} dot={dot} />
