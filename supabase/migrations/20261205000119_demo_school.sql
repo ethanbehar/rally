@@ -8,7 +8,7 @@ alter table public.schools add column if not exists hidden boolean not null defa
 do $$
 declare
   rpi uuid; demo uuid; r record; cols text[]; cond text; owner text; n int;
-  users uuid[]; orgs uuid[]; threads uuid[];
+  v_users uuid[]; v_orgs uuid[]; v_threads uuid[];
 begin
   select id into rpi from public.schools where short_name = 'RPI';
   if rpi is null then return; end if;
@@ -21,17 +21,17 @@ begin
   perform set_config('rally.bypass', 'on', true);
 
   -- who and what moves: the sample people (and the review account), and everything they made
-  select coalesce(array_agg(p.id), '{}') into users from public.profiles p
+  select coalesce(array_agg(p.id), '{}') into v_users from public.profiles p
    where p.school_id = rpi and (p.school_email like 'demo.%' or exists (select 1 from public.review_accounts ra where ra.email = p.school_email));
-  select coalesce(array_agg(o.id), '{}') into orgs from public.orgs o
-   where o.school_id = rpi and (o.created_by = any (users) or coalesce(o.slug, '') like 'demo-%');
-  select coalesce(array_agg(t.id), '{}') into threads from public.threads t
-   where t.school_id = rpi and (t.created_by = any (users) or t.org_id = any (orgs));
+  select coalesce(array_agg(o.id), '{}') into v_orgs from public.orgs o
+   where o.school_id = rpi and (o.created_by = any (v_users) or coalesce(o.slug, '') like 'demo-%');
+  select coalesce(array_agg(t.id), '{}') into v_threads from public.threads t
+   where t.school_id = rpi and (t.created_by = any (v_users) or t.org_id = any (v_orgs));
 
   update public.review_accounts set school_id = demo where school_id = rpi;
-  update public.profiles set school_id = demo, view_school_id = null where id = any (users);
-  update public.orgs set school_id = demo where id = any (orgs);
-  update public.threads set school_id = demo where id = any (threads);
+  update public.profiles set school_id = demo, view_school_id = null where id = any (v_users);
+  update public.orgs set school_id = demo where id = any (v_orgs);
+  update public.threads set school_id = demo where id = any (v_threads);
 
   -- every other table that belongs to a school: rows owned by a sample person, or tied to a sample club or chat
   for r in
@@ -47,7 +47,7 @@ begin
     if 'org_id' = any (cols) then cond := cond || ' or org_id = any ($2)'; end if;
     if 'thread_id' = any (cols) then cond := cond || ' or thread_id = any ($3)'; end if;
     begin
-      execute format('update public.%I set school_id = $4 where school_id = $5 and (%s)', r.table_name, cond) using users, orgs, threads, demo, rpi;
+      execute format('update public.%I set school_id = $4 where school_id = $5 and (%s)', r.table_name, cond) using v_users, v_orgs, v_threads, demo, rpi;
     exception when others then raise notice 'demo school: skipped % (%)', r.table_name, sqlerrm;
     end;
   end loop;
@@ -61,14 +61,14 @@ begin
   end loop;
   update public.home_members m set home_id = d.id
     from public.homes old, public.homes d
-   where m.home_id = old.id and old.school_id = rpi and d.school_id = demo and d.name = old.name and m.user_id = any (users);
+   where m.home_id = old.id and old.school_id = rpi and d.school_id = demo and d.name = old.name and m.user_id = any (v_users);
 
   -- what sample people said in RPI's own shared chats (a hall's, a class's) goes, along with their seats in them
-  delete from public.messages m using public.threads t where m.thread_id = t.id and t.school_id = rpi and m.sender_id = any (users);
-  delete from public.thread_members tm using public.threads t where tm.thread_id = t.id and t.school_id = rpi and tm.user_id = any (users);
+  delete from public.messages m using public.threads t where m.thread_id = t.id and t.school_id = rpi and m.sender_id = any (v_users);
+  delete from public.thread_members tm using public.threads t where tm.thread_id = t.id and t.school_id = rpi and tm.user_id = any (v_users);
 
   -- their class spaces, on the sample campus
-  for r in select id from public.profiles where id = any (users) loop
+  for r in select id from public.profiles where id = any (v_users) loop
     begin perform public.join_class_space_for(r.id); exception when others then null; end;
   end loop;
 end $$;
