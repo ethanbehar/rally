@@ -141,7 +141,7 @@ export default function OrgTools() {
       ) : tab === "inbox" ? (
         inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty title="nothing in the inbox" sub="questions students send from your page land here" /> : (inbox.data ?? []).map((m) => (
           <View key={m.id} style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
-            <Row gap={8}><Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} size={28} /><T size={13.5} weight="bold" asis style={{ flex: 1 }}>{m.sender?.full_name}</T><T size={11.5} color={c.faint}>{ago(m.created_at)}</T></Row>
+            <Row gap={8}><Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} id={m.sender?.id} size={28} /><T size={13.5} weight="bold" asis style={{ flex: 1 }}>{m.sender?.full_name}</T><T size={11.5} color={c.faint}>{ago(m.created_at)}</T></Row>
             <T size={15} asis>{m.body}</T>
             {m.reply ? <View style={{ padding: 11, borderRadius: 14, borderTopRightRadius: 5, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>{o.name} replied</T><T size={14.5} asis>{m.reply}</T></View>
               : <Button small label={`reply as ${o.name}`} onPress={() => { setReply(""); setPick(m); }} />}

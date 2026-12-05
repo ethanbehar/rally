@@ -38,7 +38,7 @@ export default function BidDay() {
           <Animated.View style={[{ alignItems: "center", gap: 14 }, anim]}><View style={{ width: 220, height: 150, borderRadius: 18, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: "#28140a", shadowOpacity: 0.2, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } }}><T size={13} weight="black" color={c.muted2}>from</T><T size={22} weight="display" asis center>{o.name}</T></View><T size={14} color={c.pinkInk}>tap again</T></Animated.View>
         ) : (
           <Animated.View style={[{ alignItems: "center", gap: 14, alignSelf: "stretch" }, anim]}>
-            <Avatar name={o.name} path={o.logo_path} size={96} square bg={o.color} />
+            <Avatar name={o.name} path={o.logo_path} id={o.id} size={96} square bg={o.color} />
             <T size={15} weight="black" color={c.blueInk}>you got a bid from</T>
             <T size={36} weight="display" asis center>{o.name}</T>
             {o.tagline ? <T size={15} asis center color={c.muted2}>{o.tagline}</T> : null}

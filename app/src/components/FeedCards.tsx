@@ -74,7 +74,7 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
       <View style={{ borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((f, i) => (
           <Pressable key={f.id} unstable_pressDelay={0} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.soft : "transparent" })}>
-            <Avatar name={f.full_name} path={f.avatar_path} size={36} />
+            <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={36} />
             <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{f.full_name}</T>
             {tag ? <T size={12} weight="bold" color={c.roseInk}>{typeof tag === "function" ? tag(f.id) : tag}</T> : null}
             <Icon name="chevron" size={12} color={c.muted} />

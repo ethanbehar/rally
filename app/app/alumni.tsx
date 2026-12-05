@@ -44,7 +44,7 @@ export default function Alumni() {
           <T size={13} weight="black" color={c.muted2}>{y ? `class of '${String(y).slice(2)}` : "other years"}</T>
           {rows.filter((u) => u.class_year === y).map((u) => (
             <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={u.full_name} path={u.avatar_path} size={42} />
+              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={42} />
               <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{u.full_name}</T>{u.major ? <T size={12.5} color={c.muted2} asis lines={1}>{u.major}</T> : null}</View>
               <Pressable accessibilityLabel={`Message ${u.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", borderWidth: 1, borderColor: c.line }}><T size={13} weight="bold">message</T></Pressable>
             </Pressable>

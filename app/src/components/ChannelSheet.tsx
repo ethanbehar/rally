@@ -79,7 +79,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
     ] as HoldItem[]] : [])] : []),
   ];
 
-  const pic = o ? <Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /> : <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={22} color={c.muted2}>#</T></View>;
+  const pic = o ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /> : <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={22} color={c.muted2}>#</T></View>;
   return (
     <>
     <ReorderSheet orgId={reorder ? reorderOrg.current : null} open={reorder} onClose={() => setReorder(false)} />

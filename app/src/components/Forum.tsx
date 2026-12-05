@@ -107,7 +107,7 @@ function ForumThread({ post, onClose, myId, canModerate, onChange }: { post: api
             <T size={12.5} color={c.muted2} asis>started by {(post.author?.full_name ?? "someone").split(" ")[0].toLowerCase()} · {ago(post.created_at)} · archives after a week with no replies</T>
           </View>
           <Row gap={12} style={{ alignItems: "flex-start", paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.div }}>
-            <Avatar name={post.author?.full_name ?? "?"} path={post.author?.avatar_path} size={40} />
+            <Avatar name={post.author?.full_name ?? "?"} path={post.author?.avatar_path} id={post.author?.id} size={40} />
             <View style={{ flex: 1, gap: 2 }}>
               <T size={15} weight="bold" asis>{shortName(post.author?.full_name)}</T>
               <T size={15.5} asis>{post.body || post.title}</T>
@@ -117,7 +117,7 @@ function ForumThread({ post, onClose, myId, canModerate, onChange }: { post: api
           {!replies.length && r.isSuccess ? <T size={13.5} color={c.muted2} center>no replies yet · be the first</T> : null}
           {shown.map((x) => (
             <Row key={x.id} gap={12} style={{ alignItems: "flex-start" }}>
-              <Avatar name={x.author?.full_name ?? "?"} path={x.author?.avatar_path} size={34} />
+              <Avatar name={x.author?.full_name ?? "?"} path={x.author?.avatar_path} id={x.author?.id} size={34} />
               <View style={{ flex: 1, gap: 1 }}>
                 <Row gap={8} style={{ alignItems: "baseline" }}><T size={14.5} weight="bold" asis>{shortName(x.author?.full_name)}</T><T size={11.5} color={c.faint}>{ago(x.created_at)}</T></Row>
                 <T size={15} asis>{x.body}</T>

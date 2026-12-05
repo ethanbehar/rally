@@ -562,7 +562,7 @@ export function Field(props: TextInputProps & { label?: string }) {
 // memoised: a picture only redraws when what it shows changes, so typing in a chat (which redraws the messages)
 // doesn't make every photo on screen blink
 export const Avatar = memo(AvatarImpl);
-function AvatarImpl({ name, path, size = 38, square = false, uri, bg }: { name: string; path?: string | null; size?: number; square?: boolean; uri?: string | null; bg?: string }) {
+function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { name: string; path?: string | null; size?: number; square?: boolean; uri?: string | null; bg?: string; /** the person's or org's id: picks their colour, so it never changes (not even if they rename) */ id?: string | null }) {
   const c = useColors();
   const src = uri ?? publicUrl("avatars", path);
   const r = square ? Math.round(size * 0.28) : size / 2;
@@ -572,7 +572,7 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg }: { name: 
   // longer used for this, but stays so callers needn't change
   void bg;
   return (
-    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: pastelFor(name, c), borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: pastelFor(id || name, c), borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: c.ink, letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
     </View>
   );

@@ -123,7 +123,7 @@ export default function Deals() {
       </Sheet>
       <Sheet open={card} onClose={() => setCard(false)} title="rally card">
         <View style={{ alignItems: "center", gap: 10, padding: 18, borderRadius: 22, backgroundColor: c.pink }}>
-          <Avatar name={me.data?.full_name ?? ""} path={me.data?.avatar_path} size={84} />
+          <Avatar name={me.data?.full_name ?? ""} path={me.data?.avatar_path} id={me.data?.id} size={84} />
           <T size={22} weight="display" asis>{me.data?.full_name}</T>
           <T size={13} weight="bold" color={c.pinkInk} asis>{me.data?.verified ? "verified student" : "student"}{me.data?.class_year ? ` · class of '${String(me.data.class_year).slice(2)}` : ""}</T>
           <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={150} />

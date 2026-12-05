@@ -65,7 +65,7 @@ export default function Notifications() {
       </Pressable>
       {((reqs.data ?? []) as any[]).map((r) => (
         <View key={r.requester_id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-          <Pressable onPress={() => router.push(`/u/${r.requester_id}`)}><Avatar name={r.requester?.full_name} path={r.requester?.avatar_path} size={44} /></Pressable>
+          <Pressable onPress={() => router.push(`/u/${r.requester_id}`)}><Avatar name={r.requester?.full_name} path={r.requester?.avatar_path} id={r.requester?.id} size={44} /></Pressable>
           <View style={{ flex: 1 }}>
             <T size={14.5} weight="bold" asis lines={1}>{r.requester?.full_name}</T>
             <T size={12.5} color={c.muted2}>wants to be friends</T>

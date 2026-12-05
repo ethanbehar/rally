@@ -26,7 +26,7 @@ export default function OrgSetup() {
   return (
     <Screen title="">
       <View style={{ alignItems: "center", gap: 8, marginTop: -6 }}>
-        <Avatar name={o.name} path={o.logo_path} size={72} square bg={o.color} />
+        <Avatar name={o.name} path={o.logo_path} id={o.id} size={72} square bg={o.color} />
         <T size={26} weight="display" asis center>{o.name} is up</T>
         <T size={14} color={c.muted2} center>{left ? `${left} quick things and you're ready for members` : "you're all set · members can find and join you"}</T>
       </View>

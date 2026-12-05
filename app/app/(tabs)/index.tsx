@@ -162,7 +162,7 @@ export default function Home() {
             <T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}>{drop.data.mine}</T>
           </Row>
           {drop.data.friends.slice(0, 3).map((f) => (
-            <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)}><Row gap={8} style={{ alignItems: "flex-start" }}><Avatar name={f.user.full_name} path={f.user.avatar_path} size={22} /><T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}><T size={14.5} weight="black" asis>{firstName(f.user.full_name)}</T>  {f.body}</T></Row></Pressable>
+            <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)}><Row gap={8} style={{ alignItems: "flex-start" }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /><T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}><T size={14.5} weight="black" asis>{firstName(f.user.full_name)}</T>  {f.body}</T></Row></Pressable>
           ))}
           <T size={12.5} weight="bold" color={c.muted2}>{!drop.data.friends.length ? "friends' answers land here as they come in" : drop.data.friends.length > 3 ? `see all ${drop.data.friends.length + 1} answers ›` : "see everyone's ›"}</T>
         </View>
@@ -226,7 +226,7 @@ export default function Home() {
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <Pressable accessibilityLabel={`About ${ev.host ?? "the host"}`} disabled={!ev.org} hitSlop={4} onPress={() => ev.org && peekOrg({ id: ev.org.id, name: ev.org.name, logo_path: ev.org.logo_path, color: ev.org.color })} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: -4, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 8, backgroundColor: pressed ? c.soft : "transparent" })}>
-              {ev.org ? <Avatar name={ev.org.name} path={ev.org.logo_path} size={16} square bg={ev.org.color} /> : null}
+              {ev.org ? <Avatar name={ev.org.name} path={ev.org.logo_path} id={ev.org.id} size={16} square bg={ev.org.color} /> : null}
               <T size={12.5} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{ev.host ?? "rally"}</T>
             </Pressable>
             <T size={16.5} weight="display" asis lines={1}>{ev.title}</T>
@@ -246,7 +246,7 @@ export default function Home() {
     </View>
     {todo.map((t) => (
       <Pressable key={t.key} onPress={t.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
-        {"avatar" in t && t.avatar ? <Avatar name={t.avatar.full_name} path={t.avatar.avatar_path} size={40} /> : (
+        {"avatar" in t && t.avatar ? <Avatar name={t.avatar.full_name} path={t.avatar.avatar_path} id={t.avatar.id} size={40} /> : (
           <View style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: c[(t as any).icon.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={(t as any).icon.icon} size={18} /></View>
         )}
         <View style={{ flex: 1 }}>

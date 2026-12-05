@@ -50,7 +50,7 @@ export default function TaskScreen() {
     return (
       <Screen title="">
         <Row style={{ alignItems: "flex-start" }}>
-          <Avatar name={t.poster?.full_name ?? "?"} path={t.poster?.avatar_path} size={44} />
+          <Avatar name={t.poster?.full_name ?? "?"} path={t.poster?.avatar_path} id={t.poster?.id} size={44} />
           <View style={{ flex: 1, gap: 3 }}>
             <T size={12.5} color={c.muted2}>for <T size={12.5} weight="bold" asis>{t.poster?.full_name}</T></T>
             <T size={21} weight="display" asis>{t.title}</T>
@@ -190,7 +190,7 @@ export default function TaskScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
       <Row style={{ paddingHorizontal: 6, paddingVertical: 8 }}>
         <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} />
-        <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} size={38} />
+        <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={38} />
         <View style={{ flex: 1 }}>
           <T size={16} weight="black" asis lines={1}>{other?.full_name}</T>
           <T size={12} weight="bold" color={c.money}>task · {pay}</T>

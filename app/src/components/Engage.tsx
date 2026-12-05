@@ -68,7 +68,7 @@ export function ServiceReviews({ serviceId, canReview }: { serviceId: string; ca
       </View>
       {rows.map((r) => (
         <View key={r.author_id} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-          <Avatar name={r.author?.full_name ?? "?"} path={r.author?.avatar_path} size={30} />
+          <Avatar name={r.author?.full_name ?? "?"} path={r.author?.avatar_path} id={r.author?.id} size={30} />
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><T size={13.5} weight="bold" asis>{r.author?.full_name}</T><Stars n={r.stars} size={11} /></View>
             {r.body ? <T size={14} asis>{r.body}</T> : null}

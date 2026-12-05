@@ -97,7 +97,7 @@ export default function ProfileScreen() {
       {/* the banner is pinned to the top of the sheet; everything below slides up over it */}
       <View style={{ height: 120 }} />
       <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingBottom: 56, gap: 14, flexGrow: 1 }}>
-      <View style={{ alignSelf: "flex-start", marginTop: -52, borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} size={96} /></View>
+      <View style={{ alignSelf: "flex-start", marginTop: -52, borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={96} /></View>
       <View style={{ gap: 6, marginTop: -2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <Founding /> : null}
@@ -178,14 +178,14 @@ export default function ProfileScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: "flex-start" }}>
             {mf.map((f) => (
               <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: tile + 14, alignItems: "center", gap: 5 }}>
-                <Avatar name={f.full_name} path={f.avatar_path} size={tile} />
+                <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={tile} />
                 <T size={12} weight="bold" asis lines={1}>{first(f.full_name)}</T>
               </Pressable>
             ))}
             {mf.length && (mo.length || mc.length) ? <View style={{ width: 1.5, height: 38, marginTop: 8, marginHorizontal: 4, backgroundColor: c.grey1 }} /> : null}
             {mo.map((o) => (
               <Pressable key={o.id} onPress={() => peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color })} style={{ width: tile + 30, alignItems: "center", gap: 5 }}>
-                <Avatar name={o.name} path={o.logo_path} size={tile} square bg={o.color} />
+                <Avatar name={o.name} path={o.logo_path} id={o.id} size={tile} square bg={o.color} />
                 <T size={12} weight="bold" asis lines={2} center style={{ lineHeight: 15 }}>{o.name}</T>
               </Pressable>
             ))}
@@ -216,7 +216,7 @@ export default function ProfileScreen() {
           <T size={17} weight="display">positions</T>
           {pos.map((o) => (
             <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
-              <Avatar name={o.name} path={o.logo_path} size={42} square bg={o.color} />
+              <Avatar name={o.name} path={o.logo_path} id={o.org_id} size={42} square bg={o.color} />
               <View style={{ flex: 1, minWidth: 0 }}><T size={15.5} weight="bold" asis lines={1}>{o.title.replace(/^owner$/, "president")}</T><T size={13} weight="bold" color={c.roseInk} asis lines={1}>{o.name}</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
@@ -241,7 +241,7 @@ export default function ProfileScreen() {
         <ScrollView style={{ height: 340 }} showsVerticalScrollIndicator={false}>
         {tab === "friends" ? mf.map((f, i) => (
           <Pressable key={f.id} onPress={() => { setAll(false); router.push(`/u/${f.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <View><Avatar name={f.full_name} path={f.avatar_path} size={44} />{f.close ? <View style={{ position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: c.pink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="heart" size={10} color={c.pinkInk} /></View> : null}</View>
+            <View><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={44} />{f.close ? <View style={{ position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: c.pink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="heart" size={10} color={c.pinkInk} /></View> : null}</View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={16} weight="bold" asis lines={1}>{f.full_name}</T>
               <T size={13} color={c.muted2} lines={1}>{f.close ? "your close friend" : "your friend"}{f.active_at ? ` · active ${ago(f.active_at)}` : ""}</T>
@@ -250,7 +250,7 @@ export default function ProfileScreen() {
           </Pressable>
         )) : mo.map((o, i) => (
           <Pressable key={o.id} onPress={() => { setAll(false); peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color }); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} />
+            <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={16} weight="bold" asis lines={1}>{o.name}</T>
               <T size={13} color={c.muted2} lines={1}>{o.title ? `they're ${o.title.toLowerCase()}` : o.role !== "member" ? "they help run it" : "you're both members"} · {o.members} members</T>

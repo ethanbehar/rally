@@ -378,7 +378,7 @@ export default function Campus() {
                     {o ? <View style={{ position: "absolute", right: 8, bottom: 8, paddingHorizontal: 7, height: 19, borderRadius: 5, backgroundColor: "rgba(20,14,10,0.42)", justifyContent: "center" }}><T size={11} weight="bold" color={cream} style={{ lineHeight: 13 }}>{o.category}</T></View> : null}
                   </View>
                   <View style={{ paddingHorizontal: 10, marginTop: -26, gap: 3 }}>
-                    {o ? <View style={{ alignSelf: "flex-start", borderRadius: 13, borderWidth: 3, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} size={42} square bg={o.color} /></View> : null}
+                    {o ? <View style={{ alignSelf: "flex-start", borderRadius: 13, borderWidth: 3, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={42} square bg={o.color} /></View> : null}
                     <T size={14.5} weight="black" asis lines={1}>{o?.name ?? "no orgs yet"}</T>
                     {o?.tagline ? <T size={12} color={c.muted2} asis lines={2}>{o.tagline}</T> : null}
                   </View>
@@ -399,7 +399,7 @@ export default function Campus() {
                   {sv ? (
                     <>
                       <Row gap={9}>
-                        <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} size={50} />
+                        <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} id={sv.provider?.id} size={50} />
                         <View style={{ flex: 1 }}>
                           <T size={14.5} weight="black" asis lines={1}>{short(sv.provider?.full_name)}</T>
                           {avg ? <Row gap={3}><Icon name="star" size={11} color="#D9A441" fill="#D9A441" /><T size={12} weight="bold" color={c.muted2}>{avg.toFixed(1)}</T></Row> : <T size={12} color={c.muted2}>{sv.category}</T>}
@@ -478,7 +478,7 @@ export default function Campus() {
               head={(i) => headN("greek life", greeks.length, false, i)}
               page={(i) => { const g = greeks[i]; return (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
-                  {g ? <View style={{ alignSelf: "flex-start", marginBottom: 6 }}><Avatar name={g.name} path={g.logo_path} size={38} square bg={g.color} /></View> : null}
+                  {g ? <View style={{ alignSelf: "flex-start", marginBottom: 6 }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={38} square bg={g.color} /></View> : null}
                   <T size={g ? 16 : 26} weight={g ? "black" : "display"} asis lines={1}>{g?.name ?? "chapters"}</T>
                   <T size={12.5} weight="bold" lines={1} asis>{g ? (g.tagline ?? "rush and events") : "rush, events and philanthropy"}</T>
                 </View>
@@ -558,7 +558,7 @@ export default function Campus() {
             </Pressable>
           ) : listSeg === "orgs" ? (
             <Pressable onPress={() => router.push(`/org/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card }}>
-              <Avatar name={item.name} path={item.logo_path} size={46} square bg={item.color} />
+              <Avatar name={item.name} path={item.logo_path} id={item.id} size={46} square bg={item.color} />
               <View style={{ flex: 1 }}>
                 <T size={15} weight="black" asis lines={1}>{item.name}</T>
                 <T size={12.5} color={c.muted2} lines={1}>{item.tagline ?? item.category}</T>
@@ -567,7 +567,7 @@ export default function Campus() {
             </Pressable>
           ) : (
             <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card }}>
-              <Avatar name={item.full_name} path={item.avatar_path} size={44} />
+              <Avatar name={item.full_name} path={item.avatar_path} id={item.id} size={44} />
               <View style={{ flex: 1 }}>
                 <T size={15} weight="black" asis>{item.full_name}</T>
                 <T size={12.5} color={c.muted2}>{[item.class_year ? `class of '${String(item.class_year).slice(2)}` : null, item.major].filter(Boolean).join(" · ")}</T>

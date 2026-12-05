@@ -40,7 +40,7 @@ export default function Drop() {
           <T size={13} weight="bold" color={c.muted2}>friends · {d.friends.length}</T>
           {d.friends.map((f) => (
             <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-              <Avatar name={f.user.full_name} path={f.user.avatar_path} size={36} />
+              <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={36} />
               <View style={{ flex: 1, padding: 11, borderRadius: 14, borderTopLeftRadius: 5, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={13} weight="bold" asis>{f.user.full_name}</T><T size={14.5} asis>{f.body}</T></View>
             </Pressable>
           ))}

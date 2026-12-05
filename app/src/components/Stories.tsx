@@ -83,7 +83,7 @@ export function StoryStrip() {
               {at ? groups[at.g].items.map((s, i) => <View key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= at.i ? CREAM : "rgba(255,251,242,0.35)" }} />) : null}
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              {curUser ? <Avatar name={curUser.full_name} path={curUser.avatar_path} size={34} /> : null}
+              {curUser ? <Avatar name={curUser.full_name} path={curUser.avatar_path} id={curUser.id} size={34} /> : null}
               <View style={{ flex: 1 }}>
                 <T size={15} weight="black" color={CREAM} asis>{curUser?.full_name}</T>
                 {cur ? <T size={12} color={CREAM} asis>{ago(cur.created_at)} ago{cur.place_name ? " · " + cur.place_name : ""}</T> : null}

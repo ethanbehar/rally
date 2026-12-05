@@ -135,7 +135,7 @@ export default function Chat() {
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>
-            {dm ? <Avatar name={dm.full_name} path={dm.avatar_path} size={72} /> : others.length ? <GroupAvatar people={others} size={72} /> : null}
+            {dm ? <Avatar name={dm.full_name} path={dm.avatar_path} id={dm.id} size={72} /> : others.length ? <GroupAvatar people={others} size={72} /> : null}
             <T size={24} weight="display" asis style={{ marginTop: 6 }}>{dm ? dm.full_name : title}</T>
             <T size={14} color={c.muted2} asis>{dm ? `this is the start of your messages with ${dm.full_name.split(" ")[0]}. say hi!` : t.kind === "org_channel" ? `this is the start of ${title}.` : `this is the start of ${title}. ${others.length + 1} people are in here.`}</T>
           </View>
@@ -168,7 +168,7 @@ export default function Chat() {
         onPins={() => setPinsTick((n) => n + 1)} onEvents={() => setEvents(true)} onShared={() => setShared(true)} />
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <View style={{ alignItems: "center", gap: 6, paddingTop: 2 }}>
-          <Row gap={0}>{(group ? people.slice(0, 3) : people.slice(0, 1)).map((p, i) => <View key={p.id} style={{ marginLeft: i ? -16 : 0, borderRadius: 34, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} size={60} /></View>)}</Row>
+          <Row gap={0}>{(group ? people.slice(0, 3) : people.slice(0, 1)).map((p, i) => <View key={p.id} style={{ marginLeft: i ? -16 : 0, borderRadius: 34, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={60} /></View>)}</Row>
           <T size={21} weight="display" asis center onPress={group ? () => { setName(t.name ?? ""); setMenu(false); setRename(true); } : undefined}>{title}</T>
           <T size={13} color={c.muted2}>{group ? "group chat" : t.kind === "org_channel" ? "channel" : "chat"} · {people.length} people</T>
         </View>
@@ -185,7 +185,7 @@ export default function Chat() {
               initialRegion={{ latitude: outNow.length ? outNow.reduce((a: number, l: any) => a + l.lat, 0) / outNow.length : 42.7302, longitude: outNow.length ? outNow.reduce((a: number, l: any) => a + l.lng, 0) / outNow.length : -73.6788, latitudeDelta: 0.014, longitudeDelta: 0.014 }}>
               {outNow.map((l: any) => (
                 <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}>
-                  <View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={30} /></View>
+                  <View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={30} /></View>
                 </Marker>
               ))}
             </MapView>
@@ -207,7 +207,7 @@ export default function Chat() {
         <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {people.map((p, i) => (
             <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={p.full_name} path={p.avatar_path} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : (t as any).created_by === p.id ? <T size={12} color={c.muted2}>started it</T> : null}
+              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : (t as any).created_by === p.id ? <T size={12} color={c.muted2}>started it</T> : null}
               {group && (t as any).created_by === me.data!.id && p.id !== me.data!.id ? <T size={12.5} weight="bold" color={c.danger} onPress={() => run(() => api.removeFromGroup(t.id, p.id), `${p.full_name.split(" ")[0]} removed`)}>remove</T> : null}
             </Pressable>
           ))}
@@ -224,7 +224,7 @@ export default function Chat() {
       <Sheet open={adding} onClose={() => setAdding(false)} title="add a friend">
         {canAdd.length ? canAdd.map((f) => (
           <Pressable key={f.id} onPress={() => run(() => api.addToGroup(t.id, f.id), `${f.full_name.split(" ")[0]} added`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-            <Avatar name={f.full_name} path={f.avatar_path} size={34} /><T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T><T size={13} weight="black" color={c.blueInk}>add</T>
+            <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={34} /><T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T><T size={13} weight="black" color={c.blueInk}>add</T>
           </Pressable>
         )) : <T size={14} color={c.muted2}>all your friends are already here</T>}
       </Sheet>

@@ -76,7 +76,7 @@ export function ContactsFind() {
               <T size={13} weight="bold" color={c.muted2}>{found.length} on rally</T>
               {found.map((u) => (
                 <Pressable key={u.id} onPress={() => { setOpen(false); router.push(`/u/${u.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7 }}>
-                  <Avatar name={u.full_name} path={u.avatar_path} size={44} />
+                  <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={44} />
                   <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{u.full_name}</T>
                   {u.friend === "accepted" ? <T size={13} weight="bold" color={c.muted2}>friends</T>
                     : u.friend === "pending" || asked[u.id] ? <T size={13} weight="bold" color={c.muted2}>requested</T>

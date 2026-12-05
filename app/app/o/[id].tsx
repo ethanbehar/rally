@@ -34,7 +34,7 @@ export default function PublicOrg() {
       <View style={{ width: "100%", maxWidth: 560, gap: 14 }}>
         {banner ? <Image source={{ uri: banner }} style={{ width: "100%", height: 160, borderRadius: 18 }} contentFit="cover" /> : null}
         <Row gap={12}>
-          <Avatar name={o.name} path={o.logo_path} size={64} square bg={o.color} />
+          <Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} />
           <View style={{ flex: 1 }}><T size={26} weight="display" asis>{o.name}</T><T size={14} color={c.muted2} asis>{o.school} · {o.members} {o.members === 1 ? "member" : "members"}</T></View>
         </Row>
         {o.tagline ? <T size={16} weight="bold" asis>{o.tagline}</T> : null}

@@ -53,7 +53,7 @@ export default function Greek() {
         const st = status[chapters.findIndex((x) => x.id === o.id)]?.data as string | null | undefined;
         return (
           <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Avatar name={o.name} path={o.logo_path} size={50} square bg={o.color} />
+            <Avatar name={o.name} path={o.logo_path} id={o.id} size={50} square bg={o.color} />
             <View style={{ flex: 1 }}>
               <T size={15.5} weight="black" asis lines={1}>{o.name}</T>
               <T size={12.5} color={c.muted2} asis lines={1}>{o.tagline ?? "chapter"}</T>

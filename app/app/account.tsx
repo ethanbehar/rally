@@ -116,7 +116,7 @@ export default function Account() {
           </View>
         </Pressable>
         <Pressable accessibilityLabel="Change your photo" onPress={() => photo("avatar")} style={{ alignSelf: "flex-start", marginLeft: 14, marginTop: -44 }}>
-          <View style={{ borderRadius: 48, borderWidth: 4, borderColor: c.bg, opacity: photoBusy === "avatar" ? 0.5 : 1 }}><Avatar name={p.full_name} path={p.avatar_path} size={84} /></View>
+          <View style={{ borderRadius: 48, borderWidth: 4, borderColor: c.bg, opacity: photoBusy === "avatar" ? 0.5 : 1 }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={84} /></View>
           <View style={{ position: "absolute", right: 0, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: c.ink, borderWidth: 3, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={13} color={c.bg} /></View>
         </Pressable>
         {p.avatar_path ? <Pressable hitSlop={8} onPress={async () => { try { await api.updateMe({ avatar_path: null }); await refresh(); toast("photo removed · showing your initials"); } catch (e) { toast(friendlyError(e)); } }} style={{ position: "absolute", left: 116, bottom: 6 }}><T size={12.5} weight="bold" color={c.muted2}>remove photo</T></Pressable> : null}

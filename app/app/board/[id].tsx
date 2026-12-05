@@ -57,7 +57,7 @@ export default function Board() {
         {/* the header, like a channel's: the org, "board", and posting for officers */}
         <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: 60, borderBottomWidth: 1, borderBottomColor: c.div }}>
           <Pressable accessibilityLabel="Back" onPress={close} hitSlop={6} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, justifyContent: "center", borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="back" size={21} color={c.ink} stroke={2.2} /></Pressable>
-          {o ? <Avatar name={o.name} path={o.logo_path} size={38} square bg={o.color} /> : null}
+          {o ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={38} square bg={o.color} /> : null}
           {/* the name opens the board's menu, the same sheet as holding it in the channel list */}
           <Pressable onPress={() => o && setMenu(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, borderRadius: 10, paddingHorizontal: 4, marginHorizontal: -4, backgroundColor: pressed ? c.press : "transparent" })}>
             <Row gap={5}><Icon name="save" size={15} color={c.muted} /><T size={18} weight="black">board</T><Icon name="chevron" size={12} color={c.muted2} stroke={2.6} /></Row>
@@ -77,7 +77,7 @@ export default function Board() {
           ListEmptyComponent={q.isLoading ? <Loading /> : <Empty title="nothing on the board yet" sub={officer ? "tap post to share news, a poll or a save the date" : "announcements from the officers show up here"} />}
           renderItem={({ item: p }) => <PostCard p={p} myId={me.data?.id ?? ""} role={roleOf(p.author?.id)} focus={p.id === focus} onReact={() => setReact(p.id)} act={act} />}
         />
-        {o ? <HoldSheet open={menu} onClose={() => setMenu(false)} title="board" sub={`${o.name} · ${officer ? "you can post here" : "officers post here"}`} pic={<Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} />} groups={[
+        {o ? <HoldSheet open={menu} onClose={() => setMenu(false)} title="board" sub={`${o.name} · ${officer ? "you can post here" : "officers post here"}`} pic={<Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />} groups={[
           [...(officer ? [{ label: "post something", icon: "plus", onPress: () => setStep("pick") } as HoldItem] : []), { label: "open the org", icon: "layers", onPress: () => router.push(`/org/${o.id}`) }],
           [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } }, { label: "copy link", icon: "link", onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/board/${o.id}`; try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } }],
         ]} /> : null}
@@ -111,7 +111,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
   return (
     <View style={{ padding: 14, borderRadius: 20, backgroundColor: c.card, gap: 10, borderWidth: focus ? 1.5 : 0, borderColor: c.rose }}>
       <Row gap={10}>
-        <Avatar name={p.author?.full_name ?? "officer"} path={p.author?.avatar_path} size={40} />
+        <Avatar name={p.author?.full_name ?? "officer"} path={p.author?.avatar_path} id={p.author?.id} size={40} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={15} weight="bold" asis lines={1}>{p.author ? shortName(p.author.full_name) : "an officer"}</T>
           <T size={12.5} color={c.muted2} lines={1}>{role ?? "officer"} · {ago(p.created_at)}{p.audience === "members" ? " · members" : p.audience === "officers" ? " · e-board" : ""}</T>

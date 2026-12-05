@@ -121,7 +121,7 @@ export default function Onboarding() {
           <T size={28} weight="display">find your people</T>
           {(sugg.data ?? []).map((p: any) => (
             <Row key={p.id}>
-              <Avatar name={p.full_name} path={p.avatar_path} size={44} />
+              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} />
               <View style={{ flex: 1 }}>
                 <T size={15} weight="bold" asis>{p.full_name}</T>
                 <T size={12.5} color={c.muted2}>{p.class_year ? `class of '${String(p.class_year).slice(2)}` : "on rally"}</T>
@@ -147,7 +147,7 @@ export default function Onboarding() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {(orgs.data ?? []).slice(0, 24).map((o) => (
               <Pressable key={o.id} onPress={() => setJoined({ ...joined, [o.id]: !joined[o.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: 12, borderWidth: 1, borderColor: joined[o.id] ? c.ink : c.line, backgroundColor: joined[o.id] ? c.ink : c.card }}>
-                <Avatar name={o.name} path={o.logo_path} size={30} square />
+                <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square />
                 <T size={13.5} weight="bold" asis color={joined[o.id] ? c.bg : c.ink}>{o.name}</T>
               </Pressable>
             ))}

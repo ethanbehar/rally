@@ -184,7 +184,7 @@ function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { host?: str
   return (
     <View style={{ borderRadius: 14, backgroundColor: c.card, overflow: "hidden" }}>
       <Pressable accessibilityRole="button" disabled={fixed || opts.length < 2} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
-        <Avatar name={cur.name} path={cur.logo_path} size={34} square={!!cur.id} bg={cur.id ? cur.color : undefined} />
+        <Avatar name={cur.name} path={cur.logo_path} id={cur.id} size={34} square={!!cur.id} bg={cur.id ? cur.color : undefined} />
         <View style={{ flex: 1, minWidth: 0 }}><T size={11} weight="bold" color={c.muted}>posting as</T><T size={14} weight="black" asis lines={1}>{cur.name}</T>{note ? <T size={11.5} color={c.muted2} lines={2}>{note}</T> : null}</View>
         {fixed || opts.length < 2 ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted} stroke={2.6} /></View>}
       </Pressable>
@@ -192,7 +192,7 @@ function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { host?: str
         <View style={{ borderTopWidth: 1, borderTopColor: c.div }}>
           {opts.map((o) => (
             <Pressable key={o.id ?? "me"} accessibilityState={{ selected: o.id === host }} onPress={() => { setHost?.(o.id); setOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
-              <Avatar name={o.name} path={o.logo_path} size={30} square={!!o.id} bg={o.id ? o.color : undefined} />
+              <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square={!!o.id} bg={o.id ? o.color : undefined} />
               <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
               {o.id === host ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : null}
             </Pressable>
@@ -689,7 +689,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                 const on = inv.includes(p.id);
                 return (
                   <Pressable key={p.id} onPress={() => setInv(on ? inv.filter((x) => x !== p.id) : [...inv, p.id])} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-                    <Avatar name={p.full_name} path={p.avatar_path} size={32} />
+                    <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} />
                     <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{p.full_name}</T>
                     <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.rose : c.line, backgroundColor: on ? c.rose : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={11} color="#fffdf6" stroke={3} /> : null}</View>
                   </Pressable>
@@ -788,7 +788,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               <T size={14} weight="semi" style={{ marginTop: 4 }}>co-host with <T size={14} color={c.muted}>· optional</T></T>
               {co.map((id) => { const o = (allOrgs.data ?? []).find((x) => x.id === id); return o ? (
                 <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-                  <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color} />
+                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
                   <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
                   <Pressable accessibilityLabel={`Remove ${o.name}`} onPress={() => setCo(co.filter((x) => x !== id))} style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted2} stroke={2.6} /></Pressable>
                 </View>
@@ -799,7 +799,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               </View>
               {coRes.map((o) => (
                 <Pressable key={o.id} onPress={() => { if (co.length >= 4) { toast("up to 4 co-hosts per event"); return; } setCo([...co, o.id]); setCoQ(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.div }}>
-                  <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color} />
+                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
                   <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
                   <View style={{ width: 30, height: 30, borderRadius: 9, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={13} color={c.ink} /></View>
                 </Pressable>

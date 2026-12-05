@@ -37,7 +37,7 @@ export function LiveTaskBar() {
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 84, alignItems: "center" }}>
       <Pressable accessibilityLabel={`Task in progress: ${v.status}. Show it`} onPress={() => tuck(false)} onLongPress={() => router.push(`/task/${t.id}`)}
         style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 30, paddingLeft: 4, paddingRight: 10, borderRadius: 15, backgroundColor: needs ? "#5a3a3d" : c.ink, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, maxWidth: 300 }}>
-        <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} size={22} />
+        <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={22} />
         <T size={12.5} weight="bold" color={c.bg} asis lines={1} style={{ flexShrink: 1 }}>{v.status}</T>
         <T size={12.5} weight="black" color="#b9e6c9">{pay}</T>
         <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={11} color={c.bg} stroke={2.6} /></View>
@@ -48,7 +48,7 @@ export function LiveTaskBar() {
     <Pressable accessibilityLabel="Open task chat" onPress={() => router.push(`/task/${t.id}`)}
       style={{ position: "absolute", left: 12, right: 12, bottom: 100, padding: 11, paddingRight: 8, borderRadius: 18, backgroundColor: needs ? "#5a3a3d" : c.ink, gap: 9, shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} size={36} />
+        <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={36} />
         <View style={{ flex: 1 }}>
           <T size={12} color={c.bg} asis lines={1} style={{ opacity: 0.72 }}>{t.title}</T>
           <T size={14.5} weight="black" color={c.bg} asis lines={1}>{unread ? `new message from ${firstName(other?.full_name)}` : v.status}</T>

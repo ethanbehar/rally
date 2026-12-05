@@ -52,7 +52,7 @@ export default function Organize() {
       <View style={{ width: "100%", maxWidth: 1240, gap: 16 }}>
         <Row>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
-          <Avatar name={o.name} path={o.logo_path} size={48} square bg={o.color} />
+          <Avatar name={o.name} path={o.logo_path} id={o.id} size={48} square bg={o.color} />
           <View style={{ flex: 1 }}><Row gap={6}><T size={26} weight="display" asis>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={18} /> : null}</Row><T size={13} color={c.muted2}>organizer dashboard{o.status === "pending" ? " · in review" : ""}</T></View>
           <Button small icon="plus" label="new event" onPress={() => router.push("/compose?kind=event")} />
         </Row>
@@ -81,7 +81,7 @@ export default function Organize() {
             </Pressable>
           )) : none("open check-in at an event to take attendance"))}
           {panel("members", "social", ["manage", `/org/manage/${id}`], members.slice(0, 12).map((m) => (
-            <Pressable key={m.user.id} onPress={() => router.push(`/u/${m.user.id}`)}><Row><Avatar name={m.user.full_name} path={m.user.avatar_path} size={30} /><T size={14} weight="bold" asis style={{ flex: 1 }} lines={1}>{m.user.full_name}</T><T size={12.5} color={c.muted2}>{m.title ?? (m.role === "member" ? "" : m.role)}{pts.get(m.user.id) ? ` · ${pts.get(m.user.id)} pts` : ""}</T></Row></Pressable>
+            <Pressable key={m.user.id} onPress={() => router.push(`/u/${m.user.id}`)}><Row><Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={30} /><T size={14} weight="bold" asis style={{ flex: 1 }} lines={1}>{m.user.full_name}</T><T size={12.5} color={c.muted2}>{m.title ?? (m.role === "member" ? "" : m.role)}{pts.get(m.user.id) ? ` · ${pts.get(m.user.id)} pts` : ""}</T></Row></Pressable>
           )))}
           {panel("dues", "dollar", ["manage", `/org/manage/${id}`], (dues.data ?? []).length ? (dues.data ?? []).slice(0, 4).map((d) => (
             <View key={d.id}><Row><T size={14.5} weight="black" asis style={{ flex: 1 }}>{d.title}</T><T size={14} weight="black" color={c.money}>${(d.amount_cents / 100).toFixed(2)}</T></Row>

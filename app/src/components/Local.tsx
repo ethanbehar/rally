@@ -255,7 +255,7 @@ export function TownFeed() {
       ) : (
         <View key={"v" + r.v.id} style={[card, { padding: 12, gap: 8 }]}>
           <Row gap={10}>
-            <Pressable onPress={() => router.push(`/u/${r.v.author_id}`)}><Avatar name={r.v.author?.full_name ?? "?"} path={r.v.author?.avatar_path} size={38} /></Pressable>
+            <Pressable onPress={() => router.push(`/u/${r.v.author_id}`)}><Avatar name={r.v.author?.full_name ?? "?"} path={r.v.author?.avatar_path} id={r.v.author?.id} size={38} /></Pressable>
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{r.v.author?.full_name ?? "a student"}</T><T size={12.5} color={c.muted2}>{ago(r.v.created_at)}{r.v.verified ? " · was there" : ""}</T></View>
             <Pressable accessibilityLabel="Like" accessibilityState={{ selected: r.v.liked }} hitSlop={10} onPress={async () => { try { await api.likeVisit(r.v.id, !r.v.liked); visits.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
               <Icon name="heart" size={18} color={r.v.liked ? c.roseInk : c.ink} fill={r.v.liked ? c.roseInk : undefined} />{r.v.likeCount ? <T size={13} weight="bold">{r.v.likeCount}</T> : null}
@@ -403,7 +403,7 @@ export function Board({ full }: { full?: boolean }) {
       {list.map((s) => (
         <Pressable key={s.id} onPress={() => router.push(`/u/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
           <T size={15} weight="display" color={s.rank === 1 ? TOWN_INK : c.muted2} style={{ width: 22 }}>{s.rank}</T>
-          <Avatar name={s.full_name} path={s.avatar_path} size={32} />
+          <Avatar name={s.full_name} path={s.avatar_path} id={s.id} size={32} />
           <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{s.full_name}</T>
           <T size={14} weight="black">{s.n}</T>
         </Pressable>
@@ -416,7 +416,7 @@ export function Board({ full }: { full?: boolean }) {
           {b.clubs.map((o, i) => (
             <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 }}>
               <T size={15} weight="display" color={c.muted2} style={{ width: 22 }}>{i + 1}</T>
-              <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color ?? undefined} />
+              <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color ?? undefined} />
               <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{o.name}</T><T size={12} color={c.muted2}>{o.people} members checked in</T></View>
               <T size={14} weight="black">{o.n}</T>
             </Pressable>

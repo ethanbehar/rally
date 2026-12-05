@@ -108,7 +108,7 @@ function ChecklistCard({ id, myId, people }: { id: string; myId: string; people:
               <T size={14.5} asis color={it.done_at ? c.muted2 : c.ink} style={it.done_at ? { textDecorationLine: "line-through" } : undefined}>{it.body}</T>
               {it.done_at && by ? <T size={11.5} color={c.faint} asis>done by {by.id === myId ? "you" : by.full_name.split(" ")[0]}</T> : null}
             </View>
-            {who && !it.done_at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingLeft: 2, paddingRight: 7, borderRadius: 11, backgroundColor: c.soft }}><Avatar name={who.full_name} path={who.avatar_path} size={18} /><T size={11.5} weight="bold" asis>{who.id === myId ? "you" : who.full_name.split(" ")[0]}</T></View> : null}
+            {who && !it.done_at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingLeft: 2, paddingRight: 7, borderRadius: 11, backgroundColor: c.soft }}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={18} /><T size={11.5} weight="bold" asis>{who.id === myId ? "you" : who.full_name.split(" ")[0]}</T></View> : null}
           </Pressable>
         );
       })}
@@ -127,7 +127,7 @@ function ChecklistCard({ id, myId, people }: { id: string; myId: string; people:
       <Sheet open={assign} onClose={() => { setAssign(false); setHeld(null); }} title="who's on it?">
         {people.filter((p) => p.id).map((p) => (
           <Pressable key={p.id} onPress={() => { const i = held!; setAssign(false); setHeld(null); void act(() => api.checklistAssign(i.id, p.id)); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
-            <Avatar name={p.full_name} path={p.avatar_path} size={32} />
+            <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} />
             <T size={15} weight="bold" asis style={{ flex: 1 }}>{p.id === myId ? "you" : p.full_name}</T>
             {held?.assignee === p.id ? <Icon name="check" size={15} color={c.ink} /> : null}
           </Pressable>
@@ -394,7 +394,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
               </Pressable>
             ) : null}
             <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", marginTop: first ? 10 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
-              {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} size={38} /></Pressable> : <View style={{ width: 38 }} />}
+              {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
                 {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
                 {m.body && /https:\/\/\S+/.test(m.body) ? <LinkPreview url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
@@ -446,7 +446,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
           <T size={11.5} weight="bold" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 2 }}>people in this chat</T>
           {atList.map((p) => (
             <Pressable key={p.id} accessibilityLabel={`Mention ${p.full_name}`} onPress={() => tag(p)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 42, paddingHorizontal: 12, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={p.full_name} path={p.avatar_path} size={26} />
+              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={26} />
               <T size={14.5} weight="bold" asis style={{ flex: 1 }} lines={1}>{p.full_name}</T>
               <T size={12.5} color={c.muted2} asis>@{labelOf(p)}</T>
             </Pressable>
@@ -562,7 +562,7 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
   return (
     <Sheet open onClose={onClose}>
       <Row gap={14}>
-        <View style={{ borderRadius: 40, borderWidth: 3, borderColor: loc ? c.rose : c.div }}><Avatar name={person.full_name} path={person.avatar_path} size={66} /></View>
+        <View style={{ borderRadius: 40, borderWidth: 3, borderColor: loc ? c.rose : c.div }}><Avatar name={person.full_name} path={person.avatar_path} id={person.id} size={66} /></View>
         <View style={{ flex: 1, gap: 3 }}>
           <Row gap={7}>
             <T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{person.full_name}</T>

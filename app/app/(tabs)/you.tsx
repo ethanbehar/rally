@@ -137,7 +137,7 @@ export default function You() {
     return (
       <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.75 : 1 })}>
-          <View style={{ borderRadius: 25, borderWidth: 2, borderColor: ink ? "transparent" : "#fffdf6" }}><Avatar name={p.full_name} path={p.avatar_path} size={44} /></View>
+          <View style={{ borderRadius: 25, borderWidth: 2, borderColor: ink ? "transparent" : "#fffdf6" }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} /></View>
           <View style={{ flex: 1 }}>
             <Row gap={5}><T size={22} weight="display" asis lines={1} color={col} style={[{ flexShrink: 1 }, glow]}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
             <Row gap={3}><T size={12.5} weight="bold" color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} style={glow}>your profile</T><Icon name="chevron" size={10} color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} stroke={2.6} /></Row>
@@ -201,7 +201,7 @@ export default function You() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2 }}>
             {people.map((f) => (
               <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: 62, alignItems: "center", gap: 4 }}>
-                <View style={{ width: 54, height: 54, borderRadius: 27, padding: 2, borderWidth: 2, borderColor: closeIds.has(f.id) ? c.rose : c.line }}><Avatar name={f.full_name} path={f.avatar_path} size={46} /></View>
+                <View style={{ width: 54, height: 54, borderRadius: 27, padding: 2, borderWidth: 2, borderColor: closeIds.has(f.id) ? c.rose : c.line }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={46} /></View>
                 <T size={12} weight="bold" asis lines={1}>{f.full_name.split(" ")[0]}</T>
               </Pressable>
             ))}
@@ -218,14 +218,14 @@ export default function You() {
             <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
               {shownOrgs.map((m: any, i: number) => (
                 <Pressable key={m.org.id} onPress={() => router.push(`/org/${m.org.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-                  <Avatar name={m.org.name} path={m.org.logo_path} size={34} square bg={m.org.color} />
+                  <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={34} square bg={m.org.color} />
                   <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{m.org.name}</T><T size={12} asis weight={isOfficer(m) ? "bold" : "body"} color={isOfficer(m) ? c.roseInk : c.muted2}>{m.title ?? m.role}</T></View>
                   <Icon name="chevron" size={13} color={c.muted} />
                 </Pressable>
               ))}
               {restOrgs.length && !allOrgs ? (
                 <Pressable onPress={() => setAllOrgs(true)} style={{ flexDirection: "row", alignItems: "center", minHeight: 54, paddingHorizontal: 12, borderTopWidth: shownOrgs.length ? 1 : 0, borderTopColor: c.div }}>
-                  <Row gap={0}>{restOrgs.slice(0, 4).map((m: any) => <View key={m.org.id} style={{ marginRight: -8, borderRadius: 11, borderWidth: 2, borderColor: c.card, opacity: 0.6 }}><Avatar name={m.org.name} path={m.org.logo_path} size={28} square bg={m.org.color} /></View>)}</Row>
+                  <Row gap={0}>{restOrgs.slice(0, 4).map((m: any) => <View key={m.org.id} style={{ marginRight: -8, borderRadius: 11, borderWidth: 2, borderColor: c.card, opacity: 0.6 }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={28} square bg={m.org.color} /></View>)}</Row>
                   <Row gap={6} style={{ flex: 1, marginLeft: 20 }}><T size={14} weight="bold" color={c.muted}>+{restOrgs.length} more</T>{orgsHidden ? <Icon name="eyeoff" size={14} color={c.muted} /> : null}</Row>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.muted} /></View>
                 </Pressable>

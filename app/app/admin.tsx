@@ -91,12 +91,12 @@ export default function Admin() {
           <T size={13} color={c.muted2}>admins can do everything, at every school. moderators get reports, new orgs, news access and RA requests for their own school only.</T>
           <T size={13} weight="black" color={c.muted2}>admins</T>
           {(team.data?.admins ?? []).map((a) => (
-            <Row key={a.id} gap={10}><Avatar name={a.full_name} path={a.avatar_path} size={36} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{a.email}{a.school ? " · " + a.school : ""}</T></View></Row>
+            <Row key={a.id} gap={10}><Avatar name={a.full_name} path={a.avatar_path} id={a.id} size={36} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{a.email}{a.school ? " · " + a.school : ""}</T></View></Row>
           ))}
           <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>moderators</T>
           {!(team.data?.mods ?? []).length ? <T size={13.5} color={c.muted2}>none yet</T> : (team.data?.mods ?? []).map((m) => (
             <Row key={m.id} gap={10}>
-              <Avatar name={m.full_name} path={m.avatar_path} size={36} />
+              <Avatar name={m.full_name} path={m.avatar_path} id={m.id} size={36} />
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{m.email}{m.school ? " · moderates " + m.school : ""}</T></View>
               <Button small kind="outline" label="remove" onPress={async () => { try { await api.adminSetMod(m.id, false); team.refetch(); toast(`${m.full_name} is no longer a moderator`); } catch (e) { toast(friendlyError(e)); } }} />
             </Row>
@@ -137,7 +137,7 @@ export default function Admin() {
               return (
                 <Card key={r.id}>
                   <Row gap={10}>
-                    <Avatar name={r.name} path={r.logo_path} size={36} square bg={r.color ?? undefined} />
+                    <Avatar name={r.name} path={r.logo_path} id={r.id} size={36} square bg={r.color ?? undefined} />
                     <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{r.name}</T><T size={12} color={c.muted2}>{r.members} members · {r.officers} officers · {ago(r.created_at)}</T></View>
                   </Row>
                   <T size={12.5} weight="black" color={c.roseInk}>asks for {api.newsCatLabel(r.category)}</T>
@@ -159,7 +159,7 @@ export default function Admin() {
             <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>who can post news</T>
             {!(news.data?.have ?? []).length ? <T size={13.5} color={c.muted2}>no one yet</T> : (news.data?.have ?? []).map((o) => (
               <Row key={o.id} gap={10}>
-                <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color ?? undefined} />
+                <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color ?? undefined} />
                 <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{o.name}</T><T size={12} color={c.muted2}>{api.newsCatLabel(o.cat)}{o.official ? " · official org" : ""}</T></View>
                 <Button small kind="outline" label="remove" onPress={async () => { try { await api.revokeNews(o.id); news.refetch(); toast(`news access removed · ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
@@ -167,7 +167,7 @@ export default function Admin() {
             {(news.data?.off ?? []).length ? <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>official orgs you took it from</T> : null}
             {(news.data?.off ?? []).map((o) => (
               <Row key={o.id} gap={10}>
-                <Avatar name={o.name} path={o.logo_path} size={32} square bg={o.color ?? undefined} />
+                <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color ?? undefined} />
                 <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
                 <Button small kind="outline" label="give back" onPress={async () => { try { await api.restoreNews(o.id); news.refetch(); toast(`${o.name} can post news again`); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
@@ -187,7 +187,7 @@ export default function Admin() {
         orgs.isLoading ? <Loading /> : !orgs.data?.length ? <Empty title="no orgs waiting" /> : orgs.data.map((o) => (
           <Card key={o.id}>
             <Row>
-              <Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} />
+              <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />
               <View style={{ flex: 1 }}><T size={15} weight="black" asis>{o.name}</T><T size={12.5} color={c.muted2}>{o.kind} · {o.category}</T></View>
             </Row>
             {o.tagline ? <T size={14} asis>{o.tagline}</T> : null}
@@ -298,7 +298,7 @@ function RAPanel({ list, loading, refetch }: { list?: api.RARequest[]; loading: 
       {list.map((r) => (
         <Card key={r.id}>
           <Row>
-            <Avatar name={r.user.full_name} path={r.user.avatar_path} size={38} />
+            <Avatar name={r.user.full_name} path={r.user.avatar_path} id={r.user.id} size={38} />
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.user.full_name}</T><T size={12.5} color={c.muted2} asis>{r.hall} · {r.school} · {r.user.school_email}</T></View>
             <T size={12} color={c.muted2}>{ago(r.created_at)}</T>
           </Row>

@@ -181,7 +181,7 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, epoch, onOpen, onHold,
         <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
           {/* a rounded square, the way orgs look everywhere else in rally (people are the round ones) */}
           <View style={{ width: 50, height: 50, borderRadius: 14, backgroundColor: org.color, ...RAIL_SHADOW }}>
-            <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square /></View>
+            <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
           </View>
           <Count n={n} dot={dot} />
         </Animated.View>
@@ -217,7 +217,7 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPressIn={() => { pressedIn.current = true; }} onPress={() => { if (pressedIn.current) onClose(); pressedIn.current = false; }} style={{ flex: 1 }} /></Animated.View>
       <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <Pressable onPress={() => { onClose(); onOpen(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, marginBottom: 4 }}>
-          <Avatar name={o.name} path={o.logo_path} size={26} bg={o.color} square />
+          <Avatar name={o.name} path={o.logo_path} id={o.id} size={26} bg={o.color} square />
           <T size={14} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{o.name}</T>
         </Pressable>
         {items.map(([label, icon, run]) => (

@@ -245,7 +245,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           return (
             <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
               <View style={{ alignItems: "center" }}>
-                <View style={[{ borderRadius: 28, borderWidth: focus ? 2.5 : 0, borderColor: c.rose, shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={44} /></View>
+                <View style={[{ borderRadius: 28, borderWidth: focus ? 2.5 : 0, borderColor: c.rose, shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={44} /></View>
                 {open ? label(firstName(l.user?.full_name)) : null}
                 {open && focus ? (
                   <View style={[{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }, Platform.OS === "web" ? ({ animationName: "rl-fadein", animationDuration: "220ms" } as object) : null]}>
@@ -260,7 +260,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {spot ? (
           <Marker key="me" coordinate={{ latitude: spot.lat, longitude: spot.lng }} onPress={() => fly(spot.lat, spot.lng)}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ borderRadius: 30, borderWidth: 1.5, borderColor: "rgba(127,211,230,0.9)", padding: 3, backgroundColor: "rgba(127,211,230,0.22)", shadowColor: "#140e0a", shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} size={40} /></View>
+              <View style={{ borderRadius: 30, borderWidth: 1.5, borderColor: "rgba(127,211,230,0.9)", padding: 3, backgroundColor: "rgba(127,211,230,0.22)", shadowColor: "#140e0a", shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} id={me.data?.id} size={40} /></View>
               <View style={{ marginTop: -7, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "#7fd3e6" }}><T size={10} weight="black" color="#1f3a44">you</T></View>
               {open ? <View style={{ marginTop: 3, paddingHorizontal: 8, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,58,68,0.72)" }}><T size={10.5} weight="bold" color="#e7f7fb" asis>{whereText({ heading: null, place_name: nearName(spot.lat, spot.lng), lat: spot.lat, lng: spot.lng })}</T></View> : null}
             </View>
@@ -330,7 +330,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               <View style={{ position: "absolute", width: 44, height: 44, alignItems: "flex-end", justifyContent: "center", transform: [{ rotate: `${deg}deg` }] }}>
                 <View style={{ width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 7, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "rgba(255,253,246,0.95)", marginRight: -4 }} />
               </View>
-              <View style={{ borderRadius: 18, opacity: 0.9, shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={34} /></View>
+              <View style={{ borderRadius: 18, opacity: 0.9, shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={34} /></View>
             </View>
             <View style={{ marginTop: 1, paddingHorizontal: 6, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,26,24,0.6)" }}>
               <T size={10} weight="bold" color="#fffdf6">{mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi</T>
@@ -376,7 +376,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {detail ? (
           <Animated.View pointerEvents={tucked ? "auto" : "none"} style={{ position: "absolute", top: 8, left: 52, right: 52, height: 48, opacity: tuckP }}>
             <Pressable accessibilityLabel="Open the card" onPress={() => settle(openAt.current || OPEN)} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 }}>
-              {who ? <Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} size={32} />
+              {who ? <Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} id={who.user?.id} size={32} />
                 : ev ? <Icon name="cal" size={17} color={c.ink} />
                 : selectedTask ? <Icon name={taskPay(selectedTask as any).startsWith("$") ? "dollar" : "heart"} size={17} color={c.ink} />
                 : <Icon name="pin" size={17} color={c.ink} />}
@@ -401,7 +401,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           ) : who ? (
             <>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-                <View style={{ borderRadius: 40, borderWidth: 3, borderColor: c.rose }}><Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} size={66} /></View>
+                <View style={{ borderRadius: 40, borderWidth: 3, borderColor: c.rose }}><Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} id={who.user?.id} size={66} /></View>
                 <Pressable style={{ flex: 1, gap: 3 }} onPress={() => router.push(`/u/${who.user_id}`)}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T size={21} weight="display" asis lines={1}>{who.user?.full_name}</T><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
                   <T size={14} color={c.muted2} asis lines={1}>{whereText(who)} · {ago(who.updated_at)}</T>
@@ -425,7 +425,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                   <T size={17} weight="display">here together</T>
                   {together.map((l) => (
                     <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58 }}>
-                      <Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={46} />
+                      <Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={46} />
                       <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis>{l.user?.full_name}</T><T size={13} color={c.muted2} asis>at {l.place_name} · {ago(l.updated_at)}</T></View>
                       <Icon name="chevron" size={14} color={c.muted} />
                     </Pressable>
@@ -514,7 +514,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               {shown.length ? (
                 group ? shown.map((l) => (
                   <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }}>
-                    <Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={48} />
+                    <Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={48} />
                     <View style={{ flex: 1 }}><T size={16} weight="bold" asis>{l.user?.full_name}</T><T size={13.5} color={c.muted2} asis lines={1}>{l.place_name ? `at ${l.place_name}` : "on campus"}</T></View>
                     <T size={13} weight="bold" color={c.muted2}>{ago(l.updated_at)}</T>
                   </Pressable>
@@ -522,7 +522,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 14 }}>
                     {shown.map((l) => (
                       <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ width: 70, alignItems: "center", gap: 2 }}>
-                        <View style={{ borderRadius: 36, borderWidth: 3, borderColor: "#f3e6d6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} size={58} /></View>
+                        <View style={{ borderRadius: 36, borderWidth: 3, borderColor: "#f3e6d6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={58} /></View>
                         <T size={13} weight="bold" asis lines={1}>{firstName(l.user?.full_name)}</T>
                         <T size={11.5} color={c.muted2} asis lines={1}>{whereText(l)}</T>
                       </Pressable>

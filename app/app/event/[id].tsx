@@ -336,7 +336,7 @@ export default function EventScreen() {
           <Button small kind="soft" icon="poll" label="start a live vote" onPress={() => { setVq(""); setVopts(["", ""]); setVoteOpen(true); }} />
           <T size={12.5} color={c.muted2}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>
           {(checkedIn.data ?? []).slice(0, 30).map((p) => (
-            <Row key={p.user_id}><Avatar name={p.full_name} path={p.avatar_path} size={28} /><T size={14} weight="bold" asis>{p.full_name}</T></Row>
+            <Row key={p.user_id}><Avatar name={p.full_name} path={p.avatar_path} id={p.user_id} size={28} /><T size={14} weight="bold" asis>{p.full_name}</T></Row>
           ))}
         </Card>
       ) : null}
@@ -352,7 +352,7 @@ export default function EventScreen() {
               <T size={15.5} weight="black" style={{ flex: 1 }}>{list.length ? `${list.length} ${list.length === 1 ? "comment" : "comments"}` : ended ? "comments" : "questions? ask here"}</T>
               <Icon name="chevron" size={13} color={c.muted} />
             </Row>
-            {last ? <Row gap={8}><Avatar name={last.author?.full_name ?? "?"} path={last.author?.avatar_path} size={24} /><T size={14} asis lines={2} style={{ flex: 1 }}><T size={14} weight="bold" asis>{(last.author?.full_name ?? "").split(" ")[0]} </T>{last.body}</T></Row>
+            {last ? <Row gap={8}><Avatar name={last.author?.full_name ?? "?"} path={last.author?.avatar_path} id={last.author?.id} size={24} /><T size={14} asis lines={2} style={{ flex: 1 }}><T size={14} weight="bold" asis>{(last.author?.full_name ?? "").split(" ")[0]} </T>{last.body}</T></Row>
               : <T size={13} color={c.muted2}><T size={13} color={c.muted2}>{ended ? "how it went, photos, shout-outs" : "is it free, can i bring a friend, where exactly"} · </T><T size={13} color={c.muted2} asis>{host}</T> sees these</T>}
           </Pressable>
         );
@@ -395,7 +395,7 @@ export default function EventScreen() {
       <Sheet open={whoOpen} onClose={() => setWhoOpen(false)} title="who's in" sub={`${going.length} going · ${rows.length} saved`}>
         {[...going, ...rows.filter((r) => r.status !== "going")].map((r) => (
           <Pressable key={r.user.id} onPress={() => { setWhoOpen(false); router.push(`/u/${r.user.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-            <Avatar name={r.user.full_name} path={r.user.avatar_path} size={36} />
+            <Avatar name={r.user.full_name} path={r.user.avatar_path} id={r.user.id} size={36} />
             <T size={15} weight="bold" asis style={{ flex: 1 }}>{r.user.full_name}</T>
             <T size={12.5} weight="black" color={r.status === "going" ? c.roseInk : c.muted2}>{r.status === "going" ? "going" : "saved"}</T>
           </Pressable>
@@ -429,7 +429,7 @@ function HostSignups({ eventId }: { eventId: string }) {
         return (
           <View key={r.user_id} style={{ gap: 3, paddingVertical: 6, borderTopWidth: 1, borderColor: c.div }}>
             <Row gap={8}>
-              <Avatar name={r.user?.full_name ?? "?"} path={r.user?.avatar_path} size={30} />
+              <Avatar name={r.user?.full_name ?? "?"} path={r.user?.avatar_path} id={r.user?.id} size={30} />
               <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.user?.full_name}</T>
               {r.first_time ? <View style={{ height: 20, paddingHorizontal: 7, borderRadius: 10, justifyContent: "center", backgroundColor: c.pink }}><T size={11} weight="bold" color={c.pinkInk}>first time</T></View> : null}
             </Row>

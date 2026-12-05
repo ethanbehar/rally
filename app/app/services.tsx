@@ -40,7 +40,7 @@ export default function Services() {
         const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;
         return (
           <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
-            <Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} size={44} />
+            <Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={44} />
             <View style={{ flex: 1 }}>
               <T size={15} weight="black" asis lines={1}>{s.title}</T>
               <Row gap={4}><T size={12.5} color={c.muted2} asis lines={1}>{s.provider?.id === me.data?.id ? "yours" : s.provider?.full_name}</T>{s.provider?.verified ? <VerifiedBadge size={12} /> : null}</Row>

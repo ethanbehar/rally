@@ -124,7 +124,7 @@ export default function Visit() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
               {[...d.orgs].sort((x: any, y: any) => (y.members ?? 0) - (x.members ?? 0)).slice(0, 12).map((o: any) => (
                 <View key={o.id} style={{ width: "47%", flexGrow: 1, gap: 8, padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-                  <Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} />
+                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />
                   <View><T size={15} weight="black" asis lines={1}>{o.name}</T><T size={12.5} color={c.muted2} asis lines={2}>{o.tagline ?? o.category}</T></View>
                   {o.members ? <T size={12} weight="bold" color={c.roseInk}>{o.members} {o.members === 1 ? "member" : "members"}</T> : null}
                 </View>

@@ -103,7 +103,7 @@ function You() {
   return (
     <>
       <Pressable onPress={() => router.push(`/u/${me.data!.id}`)} style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-        <Avatar name={me.data.full_name} path={me.data.avatar_path} size={54} />
+        <Avatar name={me.data.full_name} path={me.data.avatar_path} id={me.data.id} size={54} />
         <View style={{ flex: 1 }}><T size={18} weight="display" asis>{me.data.full_name}</T><T size={12.5} color={c.muted2}>neighbors see your first name on what you post</T></View>
         <Icon name="chevron" size={14} color={c.muted} />
       </Pressable>
@@ -173,7 +173,7 @@ function Home({ go }: { go: (p: Page, trade?: string) => void }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}>
             {(students.data ?? []).slice(0, 8).map((sv) => (
               <Pressable key={sv.id} onPress={() => router.push(`/service/${sv.id}`)} style={[box, { width: 170, gap: 6 }]}>
-                <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} size={40} />
+                <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} id={sv.provider?.id} size={40} />
                 <T size={14} weight="black" color={K.ink} asis lines={2}>{sv.title}</T>
                 <T size={12.5} color={K.muted} asis lines={1}>{sv.provider?.full_name?.split(" ")[0]} · {sv.price_cents ? `$${Math.round(sv.price_cents / 100)}` : "ask"}</T>
               </Pressable>
@@ -255,7 +255,7 @@ function Hire() {
           {who === "all" ? <T size={13} weight="black" color={K.muted}>students for hire</T> : null}
           {(students.data ?? []).map((sv) => (
             <Pressable key={sv.id} onPress={() => router.push(`/service/${sv.id}`)} style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-              <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} size={44} />
+              <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} id={sv.provider?.id} size={44} />
               <View style={{ flex: 1 }}><T size={15} weight="black" color={K.ink} asis lines={1}>{sv.title}</T><T size={12.5} color={K.muted} asis lines={1}>{sv.provider?.full_name} · {sv.category}</T></View>
               <T size={16} weight="display" color={K.mossInk}>{sv.price_cents ? `$${Math.round(sv.price_cents / 100)}` : "ask"}</T>
             </Pressable>

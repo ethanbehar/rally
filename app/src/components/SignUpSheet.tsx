@@ -74,7 +74,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
           <Field value={gq} onChangeText={setGq} placeholder="their name" autoFocus />
           {(found.data ?? []).map((p) => (
             <Pressable key={p.id} onPress={() => pick(p.full_name, p.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 12, backgroundColor: pressed ? c.press : c.card })}>
-              <Avatar name={p.full_name} path={p.avatar_path} size={34} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T><T size={12} color={c.muted2}>on rally</T>
+              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={34} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T><T size={12} color={c.muted2}>on rally</T>
             </Pressable>
           ))}
           {gq.trim().length >= 2 ? <Button small kind="soft" label={`add "${gq.trim()}" by name`} onPress={() => pick(gq.trim())} /> : <T size={12.5} color={c.muted2}>type a name. if they're on rally they'll be asked to confirm; if not, their name is enough.</T>}

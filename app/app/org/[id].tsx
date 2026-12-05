@@ -68,7 +68,7 @@ export default function OrgScreen() {
       </Hero>
       <View style={{ paddingHorizontal: 16, marginTop: -30, gap: 14 }}>
       <Row style={{ alignItems: "flex-end" }}>
-        <View style={{ borderRadius: 22, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={76} square bg={o.color} /></View>
+        <View style={{ borderRadius: 22, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={76} square bg={o.color} /></View>
         <View style={{ flex: 1, height: 50, justifyContent: "flex-end" }}>
           <Row gap={6}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={17} /> : null}</Row>
           <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · in review" : ""}</T>
@@ -167,7 +167,7 @@ export default function OrgScreen() {
       <T size={13} weight="black" color={c.muted2}>officers</T>
       {officers.map((m) => (
         <Pressable key={m.user.id} onPress={() => router.push(`/u/${m.user.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Avatar name={m.user.full_name} path={m.user.avatar_path} size={36} />
+          <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={36} />
           <T size={15} weight="bold" asis style={{ flex: 1 }}>{m.user.full_name}</T>
           <T size={12.5} color={c.muted2}>{m.title ?? m.role}</T>
         </Pressable>

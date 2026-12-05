@@ -59,7 +59,7 @@ export default function ServiceScreen() {
     <Screen title="" right={mine ? undefined : <IconButton name="flag" label="Report" onPress={() => setRep(true)} />}>
       <T size={25} weight="display" asis>{s.title}</T>
       <Pressable onPress={() => router.push(`/u/${s.provider_id}`)}>
-        <Row><Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} size={32} /><T size={15} weight="bold" asis>{s.provider?.full_name}</T>{s.provider?.verified ? <VerifiedBadge /> : null}</Row>
+        <Row><Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={32} /><T size={15} weight="bold" asis>{s.provider?.full_name}</T>{s.provider?.verified ? <VerifiedBadge /> : null}</Row>
       </Pressable>
       <T size={14} weight="black" color={c.money}>{price(s.price_cents)} · {s.duration_min} min{s.location_name ? " · " : ""}<T size={14} color={c.muted2} asis>{s.location_name ?? ""}</T></T>
       {(sx.tags ?? []).length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(sx.tags as string[]).map((t) => <View key={t} style={{ paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{t}</T></View>)}</View> : null}
@@ -105,7 +105,7 @@ export default function ServiceScreen() {
           <T size={13} weight="black" color={c.muted2}>booked</T>
           {!booked.length ? <T size={14} color={c.muted2}>no bookings yet</T> : booked.map((b) => (
             <Card key={b.id}>
-              <Row><Avatar name={b.booker?.full_name ?? ""} path={b.booker?.avatar_path} size={34} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{b.booker?.full_name}</T><T size={12.5} color={c.muted2} asis>{when(b.starts_at)}{b.note ? " · " + b.note : ""}</T></View></Row>
+              <Row><Avatar name={b.booker?.full_name ?? ""} path={b.booker?.avatar_path} id={b.booker?.id} size={34} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{b.booker?.full_name}</T><T size={12.5} color={c.muted2} asis>{when(b.starts_at)}{b.note ? " · " + b.note : ""}</T></View></Row>
               <Row>
                 <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={async () => b.booked_by && router.push(`/chat/${await api.startDm(b.booked_by)}`)} />
                 <Button small kind="outline" label="cancel" style={{ flex: 1 }} onPress={() => run(() => api.cancelBooking(b.id), "booking cancelled")} />

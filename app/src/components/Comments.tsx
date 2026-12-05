@@ -37,7 +37,7 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
     const l = likes.data?.[m.id] ?? { count: 0, mine: false };
     return (
       <Row key={m.id} style={{ alignItems: "flex-start" }}>
-        <Avatar name={m.author?.full_name ?? "?"} path={m.author?.avatar_path} size={small ? 24 : 32} />
+        <Avatar name={m.author?.full_name ?? "?"} path={m.author?.avatar_path} id={m.author?.id} size={small ? 24 : 32} />
         <View style={{ flex: 1, gap: 2 }}>
           <Row gap={8} style={{ alignItems: "baseline" }}><T size={small ? 13 : 14} weight="bold" asis>{m.author?.full_name}</T><T size={11} color={c.faint}>{ago(m.created_at)}</T></Row>
           <T size={small ? 14 : 14.5} asis>{m.body}</T>

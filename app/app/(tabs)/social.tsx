@@ -329,7 +329,7 @@ export default function Social() {
                 const who = t?.members.find((x) => x.user.id === m.sender_id)?.user;
                 return (
                   <View key={m.id} style={{ flexDirection: "row", gap: 12, marginTop: first ? 12 : 2 }}>
-                    {first ? <Avatar name={who?.full_name ?? "someone"} path={who?.avatar_path} size={38} /> : <View style={{ width: 38 }} />}
+                    {first ? <Avatar name={who?.full_name ?? "someone"} path={who?.avatar_path} id={who?.id} size={38} /> : <View style={{ width: 38 }} />}
                     <View style={{ flex: 1, gap: 2 }}>
                       {first ? <T size={15} weight="bold" asis lines={1}>{who?.full_name ?? "someone"}</T> : null}
                       <T size={15} asis lines={3}>{m.kind === "photo" ? "photo" : api.plainMentions(m.body ?? "", (t?.members ?? []).map((x) => x.user) as any)}</T>
@@ -354,7 +354,7 @@ export default function Social() {
             <T size={30} weight="display" style={{ flex: 1 }}>social</T>
           </Row>
           <Pressable accessibilityLabel={out.length ? `${out.length} friends out now. Open the map` : "Open the map"} onPress={() => router.push("/map")} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 34, marginTop: 4, opacity: pressed ? 0.6 : 1 })}>
-            {out.length ? <View style={{ flexDirection: "row" }}>{out.slice(0, 3).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 14, borderWidth: 2, borderColor: c.bg }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} size={24} /></View>)}</View> : <Icon name="pin" size={15} color={c.muted2} />}
+            {out.length ? <View style={{ flexDirection: "row" }}>{out.slice(0, 3).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 14, borderWidth: 2, borderColor: c.bg }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} id={l.user?.id} size={24} /></View>)}</View> : <Icon name="pin" size={15} color={c.muted2} />}
             <T size={13.5} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{out.length ? `${out.length} ${out.length === 1 ? "friend" : "friends"} out · ${(out[0].user?.full_name ?? "").split(" ")[0]} ${whereText(out[0])}` : "nobody's out right now · see the map"}</T>
             <Icon name="chevron" size={12} color={c.muted} />
           </Pressable>
@@ -401,7 +401,7 @@ export default function Social() {
             {/* the orgs you run live inside the search bar: a few logos tucked together and a dropdown for the rest */}
             {run.length ? (
               <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-                {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: 9, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} size={24} square bg={m.org.color} /></View>)}
+                {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: 9, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={24} square bg={m.org.color} /></View>)}
                 {run.length > 3 ? <T size={11.5} weight="black" color={c.muted2} style={{ marginLeft: 2 }}>+{run.length - 3}</T> : null}
                 <View style={{ transform: [{ rotate: "90deg" }], marginLeft: 1 }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
               </Pressable>
@@ -564,7 +564,7 @@ export default function Social() {
               return (
                 <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <View>
-                    <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} size={43} />
+                    <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={43} />
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fffdf6">$</T></View>
                   </View>
                   <View style={{ flex: 1, gap: 3 }}>
@@ -588,7 +588,7 @@ export default function Social() {
               {cls.data ? <Button kind="soft" label={me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)} chat` : "your class chat"} onPress={() => router.push("/class")} /> : null}
               {((orgs.data ?? []) as any[]).slice(0, 3).map((m) => (
                 <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed && !swiping ? c.press : c.soft })}>
-                  <Avatar name={m.org.name} path={m.org.logo_path} size={34} bg={m.org.color} />
+                  <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={34} bg={m.org.color} />
                   <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.org.name}</T>
                   <T size={13} weight="bold" color={c.muted2}>channels</T>
                 </Pressable>
@@ -694,7 +694,7 @@ export default function Social() {
           return (
             <View key={m.org.id} style={{ gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
               <Pressable onPress={() => go(`/org/${m.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <Avatar name={m.org.name} path={m.org.logo_path} size={44} square bg={m.org.color} />
+                <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={44} square bg={m.org.color} />
                 <View style={{ flex: 1 }}><T size={15} weight="black" asis lines={1}>{m.org.name}</T><T size={12} color={c.roseInk} asis>{m.title ?? m.role}</T></View>
                 <Icon name="chevron" size={14} color={c.muted} />
               </Pressable>
@@ -711,7 +711,7 @@ export default function Social() {
       <Sheet open={outOpen} onClose={() => setOutOpen(false)} title="out now" sub="friends sharing where they are">
         {out.map((l) => (
           <View key={l.user_id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <Pressable onPress={() => { setOutOpen(false); router.push(`/u/${l.user_id}`); }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} size={46} /></Pressable>
+            <Pressable onPress={() => { setOutOpen(false); router.push(`/u/${l.user_id}`); }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} id={l.user?.id} size={46} /></Pressable>
             <View style={{ flex: 1 }}>
               <T size={15} weight="bold" asis lines={1}>{l.user?.full_name}</T>
               <T size={12.5} color={c.muted2} asis lines={1}>{whereText(l)} · {ago(l.updated_at)} ago</T>
@@ -728,7 +728,7 @@ export default function Social() {
           if (!u) return null;
           return (
             <View key={t.id} style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
-              <Pressable onPress={() => { setReqOpen(false); router.push(`/u/${u.id}`); }}><Row><Avatar name={u.full_name} path={u.avatar_path} size={38} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{u.full_name}</T><T size={13} color={c.muted2} asis lines={2}>{t.last?.kind === "photo" ? "sent a photo" : t.last?.body}</T></View></Row></Pressable>
+              <Pressable onPress={() => { setReqOpen(false); router.push(`/u/${u.id}`); }}><Row><Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={38} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{u.full_name}</T><T size={13} color={c.muted2} asis lines={2}>{t.last?.kind === "photo" ? "sent a photo" : t.last?.body}</T></View></Row></Pressable>
               <Row>
                 <Button small kind="outline" label="block" style={{ flex: 1 }} onPress={async () => { try { await api.blockUser(u.id); threads.refetch(); toast("blocked"); } catch (e) { toast(friendlyError(e)); } }} />
                 <Button small kind="outline" label="delete" style={{ flex: 1 }} onPress={async () => { try { await api.declineRequest(t.id); threads.refetch(); toast("request deleted · they aren't told"); } catch (e) { toast(friendlyError(e)); } }} />
@@ -746,7 +746,7 @@ export default function Social() {
               if (!u) return null;
               return (
                 <Pressable key={t.id} onPress={() => { setReqOpen(false); router.push(`/chat/${t.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 14, backgroundColor: pressed && !swiping ? c.press : c.card })}>
-                  <Avatar name={u.full_name} path={u.avatar_path} size={34} />
+                  <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />
                   <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{u.full_name}</T><T size={12.5} color={c.muted2} asis lines={1}>{t.last?.body ?? "sent"}</T></View>
                   <T size={12} weight="bold" color={c.muted2}>not answered</T>
                 </Pressable>
@@ -758,7 +758,7 @@ export default function Social() {
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {(friends.data ?? []).map((f) => (
           <Pressable key={f.id} onPress={() => startWith(f.id)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
-            <Avatar name={f.full_name} path={f.avatar_path} size={40} />
+            <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={40} />
             <T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T>
             <Icon name="chat" size={17} color={c.muted2} />
           </Pressable>
@@ -793,14 +793,14 @@ export default function Social() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {((orgs.data ?? []) as any[]).map((m) => { const on = proj.orgs.includes(m.org.id); return (
                 <Pressable key={m.org.id} onPress={() => setProj({ ...proj, orgs: on ? proj.orgs.filter((x) => x !== m.org.id) : [...proj.orgs, m.org.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card }}>
-                  <Avatar name={m.org.name} path={m.org.logo_path} size={26} square bg={m.org.color} /><T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.org.name}</T>
+                  <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={26} square bg={m.org.color} /><T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.org.name}</T>
                 </Pressable>
               ); })}
             </View>
             <T size={13} weight="black" color={c.muted2}>add people</T>
             {(friends.data ?? []).map((f) => { const on = proj.people.includes(f.id); return (
               <Pressable key={f.id} onPress={() => setProj({ ...proj, people: on ? proj.people.filter((x) => x !== f.id) : [...proj.people, f.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5 }}>
-                <Avatar name={f.full_name} path={f.avatar_path} size={36} />
+                <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={36} />
                 <T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T>
                 <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
               </Pressable>

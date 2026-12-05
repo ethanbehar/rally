@@ -66,7 +66,7 @@ export default function Landlords() {
             </Row>
             {reviews.isLoading ? <Loading /> : (reviews.data ?? []).map((r) => (
               <View key={r.author_id} style={{ gap: 4 }}>
-                <Row gap={8}><Avatar name={r.author?.full_name ?? "?"} path={r.author?.avatar_path} size={26} /><T size={13.5} weight="bold" asis style={{ flex: 1 }}>{r.author?.full_name}</T><Stars n={r.stars} size={12} /></Row>
+                <Row gap={8}><Avatar name={r.author?.full_name ?? "?"} path={r.author?.avatar_path} id={r.author?.id} size={26} /><T size={13.5} weight="bold" asis style={{ flex: 1 }}>{r.author?.full_name}</T><Stars n={r.stars} size={12} /></Row>
                 {r.body ? <T size={14.5} asis>{r.body}</T> : null}
                 <Row gap={14}>
                   <T size={11.5} color={c.faint}>{r.lived_there ? "rented from them" : "toured or applied"}</T>

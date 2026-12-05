@@ -47,7 +47,7 @@ export default function Elections() {
                 <Pressable key={x.user_id} disabled={!e.open} accessibilityRole="button" accessibilityLabel={`Vote for ${x.user.full_name}`} onPress={() => run(() => api.castBallot(e.id, x.user_id))} style={{ borderRadius: 14, borderWidth: 1.5, borderColor: picked || won ? c.ink : c.line, overflow: "hidden" }}>
                   {e.results ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${total ? (n / total) * 100 : 0}%`, backgroundColor: won ? c.blue : c.soft }} /> : null}
                   <Row style={{ padding: 10 }}>
-                    <Pressable onPress={() => router.push(`/u/${x.user_id}`)}><Avatar name={x.user.full_name} path={x.user.avatar_path} size={38} /></Pressable>
+                    <Pressable onPress={() => router.push(`/u/${x.user_id}`)}><Avatar name={x.user.full_name} path={x.user.avatar_path} id={x.user.id} size={38} /></Pressable>
                     <View style={{ flex: 1 }}>
                       <T size={15} weight="black" asis>{x.user.full_name}{won ? "  · elected" : ""}</T>
                       {x.statement ? <T size={13} color={c.muted2} asis>{x.statement}</T> : null}

@@ -46,7 +46,7 @@ export default function LocationGroups() {
             <View style={{ flex: 1, gap: 5 }}>
               <T size={15} weight="black" asis>{g.name}</T>
               <Row gap={8}>
-                <View style={{ flexDirection: "row" }}>{g.members.slice(0, 5).map((m, i) => { const f = byId[m.user_id]; return f ? <View key={m.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 13, borderWidth: 2, borderColor: c.card }}><Avatar name={f.full_name} path={f.avatar_path} size={22} /></View> : null; })}</View>
+                <View style={{ flexDirection: "row" }}>{g.members.slice(0, 5).map((m, i) => { const f = byId[m.user_id]; return f ? <View key={m.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 13, borderWidth: 2, borderColor: c.card }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={22} /></View> : null; })}</View>
                 <T size={12.5} color={c.muted2}>{g.members.length ? `${g.members.length} ${g.members.length === 1 ? "person" : "people"} · tap to edit` : "empty · tap to add people"}</T>
               </Row>
             </View>
@@ -65,7 +65,7 @@ export default function LocationGroups() {
         <T size={12.5} weight="bold" color={c.muted2}>{picked.size} in this group</T>
         {[...(friends.data ?? [])].filter((f) => !find.trim() || f.full_name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => Number(picked.has(b.id)) - Number(picked.has(a.id))).map((f) => (
           <Pressable key={f.id} onPress={() => toggle(f.id)} accessibilityRole="checkbox" accessibilityState={{ checked: picked.has(f.id) }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-            <Avatar name={f.full_name} path={f.avatar_path} size={34} />
+            <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={34} />
             <T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T>
             <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: picked.has(f.id) ? c.ink : c.line, backgroundColor: picked.has(f.id) ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
               {picked.has(f.id) ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}

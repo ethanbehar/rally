@@ -115,7 +115,7 @@ export default function Settings() {
       {role.data === "admin" ? <Group rows={[{ icon: "star", title: "your year on rally", sub: "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}
 
       <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-        <Avatar name={p.full_name} path={p.avatar_path} size={48} />
+        <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={48} />
         <View style={{ flex: 1 }}><T size={16.5} weight="black" asis lines={1}>{p.full_name}</T><T size={12.5} color={c.muted2}>photo, name, bio, where you live, the verified check</T></View>
         <Icon name="chevron" size={13} color={c.muted} />
       </Pressable>

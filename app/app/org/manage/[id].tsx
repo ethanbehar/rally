@@ -65,7 +65,7 @@ export default function ManageOrg() {
             <Card key={r.user_id}>
               <Pressable onPress={() => router.push(`/u/${r.user_id}`)}>
                 <Row>
-                  <Avatar name={r.user.full_name} path={r.user.avatar_path} size={38} />
+                  <Avatar name={r.user.full_name} path={r.user.avatar_path} id={r.user.id} size={38} />
                   <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.user.full_name}</T><T size={12.5} color={c.muted2} asis>{[r.user.class_year ? `class of '${String(r.user.class_year).slice(2)}` : null, r.note].filter(Boolean).join(" · ") || "no note"}</T></View>
                   <T size={12.5} weight="black" color={r.status === "bid" || r.status === "accepted" ? c.roseInk : c.muted2}>{r.status === "bid" ? "bid sent" : r.status}</T>
                 </Row>
@@ -104,7 +104,7 @@ export default function ManageOrg() {
           }} /><Button small kind="soft" icon="plus" label="invite" onPress={() => setInviteOpen(true)} /></Row>
           {members.map((m) => (
             <Pressable key={m.user.id} onPress={() => setPicked(m)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 }}>
-              <Avatar name={m.user.full_name} path={m.user.avatar_path} size={38} />
+              <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={38} />
               <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{m.user.full_name}</T><T size={12.5} color={c.muted2}>{m.title ?? m.role}</T></View>
               {pts.get(m.user.id) ? <T size={13} weight="black" color={c.muted2}>{pts.get(m.user.id)} pts</T> : null}
             </Pressable>
@@ -156,7 +156,7 @@ export default function ManageOrg() {
                 <T size={12.5} color={c.muted2}>{paid.size} of {members.length} paid{d.due_at ? ` · due ${new Date(d.due_at).toLocaleDateString("en", { month: "short", day: "numeric" })}` : ""}</T>
                 {openDues === d.id ? members.map((m) => (
                   <Row key={m.user.id}>
-                    <Avatar name={m.user.full_name} path={m.user.avatar_path} size={30} />
+                    <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={30} />
                     <T size={14} weight="bold" asis style={{ flex: 1 }}>{m.user.full_name}</T>
                     <Button small kind={paid.has(m.user.id) ? "soft" : "outline"} icon={paid.has(m.user.id) ? "check" : undefined} label={paid.has(m.user.id) ? "paid" : "mark paid"} onPress={() => run(() => api.markDues(d.id, m.user.id, !paid.has(m.user.id)))} />
                   </Row>
@@ -206,14 +206,14 @@ export default function ManageOrg() {
         <Field value={find} onChangeText={setFind} placeholder="search clubs" autoFocus />
         {(all.data ?? []).filter((x) => x.id !== id && !(x as any).student_group && !(x as any).parent_id && find.trim().length > 1 && x.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 8).map((x) => (
           <Pressable key={x.id} onPress={() => run(() => api.requestParent(id, x.id), `asked ${x.name}`).then((ok) => { if (ok) setParentOpen(false); })} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-            <Avatar name={x.name} path={x.logo_path} size={32} square bg={x.color} /><T size={15} weight="bold" asis style={{ flex: 1 }} lines={1}>{x.name}</T><T size={13} weight="black" color={c.blueInk}>ask</T>
+            <Avatar name={x.name} path={x.logo_path} id={x.id} size={32} square bg={x.color} /><T size={15} weight="bold" asis style={{ flex: 1 }} lines={1}>{x.name}</T><T size={13} weight="black" color={c.blueInk}>ask</T>
           </Pressable>
         ))}
       </Sheet>
       <Sheet open={inviteOpen} onClose={() => setInviteOpen(false)} title="invite friends" sub={o.name}>
         {invitable.length ? invitable.map((f) => (
           <Pressable key={f.id} onPress={() => run(async () => { await api.inviteMember(id, f.id); requests.refetch(); }, `invite sent to ${f.full_name.split(" ")[0]}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-            <Avatar name={f.full_name} path={f.avatar_path} size={34} /><T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T><T size={13} weight="black" color={c.blueInk}>invite</T>
+            <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={34} /><T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T><T size={13} weight="black" color={c.blueInk}>invite</T>
           </Pressable>
         )) : <T size={14} color={c.muted2}>no friends left to invite · share the org's page instead</T>}
       </Sheet>

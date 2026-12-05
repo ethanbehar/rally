@@ -118,7 +118,7 @@ export default function Market() {
             {open.available_from ? <T size={13.5} weight="bold">available {day(open.available_from)}{open.available_to ? " – " + day(open.available_to) : ""}</T> : null}
             {open.location_name ? <Row gap={6}><Icon name="pin" size={15} color={c.muted2} /><T size={13.5} asis>{open.location_name}</T></Row> : null}
             <Pressable onPress={() => { const id = open.seller_id; setOpen(null); router.push(`/u/${id}`); }}>
-              <Row><Avatar name={open.seller?.full_name ?? ""} path={open.seller?.avatar_path} size={34} /><T size={15} weight="bold" asis>{open.seller?.full_name}</T>{open.seller?.verified ? <VerifiedBadge /> : null}</Row>
+              <Row><Avatar name={open.seller?.full_name ?? ""} path={open.seller?.avatar_path} id={open.seller?.id} size={34} /><T size={15} weight="bold" asis>{open.seller?.full_name}</T>{open.seller?.verified ? <VerifiedBadge /> : null}</Row>
             </Pressable>
             {mine(open) ? (
               <Row>

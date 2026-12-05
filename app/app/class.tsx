@@ -97,7 +97,7 @@ export default function ClassSpace() {
         <ScrollView style={{ maxHeight: 420 }}>
           {(mates.data?.people ?? []).map((u: any) => (
             <Pressable key={u.id} onPress={() => { setPeople(false); router.push(`/u/${u.id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50 }}>
-              <Avatar name={u.full_name} path={u.avatar_path} size={38} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{u.full_name}</T>{u.major ? <T size={12.5} color={c.muted2} asis lines={1}>{u.major}</T> : null}</View>
+              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={38} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{u.full_name}</T>{u.major ? <T size={12.5} color={c.muted2} asis lines={1}>{u.major}</T> : null}</View>
             </Pressable>
           ))}
         </ScrollView>

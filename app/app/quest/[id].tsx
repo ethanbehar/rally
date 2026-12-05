@@ -143,7 +143,7 @@ function Quest() {
             d.board.length ? d.board.map((b, i) => (
               <Pressable key={b.id} onPress={() => router.push(`/u/${b.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderRadius: 14, backgroundColor: b.me ? c.warm : c.card, borderWidth: 1, borderColor: c.div }}>
                 <T size={15} weight="display" color={c.muted2} style={{ width: 22 }}>{i + 1}</T>
-                <Avatar name={b.full_name} path={b.avatar_path} size={32} />
+                <Avatar name={b.full_name} path={b.avatar_path} id={b.id} size={32} />
                 <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{b.me ? "you" : b.full_name}</T>{b.friend ? <T size={11.5} color={c.roseInk}>friend</T> : null}</View>
                 <T size={15} weight="black">{b.n}/{total}</T>
               </Pressable>
