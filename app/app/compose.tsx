@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Clip } from "@/components/Clip";
@@ -464,6 +464,25 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [hlMore, setHlMore] = useState(false);
   const [meet, setMeet] = useState<string | null>(null);   // where people gather first, when that isn't where it happens
   const [when, setWhen] = useState<When>({ at: null, end: null });
+  // "same time as last time": the org's last event's weekday and time, on its next one
+  const lastEv = useQuery({ queryKey: ["orgLastEvent", host], queryFn: () => api.orgLastEvent(host!), enabled: !!host });
+  const sameAsLast = useMemo(() => {
+    const l = lastEv.data; if (!l) return undefined;
+    const st = new Date(l.starts_at), now = new Date();
+    const next = new Date(now); next.setHours(st.getHours(), st.getMinutes(), 0, 0);
+    let add = (st.getDay() - now.getDay() + 7) % 7; if (add === 0 && next <= now) add = 7;
+    next.setDate(next.getDate() + add);
+    const end = l.ends_at ? new Date(next.getTime() + (new Date(l.ends_at).getTime() - st.getTime())) : null;
+    return [{ label: `same as last time · ${dayLabel(next).split(",")[0]} ${timeLabel(next)}`, at: next, end }];
+  }, [lastEv.data]);
+  // who has a class then (numbers only)
+  const clash = useQuery({ queryKey: ["orgBusy", host, when.at?.getTime(), when.end?.getTime()], queryFn: () => api.orgBusyAt(host!, when.at!, when.end), enabled: !!host && !!when.at, staleTime: 60_000 });
+  const busyNote = (() => {
+    const b = clash.data; if (!b) return null;
+    if (b.officers_busy) return `${b.officers_busy} of ${b.officers} officers ${b.officers_busy === 1 ? "has" : "have"} class then`;
+    if (b.members >= 5 && b.members_busy / b.members >= 0.25) return `${b.members_busy} of ${b.members} members have class then`;
+    return null;
+  })();
   const [where, setWhere] = useState<WhereVal>({ place: "", dir: "" });
   const online = /^(online|zoom|virtual|remote)\b/i.test(where.place.trim());
   const [link, setLink] = useState("");
@@ -587,7 +606,7 @@ function EventForm({ frame, report, restore }: FormProps) {
           </View>
         </View>
         <Hair />
-        <WhenField value={when} onChange={setWhen} event />
+        <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
         <Hair />
         <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null} />

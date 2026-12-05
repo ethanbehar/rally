@@ -1580,3 +1580,9 @@ export async function orgLive(orgIds: string[]): Promise<Record<string, OrgLive>
   }
   return out;
 }
+export type OrgBusy = { officers: number; officers_busy: number; members: number; members_busy: number };
+export const orgBusyAt = async (orgId: string, s: Date, e?: Date | null) => ((await supabase.rpc("org_busy_at", { o: orgId, s: s.toISOString(), e: e ? e.toISOString() : null })).data ?? null) as OrgBusy | null;
+/** The org's most recent event that has started: for "same time as last time". */
+export async function orgLastEvent(orgId: string) {
+  return ((await supabase.from("events").select("starts_at, ends_at").eq("org_id", orgId).lte("starts_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(1)).data ?? [])[0] as { starts_at: string; ends_at: string | null } | undefined;
+}

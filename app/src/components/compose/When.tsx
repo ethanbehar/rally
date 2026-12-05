@@ -23,7 +23,9 @@ export const HINTS: [Hint, string][] = [["tonight", "tonight"], ["tomorrow", "to
 export const hintLabel = (h?: string | null) => HINTS.find(([k]) => k === h)?.[1] ?? null;
 
 /** `rough` (tasks) adds "tonight / tomorrow / this week / anytime" for when an exact time doesn't matter. */
-export function WhenField({ value, onChange, event, rough }: { value: When; onChange: (v: When) => void; event?: boolean; rough?: boolean }) {
+export function WhenField({ value, onChange, event, rough, suggest, note }: { value: When; onChange: (v: When) => void; event?: boolean; rough?: boolean;
+  /** one-tap times worked out for this post ("same time as last time") */ suggest?: { label: string; at: Date; end?: Date | null }[];
+  /** a line under the time: who's free then */ note?: string | null }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const later = !!value.at;
@@ -71,6 +73,20 @@ export function WhenField({ value, onChange, event, rough }: { value: When; onCh
           })}
         </ScrollView>
       ) : null}
+      {suggest?.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -2 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, alignItems: "center" }}>
+          {suggest.map((g) => {
+            const on = !!at && at.getTime() === g.at.getTime();
+            return (
+              <Pressable key={g.label} accessibilityState={{ selected: on }} onPress={() => onChange({ at: g.at, end: g.end ?? null })}
+                style={{ height: 30, paddingHorizontal: 11, borderRadius: 9, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <Icon name="clock" size={12} color={on ? c.bg : c.muted2} /><T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{g.label}</T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+      {note && at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: -2 }}><Icon name="people" size={13} color={c.roseInk} /><T size={12.5} weight="bold" color={c.roseInk} style={{ flex: 1 }}>{note}</T></View> : null}
       {open && at ? <SchedPanel value={value} onChange={onChange} event={event} onDone={() => setOpen(false)} /> : null}
     </View>
   );
