@@ -243,19 +243,27 @@ export function DayBars({ days, height = 90, detail }: { days: { day: string; a:
   return (
     <View style={{ gap: 6 }}>
       <T size={12.5} weight="bold" asis>{dd(days[at].day).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · <T size={12.5} color={c.muted2} asis>{detail(at)}</T></T>
-      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ alignItems: "flex-end", gap: 3, paddingRight: 2 }}>
+      {days.some((d) => d.b != null) ? (
+        <Row gap={12}>
+          <Row gap={5}><View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: c.rose }} /><T size={11.5} color={c.muted2}>new</T></Row>
+          <Row gap={5}><View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: c.grey2 }} /><T size={11.5} color={c.muted2}>coming back</T></Row>
+        </Row>
+      ) : null}
+      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ alignItems: "flex-end", gap: 4, paddingRight: 2 }}>
         {days.map((d, i) => {
           const date = dd(d.day), mon = date.getDay() === 1, on = i === at;
           const total = d.a + (d.b ?? 0);
           return (
-            <Pressable key={d.day} accessibilityLabel={`${d.day}: ${detail(i)}`} onPress={() => setPick(i)} style={{ width: 22, alignItems: "center", gap: 3, borderLeftWidth: mon && i ? 1 : 0, borderLeftColor: c.div, paddingLeft: mon && i ? 2 : 0 }}>
-              <View style={{ height, justifyContent: "flex-end", width: 14 }}>
-                <View style={{ height: Math.max(2, (total / max) * height), borderRadius: 3, overflow: "hidden", backgroundColor: d.b != null ? c.grey1 : on ? c.ink : c.grey1 }}>
-                  {d.b != null ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${(d.a / Math.max(1, total)) * 100}%`, backgroundColor: on ? c.ink : c.grey2 }} /> : null}
+            <Pressable key={d.day} accessibilityLabel={`${d.day}: ${detail(i)}`} onPress={() => setPick(i)} style={{ width: 32, alignItems: "center", gap: 3, borderLeftWidth: mon && i ? 1 : 0, borderLeftColor: c.div, paddingLeft: mon && i ? 2 : 0, opacity: on ? 1 : 0.62 }}>
+              <View style={{ height, justifyContent: "flex-end", width: 22 }}>
+                {/* returning people (ink) with new people (rose) at the bottom */}
+                <View style={{ height: Math.max(2, (total / max) * height), borderRadius: 4, overflow: "hidden", backgroundColor: c.grey2 }}>
+                  {d.b != null ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${(d.a / Math.max(1, total)) * 100}%`, backgroundColor: c.rose }} /> : null}
+                  {on ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 4, borderWidth: 2, borderColor: c.ink }} /> : null}
                 </View>
               </View>
-              <T size={9.5} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2} center>{date.getDate()}</T>
-              <T size={8.5} color={c.muted2} center>{"smtwtfs"[date.getDay()]}</T>
+              <T size={10} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2} center>{date.getDate()}</T>
+              <T size={9} color={c.muted2} center>{"smtwtfs"[date.getDay()]}</T>
             </Pressable>
           );
         })}
@@ -266,49 +274,65 @@ export function DayBars({ days, height = 90, detail }: { days: { day: string; a:
 
 /** A line over time you can touch: drag along it and a dot follows your finger with that point's number and date
  *  written above. Lets go on the latest point. A second, fainter line can sit behind it (`ghost`). */
-export function LineChart({ points, height = 120, fmt = (n: number) => String(n), ghost }: { points: { label: string; value: number }[]; height?: number; fmt?: (n: number) => string; ghost?: number[] }) {
+export function LineChart({ points, height = 130, fmt = (n: number) => String(n), ghost }: { points: { label: string; value: number }[]; height?: number; fmt?: (n: number) => string; ghost?: number[] }) {
   const c = useColors();
   const [w, setW] = useState(0);
   const [at, setAt] = useState<number | null>(null);
+  const box = useRef<View>(null);
   if (points.length < 2) return <T size={13} color={c.muted2}>not enough yet</T>;
   const vals = points.map((p) => p.value);
-  const max = Math.max(1, ...vals, ...(ghost ?? [])), min = Math.min(0, ...vals);
-  const pad = 6;
+  const top = Math.max(1, ...vals, ...(ghost ?? []));
+  // round the top of the scale up to a tidy number, so the counts on the left read cleanly
+  const step = Math.pow(10, Math.floor(Math.log10(top)));
+  const max = Math.ceil(top / step) * step || 1;
+  const pad = 6, AX = 34;
   const X = (i: number) => pad + (i / (points.length - 1)) * Math.max(1, w - pad * 2);
-  const Y = (v: number) => pad + (1 - (v - min) / Math.max(1, max - min)) * (height - pad * 2);
+  const Y = (v: number) => pad + (1 - v / max) * (height - pad * 2);
   const path = (vs: number[]) => vs.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
   const i = at ?? points.length - 1;
-  const pick = (e: any) => { const x = e.nativeEvent.locationX as number; setAt(Math.max(0, Math.min(points.length - 1, Math.round(((x - pad) / Math.max(1, w - pad * 2)) * (points.length - 1))))); };
+  // where the finger is along the chart (works the same for a mouse)
+  const pick = (e: any) => {
+    const n = e.nativeEvent, px = (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number;
+    const el = box.current as unknown as HTMLElement | null;
+    const left = el && typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect().left : 0;
+    setAt(Math.max(0, Math.min(points.length - 1, Math.round(((px - left - pad) / Math.max(1, w - pad * 2)) * (points.length - 1)))));
+  };
+  const nice = (v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(Math.round(v)));
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
         <T size={22} weight="display">{fmt(points[i].value)}</T>
         <T size={12} color={c.muted2} asis>{points[i].label}</T>
       </View>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ height }, { touchAction: "none" } as object]}
-        // the finger belongs to the chart: it mustn't also drag the page or the row of cards
-        onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}
-        onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
-        onResponderGrant={pick} onResponderMove={pick} onResponderRelease={() => setAt(null)}>
-        {w ? (
-          <Svg width={w} height={height} pointerEvents="none">
-            {[0.25, 0.5, 0.75].map((f) => <Line key={f} x1={0} x2={w} y1={height * f} y2={height * f} stroke={c.div} strokeWidth={1} />)}
-            {ghost && ghost.length === points.length ? <Path d={path(ghost)} stroke={c.grey1} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
-            <Path d={`${path(vals)} L${X(points.length - 1).toFixed(1)},${height} L${X(0).toFixed(1)},${height} Z`} fill="rgba(78,68,64,0.06)" />
-            <Path d={path(vals)} stroke={c.ink} strokeWidth={2.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-            <Line x1={X(i)} x2={X(i)} y1={0} y2={height} stroke={c.grey1} strokeWidth={1} strokeDasharray="3,3" />
-            <Circle cx={X(i)} cy={Y(points[i].value)} r={5} fill={c.ink} stroke={c.card} strokeWidth={2} />
-          </Svg>
-        ) : null}
+      <View style={{ flexDirection: "row" }}>
+        {/* the counts up the left side */}
+        <View style={{ width: AX, height, justifyContent: "space-between", paddingVertical: pad - 6 }}>
+          {[max, max / 2, 0].map((v) => <T key={v} size={10} color={c.muted2}>{nice(v)}</T>)}
+        </View>
+        <View ref={box} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ flex: 1, height, borderRadius: 8 }, { touchAction: "none", cursor: "crosshair" } as object]}
+          // the finger belongs to the chart: it mustn't also drag the page or the row of cards
+          onTouchStart={(e) => { e.stopPropagation(); pick(e); }} onTouchMove={(e) => { e.stopPropagation(); pick(e); }} onTouchEnd={() => setAt(null)}
+          {...({ onMouseMove: pick, onMouseLeave: () => setAt(null) } as object)}>
+          {w ? (
+            <Svg width={w} height={height} pointerEvents="none">
+              {[0, 0.5, 1].map((f) => <Line key={f} x1={0} x2={w} y1={pad + f * (height - pad * 2)} y2={pad + f * (height - pad * 2)} stroke={c.div} strokeWidth={1} />)}
+              {ghost && ghost.length === points.length ? <Path d={path(ghost)} stroke={c.grey1} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
+              <Path d={`${path(vals)} L${X(points.length - 1).toFixed(1)},${height - pad} L${X(0).toFixed(1)},${height - pad} Z`} fill="rgba(78,68,64,0.06)" />
+              <Path d={path(vals)} stroke={c.ink} strokeWidth={2.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+              <Line x1={X(i)} x2={X(i)} y1={0} y2={height} stroke={c.grey2} strokeWidth={1} strokeDasharray="3,3" />
+              <Circle cx={X(i)} cy={Y(points[i].value)} r={at != null ? 7 : 5} fill={c.ink} stroke={c.card} strokeWidth={2} />
+            </Svg>
+          ) : null}
+        </View>
       </View>
-      <Row style={{ justifyContent: "space-between" }}><T size={10.5} color={c.muted2} asis>{points[0].label}</T><T size={10.5} color={c.muted2} asis>{points[points.length - 1].label}</T></Row>
+      <Row style={{ justifyContent: "space-between", paddingLeft: AX }}><T size={10.5} color={c.muted2} asis>{points[0].label}</T><T size={10.5} color={c.muted2} asis>{points[points.length - 1].label}</T></Row>
     </View>
   );
 }
 
 /** A section of the numbers page: its own heading, and a row of cards you swipe through sideways (the names of the
  *  cards along the top: tap one to jump to it). */
-export function Section({ title, sub, pages }: { title: string; sub?: string; pages: { key: string; label: string; node: React.ReactNode }[] }) {
+export function Section({ title, sub, pages, top }: { title: string; sub?: string; pages: { key: string; label: string; node: React.ReactNode }[]; /** controls above the cards that apply to all of them */ top?: React.ReactNode }) {
   const c = useColors();
   const [w, setW] = useState(0);
   const [at, setAt] = useState(0);
@@ -318,6 +342,7 @@ export function Section({ title, sub, pages }: { title: string; sub?: string; pa
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 8, marginTop: 6 }}>
       <View style={{ gap: 1 }}><T size={18} weight="display">{title}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
+      {top}
       {shown.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {shown.map((p, i) => (
@@ -335,6 +360,12 @@ export function Section({ title, sub, pages }: { title: string; sub?: string; pa
             <View key={p.key} style={{ width: w, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
               <T size={14.5} weight="black">{p.label}</T>
               {p.node}
+              {/* the strip along the bottom: which card this is, and where to swipe for the next one */}
+              {shown.length > 1 ? (
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 22, marginTop: 2, marginHorizontal: -14, marginBottom: -10, borderTopWidth: 1, borderTopColor: c.div }}>
+                  {shown.map((q, j) => <View key={q.key} style={{ width: q.key === p.key ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: q.key === p.key ? c.ink : c.grey1 }} />)}
+                </View>
+              ) : null}
             </View>
           ))}
         </ScrollView>

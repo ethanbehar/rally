@@ -31,26 +31,6 @@ function everyDay<R extends { day: string }>(rows: R[], blank: (day: string) => 
   }
   return out;
 }
-/** Accounts over time: every school together, or one at a time. */
-function GrowthChart({ R }: { R: api.Retention }) {
-  const c = useColors();
-  const [one, setOne] = useState<string | null>(null);
-  const names = Object.keys(R.growth[R.growth.length - 1]?.by ?? {});
-  return (
-    <View style={{ gap: 8 }}>
-      {names.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {[null, ...names].map((n) => (
-            <Pressable key={n ?? "all"} onPress={() => setOne(n)} style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", borderWidth: 1, borderColor: one === n ? c.ink : c.line, backgroundColor: one === n ? c.ink : "transparent" }}>
-              <T size={12} weight="bold" asis color={one === n ? c.bg : c.ink}>{n ?? "all schools"}</T>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
-      <LineChart points={R.growth.map((g) => ({ label: `week of ${sh(g.week)}`, value: one ? g.by[one] ?? 0 : g.total }))} fmt={(n) => `${n} accounts`} />
-    </View>
-  );
-}
 const sh = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 /** What people are doing in rally, as pictures: who's here, what they use, who they are, when. Admins only. */
 export function UsagePanel({ onContent }: { onContent?: () => void }) {
@@ -67,6 +47,12 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
   const d = q.data;
   const ret = useQuery({ queryKey: ["retention", school], queryFn: () => api.analyticsRetention(school) });
   const R = ret.data;
+  // the growth cards have their own school choice, above them
+  const [gSchool, setGSchool] = useState<string | null>(null);
+  const gRet = useQuery({ queryKey: ["retention", gSchool], queryFn: () => api.analyticsRetention(gSchool) });
+  const gLong = useQuery({ queryKey: ["deepNumbers", "90", gSchool], queryFn: () => api.analyticsDeep(90, gSchool) });
+  const G = gRet.data;
+  const GL = gLong.data ? everyDay(gLong.data.new_vs_back, (day) => ({ day, new: 0, back: 0 })) : undefined;
   const range = days === "1" ? "today" : `last ${days} days`;
   return (
     <View style={{ gap: 10 }}>
@@ -100,11 +86,19 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
             <Stat key="f" bare n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />,
           ]}</StatGrid>
 
-          <Section title="growth" sub="how many people rally has, and how fast it's adding them" pages={[
-            { key: "accounts", label: "accounts", node: R ? <GrowthChart R={R} /> : <Loading /> },
-            { key: "signups", label: "sign-ups a week", node: R ? <LineChart points={R.growth.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.signups }))} fmt={(n) => `${n} joined`} /> : <Loading /> },
-            { key: "weekly", label: "active a week", node: R ? <LineChart points={R.weekly.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.active }))} fmt={(n) => `${n} people`} /> : <Loading /> },
-            { key: "daily", label: "each day", node: L ? <DayBars days={L.new_vs_back.map((r) => ({ day: r.day, a: r.new, b: r.back }))} detail={(i) => { const r = L.new_vs_back[i]; return `${r.new + r.back} people · ${r.new} new`; }} /> : <Loading /> },
+          <Section title="growth" sub="how many people rally has, and how fast it's adding them" top={R && R.schools.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {[null, ...R.schools].map((sc) => { const on = (sc?.id ?? null) === gSchool; return (
+                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                  <T size={12.5} weight="bold" asis color={on ? c.bg : c.ink}>{sc?.short ?? "all schools"}</T>
+                </Pressable>
+              ); })}
+            </ScrollView>
+          ) : null} pages={[
+            { key: "accounts", label: "accounts", node: G ? <LineChart points={G.growth.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.total }))} fmt={(n) => `${n} accounts`} /> : <Loading /> },
+            { key: "signups", label: "sign-ups a week", node: G ? <LineChart points={G.growth.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.signups }))} fmt={(n) => `${n} joined`} /> : <Loading /> },
+            { key: "weekly", label: "active a week", node: G ? <LineChart points={G.weekly.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.active }))} fmt={(n) => `${n} people`} /> : <Loading /> },
+            { key: "daily", label: "each day", node: GL ? <DayBars days={GL.map((r) => ({ day: r.day, a: r.new, b: r.back }))} detail={(i) => { const r = GL[i]; return `${r.new + r.back} people · ${r.new} new`; }} /> : <Loading /> },
           ]} />
 
           <Section title="retention" sub="do people keep coming back" pages={[
