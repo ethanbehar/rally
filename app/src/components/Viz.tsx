@@ -2,7 +2,7 @@
 // only (the app's ink, at different strengths), tight rows, and the number always written out beside its bar.
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
 import { useColors } from "@/lib/theme";
@@ -337,6 +337,7 @@ export function Section({ title, sub, pages, top }: { title: string; sub?: strin
   const [w, setW] = useState(0);
   const [at, setAt] = useState(0);
   const ref = useRef<ScrollView>(null);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shown = pages.filter(Boolean);
   if (!shown.length) return null;
   return (
@@ -354,22 +355,64 @@ export function Section({ title, sub, pages, top }: { title: string; sub?: strin
       ) : null}
       {w ? (
         <ScrollView ref={ref} horizontal pagingEnabled={false} snapToInterval={w + 10} decelerationRate="fast" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}
-          scrollEventThrottle={32} onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / (w + 10)); if (i !== at) setAt(i); }}
+          scrollEventThrottle={16} onScroll={(e) => {
+            const x = e.nativeEvent.contentOffset.x, i = Math.round(x / (w + 10));
+            if (i !== at) setAt(i);
+            // land on a card once the swipe stops (not css snapping: that can catch the page's own scrolling)
+            if (settle.current) clearTimeout(settle.current);
+            settle.current = setTimeout(() => { if (Math.abs(i * (w + 10) - x) > 1) ref.current?.scrollTo({ x: i * (w + 10), animated: true }); }, 120);
+          }}
           style={{ marginHorizontal: 0 }}>
           {shown.map((p) => (
             <View key={p.key} style={{ width: w, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
               <T size={14.5} weight="black">{p.label}</T>
               {p.node}
-              {/* the strip along the bottom: which card this is, and where to swipe for the next one */}
-              {shown.length > 1 ? (
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 22, marginTop: 2, marginHorizontal: -14, marginBottom: -10, borderTopWidth: 1, borderTopColor: c.div }}>
-                  {shown.map((q, j) => <View key={q.key} style={{ width: q.key === p.key ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: q.key === p.key ? c.ink : c.grey1 }} />)}
-                </View>
-              ) : null}
             </View>
           ))}
         </ScrollView>
       ) : null}
+      {/* which card you're on, under the row */}
+      {shown.length > 1 ? (
+        <View style={{ flexDirection: "row", justifyContent: "center", gap: 5, marginTop: 2 }}>
+          {shown.map((q, j) => <View key={q.key} style={{ width: j === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: j === at ? c.ink : c.grey1 }} />)}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+
+/** The steps people take, drawn as a line that falls from one step to the next, with how many reached each and the
+ *  share of everyone who started. Tap a step for its numbers. */
+export function FunnelChart({ steps, height = 120 }: { steps: { label: string; n: number }[]; height?: number }) {
+  const c = useColors();
+  const [w, setW] = useState(0);
+  const [at, setAt] = useState(steps.length - 1);
+  if (!steps.length) return null;
+  const top = Math.max(1, steps[0].n);
+  const colW = w / steps.length;
+  const Y = (n: number) => 6 + (1 - n / top) * (height - 12);
+  const d = steps.map((s2, i) => `${i ? "L" : "M"}${(i * colW).toFixed(1)},${Y(s2.n).toFixed(1)} L${((i + 1) * colW).toFixed(1)},${Y(s2.n).toFixed(1)}`).join(" ");
+  const s2 = steps[at], prev = at ? steps[at - 1].n : null;
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+        <T size={22} weight="display">{Math.round((s2.n / top) * 100)}%</T>
+        <T size={12} color={c.muted2}>{s2.label} · {s2.n}{prev ? ` · lost ${Math.round(((prev - s2.n) / Math.max(1, prev)) * 100)}% from the step before` : ""}</T>
+      </View>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
+        {w ? (
+          <Svg width={w} height={height} pointerEvents="none">
+            <Path d={`${d} L${w},${height} L0,${height} Z`} fill="rgba(78,68,64,0.08)" />
+            <Path d={d} stroke={c.ink} strokeWidth={2.2} fill="none" strokeLinejoin="round" />
+            <Rect x={at * colW + 1} y={0} width={colW - 2} height={height} fill="rgba(78,68,64,0.06)" rx={6} />
+          </Svg>
+        ) : null}
+        <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, flexDirection: "row" }}>
+          {steps.map((x, i) => <Pressable key={x.label} accessibilityLabel={`${x.label}: ${x.n}`} onPress={() => setAt(i)} style={{ flex: 1 }} />)}
+        </View>
+      </View>
+      <View style={{ flexDirection: "row" }}>{steps.map((x, i) => <T key={x.label} size={10} weight={i === at ? "black" : "bold"} color={i === at ? c.ink : c.muted2} center style={{ flex: 1 }}>{x.label}</T>)}</View>
     </View>
   );
 }

@@ -4,8 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { ActionList, Empty, Loading, Row, Segmented, Sheet, T } from "@/components/ui";
-import { Bars, DayBars, Funnel, Grid, Heat, LineChart, Section, Shares, Split, Stat, StatGrid } from "@/components/Viz";
-import { AppMap } from "@/components/AppMap";
+import { Bars, DayBars, FunnelChart, Grid, Heat, LineChart, Section, Shares, Split, Stat, StatGrid } from "@/components/Viz";
 import { ContentSummary } from "@/components/ContentPanel";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
@@ -47,6 +46,11 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
   const d = q.data;
   const ret = useQuery({ queryKey: ["retention", school], queryFn: () => api.analyticsRetention(school) });
   const R = ret.data;
+  const [page, setPage] = useState<string | null>(null);
+  const [pickPage, setPickPage] = useState(false);
+  const [openWhat, setOpenWhat] = useState<"all" | "first">("all");
+  const flow = useQuery({ queryKey: ["flow", days, school, page], queryFn: () => api.analyticsFlow(Math.max(7, Number(days)), school, page) });
+  const F = flow.data;
   // the growth cards have their own school choice, above them
   const [gSchool, setGSchool] = useState<string | null>(null);
   const gRet = useQuery({ queryKey: ["retention", gSchool], queryFn: () => api.analyticsRetention(gSchool) });
@@ -135,24 +139,70 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
                 <T size={11.5} color={c.muted2} style={{ marginTop: 4 }}>the share back in their second week. a big gap means it's worth nudging new people toward it.</T>
               </View>
             ) : <T size={13} color={c.muted2}>shows once people have been here two weeks</T> },
-            { key: "first", label: "what they open", node: R?.first_opened.length ? <Bars rows={R.first_opened.map((f) => ({ label: f.k, value: f.n, icon: FEATURE_ICON[f.k] ?? "more" }))} total={R.first_opened.reduce((a, f) => a + f.n, 0)} /> : <T size={13} color={c.muted2}>nothing yet</T> },
-            { key: "notes", label: "notifications", node: x?.notes.length ? <Shares rows={x.notes.map((n) => ({ label: `${n.kind.replace(/_/g, " ")} · ${n.sent} sent`, pct: n.read_pct }))} /> : <T size={13} color={c.muted2}>nothing yet</T> },
-            { key: "freq", label: "how often", node: <Split parts={[{ label: "once", value: d.regulars.once }, { label: "2–3 visits", value: d.regulars.few }, { label: "4–9 visits", value: d.regulars.often }, { label: "10+ visits", value: d.regulars.daily }]} /> },
+            { key: "notes", label: "notifications", node: F?.notes.length ? (
+              <View>
+                {F.notes.map((n, i) => (
+                  <View key={n.kind} style={{ paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 3 }}>
+                    <Row gap={8}><T size={13.5} weight="bold" style={{ flex: 1 }}>{n.kind.replace(/_/g, " ")}</T><T size={12.5} weight="black">{n.people ? Math.round((n.opened_people / n.people) * 100) : 0}%</T></Row>
+                    <T size={12} color={c.muted2}>{n.sent} sent to {n.people} {n.people === 1 ? "person" : "people"} · {n.opened_people} opened one ({n.opened} opens)</T>
+                  </View>
+                ))}
+              </View>
+            ) : <T size={13} color={c.muted2}>nothing yet</T> },
           ]} />
 
           <Section title="using it" sub={range} pages={[
-            { key: "where", label: "where people go", node: <AppMap features={d.features} people={d.people} /> },
-            { key: "did", label: "what they did", node: d.actions.some((a) => a.count > 0) ? <Bars rows={d.actions.filter((a) => a.count > 0).sort((a, b) => b.people - a.people).map((a) => ({ label: a.name, value: a.people, icon: ACTION_ICON[a.name] ?? "star" }))} total={d.people} /> : <T size={13} color={c.muted2}>nothing yet</T> },
-            { key: "funnel", label: "how far they get", node: <Funnel steps={[{ label: "signed up", n: d.funnel.signed_up }, { label: "finished setup", n: d.funnel.set_up }, { label: "joined an org", n: d.funnel.joined_org }, { label: "went to an event", n: d.funnel.went_to_event }, { label: "sent a message", n: d.funnel.messaged }]} /> },
-            { key: "visits", label: "visits", node: x ? (
-              <StatGrid per={3}>{[
-                <Stat key="s" bare n={x.session_min} suffix="m" label="a visit" sub="the middle one" />,
-                <Stat key="p" bare n={x.screens_per_session} label="pages" sub="a visit" />,
-                <Stat key="v" bare n={x.sessions_per_person} label="visits" sub="each" />,
-              ]}</StatGrid>
-            ) : <Loading /> },
+            { key: "open", label: "what they open", node: (
+              <View style={{ gap: 8 }}>
+                <Segmented options={[["all", "everything"], ["first", "first thing on a visit"]]} value={openWhat} onChange={setOpenWhat} />
+                {openWhat === "all"
+                  ? <Bars rows={d.features.filter((f) => f.name !== "other").slice(0, 12).map((f) => ({ label: f.name, value: f.people, icon: FEATURE_ICON[f.name] ?? "more", before: f.before }))} total={d.people} />
+                  : R?.first_opened.length ? <Bars rows={R.first_opened.map((f) => ({ label: f.k, value: f.n, icon: FEATURE_ICON[f.k] ?? "more" }))} total={R.first_opened.reduce((a2, f) => a2 + f.n, 0)} /> : <T size={13} color={c.muted2}>nothing yet</T>}
+                <T size={11.5} color={c.muted2}>{openWhat === "all" ? "people who opened each part, and the share of everyone active" : "what returning people open first when they come back"}</T>
+              </View>
+            ) },
+            { key: "page", label: "page by page", node: (
+              <View style={{ gap: 10 }}>
+                <Pressable onPress={() => setPickPage(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
+                  <T size={13.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{page ?? "pick a page"}</T>
+                  <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
+                </Pressable>
+                {page && F?.page ? (
+                  <>
+                    <T size={12.5} color={c.muted2}>{F.page.views} views by {F.page.people} people</T>
+                    <T size={12} weight="bold" color={c.muted2}>came from</T>
+                    <Bars rows={F.page.from.map((x2) => ({ label: x2.k, value: x2.n }))} total={F.page.views} />
+                    <T size={12} weight="bold" color={c.muted2}>tapped</T>
+                    {F.page.taps.length ? <Bars rows={F.page.taps.map((x2) => ({ label: x2.k, value: x2.people }))} total={F.page.people} /> : <T size={12.5} color={c.muted2}>no taps recorded yet</T>}
+                    <T size={12} weight="bold" color={c.muted2}>went next</T>
+                    <Bars rows={F.page.next.map((x2) => ({ label: x2.k, value: x2.n }))} total={F.page.views} />
+                  </>
+                ) : <T size={12.5} color={c.muted2}>pick a page to see where people came from, what they tapped and where they went next</T>}
+              </View>
+            ) },
+            { key: "funnel", label: "how far they get", node: <FunnelChart steps={[{ label: "signed up", n: d.funnel.signed_up }, { label: "set up", n: d.funnel.set_up }, { label: "an org", n: d.funnel.joined_org }, { label: "an event", n: d.funnel.went_to_event }, { label: "a message", n: d.funnel.messaged }]} /> },
+            { key: "visits", label: "visits", node: (
+              <View style={{ gap: 10 }}>
+                {x ? (
+                  <StatGrid per={3}>{[
+                    <Stat key="s" bare n={x.session_min} suffix="m" label="a visit" sub="the middle one" />,
+                    <Stat key="p" bare n={x.screens_per_session} label="pages" sub="a visit" />,
+                    <Stat key="v" bare n={x.sessions_per_person} label="visits" sub="each" />,
+                  ]}</StatGrid>
+                ) : null}
+                <T size={12} weight="bold" color={c.muted2}>where visits start</T>
+                {F?.sources.length ? <Bars rows={F.sources.map((x2) => ({ label: x2.k, value: x2.visits }))} total={F.sources.reduce((a2, x2) => a2 + x2.visits, 0)} /> : <T size={12.5} color={c.muted2}>tracking from now on</T>}
+                {F?.entries.length ? <><T size={12} weight="bold" color={c.muted2}>links people opened</T><Bars rows={F.entries.map((x2) => ({ label: x2.k, value: x2.n }))} /></> : null}
+                {F?.sites.length ? <><T size={12} weight="bold" color={c.muted2}>sites that sent them</T><Bars rows={F.sites.map((x2) => ({ label: x2.k, value: x2.n }))} /></> : null}
+                <T size={12} weight="bold" color={c.muted2}>how often people come</T>
+                <Split parts={[{ label: "once", value: d.regulars.once }, { label: "2–3 visits", value: d.regulars.few }, { label: "4–9 visits", value: d.regulars.often }, { label: "10+ visits", value: d.regulars.daily }]} />
+              </View>
+            ) },
             { key: "when", label: "when", node: <Heat cells={d.when} /> },
           ]} />
+          <Sheet open={pickPage} onClose={() => setPickPage(false)} title="which page">
+            <ActionList items={(F?.pages ?? []).map((p2) => ({ label: `${p2.k} · ${p2.views} views`, icon: (page === p2.k ? "check" : undefined) as IconName | undefined, onPress: () => { setPage(p2.k); setPickPage(false); } })) as never} />
+          </Sheet>
 
           <Section title="what's happening" sub={range} pages={[
             ...(L ? [{ key: "made", label: "made each day", node: <DayBars days={L.made.map((r) => ({ day: r.day, a: r.messages }))} height={70} detail={(i) => { const r = L.made[i]; return `${r.messages} messages · ${r.comments} comments · ${r.events} events · ${r.posts} posts · ${r.tasks} tasks`; }} /> }] : []),

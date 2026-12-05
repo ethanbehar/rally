@@ -33,6 +33,27 @@ export function trackScreen(path: string) {
   track("screen");
 }
 
+/** How this visit started: a notification, a link to something (an event someone sent), the app on the home screen,
+ *  or a browser. Plus the page it opened on and the site that sent them, if any. */
+function openedFrom(): Record<string, unknown> {
+  if (Platform.OS !== "web" || typeof window === "undefined") return { source: "phone app" };
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const from = (q.get("from") ?? "").toLowerCase();
+    const entry = tidyPath(window.location.pathname);
+    const standalone = window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+    let site: string | null = null;
+    try { const r = document.referrer ? new URL(document.referrer).hostname : ""; if (r && r !== window.location.hostname) site = r.replace(/^www\./, ""); } catch { /* no referrer */ }
+    const tabs = ["/", "/social", "/campus", "/you"];
+    const source = from === "push" || from === "notification" ? "a notification"
+      : from === "email" ? "an email"
+      : !tabs.includes(entry) ? "a link to something"
+      : site ? "another site"
+      : standalone ? "the home screen app" : "a browser";
+    return { source, entry, site, from: from || null };
+  } catch { return { source: "unknown" }; }
+}
+
 export async function flush() {
   if (busy || !send || !queue.length) return;
   busy = true;
@@ -47,15 +68,33 @@ export function startTracking(deliver: Sender) {
   if (send) return;
   send = deliver;
   AsyncStorage.getItem(KEY).then((v) => { if (v) { queue = [...(JSON.parse(v) as Ev[]), ...queue].slice(-200); AsyncStorage.removeItem(KEY).catch(() => {}); } }).catch(() => {});
-  track("app_open");
+  track("app_open", openedFrom());
   AppState.addEventListener("change", (s) => {
-    if (s === "active") track("app_open", { resumed: true });
+    if (s === "active") track("app_open", { resumed: true, source: "back to the open app" });
     else { track("app_close"); void flush().then(() => { if (queue.length) AsyncStorage.setItem(KEY, JSON.stringify(queue)).catch(() => {}); }); }
   });
   const report = (e: unknown, fatal = false) => {
     const err = e as { message?: string; stack?: string };
     track("error", { message: String(err?.message ?? e).slice(0, 200), stack: String(err?.stack ?? "").slice(0, 600), fatal });
   };
+  if (Platform.OS === "web" && typeof document !== "undefined") {
+    // what people tap, so we can see what they do on a page and where they go next. only the app's own words for
+    // buttons are kept (they're all lowercase); anything with capitals, like someone's name, is recorded as "an item"
+    document.addEventListener("click", (ev) => {
+      let el = ev.target as HTMLElement | null;
+      for (let i = 0; el && i < 6; i++, el = el.parentElement) {
+        const role = el.getAttribute?.("role");
+        const aria = el.getAttribute?.("aria-label");
+        if (aria || role === "button" || role === "link" || role === "tab" || el.tagName === "A" || el.tagName === "BUTTON") {
+          let label = (aria ?? el.textContent ?? "").split(",")[0].trim();
+          if (aria) label = /[A-Z]/.test(label.slice(1)) ? "an item" : label.toLowerCase();
+          else if (!label || label.length > 32 || /[A-Z]/.test(label)) label = "an item";
+          track("tap", { label: label.slice(0, 40) });
+          return;
+        }
+      }
+    }, { capture: true, passive: true } as AddEventListenerOptions);
+  }
   if (Platform.OS === "web" && typeof window !== "undefined") {
     window.addEventListener("error", (ev) => report(ev.error ?? ev.message));
     window.addEventListener("unhandledrejection", (ev) => report(ev.reason));

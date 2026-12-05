@@ -1402,6 +1402,13 @@ export type Retention = {
   slipping: number; came_back: number;
   schools: { short: string; id: string }[];
 };
+export type Flow = {
+  sources: { k: string; visits: number; people: number }[]; entries: { k: string; n: number }[]; sites: { k: string; n: number }[];
+  pages: { k: string; feature: string; views: number; people: number }[];
+  page: { views: number; people: number; from: { k: string; n: number }[]; next: { k: string; n: number }[]; taps: { k: string; n: number; people: number }[] } | null;
+  notes: { kind: string; sent: number; people: number; opened_people: number; opened: number }[];
+};
+export const analyticsFlow = async (days: number, school: string | null, page: string | null) => check(await supabase.rpc("analytics_flow", { days, school, page })) as Flow;
 export const analyticsRetention = async (school: string | null) => check(await supabase.rpc("analytics_retention", { school })) as Retention;
 export const analyticsDeep = async (days: number, school: string | null) => check(await supabase.rpc("analytics_deep", { days, school })) as DeepNumbers;
 export const analyticsOverview = async (days: number, school: string | null) => check(await supabase.rpc("analytics_overview", { days, school })) as Overview;

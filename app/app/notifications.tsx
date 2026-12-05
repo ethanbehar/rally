@@ -1,3 +1,4 @@
+import { track } from "@/lib/track";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -98,7 +99,7 @@ export default function Notifications() {
             const tile = tileFor(n.kind, c);
             const bubble = n.kind === "message" || n.kind === "comment" || n.kind === "event_update" || n.kind === "org_announce";
             return (
-              <Pressable key={n.id} onPress={() => n.link && router.push(n.link)} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: n.body ? "flex-start" : "center", paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable key={n.id} onPress={() => { track("notification_open", { kind: n.kind }); if (n.link) router.push(n.link); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: n.body ? "flex-start" : "center", paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
                 {/* the tile: the person or org it's from when there is one, a short label for votes and free food, otherwise an icon */}
                 {n.image_path ? <Avatar name={n.title} path={n.image_path} size={38} square={n.kind !== "message" && !n.kind.startsWith("friend")} />
                   : <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: n.tag === "FREE" ? c.butter : n.tag ? c.tan : tile.bg, alignItems: "center", justifyContent: "center" }}>{n.tag ? <T size={10.5} weight="black" asis color={c.ink}>{n.tag}</T> : <Icon name={tile.icon} size={19} color={c.ink} />}</View>}
