@@ -258,24 +258,24 @@ function DropPanel() {
   const c = useColors();
   const toast = useToast();
   const q = useQuery({ queryKey: ["dropPrompts"], queryFn: api.dropPromptsAdmin });
-  const [edit, setEdit] = useState<{ id: string | null; body: string } | null>(null);
+  const [edit, setEdit] = useState<{ id: string | null; body: string; kind: "text" | "scale" | "pick"; a: string; b: string } | null>(null);
   const [busy, setBusy] = useState(false);
   if (q.isLoading) return <Loading />;
   const list = q.data ?? [];
   const day = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
   const save = async () => {
     if (!edit) return; setBusy(true);
-    try { await api.saveDropPrompt(edit.id, edit.body); setEdit(null); q.refetch(); toast(edit.id ? "question updated" : "question added"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+    try { await api.saveDropPrompt(edit.id, edit.body, edit.kind, edit.kind === "pick" ? [edit.a, edit.b] : null); setEdit(null); q.refetch(); toast(edit.id ? "question updated" : "question added"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
     <View style={{ gap: 10 }}>
       <T size={13} color={c.muted2}>one question a day for everyone. a new day takes the question asked longest ago, so new ones come up soon. friends see each other's answers once they've answered.</T>
-      <Button icon="plus" label="add a question" onPress={() => setEdit({ id: null, body: "" })} />
+      <Button icon="plus" label="add a question" onPress={() => setEdit({ id: null, body: "", kind: "text", a: "", b: "" })} />
       <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((p, i) => (
-          <Pressable key={p.id} onPress={() => setEdit({ id: p.id, body: p.body })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable key={p.id} onPress={() => setEdit({ id: p.id, body: p.body, kind: p.kind ?? "text", a: p.options?.[0] ?? "", b: p.options?.[1] ?? "" })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
             <View style={{ flex: 1, gap: 1 }}>
-              <T size={14} weight="bold" asis>{p.body}</T>
+              <T size={14} weight="bold" asis>{p.body}{p.kind === "pick" && p.options ? `  (${p.options.join(" / ")})` : p.kind === "scale" ? "  (1 to 10)" : ""}</T>
               <T size={11.5} color={c.muted2}>{p.last ? `last asked ${day(p.last)}${p.times > 1 ? ` · ${p.times} times` : ""} · ${p.answers ?? 0} ${p.answers === 1 ? "answer" : "answers"}${p.times > 1 ? " on average" : ""}` : "not asked yet"}</T>
             </View>
             <Icon name="edit" size={15} color={c.muted} />
@@ -284,8 +284,15 @@ function DropPanel() {
       </View>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? "edit question" : "new question"}>
         <Field value={edit?.body ?? ""} onChangeText={(t) => setEdit((e) => (e ? { ...e, body: t } : e))} placeholder="the best nap spot on campus" maxLength={120} multiline autoFocus />
+        <Segmented options={[["text", "type an answer"], ["scale", "1 to 10"], ["pick", "pick one of two"]]} value={edit?.kind ?? "text"} onChange={(k) => setEdit((e) => (e ? { ...e, kind: k } : e))} />
+        {edit?.kind === "pick" ? (
+          <Row gap={8}>
+            <View style={{ flex: 1 }}><Field value={edit.a} onChangeText={(t) => setEdit((e) => (e ? { ...e, a: t } : e))} placeholder="bagels" maxLength={30} /></View>
+            <View style={{ flex: 1 }}><Field value={edit.b} onChangeText={(t) => setEdit((e) => (e ? { ...e, b: t } : e))} placeholder="bread" maxLength={30} /></View>
+          </Row>
+        ) : null}
         <T size={12} color={c.muted2}>short and specific gets the most answers. lowercase, no question mark needed.</T>
-        <Button label={busy ? "saving…" : edit?.id ? "save" : "add it"} disabled={busy || (edit?.body.trim().length ?? 0) < 3} onPress={save} />
+        <Button label={busy ? "saving…" : edit?.id ? "save" : "add it"} disabled={busy || (edit?.body.trim().length ?? 0) < 3 || (edit?.kind === "pick" && (!edit.a.trim() || !edit.b.trim()))} onPress={save} />
         {edit?.id ? <Button kind="outline" label="delete it" onPress={async () => { try { await api.deleteDropPrompt(edit.id!); setEdit(null); q.refetch(); toast("question deleted"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
       </Sheet>
     </View>

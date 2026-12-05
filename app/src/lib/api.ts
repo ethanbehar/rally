@@ -966,15 +966,17 @@ export async function dailyDrop() {
   const me_ = await uid();
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
   // the day's question comes from the list rally's team keeps (the built-in list if that can't be reached)
-  const pr = await supabase.rpc("drop_prompt", { d: day });
+  const pr = await supabase.rpc("drop_today", { d: day });
+  const t = (pr.data ?? null) as { prompt: string; kind: "text" | "scale" | "pick"; options: string[] | null; tally: Record<string, number> | null } | null;
   const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
-  const prompt = (pr.data as string | null) || DROP_PROMPTS[dayOfYear % DROP_PROMPTS.length];
+  const prompt = t?.prompt || DROP_PROMPTS[dayOfYear % DROP_PROMPTS.length];
+  const kind = t?.kind ?? "text", options = t?.options ?? null, tally = t?.tally ?? null;
   const r = await supabase.from("drop_answers").select(`user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
   if (r.error) return null;
   const rows = r.data as any[] as { user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
-  return { prompt, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
+  return { prompt, kind, options, tally, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
 }
-export type DropPrompt = { id: string; body: string; last: string | null; times: number; answers: number | null };
+export type DropPrompt = { id: string; body: string; kind: "text" | "scale" | "pick"; options: string[] | null; last: string | null; times: number; answers: number | null };
 type Kind = { k: string; n: number; going?: number; claimed_pct?: number; avg_pay?: number };
 type Word = { w: string; n: number };
 export type ContentInsights = {
@@ -986,7 +988,7 @@ export type ContentInsights = {
 };
 export const contentInsights = async (days: number, school: string | null) => check(await supabase.rpc("content_insights", { days, school })) as ContentInsights;
 export const dropPromptsAdmin = async () => ((check(await supabase.rpc("drop_prompts_admin")) ?? []) as DropPrompt[]);
-export const saveDropPrompt = async (id: string | null, body: string) => check(await supabase.rpc("drop_prompt_save", { i: id, b: body })) as string;
+export const saveDropPrompt = async (id: string | null, body: string, kind: "text" | "scale" | "pick" = "text", options: string[] | null = null) => check(await supabase.rpc("drop_prompt_save2", { i: id, b: body, k: kind, o: options })) as string;
 export const deleteDropPrompt = async (id: string) => check(await supabase.rpc("drop_prompt_delete", { i: id }));
 export async function answerDrop(body: string) { check(await supabase.from("drop_answers").insert({ body })); }
 // the weekly photo contest: send one in, vote between pairs fri–sun, the winner is next week's banner

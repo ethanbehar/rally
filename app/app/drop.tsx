@@ -16,6 +16,7 @@ export default function Drop() {
   const drop = useDailyDrop();
   const week = useQuery({ queryKey: ["dropWeek"], queryFn: api.dropWeek });
   const [text, setText] = useState("");
+  const post = async (body: string) => { try { await api.answerDrop(body); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
   const d = drop.data;
   return (
     <Screen title="daily drop">
@@ -23,8 +24,63 @@ export default function Drop() {
         <View style={{ padding: 18, borderRadius: 22, backgroundColor: c.lav, gap: 12 }}>
           <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>today</T>
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
-          {d.mine ? (
+          {d.mine && d.kind === "pick" && d.options ? (
+            // the tally: both sides with the whole campus's share, and which friends went where
+            <View style={{ gap: 8 }}>
+              {d.options.map((o) => {
+                const tot = Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0) || 1;
+                const n = d.tally?.[o] ?? 0, pct = Math.round((n / tot) * 100), me = d.mine === o;
+                const who = d.friends.filter((f) => f.body === o && f.user);
+                return (
+                  <View key={o} style={{ height: 52, borderRadius: 14, backgroundColor: c.card, overflow: "hidden", justifyContent: "center", borderWidth: me ? 2 : 0, borderColor: c.ink }}>
+                    <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: me ? c.pink : c.soft }} />
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 }}>
+                      <T size={16} weight="black" asis style={{ flex: 1 }}>{o}</T>
+                      <View style={{ flexDirection: "row" }}>{who.slice(0, 3).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.card }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
+                      <T size={15} weight="black">{pct}%</T>
+                    </View>
+                  </View>
+                );
+              })}
+              <T size={12.5} color={c.muted2}>{Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0)} people picked today</T>
+            </View>
+          ) : d.mine && d.kind === "scale" ? (
+            <View style={{ gap: 8 }}>
+              {(() => {
+                const t = d.tally ?? {}; const tot = Object.values(t).reduce((x, y) => x + y, 0) || 1;
+                const avg = Object.entries(t).reduce((x, [k, n]) => x + Number(k) * n, 0) / tot;
+                const max = Math.max(1, ...Object.values(t));
+                return (
+                  <>
+                    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, height: 64 }}>
+                      {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((k) => <View key={k} style={{ flex: 1, height: Math.max(3, ((t[k] ?? 0) / max) * 60), borderRadius: 4, backgroundColor: d.mine === k ? c.ink : c.card }} />)}
+                    </View>
+                    <View style={{ flexDirection: "row" }}>{Array.from({ length: 10 }, (_, i) => <T key={i} size={11} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{i + 1}</T>)}</View>
+                    <T size={13} color={c.muted2}>you said {d.mine} · campus average {avg.toFixed(1)}</T>
+                  </>
+                );
+              })()}
+            </View>
+          ) : d.mine ? (
             <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.card }}><T size={11.5} weight="black" color={c.muted2}>you said</T><T size={15} asis>{d.mine}</T></View>
+          ) : d.kind === "pick" && d.options ? (
+            // two big buttons: tap one and see the tally
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {d.options.map((o, i) => (
+                <Pressable key={o} accessibilityLabel={`Pick ${o}`} onPress={() => post(o)} style={({ pressed }) => ({ flex: 1, height: 64, borderRadius: 16, backgroundColor: i ? c.blue : c.pink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                  <T size={17} weight="black" asis center>{o}</T>
+                </Pressable>
+              ))}
+            </View>
+          ) : d.kind === "scale" ? (
+            // one to ten, tap a number
+            <View style={{ flexDirection: "row", gap: 4 }}>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => post(String(n))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 10, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>
+                  {({ pressed }) => <T size={15} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}
+                </Pressable>
+              ))}
+            </View>
           ) : (
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
