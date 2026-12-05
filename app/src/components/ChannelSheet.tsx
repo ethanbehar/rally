@@ -1,17 +1,20 @@
-// What a channel offers: tap a channel's name at the top of the chat, or hold it in the list.
-// Notifications, pinned messages, events and photos shared there, and for officers, renaming or deleting it.
+// What a channel offers: hold it in the list, or tap its name at the top of the chat. Laid out like Discord's:
+// the org's picture and #name at the top, then cards of actions. Officers also get the channel's own setup:
+// rename it, move it up or down, into another category, or delete it.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
+import * as layout from "@/lib/channelLayout";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
-import { Icon, type IconName } from "./Icon";
-import { Avatar, Button, Field, Row, Sheet, T, useToast } from "./ui";
+import { HoldSheet, type HoldItem } from "./HoldSheet";
+import { Icon } from "./Icon";
+import { Avatar, Button, Field, T, useToast } from "./ui";
 
-export type ChannelLite = { id: string; name: string | null; org_id: string | null; officers_only?: boolean; unread?: boolean };
+export type ChannelLite = { id: string; name: string | null; org_id: string | null; officers_only?: boolean; unread?: boolean; category?: string | null; forum?: boolean };
 
 export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
   channel: ChannelLite | null;
@@ -31,74 +34,73 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
   const mine = ((org.data?.members ?? []) as any[]).find((m) => m.user?.id === me.data?.id);
   const officer = !!mine && mine.role !== "member";
   const muted = useQuery({ queryKey: ["thread", ch?.id, "muted"], queryFn: () => api.chatMuted(ch!.id), enabled: !!ch });
-  const [renaming, setRenaming] = useState(false);
+  const [mode, setMode] = useState<null | "rename" | "move">(null);
   const [name, setName] = useState("");
+  const [newCat, setNewCat] = useState("");
   const [sure, setSure] = useState(false);
-  useEffect(() => { if (!ch) { setRenaming(false); setSure(false); } }, [ch]);
+  useEffect(() => { if (!ch) { setMode(null); setSure(false); setNewCat(""); } }, [ch]);
   const done = () => { qc.invalidateQueries({ queryKey: ["threads"] }); if (ch?.org_id) qc.invalidateQueries({ queryKey: ["org", ch.org_id] }); };
+  const act = (fn: () => Promise<unknown>, msg?: string) => async () => { try { await fn(); done(); if (msg) toast(msg); } catch (e) { toast(friendlyError(e)); } };
   const go = (to: "pins" | "events" | "shared") => {
-    onClose();
     const local = to === "pins" ? onPins : to === "events" ? onEvents : onShared;
-    if (local) setTimeout(local, 220);
+    if (local) setTimeout(local, 20);
     else router.push(`/chat/${ch!.id}?open=${to}` as never);
   };
-  const tile = (label: string, icon: IconName, onPress: () => void, on?: boolean) => (
-    <Pressable key={label} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 68, borderRadius: 14, backgroundColor: pressed ? c.press : on ? c.soft : c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Icon name={icon} size={19} color={c.ink} />
-      <T size={12} weight="bold">{label}</T>
-    </Pressable>
-  );
-  const row = (label: string, icon: IconName, onPress: () => void, danger?: boolean, i = 0) => (
-    <Pressable key={label} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-      <Icon name={icon} size={17} color={danger ? c.danger : c.ink} />
-      <T size={15} weight="bold" asis color={danger ? c.danger : c.ink} style={{ flex: 1 }}>{label}</T>
-    </Pressable>
-  );
   const link = () => `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${ch!.id}`;
-  const rows: [string, IconName, () => void, boolean?][] = [
-    ch?.unread
-      ? ["mark as read", "check", async () => { onClose(); try { await api.markRead(ch!.id); done(); } catch (e) { toast(friendlyError(e)); } }] as [string, IconName, () => void]
-      : ["mark unread", "eye", async () => { onClose(); try { await api.markUnread(ch!.id); done(); } catch (e) { toast(friendlyError(e)); } }] as [string, IconName, () => void],
-    ["copy link", "link", async () => { onClose(); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(link()); toast("link copied"); } else await Share.share({ message: link() }); } catch { toast("couldn't copy the link"); } }],
-    ...(o ? [["open " + o.name, "layers", () => { onClose(); router.push(`/org/${o.id}`); }] as [string, IconName, () => void]] : []),
-    ...(officer ? [["rename channel", "edit", () => { setName(ch?.name ?? ""); setRenaming(true); }] as [string, IconName, () => void]] : []),
-    ...(officer && (ch?.name ?? "general") !== "general" ? [[sure ? "tap again to delete it for everyone" : "delete channel", "trash", async () => {
-      if (!sure) { setSure(true); return; }
-      onClose();
-      try { await api.deleteOrgChannel(ch!.id); done(); toast("channel deleted"); if (onPins && router.canGoBack()) router.back(); } catch (e) { toast(friendlyError(e)); }
-    }, true] as [string, IconName, () => void, boolean]] : []),
+  const cats = ((o?.channel_categories ?? []) as string[]);
+  const nm = ch?.name ?? "general";
+
+  const groups: HoldItem[][] = !ch ? [] : [
+    [
+      ...(o ? [{ label: "invite", icon: "addfriend", onPress: () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); } } as HoldItem] : []),
+      { label: "copy link", icon: "link", onPress: async () => { try { if (Platform.OS === "web") { await navigator.clipboard.writeText(link()); toast("link copied"); } else await Share.share({ message: link() }); } catch { toast("couldn't copy the link"); } } },
+    ],
+    [
+      ch.unread
+        ? { label: "mark as read", icon: "eye", onPress: act(() => api.markRead(ch.id)) }
+        : { label: "mark unread", icon: "eye", onPress: act(() => api.markUnread(ch.id)) },
+      { label: muted.data ? "unmute channel" : "mute channel", icon: "bell", onPress: async () => { try { await api.setChatMuted(ch.id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on" : "muted · mentions still reach you"); } catch (e) { toast(friendlyError(e)); } } },
+    ],
+    [
+      { label: "pinned messages", icon: "pin", onPress: () => go("pins") },
+      { label: "events shared here", icon: "cal", onPress: () => go("events") },
+      { label: "photos", icon: "camera", onPress: () => go("shared") },
+    ],
+    ...(officer && o ? [[
+      { label: "rename channel", icon: "edit", keepOpen: true, onPress: () => { setName(nm); setMode("rename"); } },
+      { label: "move up", icon: "chevron", onPress: act(() => layout.nudgeChannel(o.id, ch.id, -1)) },
+      { label: "move down", icon: "chevron", onPress: act(() => layout.nudgeChannel(o.id, ch.id, 1)) },
+      { label: "move to a category", icon: "folder", keepOpen: true, right: ch.category ?? "", onPress: () => setMode("move") },
+    ] as HoldItem[], ...(nm !== "general" ? [[
+      { label: sure ? "tap again to delete it for everyone" : "delete channel", icon: "trash", danger: true, keepOpen: !sure, onPress: sure ? act(async () => { await api.deleteOrgChannel(ch.id); if (onPins && router.canGoBack()) router.back(); }, "channel deleted") : () => setSure(true) },
+    ] as HoldItem[]] : [])] : []),
   ];
+
+  const pic = o ? <Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /> : <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={22} color={c.muted2}>#</T></View>;
   return (
-    <Sheet open={!!ch} onClose={onClose}>
-      {renaming ? (
+    <HoldSheet open={!!ch} onClose={onClose} pic={pic} title={(ch?.forum ? "" : "#") + nm} sub={o ? `${o.name}${ch?.officers_only ? " · officers only" : ""}` : undefined} groups={groups}>
+      {mode === "rename" ? (
         <View style={{ gap: 10 }}>
-          <T size={21} weight="display">rename channel</T>
-          <Field value={name} onChangeText={(v) => setName(v.toLowerCase().replace(/\s+/g, "-"))} maxLength={30} placeholder="channel-name" />
-          <Button label="save" disabled={!name.trim()} onPress={async () => { try { await api.renameOrgChannel(ch!.id, name.trim()); done(); qc.invalidateQueries({ queryKey: ["thread", ch!.id] }); setRenaming(false); onClose(); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />
+          <Field value={name} onChangeText={(v) => setName(v.toLowerCase().replace(/\s+/g, "-"))} maxLength={24} placeholder="channel-name" autoFocus />
+          <Button label="save" disabled={name.trim().length < 2} onPress={async () => { try { await api.renameOrgChannel(ch!.id, name.trim()); done(); qc.invalidateQueries({ queryKey: ["thread", ch!.id] }); onClose(); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />
         </View>
-      ) : (
-        <>
-          <Row gap={12}>
-            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
-              <T size={26} color={c.muted2} style={{ marginTop: -2 }}>#</T>
-              {ch?.officers_only ? <View style={{ position: "absolute", right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="lock" size={11} color={c.muted2} /></View> : null}
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={21} weight="display" asis lines={1}>{ch?.name ?? "general"}</T>
-              {o ? <Row gap={6}><Avatar name={o.name} path={o.logo_path} size={16} square bg={o.color} /><T size={13} color={c.muted2} asis lines={1}>{o.name}{ch?.officers_only ? " · officers only" : ""}</T></Row> : null}
-            </View>
-          </Row>
-          <Row gap={8}>
-            {tile(muted.data ? "muted" : "notifications", "bell", async () => { try { await api.setChatMuted(ch!.id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on" : "muted · mentions still reach you"); } catch (e) { toast(friendlyError(e)); } }, !!muted.data)}
-            {tile("pinned", "pin", () => go("pins"))}
-            {tile("events", "cal", () => go("events"))}
-            {tile("photos", "camera", () => go("shared"))}
-          </Row>
-          <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-            {rows.map(([l, ic, fn, d], i) => row(l, ic, fn, d, i))}
-          </View>
-        </>
-      )}
-    </Sheet>
+      ) : mode === "move" && o ? (
+        <View style={{ gap: 8 }}>
+          {[null, ...cats].map((k) => {
+            const here = (ch?.category ?? null) === k;
+            return (
+              <Pressable key={k ?? "-"} disabled={here} onPress={async () => { onClose(); try { await layout.moveChannel(o.id, ch!.id, k); done(); toast(k ? `moved to ${k}` : "moved to the top"); } catch (e) { toast(friendlyError(e)); } }}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, opacity: here ? 0.5 : 1 })}>
+                <Icon name="folder" size={16} color={c.muted2} />
+                <T size={15.5} weight="semi" asis style={{ flex: 1 }}>{k ?? "top (no category)"}</T>
+                {here ? <T size={12.5} color={c.muted2}>here now</T> : null}
+              </Pressable>
+            );
+          })}
+          <Field value={newCat} onChangeText={setNewCat} maxLength={30} placeholder="or a new category" />
+          <Button small label="make it and move here" disabled={!newCat.trim()} onPress={async () => { const k = newCat.trim().toLowerCase(); onClose(); try { await layout.moveChannel(o.id, ch!.id, k); done(); toast(`moved to ${k}`); } catch (e) { toast(friendlyError(e)); } }} />
+        </View>
+      ) : null}
+    </HoldSheet>
   );
 }

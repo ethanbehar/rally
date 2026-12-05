@@ -39,10 +39,10 @@ export function RailItem({ on, n, onPress, label, children, round }: { on: boole
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
   return (
     // the squish starts the instant a finger lands (touch), not when the press is recognized
-    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onTouchStart={() => to(0.86)} onTouchEnd={() => to(1, 14)} onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { tap(); onPress(); }} style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onTouchStart={() => to(0.86)} onTouchEnd={() => to(1, 14)} onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { tap(); onPress(); }} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       <Pill on={on} dot={!!n} />
       <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
-        <View style={{ width: 50, height: 50, borderRadius: round ? 25 : 16, ...RAIL_SHADOW }}>{children}</View>
+        <View style={{ width: 50, height: 50, borderRadius: round ? 25 : 14, ...RAIL_SHADOW }}>{children}</View>
         <Count n={n} />
       </Animated.View>
     </Pressable>
@@ -80,6 +80,8 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
   const [target, setTarget] = useState(-1);
   const dragY = useRef(new Animated.Value(0)).current;
   const [menu, setMenu] = useState<{ org: O; x: number; y: number; h: number } | null>(null);
+  // the org whose menu is showing, kept while it closes, so its rows go away all together with it
+  const lastMenu = useRef<typeof menu>(null); if (menu) lastMenu.current = menu;
   const from = lifted ? orgs.findIndex((o) => o.id === lifted) : -1;
   const shiftOf = (i: number) => {
     if (from < 0 || target < 0 || i === from) return 0;
@@ -114,7 +116,7 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
           onMenu={(r) => { drop(false); setMenu({ org: o, ...r }); }}
           onMenuClose={() => setMenu(null)} />
       ))}
-      <OrgMenu menu={menu} n={menu ? unread(menu.org.id) : 0} fresh={menu ? dot(menu.org.id) : false} onClose={() => setMenu(null)} onOpen={onOpen} onRead={onRead} refCode={refCode}
+      <OrgMenu menu={menu} n={lastMenu.current ? unread(lastMenu.current.org.id) : 0} fresh={lastMenu.current ? dot(lastMenu.current.org.id) : false} onClose={() => setMenu(null)} onOpen={onOpen} onRead={onRead} refCode={refCode}
         onTop={(id) => { onOrder([id, ...orgs.map((x) => x.id).filter((x) => x !== id)]); }} />
     </>
   );
@@ -173,12 +175,12 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, epoch, onOpen, onHold,
         // a mouse (no touch): holding the button opens the menu
         onLongPress={() => { if (!g.current.touch) where(); }}
         onHoverIn={() => { g.current.touch = false; }}
-        style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+        style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
         {lifted ? null : <Pill on={on} dot={dot || !!n} />}
         <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
           {/* a rounded square, the way orgs look everywhere else in rally (people are the round ones) */}
-          <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: org.color, ...RAIL_SHADOW }}>
-            <View style={{ width: 50, height: 50, borderRadius: 16, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square /></View>
+          <View style={{ width: 50, height: 50, borderRadius: 14, backgroundColor: org.color, ...RAIL_SHADOW }}>
+            <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square /></View>
           </View>
           <Count n={n} dot={dot} />
         </Animated.View>
@@ -193,6 +195,7 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
   const { height: H } = useWindowDimensions();
   const up = useRef(new Animated.Value(0)).current;
   const [kept, setKept] = useState(menu);
+  const pressedIn = useRef(false);
   useEffect(() => {
     if (menu) { setKept(menu); up.setValue(0); Animated.spring(up, { toValue: 1, useNativeDriver: false, speed: 22, bounciness: 7 }).start(); }
     else Animated.timing(up, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setKept(null));
@@ -209,7 +212,8 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
   const top = Math.max(12, Math.min(kept.y - 6, H - MENU_H - 24));
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
+      {/* closes on a fresh tap only: lifting the finger that opened the menu lands a tap here too, which mustn't count */}
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPressIn={() => { pressedIn.current = true; }} onPress={() => { if (pressedIn.current) onClose(); pressedIn.current = false; }} style={{ flex: 1 }} /></Animated.View>
       <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <Pressable onPress={() => { onClose(); onOpen(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, marginBottom: 4 }}>
           <Avatar name={o.name} path={o.logo_path} size={26} bg={o.color} square />

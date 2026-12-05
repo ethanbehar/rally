@@ -404,13 +404,13 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 }
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; forum?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
+export type ThreadRow = { id: string; kind: string; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
   /** a message request to me that i haven't answered */ request?: boolean;
   /** i messaged them and they haven't accepted yet */ pending?: boolean;
   /** the chat began as a question about this task */ about_task?: string | null; about?: { status: string; claimer_id: string | null; poster_id: string } | null };
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const sch = await keepTo();
   const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch)).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
@@ -1315,6 +1315,16 @@ export async function orgAlbums(orgId: string): Promise<Album[]> {
 export const createOrgChannel = async (orgId: string, name: string, officers: boolean) => check(await supabase.rpc("create_org_channel", { o: orgId, channel_name: name, officers })) as string;
 export const renameOrgChannel = async (threadId: string, name: string) => check(await supabase.rpc("rename_org_channel", { t: threadId, channel_name: name }));
 export const deleteOrgChannel = async (threadId: string) => check(await supabase.rpc("delete_org_channel", { t: threadId }));
+/** An org's channels in their saved order, with the category each sits in, and the categories in order. */
+export async function channelLayout(orgId: string) {
+  const [o, t] = await Promise.all([
+    supabase.from("orgs").select("channel_categories").eq("id", orgId).single(),
+    supabase.from("threads").select("id, name, category, position, forum, officers_only, created_at").eq("org_id", orgId).eq("kind", "org_channel").order("position").order("created_at"),
+  ]);
+  return { cats: ((check(o) as any).channel_categories ?? []) as string[], chans: (check(t) ?? []) as { id: string; name: string | null; category: string | null; position: number; forum: boolean; officers_only: boolean }[] };
+}
+export const setChannelLayout = async (orgId: string, cats: string[], ids: string[], catOf: (string | null)[]) => check(await supabase.rpc("set_org_channel_layout", { o: orgId, cats, ids, cat_of: catOf.map((x) => x ?? "") }));
+export const createChannelIn = async (orgId: string, name: string, officers: boolean, cat: string | null, forum: boolean) => check(await supabase.rpc("create_org_channel_in", { o: orgId, channel_name: name, officers, cat: cat ?? "", is_forum: forum })) as string;
 export async function orgChannels(orgId: string) { return ((await supabase.from("threads").select("id, name, officers_only").eq("org_id", orgId).eq("kind", "org_channel").order("created_at")).data ?? []) as { id: string; name: string | null; officers_only: boolean }[]; }
 export type SavedPlace = { id: string; name: string; lat: number; lng: number };
 export async function savedPlaces() { return ((await supabase.from("saved_places").select("id, name, lat, lng").order("created_at")).data ?? []) as SavedPlace[]; }

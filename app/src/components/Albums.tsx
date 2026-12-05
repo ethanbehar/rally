@@ -31,14 +31,14 @@ export function AlbumCover({ photos, size, radius = 14 }: { photos: string[]; si
 }
 
 /** Inside an org in social: one folder that holds all its event albums. */
-export function AlbumsFolder({ orgId, extra = 0 }: { orgId: string; extra?: number }) {
+export function AlbumsFolder({ orgId, extra = 0, onHold }: { orgId: string; extra?: number; onHold?: () => void }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["orgAlbums", orgId], queryFn: () => api.orgAlbums(orgId) });
   const albums = q.data ?? [];
   const photos = albums.flatMap((a) => a.photos);
   if (!albums.length && !extra) return null;
   return (
-    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
       {/* a small stack of the newest albums, like a folder of photos */}
       <View style={{ width: 54, height: 50 }}>
         {albums.slice(0, 3).reverse().map((a, i, arr) => (

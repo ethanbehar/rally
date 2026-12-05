@@ -583,7 +583,7 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg }: { name: 
 export function SpaceAvatar({ label, icon, size = 50, faded }: { label?: string; icon?: IconName; bg?: string; size?: number; faded?: boolean }) {
   const c = useColors();
   return (
-    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color={faded ? c.muted : c.ink} /> : (
         <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), color: c.ink, letterSpacing: 0.2 }}>{label}</Text>
       )}

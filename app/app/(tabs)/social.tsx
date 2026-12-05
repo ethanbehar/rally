@@ -13,6 +13,7 @@ import { SpacePane, isSpaceKey } from "@/components/SpacePane";
 import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
 import { RailItem, RailOrgs, useOrgOrder } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
+import { CategorySheet } from "@/components/CategorySheet";
 import { useBoardNew } from "@/lib/boardSeen";
 import { SpacesSheet } from "@/components/SpacesSheet";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
@@ -189,7 +190,7 @@ export default function Social() {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
-  });
+  }).sort((a, b) => (space && !isSpaceKey(space) ? (a.position ?? 0) - (b.position ?? 0) || Number(b.name === "general") - Number(a.name === "general") || (a.name ?? "").localeCompare(b.name ?? "") : 0));
   const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? null; if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? null; };
   const lastOpen = space ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
   const peekId = (() => { const d = here(); return d && d !== "board" ? d : null; })();
@@ -215,6 +216,29 @@ export default function Social() {
   };
 
   const spaceOrg = (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === space);
+  // an org's channels under their categories, like Discord: channels with no category first (under "channels"),
+  // then each category's header and, unless you've folded it away, its channels
+  type CatRow = { cat: string; n: number; unread: boolean };
+  const [shut, setShut] = useState<Record<string, string[]>>({});
+  useEffect(() => { AsyncStorage.getItem("rally.catShut").then((v) => v && setShut(JSON.parse(v))).catch(() => {}); }, []);
+  const toggleCat = (org: string, k: string) => setShut((m) => { const cur = m[org] ?? []; const n = { ...m, [org]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] }; AsyncStorage.setItem("rally.catShut", JSON.stringify(n)).catch(() => {}); return n; });
+  const listRows: (api.ThreadRow | CatRow)[] = (() => {
+    if (!space || isSpaceKey(space) || q.trim()) return rows;
+    const cats = [...((spaceOrg?.channel_categories ?? []) as string[])];
+    for (const t of rows) if (t.category && !cats.includes(t.category)) cats.push(t.category);
+    const out: (api.ThreadRow | CatRow)[] = rows.filter((t) => !t.category);
+    for (const k of cats) {
+      const inK = rows.filter((t) => t.category === k);
+      out.push({ cat: k, n: inK.length, unread: inK.some((t) => t.unread) });
+      // folded away, a channel still shows if it's the one you're in (Discord does the same)
+      out.push(...((shut[space] ?? []).includes(k) ? inK.filter((t) => t.id === lastOpen) : inK));
+    }
+    return out;
+  })();
+  const [catFor, setCatFor] = useState<string | null>(null);
+  const [catTop, setCatTop] = useState(false);
+  const myRole = ((orgs.data ?? []) as any[]).find((m) => m.org?.id === space)?.role as string | undefined;
+  const officerHere = !!myRole && myRole !== "member";
   const railItem = (key: string, on: boolean, n: number, onPress: () => void, child: React.ReactNode, label: string) => (
     <RailItem key={key} on={on} n={n} onPress={onPress} label={label}>{child}</RailItem>
   );
@@ -248,6 +272,11 @@ export default function Social() {
   return (
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
+    <CategorySheet org={catFor || catTop ? spaceOrg ?? null : null} cat={catFor} top={catTop} officer={officerHere}
+      channels={rows.filter((t) => (catTop ? !t.category : t.category === catFor))}
+      closed={catFor ? (shut[space ?? ""] ?? []).includes(catFor) : undefined}
+      onToggle={catFor && space ? () => toggleCat(space, catFor) : undefined}
+      onClose={() => { setCatFor(null); setCatTop(false); }} />
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
@@ -360,8 +389,8 @@ export default function Social() {
         <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 0, right: 0, alignItems: "center", zIndex: 5 }}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(60,40,30,0.22)" }} />
         </View>
-        <ScrollView scrollEnabled={!railLock} style={{ width: 74, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
-          {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
+        <ScrollView scrollEnabled={!railLock} style={{ width: 64, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+          {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
           {/* a faint line under messages: your chats above, everything you're part of below */}
           <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
           {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
@@ -410,7 +439,7 @@ export default function Social() {
             );
           })()}
           <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
-            <View style={{ width: 50, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
+            <View style={{ width: 50, height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
           </RailItem>
         </ScrollView>
         {/* the title stays put while the chats scroll under it */}
@@ -423,8 +452,8 @@ export default function Social() {
         <FlatList
           ref={chatList}
           style={{ flex: 1 }}
-          data={rows}
-          keyExtractor={(t) => t.id}
+          data={listRows as any[]}
+          keyExtractor={(t: any) => ("cat" in t ? "cat:" + t.cat : t.id)}
           showsVerticalScrollIndicator={false}
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const u = y > 2; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
@@ -432,7 +461,7 @@ export default function Social() {
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : null}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastIn[space]} onOpen={openChat} onGuide={() => setGuideOpen(true)} />
-              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} /> : null}
+              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
@@ -528,12 +557,24 @@ export default function Social() {
               <Button kind="outline" label="find friends" onPress={() => router.push("/friends")} />
             </View>
           ))}
-        renderItem={({ item: t }) => {
+        renderItem={({ item }: { item: any }) => {
+          if ("cat" in item) {
+            // a category header: tap to fold it away (the arrow turns), hold for its options
+            const k = (item as CatRow).cat, closed = (shut[space ?? ""] ?? []).includes(k);
+            return (
+              <Pressable accessibilityRole="button" accessibilityLabel={`${k}, ${closed ? "folded" : "open"}`} onPress={() => toggleCat(space!, k)} onLongPress={() => { swallowRelease(); setCatFor(k); }} delayLongPress={300}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingLeft: 10, paddingRight: 12, paddingTop: 16, paddingBottom: 4, opacity: pressed && !swiping ? 0.6 : 1 })}>
+                <T size={13.5} weight="bold" color={closed && (item as CatRow).unread ? c.ink : c.muted2} asis lines={1}>{k}</T>
+                <View style={{ transform: [{ rotate: closed ? "0deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
+              </Pressable>
+            );
+          }
+          const t = item as api.ThreadRow;
           const av = avatarOf(t);
           if (space) {
             const on = lastOpen === t.id;
             return (
-              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: (t as any).officers_only, unread: t.unread }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
                 {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}

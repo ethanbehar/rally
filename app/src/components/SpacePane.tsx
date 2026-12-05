@@ -64,7 +64,7 @@ export function SpacePane({ space, selected, onOpen, onGuide }: { space: SpaceKe
     <View>
       <Pressable accessibilityLabel={`About ${title}`} onPress={() => router.push(page as never)}>
         {/* the banner: the space's own colour with the same soft sheen as its tile */}
-        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, overflow: "hidden", backgroundColor: bg }}>
+        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, borderTopRightRadius: 18, overflow: "hidden", backgroundColor: bg }}>
           <LinearGradient colors={["rgba(255,255,255,0.45)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
         </View>
         <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 17, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}>
@@ -85,12 +85,12 @@ export function SpacePane({ space, selected, onOpen, onGuide }: { space: SpaceKe
           </Pressable>
         </View>
       ) : null}
-      {chans.length ? <T size={13.5} weight="bold" color={c.muted2} style={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 4 }}>channels</T> : null}
+      {chans.length ? <T size={13.5} weight="bold" color={c.muted2} style={{ paddingHorizontal: 10, paddingTop: 16, paddingBottom: 4 }}>channels</T> : null}
       {chans.map((ch) => {
         const on = selected === ch.id;
         const strong = on || !!ch.unread;
         return (
-          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
             <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <T size={18} color={strong ? c.ink : c.muted}>#</T> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
             {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}

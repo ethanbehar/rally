@@ -4,9 +4,9 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
 import { ago } from "@/lib/format";
-import { Pressable, ScrollView, Share, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, Share, TextInput, View } from "react-native";
 import { fonts, useColors } from "@/lib/theme";
-import { useState } from "react";
+import React, { useState } from "react";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -16,10 +16,14 @@ import { AlbumsFolder } from "./Albums";
 import { useBoardNew } from "@/lib/boardSeen";
 import { Icon } from "./Icon";
 import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
+import { HoldSheet, type HoldItem } from "./HoldSheet";
+import type { IconName } from "./Icon";
+import { markBoardSeen } from "@/lib/boardSeen";
+import { swallowRelease } from "./gestures";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void }) {
+export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void }) {
   const c = useColors();
   const me = useMe();
   const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
@@ -35,13 +39,30 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const qc = useQueryClient();
   const toast = useToast();
   const [about, setAbout] = useState(false);
+  // what you're holding: everything in the org's column has a hold menu, in the same sheet as a channel's
+  const [hold, setHoldRaw] = useState<null | { title: string; sub?: string; pic?: React.ReactNode; groups: HoldItem[][] }>(null);
+  const setHold = (x: typeof hold) => { if (x) swallowRelease(); setHoldRaw(x); };
+  const qcAll = useQueryClient();
   const activity = useQuery({ queryKey: ["orgActivity", orgId], queryFn: () => api.orgActivity(orgId), enabled: about && !!mine });
   const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
   if (!o) return part === "foot" ? null : <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
+  const logo = (n = 44) => <Avatar name={o.name} path={o.logo_path} size={n} square bg={o.color} />;
+  const tile = (icon: IconName) => <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>;
+  const copy = async (url: string) => { try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } };
+  const site = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+  const invite = () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); };
+  const holdOrg = () => setHold({ title: o.name, sub: `${members.length} member${members.length === 1 ? "" : "s"}${mine ? ` · you're ${mine.title ?? mine.role}` : ""}`, pic: logo(), groups: [
+    [{ label: "invite people", icon: "addfriend", onPress: invite }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("o", o)) }],
+    [{ label: "mark the whole org as read", icon: "eye", onPress: async () => {
+      try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
+    } }],
+    [{ label: "about the org", icon: "layers", onPress: () => setAbout(true) }, { label: "club page", icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
+    ...(mine && mine.role !== "owner" ? [[{ label: "leave the org", icon: "close", danger: true, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } } as HoldItem]] : []),
+  ] });
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
-  const label = { paddingHorizontal: 14, paddingTop: 16, paddingBottom: 4 };
+  const label = { paddingHorizontal: 10, paddingTop: 16, paddingBottom: 4 };
   // under the channels: what's coming up and the photo albums, kept small so the chats come first
   if (part === "foot") return (
     <View style={{ paddingBottom: 8 }}>
@@ -49,7 +70,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <>
           <T size={13.5} weight="bold" color={c.muted2} style={label}>coming up</T>
           {events.slice(0, 3).map((e) => (
-            <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+            <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} delayLongPress={300} onLongPress={() => setHold({ title: e.title, sub: when(e.starts_at) + (e.location_name ? " · " + e.location_name : ""), pic: tile("cal"), groups: [
+              [{ label: "open the event", icon: "cal", onPress: () => router.push(`/event/${e.id}`) }],
+              [{ label: "share", icon: "share", onPress: () => { Share.share({ message: `${e.title} · ${api.shareLink("e", e)}` }).catch(() => {}); } }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("e", e)) }],
+            ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 20, alignItems: "center" }}><Icon name="cal" size={16} color={c.muted} /></View>
               <T size={16} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{e.title}</T>
               <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
@@ -57,14 +81,15 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ))}
         </>
       ) : null}
-      <AlbumsFolder orgId={o.id} extra={(page.gallery ?? []).length} />
+      <AlbumsFolder orgId={o.id} extra={(page.gallery ?? []).length} onHold={() => setHold({ title: "photo albums", sub: o.name, pic: tile("camera"), groups: [[{ label: "open the albums", icon: "camera", onPress: () => router.push(`/org/albums/${o.id}` as never) }]] })} />
+      <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
     </View>
   );
   return (
     <View>
       {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
-      <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)}>
-        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, overflow: "hidden", backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>
+      <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
+        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, borderTopRightRadius: 18, overflow: "hidden", backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>
         <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 15, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /></View>
         <Row gap={5} style={{ paddingHorizontal: 8, paddingTop: 6 }}>
           <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{o.name}</T>
@@ -94,7 +119,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       </Row>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
-        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
           <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
           {waiting ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11} weight="bold" color="#fffdf6">{waiting}</T></View> : null}
@@ -123,7 +148,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <>
           <T size={13.5} weight="bold" color={c.muted2} style={label}>projects</T>
           {projects.data.map((p) => (
-            <Pressable key={p.id} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); }}
+            <Pressable key={p.id} delayLongPress={300} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("folder"), groups: [
+              [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); } }],
+              ...(p.mine ? [[{ label: "mark as read", icon: "eye", onPress: async () => { try { await api.markRead(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } } }, { label: "copy link", icon: "link", onPress: () => copy(`${site}/chat/${p.id}`) }] as HoldItem[]] : []),
+            ] })} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 16, alignItems: "center" }}><Icon name="folder" size={15} color={c.muted2} /></View>
               <View style={{ flex: 1 }}>
@@ -135,13 +163,17 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ))}
         </>
       ) : null}
-      <T size={13.5} weight="bold" color={c.muted2} style={label}>channels</T>
+      <Pressable onLongPress={onChannelsHold} delayLongPress={300} disabled={!onChannelsHold}><T size={13.5} weight="bold" color={c.muted2} style={label}>channels</T></Pressable>
       {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
-      <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+      <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} delayLongPress={300} onLongPress={() => setHold({ title: "board", sub: `${o.name} · ${officer ? "you can post here" : "officers post here"}`, pic: logo(), groups: [
+        [{ label: officer ? "open the board to post" : "open the board", icon: "save", onPress: () => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never)) }],
+        [...(boardNew ? [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } } as HoldItem] : []), { label: "copy link", icon: "link", onPress: () => copy(`${site}/board/${o.id}`) }],
+      ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew || boardOn ? c.ink : c.muted} /></View>
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}
       </Pressable>
+      <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
         <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} size={64} square bg={o.color} /></View>
