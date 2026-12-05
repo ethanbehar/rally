@@ -347,7 +347,8 @@ export default function Home() {
           const now = new Date(), y = now.getFullYear();
           const since = now >= new Date(y, 7, 15) ? new Date(y, 7, 15) : now >= new Date(y, 0, 15) ? new Date(y, 0, 15) : new Date(y - 1, 7, 15);
           if (p.grad_checked_at && new Date(p.grad_checked_at) >= since) return null;
-          if (Date.now() - new Date(p.created_at).getTime() < 30 * 864e5) return null;   // they just told us
+          // they told us this term already: they joined since it started (and picked a year then), or changed it since
+          if (new Date(p.created_at) >= since || Date.now() - new Date(p.created_at).getTime() < 30 * 864e5) return null;
           const term = `${p.grad_month === 12 ? "december" : "may"} ${p.class_year}`;
           return (
             <View style={{ margin: 6, padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
