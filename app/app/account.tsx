@@ -56,6 +56,7 @@ export default function Account() {
   const [homeOpen, setHomeOpen] = useState(false);
   const [intsOpen, setIntsOpen] = useState(false);
   const [savedAt, setSavedAt] = useState(0);
+  const [touched, setTouched] = useState<string[]>([]);
   const saveRef = useRef<null | (() => Promise<void>)>(null);
   const sig = JSON.stringify([d, pro, ints, year, alt]);
   useEffect(() => { const t = setTimeout(() => saveRef.current?.(), 900); return () => clearTimeout(t); }, [sig]);
@@ -107,6 +108,9 @@ export default function Account() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   saveRef.current = dirty && !igBad && !mailBad ? saveAll : null;
+  // a box you've typed in this time shows a small tick once what's in it is saved
+  const ok = (k: string, now: string, saved: string) => touched.includes(k) && !busy && now.trim() === saved.trim();
+  const touch = (k: string) => { if (!touched.includes(k)) setTouched([...touched, k]); };
   const joinHome = async (id: string, area?: string | null, label?: string) => {
     setBusy(true);
     try { await api.joinHome(id, area); await Promise.all([homes.refetch(), qc.invalidateQueries({ queryKey: ["threads"] })]); setHomeOpen(false); setHallQ(""); toast(`you're in ${label ?? "your new space"}`); }
@@ -162,8 +166,8 @@ export default function Account() {
           )}
           <T size={12} color={c.muted2} asis>friends see {p.full_name}. everyone else sees {shortName(p.full_name)}.</T>
         </View>
-        <Field label="bio" value={d.bio ?? ""} onChangeText={(v) => setD({ ...d, bio: v })} multiline maxLength={150} placeholder="a line about you" />
-        <SuggestField label="major" value={d.major ?? ""} onChange={(v) => setD({ ...d, major: v.slice(0, 60) })} options={MAJORS} placeholder="start typing · e.g. business analytics" />
+        <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you" />
+        <SuggestField label="major" saved={ok("major", d.major ?? "", p.major ?? "")} value={d.major ?? ""} onChange={(v) => { touch("major"); setD({ ...d, major: v.slice(0, 60) }); }} options={MAJORS} placeholder="start typing · e.g. business analytics" />
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>class year</T>
           {/* a strip you drag through: a few years at a time, yours in the middle */}
@@ -190,7 +194,7 @@ export default function Account() {
         </View>
         <HometownField value={d.hometown ?? ""} onChange={(v) => setD({ ...d, hometown: v })} />
         <View style={{ gap: 4 }}>
-          <Field label="instagram" value={d.instagram ?? ""} onChangeText={(v) => setD({ ...d, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} />
+          <Field label="instagram" saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} />
           {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
         </View>
         <View style={{ gap: 8 }}>
@@ -267,7 +271,7 @@ export default function Account() {
 
         <View style={{ height: 1, backgroundColor: c.div }} />
         <View style={{ gap: 6 }}>
-          <Field label="personal email" value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
+          <Field label="personal email" saved={ok("email", mail, p.personal_email ?? "") && !mailBad} value={alt} onChangeText={(v) => { touch("email"); setAlt(v); }} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
           {mailBad ? <T size={12} color={c.danger}>{/\.edu$/i.test(mail) ? "use a personal email · your school one shuts off" : "that email doesn't look right yet"}</T> : null}
           <T size={12} color={c.muted2} asis>keep rally after you graduate. add a personal email before your school turns off your .edu one. only you see it.</T>
         </View>

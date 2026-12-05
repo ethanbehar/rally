@@ -18,6 +18,7 @@ import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 import { Overlay } from "./Overlay";
+import { ToastLayer } from "./ToastLayer";
 import Svg, { Path } from "react-native-svg";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
@@ -164,6 +165,8 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
   const sy = useRef(new Animated.Value(0)).current;   // how far the content has scrolled
   useEffect(() => { Animated.timing(up, { toValue: 1, duration: 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); }, [up]);
   return (
+    // in its own top layer on the web, like side pages, so opening one from a side page puts it on top
+    <Overlay onClose={close}>
     <View style={{ flex: 1 }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
@@ -187,6 +190,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
         </View>
       </Animated.View>
     </View>
+    </Overlay>
   );
 }
 
@@ -606,19 +610,34 @@ export function Left({ value, max, style }: { value?: string | null; max?: numbe
   const left = max - n;
   return <View style={style}><T size={11.5} weight="bold" color={left <= 0 ? c.danger : c.muted2} style={{ textAlign: "right" }}>{left <= 0 ? "that's the limit" : `${left} left`}</T></View>;
 }
-export function Field(props: TextInputProps & { label?: string }) {
+export function Field(props: TextInputProps & { label?: string; /** a tick inside the box: what's typed here is saved */ saved?: boolean }) {
   const c = useColors();
+  const { saved, ...rest } = props;
   return (
     <View style={{ gap: 6 }}>
       {props.label ? <T size={13} weight="bold" color={c.muted2}>{props.label}</T> : null}
-      <TextInput
-        placeholderTextColor={c.ph}
-        {...props}
-        // a box that grows: the first line sits in the middle of the box, the same as a one-line field
-        style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, props.style]}
-      />
+      <View>
+        <TextInput
+          placeholderTextColor={c.ph}
+          {...rest}
+          // a box that grows: the first line sits in the middle of the box, the same as a one-line field
+          style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
+        />
+        {saved ? <SavedTick top={props.multiline ? 15 : 16} /> : null}
+      </View>
       <Left value={props.value} max={props.maxLength} style={{ marginTop: -2 }} />
     </View>
+  );
+}
+/** The small "saved" tick that sits inside the right end of a box. */
+export function SavedTick({ top = 16 }: { top?: number }) {
+  const c = useColors();
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(a, { toValue: 1, duration: 220, useNativeDriver: false }).start(); }, [a]);
+  return (
+    <Animated.View pointerEvents="none" accessibilityLabel="Saved" style={{ position: "absolute", right: 12, top, width: 18, height: 18, borderRadius: 9, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
+      <Icon name="check" size={10} color={c.muted2} stroke={3} />
+    </Animated.View>
   );
 }
 
@@ -781,11 +800,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>
       {children}
+      <ToastLayer>
       <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, maxWidth: "88%", ...shadow.toast }}>
           <T size={13} weight="bold" color={c.bg} center lines={3}>{msg}</T>
         </View>
       </Animated.View>
+      </ToastLayer>
     </ToastCtx.Provider>
   );
 }

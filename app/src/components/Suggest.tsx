@@ -1,4 +1,5 @@
 // Profile fields that suggest as you type, the way LinkedIn does: start typing and pick from the list.
+import { SavedTick } from "./ui";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { T } from "@/components/ui";
@@ -29,15 +30,19 @@ function Box({ label, children, hint }: { label: string; children: React.ReactNo
 }
 
 /** Type to filter a list; pick one. You can still keep your own wording if nothing fits. */
-export function SuggestField({ label, value, onChange, options, placeholder, hint }: { label: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; hint?: string }) {
+export function SuggestField({ label, value, onChange, options, placeholder, hint, saved }: { label: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; hint?: string; saved?: boolean }) {
   const c = useColors();
   const [focus, setFocus] = useState(false);
   const q = value.trim().toLowerCase();
   const hits = q ? options.filter((o) => o.toLowerCase() !== q && (o.toLowerCase().startsWith(q) || o.toLowerCase().split(/[ ,]+/).some((w) => w.startsWith(q)))).slice(0, 5) : [];
   return (
     <Box label={label} hint={hint}>
+      <View>
       <TextInput value={value} onChangeText={onChange} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder={placeholder} placeholderTextColor={c.ph}
-        style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: focus ? c.ink : c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        style={{ minHeight: 46, paddingHorizontal: 12, paddingRight: saved ? 38 : 12, borderRadius: 12, borderWidth: 1, borderColor: focus ? c.ink : c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        {saved ? <SavedTick top={14} /> : null}
+      </View>
+
       {focus && hits.length ? <List rows={hits.map((h) => ({ key: h, title: h }))} onPick={(r) => onChange(r.title)} /> : null}
     </Box>
   );
