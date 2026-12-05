@@ -148,6 +148,10 @@ export const MapView = forwardRef(function MapView(
         const at = host.current?.querySelector(".leaflet-control-attribution") as HTMLElement | null;
         if (at) { at.style.background = "rgba(40,46,60,0.6)"; at.style.color = "#cfd6e4"; at.style.fontSize = "9px"; }
       } else L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: credit }).addTo(map);
+      // OpenStreetMap's licence needs its credit on the map; it doesn't need Leaflet's. kept small and quiet in the corner
+      try { map.attributionControl.setPrefix(false); } catch { /* older leaflet */ }
+      const credEl = host.current?.querySelector(".leaflet-control-attribution") as HTMLElement | null;
+      if (credEl) { credEl.style.background = "transparent"; credEl.style.fontSize = "8px"; credEl.style.opacity = "0.55"; credEl.style.padding = "0 4px"; credEl.style.lineHeight = "12px"; }
       // tell the screen when the map has settled somewhere new, and when it's first drawn
       // a map drawn while its page was hidden or half laid out (a card in the feed while another screen is open)
       // only fills part of its box. whenever the box changes size, measure again; a preview also recentres on its spot.

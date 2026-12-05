@@ -50,7 +50,7 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
   const nearest = (lat: number, lng: number) => {
     let best: string | null = null, d = Infinity;
     for (const a of off?.areas ?? []) { const p = AREA_AT[a]; if (!p) continue; const x = (p[0] - lat) ** 2 + ((p[1] - lng) * 0.74) ** 2; if (x < d) { d = x; best = a; } }
-    if (best && best !== area) { keepScroll(); setPick(best); tap(); }
+    if (best && best !== area) { keepScroll(); setPick(best); }
   };
   // picking an area off the map must not move the page: hold the scroll where it was while the list re-draws
   const mapBox = useRef<View>(null);
