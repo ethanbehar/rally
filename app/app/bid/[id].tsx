@@ -3,14 +3,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Avatar, Button, Loading, T, useToast } from "@/components/ui";
+import { Avatar, Button, Loading, T, useToast, withSide } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 /** Bid day: tap through to open the envelope, then say yes or no. */
-export default function BidDay() {
+export default withSide(BidDay);
+function BidDay() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();

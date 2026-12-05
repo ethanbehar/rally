@@ -286,11 +286,20 @@ export async function feed(): Promise<FeedItem[]> {
   // people have (two or more): a lone comment from a stranger isn't a conversation yet.
   const talk = new Map<string, Talk>();
   try {
-    const rows = ((await supabase.from("comments").select(`target_type, target_id, body, author_id, created_at, author:profiles!comments_author_id_fkey(full_name)`).is("deleted_at", null).is("parent_id", null).in("target_type", ["event", "post"]).order("created_at", { ascending: false }).limit(400)).data ?? []) as any[];
+    const rows = ((await supabase.from("comments").select(`id, target_type, target_id, body, author_id, created_at, author:profiles!comments_author_id_fkey(full_name)`).is("deleted_at", null).is("parent_id", null).in("target_type", ["event", "post"]).order("created_at", { ascending: false }).limit(400)).data ?? []) as any[];
     const by = new Map<string, any[]>();
     for (const r of rows) { const k = r.target_type + ":" + r.target_id; (by.get(k) ?? by.set(k, []).get(k)!).push(r); }
+    // likes on those comments: the line under a card is the one people liked most
+    const likeN = new Map<string, number>();
+    try {
+      const ids = rows.map((r: any) => r.id).filter(Boolean);
+      if (ids.length) for (const l of ((await supabase.from("comment_likes").select("comment_id").in("comment_id", ids.slice(0, 400))).data ?? []) as { comment_id: string }[]) likeN.set(l.comment_id, (likeN.get(l.comment_id) ?? 0) + 1);
+    } catch { /* no likes: newest wins */ }
+    const best = (xs: any[]) => [...xs].sort((a, b) => (likeN.get(b.id) ?? 0) - (likeN.get(a.id) ?? 0))[0] ?? null;   // ties keep newest first
     for (const [k, list] of by) {
-      const pick = list.find((r) => friendIds.has(r.author_id) && r.author) ?? (list.length >= 2 ? list.find((r) => r.author && r.author_id !== me_) : null);
+      // a friend's comment first (their most liked), then anyone's comment with 2+ likes, then the newest once 2+ people are talking
+      const others = list.filter((r) => r.author && r.author_id !== me_);
+      const pick = best(others.filter((r) => friendIds.has(r.author_id))) ?? best(others.filter((r) => (likeN.get(r.id) ?? 0) >= 2)) ?? (list.length >= 2 ? others[0] ?? null : null);
       talk.set(k, { count: list.length, top: pick ? { name: String(pick.author.full_name).split(" ")[0], body: pick.body, friend: friendIds.has(pick.author_id) } : null });
     }
   } catch { /* cards work without it */ }

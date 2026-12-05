@@ -75,21 +75,34 @@ export const Name = ({ children, bold = true }: { children: ReactNode; bold?: bo
 );
 
 // ---------- layout ----------
-export function Screen({ children, title, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
+/** A side page, like a chat: it slides in from the right over the page it came from, and dragging it right puts it
+ *  away with that page showing underneath (the phone's own edge swipe is switched off in the app). Screen uses it;
+ *  a page with its own layout can wrap itself in it, or export `withSide(Page)`. */
+export function SideFrame({ children, canClose = true }: { children: ReactNode; canClose?: boolean }) {
   const c = useColors();
-  // a side page, like a chat: it slides in from the right over the page it came from, and dragging it right puts
-  // it away with that page showing underneath (the phone's own edge swipe is switched off in the app)
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  const side = useSideSwipe(null, back ? close : null, !back, undefined, true);
+  const side = useSideSwipe(null, canClose ? close : null, !canClose, undefined, true);
   useEffect(() => {
     if (Platform.OS !== "web") return;
     side.x.setValue(Dimensions.get("window").width);
     Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
   return (
     <Overlay onClose={close}>
-      <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
+      <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}</Animated.View>
+    </Overlay>
+  );
+}
+export function withSide<P extends object>(Page: (p: P) => ReactNode) {
+  return function Side(p: P) { return <SideFrame><Page {...p} /></SideFrame>; };
+}
+
+export function Screen({ children, title, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
+  const c = useColors();
+  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
+  return (
+    <SideFrame canClose={back}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateY: shiftY ?? 0 }] }}>
       {title !== undefined && (
@@ -102,8 +115,7 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
       </Animated.View>
       </SafeAreaView>
-      </Animated.View>
-    </Overlay>
+    </SideFrame>
   );
 }
 
@@ -191,10 +203,11 @@ function PushIn({ children }: { children: ReactNode }) {
 }
 
 /** A tab's content fades up a few points each time the tab is opened. */
-export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab, follow, peek, page }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean; follow?: boolean; peek?: ReactNode; /** a page inside this tab (a campus category): changing it slides the new one in, and swipes change it in place */ page?: string }) {
+export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab, follow, peek, page, onX }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean; follow?: boolean; peek?: ReactNode; /** a page inside this tab (a campus category): changing it slides the new one in, and swipes change it in place */ page?: string; /** hands over how far the inner page is dragged, so the tab can move just that page (and keep its home underneath) */ onX?: (x: Animated.Value) => void }) {
   // swipe sideways to the page next door; at either end the page gives a little and springs back
   const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab }, follow, !!peek, page !== undefined);
   // tapped into a page (not swiped): it slides in from the right like a side page; back home, home comes in from the left
+  useEffect(() => { onX?.(sw.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const lastPage = useRef(page);
   useEffect(() => {
     if (page === undefined || page === lastPage.current) return;
@@ -207,7 +220,7 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
   const path = usePathname();
   const at = TAB_PAGES.findIndex((t) => (t.path === "/" ? path === "/" : path.startsWith(t.path)));
   return (
-    <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>
+    <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: onX && page !== undefined && page !== "home" ? navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] }) : Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>
       {/* (the tab next door is the real page, sliding alongside: no stand-in here, which used to cover it with a blank) */}
       {children}
       {/* the page a swipe left opens (a chat), coming in from the right edge under your finger */}

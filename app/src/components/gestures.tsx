@@ -517,7 +517,11 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
           if (fn.current.inPlace) {
             // the page changes inside the same screen (a campus category): the new one comes in from the side the
             // finger was heading away from
-            swiped.current = Date.now(); go(); x.setValue(-out);
+            swiped.current = Date.now(); go();
+            // closing (dragged right): the page underneath is already showing, so it's simply done. on to the next
+            // one (dragged left): it comes in from the right, like a side page
+            if (out > 0) { x.setValue(0); return; }
+            x.setValue(W);
             Animated.timing(x, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
             return;
           }

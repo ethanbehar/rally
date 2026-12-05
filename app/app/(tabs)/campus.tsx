@@ -56,6 +56,7 @@ export default function Campus() {
   const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
   const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
   const [townView, setTownView] = useState<"places" | "things">("places");
+  const [pageX, setPageX] = useState<Animated.Value | null>(null);   // how far a category page is dragged aside
   const services = useServices();
   const deals = useDeals();
   const potw = usePhotoOfWeek();
@@ -286,7 +287,7 @@ export default function Campus() {
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search events, orgs, people, places" store="rally.searches" suggest={suggest} results={results} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={MAP_ON_CAMPUS && mapOpen}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
-      prev={seg === "home" ? () => router.navigate("/social") : () => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"} page={seg}>
+      prev={seg === "home" ? () => router.navigate("/social") : () => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"} page={seg} onX={setPageX}>
       {/* kept mounted under the category pages too, so coming back to campus never reloads the map */}
       {MAP_ON_CAMPUS ? (
           // the real map is the whole background. at rest it hangs so its middle sits in the strip above the card;
@@ -305,7 +306,9 @@ export default function Campus() {
         // the title rides on the strip of map, and fades as the card is pulled down
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: drop.y.interpolate({ inputRange: [0, MAP_FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>{titleBlock}</Animated.View>
       ) : showHome ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
-      {showHome ? (
+      {/* campus home stays underneath a category page, so dragging the category away shows it */}
+      <Animated.View pointerEvents={showHome ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: showHome ? 1 : pageX ? pageX.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }) : 0 }}>
+      {(
         <>
         {MAP_ON_CAMPUS ? null : (
         <BannerBack y={pageY} h={250 + insets.top} pin>
@@ -496,8 +499,10 @@ export default function Campus() {
         </ScrollView>
         </Animated.View>
         </>
-      ) : (
-      <View style={{ flex: 1 }}>
+      )}
+      </Animated.View>
+      {showHome ? null : (
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: pageX ?? 0 }] }}>
       {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
       <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg }}>
       <View style={{ paddingHorizontal: 12, paddingTop: 6, zIndex: 5 }}>
@@ -586,7 +591,7 @@ export default function Campus() {
       />
       )}
       </View>
-      </View>
+      </Animated.View>
       )}
       <FreshSheet items={fresh} at={freshAt} onClose={() => setFreshAt(null)} />
       <HoursSheet open={hoursOpen} onClose={() => setHoursOpen(false)} />

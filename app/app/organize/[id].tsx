@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Empty, Loading, Row, T, VerifiedBadge } from "@/components/ui";
+import { Avatar, Button, Empty, Loading, Row, T, VerifiedBadge, withSide } from "@/components/ui";
 import { useMe, useOrg, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -10,7 +10,8 @@ import { useColors } from "@/lib/theme";
 
 /** The organizer dashboard: one wide page for running an org from a laptop. Everything here is also
  *  in the phone's manage screen; this lays it side by side. */
-export default function Organize() {
+export default withSide(Organize);
+function Organize() {
   const c = useColors();
   const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();

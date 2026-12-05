@@ -6,12 +6,13 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { MoneySetup } from "@/components/compose/MoneySetup";
-import { Button, Row, T } from "@/components/ui";
+import { Button, Row, T, withSide } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import { useColors } from "@/lib/theme";
 
 /** What dues on rally are before you turn them on: how members pay, where the money goes, what it costs. */
-export default function DuesIntro() {
+export default withSide(DuesIntro);
+function DuesIntro() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();

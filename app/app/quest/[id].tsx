@@ -10,14 +10,15 @@ import { WentHost, coverOf, useAskPhoto } from "@/components/Activities";
 import { TOWN_FILL } from "@/components/Local";
 import { daysLeft } from "@/components/Quests";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Empty, Loading, Row, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Empty, Loading, Row, Segmented, Sheet, T, useToast, withSide } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { hereNow } from "@/lib/location";
 import { useIsAdmin } from "@/hooks/data";
 
-export default function QuestScreen() {
+export default withSide(QuestScreen);
+function QuestScreen() {
   return <WentHost><Quest /></WentHost>;
 }
 

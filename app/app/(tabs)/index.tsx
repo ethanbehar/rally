@@ -24,7 +24,7 @@ import { ago, firstName, when, shortName } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
 import { setScope, useScope } from "@/lib/scope";
 import { SpaceMenu } from "@/components/SpaceMenu";
-import { CommunityTitle } from "@/components/CommunityTitle";
+import { AdminTag, CommunityTitle } from "@/components/CommunityTitle";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, supabase, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -318,6 +318,7 @@ export default function Home() {
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
           <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
         </Pressable>
+        {school.data && school.data.home === false ? <View style={{ marginLeft: -4 }}><AdminTag /></View> : null}
         <View>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
           <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: frost }}>{bell(true)}</Animated.View>
@@ -359,11 +360,11 @@ export default function Home() {
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {town ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: c.ink, grad: [c.pink, c.blue] as [string, string], go: () => router.push("/swap") },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: c.ink, grad: [c.pink, c.pink, c.blue, c.blue] as string[], go: () => router.push("/swap") },
             { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.soft, ink: c.muted2, grad: null, go: () => setPhotoOpen(true) },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-              {b.grad ? <LinearGradient colors={b.grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
+              {b.grad ? <LinearGradient colors={b.grad as [string, string, ...string[]]} locations={b.grad.length === 4 ? [0, 0.5, 0.5, 1] : undefined} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
               {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
               <View><Icon name={b.icon} size={17} color={b.ink} /></View>
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}

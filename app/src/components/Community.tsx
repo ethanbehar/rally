@@ -10,7 +10,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Bar } from "../../app/(tabs)/_layout";
 import { useSideSwipe } from "@/components/gestures";
 import { SpaceMenu } from "@/components/SpaceMenu";
-import { CommunityTitle } from "@/components/CommunityTitle";
+import { AdminTag, CommunityTitle } from "@/components/CommunityTitle";
 import { setCommunityMode } from "@/lib/community";
 import { useIsAdmin, useMe, useSchool, useServices } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -68,6 +68,7 @@ export function CommunityApp() {
           <Row gap={8} style={{ position: "absolute", left: 16, top: insets.top + 10 }}>
             <Logo height={34} />
             <T size={22} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6 }}>rally</T>
+            <AdminTag />
           </Row>
         </View>
         <HeroSheet style={{ paddingHorizontal: 8, minHeight: 760 }}>
