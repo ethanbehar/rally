@@ -1,0 +1,101 @@
+// A space's home inside social (your class, the incoming class, where you live), laid out like an org's: a banner
+// in the space's colour with its tile over the edge, its name and who's in it, then its channels as plain rows.
+// Tapping a channel opens it like any org channel; tapping the name opens the full space page for everything else.
+import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { Pressable, View } from "react-native";
+import { useClassSpace, useMe } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { useColors } from "@/lib/theme";
+import { Icon, type IconName } from "./Icon";
+import { Row, SpaceAvatar, T } from "./ui";
+
+export type SpaceKey = "@class" | "@inc" | "@home";
+export const isSpaceKey = (k: string | null): k is SpaceKey => k === "@class" || k === "@inc" || k === "@home";
+
+type Chan = { id: string; name: string; icon: IconName; unread?: boolean; note?: string; go?: () => void };
+
+export function SpacePane({ space, selected, onOpen, onGuide }: { space: SpaceKey; selected?: string | null; onOpen: (id: string) => void; onGuide?: () => void }) {
+  const c = useColors();
+  const me = useMe();
+  const cls = useClassSpace();
+  const mates = useQuery({ queryKey: ["classmates"], queryFn: api.classmates, enabled: space === "@class" });
+  const threadsId = useQuery({ queryKey: ["classThreads"], queryFn: api.myClassThreads, enabled: space === "@class" });
+  const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes, enabled: space === "@home" });
+  const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace, enabled: space === "@inc" });
+
+  let title = "", sub = "", bg = c.blue, label: string | undefined, icon: IconName | undefined, page = "/class";
+  let chans: Chan[] = [];
+  let empty: { text: string; action: string; go: () => void } | null = null;
+
+  if (space === "@class") {
+    const yr = mates.data?.year ?? me.data?.class_year;
+    label = yr ? "'" + String(yr).slice(2) : "yr";
+    title = yr ? `class of ${yr}` : "your class";
+    const n = (mates.data?.people ?? []).length;
+    sub = n ? `${n} on rally` : "";
+    chans = [
+      ...(cls.data ? [{ id: cls.data, name: "class-chat", icon: "chat" as IconName }] : []),
+      ...(threadsId.data ? [{ id: threadsId.data, name: "threads", icon: "layers" as IconName, note: "one topic each" }] : []),
+      { id: "board", name: "class board", icon: "save" as IconName, note: "slow mode", go: () => router.push("/class") },
+    ];
+    if (!yr) empty = { text: "add your class year and your year's space opens up", action: "open settings", go: () => router.push("/settings?edit=1") };
+  } else if (space === "@inc") {
+    const d = inc.data;
+    bg = c.lav; page = "/class?incoming=1";
+    label = d ? "'" + String(d.year).slice(2) : "";
+    title = d ? `class of ${d.year}` : "incoming class";
+    sub = d ? `${d.admitted} admitted${d.guides ? ` · ${d.guides} guides` : ""}` : "";
+    chans = (d?.channels ?? []).map((ch) => ({ id: ch.id, name: ch.name, icon: (ch.name === "roommates" ? "home" : ch.name === "majors" ? "cap" : ch.name === "ask-upperclassmen" ? "star" : "chat") as IconName, unread: ch.unread }));
+    if (d && !d.guide) empty = { text: "current students help the incoming class as guides: answer questions, say hi", action: "help as a guide", go: () => onGuide?.() };
+  } else {
+    const mine = homes.data?.mine ?? null;
+    bg = mine ? c.sage : c.soft; icon = mine?.kind === "off" ? "pin" : "home"; page = "/home-space";
+    title = mine ? (mine.kind === "off" ? "off campus" : mine.name) : "where you live";
+    sub = mine ? `${mine.people} ${mine.people === 1 ? "person" : "people"}${mine.ra ? ` · ra ${mine.ra.full_name.split(" ")[0].toLowerCase()}` : mine.i_am_ra ? " · you're the ra" : ""}` : "";
+    chans = (mine?.channels ?? []).map((ch) => ({ id: ch.id, name: ch.name, icon: (ch.ra_only ? "megaphone" : mine?.kind === "off" && ch.name === mine.area ? "home" : "chat") as IconName, unread: ch.unread, note: ch.ra_only ? "from your ra" : undefined }));
+    if (homes.isSuccess && !mine) empty = { text: "pick your hall and you're in its space with everyone who lives there", action: "pick where you live", go: () => router.push("/home-space") };
+  }
+
+  return (
+    <View>
+      <Pressable accessibilityLabel={`About ${title}`} onPress={() => router.push(page as never)}>
+        {/* the banner: the space's own colour with the same soft sheen as its tile */}
+        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, overflow: "hidden", backgroundColor: bg }}>
+          <LinearGradient colors={["rgba(255,255,255,0.45)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+        </View>
+        <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 17, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}>
+          <SpaceAvatar bg={bg} label={label} icon={icon} size={44} />
+        </View>
+        <Row gap={5} style={{ paddingHorizontal: 8, paddingTop: 6 }}>
+          <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{title}</T>
+          <Icon name="chevron" size={13} color={c.muted2} stroke={2.6} />
+        </Row>
+        {sub ? <T size={12.5} color={c.muted2} asis style={{ paddingHorizontal: 8, paddingTop: 4 }}>{sub}</T> : null}
+      </Pressable>
+      <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 12 }} />
+      {empty ? (
+        <View style={{ margin: 8, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: c.soft, gap: 8 }}>
+          <T size={14} color={c.muted2}>{empty.text}</T>
+          <Pressable onPress={empty.go} style={({ pressed }) => ({ alignSelf: "flex-start", height: 34, paddingHorizontal: 14, borderRadius: 10, backgroundColor: pressed ? c.line : c.card, borderWidth: 1, borderColor: c.line, justifyContent: "center" })}>
+            <T size={13.5} weight="bold">{empty.action}</T>
+          </Pressable>
+        </View>
+      ) : null}
+      {chans.length ? <T size={13.5} weight="bold" color={c.muted2} style={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 4 }}>channels</T> : null}
+      {chans.map((ch) => {
+        const on = selected === ch.id;
+        const strong = on || !!ch.unread;
+        return (
+          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.card : pressed ? c.press : "transparent" })}>
+            <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <T size={18} color={strong ? c.ink : c.muted}>#</T> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
+            <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
+            {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}
+            {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
+import { SpacePane, isSpaceKey } from "@/components/SpacePane";
 import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
 import { RailItem, RailOrgs, useOrgOrder } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
@@ -49,8 +50,15 @@ export default function Social() {
 
   // tapping social again: back to messages at the top, search cleared, menus shut
   const chatList = useRef<any>(null);
+  const scrolledRef = useRef(false);
   useFocusEffect(useCallback(() => {
-    onTabReset(() => { setQ(""); setOpenFolder(null); setMenuFor(null); setPicker(false); setReqOpen(false); setOutOpen(false); setRunOpen(false); if (dropRef.current.down) dropRef.current.raise(); chatList.current?.scrollToOffset({ offset: 0, animated: true }); });
+    // tapping social again: scrolled down, back to the top first; already at the top, back to messages
+    onTabReset(() => {
+      setQ(""); setOpenFolder(null); setMenuFor(null); setPicker(false); setReqOpen(false); setOutOpen(false); setRunOpen(false);
+      if (dropRef.current.down) { dropRef.current.raise(); return; }
+      if (scrolledRef.current) { chatList.current?.scrollToOffset({ offset: 0, animated: true }); return; }
+      setSpace(null);
+    });
     return () => onTabReset(null);
   }, []));
   const tasks = useActiveTasks();
@@ -178,7 +186,7 @@ export default function Social() {
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return label.toLowerCase().includes(q.trim().toLowerCase());
   });
-  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? null; };
+  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? null; if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? null; };
   const lastOpen = space ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
 
   const titleOf = (t: api.ThreadRow) => {
@@ -329,14 +337,14 @@ export default function Social() {
               </>
             );
           })()}
-          {cls.data ? railItem("cls", false, all.filter((t) => t.id === cls.data && t.unread).length, () => router.push("/class"),
+          {cls.data ? railItem("cls", space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"),
             <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
-          {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", false, inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? router.push("/class?incoming=1") : setGuideOpen(true)),
+          {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)),
             <View style={{ width: 50, height: 50 }}>
               <SpaceAvatar bg={c.lav} label={incYY} />
               {!inc.data.guide ? <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={9} color="#fffdf6" stroke={3} /></View> : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
-          {railItem("home", false, all.filter((t) => t.home_id && t.unread).length, () => router.push("/home-space"),
+          {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"),
             <SpaceAvatar bg={hasHome ? c.sage : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
           {(() => {
             const allO = orgList.map((m: any) => m.org);
@@ -373,12 +381,13 @@ export default function Social() {
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
-          onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; const u = y > 2; if (u !== under) setUnder(u);  }}
+          onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const u = y > 2; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
-          ListFooterComponent={space ? <OrgPane orgId={space} part="foot" /> : null}
+          ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : null}
           ListHeaderComponent={<View>
-            {space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} /> : null}
+            {isSpaceKey(space) ? <SpacePane space={space} selected={lastIn[space]} onOpen={openChat} onGuide={() => setGuideOpen(true)} />
+              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
@@ -456,7 +465,7 @@ export default function Social() {
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : (space ? <Empty title="no channels yet" /> : (
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : (space ? (isSpaceKey(space) ? null : <Empty title="no channels yet" />) : (
             <View style={{ gap: 10, paddingTop: 18, paddingHorizontal: 6 }}>
               <View style={{ alignItems: "center", gap: 3, marginBottom: 6 }}>
                 <T size={16} weight="bold">no chats yet</T>
