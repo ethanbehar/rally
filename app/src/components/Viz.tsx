@@ -128,21 +128,35 @@ export function Meter({ pct, label }: { pct: number | null | undefined; label: s
   return <Shares rows={[{ label, pct }]} />;
 }
 
-/** Weekdays down, hours across: darker is busier. */
+/** Days across the top, hours down the side: darker is busier, and the busiest hours have their number written in. */
 export function Heat({ cells }: { cells: { d: number; h: number; n: number }[] }) {
   const c = useColors();
   const max = Math.max(1, ...cells.map((x) => x.n));
   const at = (d: number, h: number) => cells.find((x) => x.d === d && x.h === h)?.n ?? 0;
   const hours = Array.from({ length: 18 }, (_, i) => i + 7);   // 7 am to midnight
+  // the top few get their number shown
+  const top = new Set([...cells].sort((a2, b2) => b2.n - a2.n).filter((x) => x.n > 0).slice(0, 6).map((x) => x.d + ":" + x.h));
+  const hl = (h: number) => { const hh = h % 24; return hh === 0 ? "12a" : hh === 12 ? "12p" : hh > 12 ? `${hh - 12}p` : `${hh}a`; };
   return (
-    <View style={{ gap: 2 }}>
-      {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-        <Row key={d} gap={2}>
-          <T size={10.5} color={c.muted2} style={{ width: 26 }}>{["sun", "mon", "tue", "wed", "thu", "fri", "sat"][d]}</T>
-          {hours.map((h) => { const v = at(d, h % 24); return <View key={h} style={{ flex: 1, height: 12, borderRadius: 3, backgroundColor: v ? `rgba(78,68,64,${0.12 + (v / max) * 0.8})` : c.soft }} />; })}
+    <View style={{ gap: 3 }}>
+      <Row gap={3}>
+        <View style={{ width: 30 }} />
+        {[1, 2, 3, 4, 5, 6, 0].map((d) => <T key={d} size={11} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{["sun", "mon", "tue", "wed", "thu", "fri", "sat"][d]}</T>)}
+      </Row>
+      {hours.map((h) => (
+        <Row key={h} gap={3}>
+          <T size={10.5} color={c.muted2} style={{ width: 30 }}>{h % 3 === 1 ? hl(h) : ""}</T>
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => {
+            const v = at(d, h % 24), f = v / max;
+            return (
+              <View key={d} style={{ flex: 1, height: 20, borderRadius: 4, alignItems: "center", justifyContent: "center", backgroundColor: v ? `rgba(78,68,64,${0.1 + f * 0.82})` : c.soft }}>
+                {top.has(d + ":" + (h % 24)) ? <T size={10} weight="black" color={f > 0.45 ? "#fffdf6" : c.ink} style={{ lineHeight: 12 }}>{v}</T> : null}
+              </View>
+            );
+          })}
         </Row>
       ))}
-      <Row style={{ marginLeft: 28, justifyContent: "space-between" }}>{["7a", "12p", "6p", "12a"].map((l) => <T key={l} size={10} color={c.muted2}>{l}</T>)}</Row>
+      <T size={11} color={c.muted2} style={{ marginTop: 4 }}>visits in each hour, new york time · the busiest are numbered</T>
     </View>
   );
 }
