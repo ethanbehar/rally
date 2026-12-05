@@ -1,6 +1,7 @@
 // Small charts for the numbers pages: built from plain views so they look like the rest of the app. One colour
 // only (the app's ink, at different strengths), tight rows, and the number always written out beside its bar.
-import { View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
 import { useColors } from "@/lib/theme";
@@ -223,6 +224,41 @@ export function Grid({ rows, cols }: { rows: { label: string; sub?: string; cell
           ))}
         </Row>
       ))}
+    </View>
+  );
+}
+
+/** Days side by side: thin bars with the date under each, scrolled to today and swipeable back through the weeks
+ *  (a faint line where each week starts). Tap a day for its numbers. `b` stacks a lighter part on top (returning
+ *  people over new ones). */
+export function DayBars({ days, height = 90, detail }: { days: { day: string; a: number; b?: number }[]; height?: number; detail: (i: number) => string }) {
+  const c = useColors();
+  const [pick, setPick] = useState<number | null>(null);
+  const max = Math.max(1, ...days.map((d) => d.a + (d.b ?? 0)));
+  const at = pick ?? days.length - 1;
+  const ref = useRef<ScrollView>(null);
+  if (!days.length) return <T size={13} color={c.muted2}>nothing yet</T>;
+  const dd = (s: string) => new Date(s + "T12:00:00");
+  return (
+    <View style={{ gap: 6 }}>
+      <T size={12.5} weight="bold" asis>{dd(days[at].day).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · <T size={12.5} color={c.muted2} asis>{detail(at)}</T></T>
+      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ alignItems: "flex-end", gap: 3, paddingRight: 2 }}>
+        {days.map((d, i) => {
+          const date = dd(d.day), mon = date.getDay() === 1, on = i === at;
+          const total = d.a + (d.b ?? 0);
+          return (
+            <Pressable key={d.day} accessibilityLabel={`${d.day}: ${detail(i)}`} onPress={() => setPick(i)} style={{ width: 22, alignItems: "center", gap: 3, borderLeftWidth: mon && i ? 1 : 0, borderLeftColor: c.div, paddingLeft: mon && i ? 2 : 0 }}>
+              <View style={{ height, justifyContent: "flex-end", width: 14 }}>
+                <View style={{ height: Math.max(2, (total / max) * height), borderRadius: 3, overflow: "hidden", backgroundColor: d.b != null ? c.grey1 : on ? c.ink : c.grey1 }}>
+                  {d.b != null ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${(d.a / Math.max(1, total)) * 100}%`, backgroundColor: on ? c.ink : c.grey2 }} /> : null}
+                </View>
+              </View>
+              <T size={9.5} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2} center>{date.getDate()}</T>
+              <T size={8.5} color={c.muted2} center>{"smtwtfs"[date.getDay()]}</T>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }

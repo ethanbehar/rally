@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { ActionList, Empty, Loading, Row, Segmented, Sheet, T } from "@/components/ui";
-import { Bars, Columns, Funnel, Grid, Heat, Panel, Shares, Split, Stacked, Stat, StatGrid, Sub } from "@/components/Viz";
+import { Bars, Columns, DayBars, Funnel, Grid, Heat, Panel, Shares, Split, Stat, StatGrid, Sub } from "@/components/Viz";
 import { AppMap } from "@/components/AppMap";
 import { ContentSummary } from "@/components/ContentPanel";
 import * as api from "@/lib/api";
@@ -19,6 +19,18 @@ const ACTION_ICON: Record<string, IconName> = {
   "made events": "plus", "checked in at places": "pin", "added friends": "addfriend", posted: "megaphone",
 };
 
+/** Every day from the first to today, so quiet days show as gaps instead of disappearing. */
+function everyDay<R extends { day: string }>(rows: R[], blank: (day: string) => R): R[] {
+  if (!rows.length) return rows;
+  const by = new Map(rows.map((r) => [r.day, r]));
+  const out: R[] = [];
+  const end = new Date(); end.setHours(12, 0, 0, 0);
+  for (let d = new Date(rows[0].day + "T12:00:00"); d <= end; d = new Date(d.getTime() + 864e5)) {
+    const k = new Intl.DateTimeFormat("en-CA").format(d);
+    out.push(by.get(k) ?? blank(k));
+  }
+  return out;
+}
 const sh = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 /** What people are doing in rally, as pictures: who's here, what they use, who they are, when. Admins only. */
 export function UsagePanel({ onContent }: { onContent?: () => void }) {
@@ -29,6 +41,9 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
   const q = useQuery({ queryKey: ["overview", days, school], queryFn: () => api.analyticsOverview(Number(days), school) });
   const deep = useQuery({ queryKey: ["deepNumbers", days, school], queryFn: () => api.analyticsDeep(Math.max(7, Number(days)), school) });
   const x = deep.data;
+  // the day-by-day charts always have three months behind them, to swipe back through
+  const long = useQuery({ queryKey: ["deepNumbers", "90", school], queryFn: () => api.analyticsDeep(90, school) });
+  const L = long.data ? { ...long.data, new_vs_back: everyDay(long.data.new_vs_back, (day) => ({ day, new: 0, back: 0 })) } : undefined;
   const d = q.data;
   const range = days === "1" ? "today" : `last ${days} days`;
   return (
@@ -63,8 +78,9 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
             <Stat key="f" bare n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />,
           ]}</StatGrid>
 
-          <Panel title="active people each day" sub={range}>
-            {d.daily.length ? <Columns values={d.daily.map((x) => x.people)} labels={[d.daily[0].day, d.daily[d.daily.length - 1].day].map((x) => new Date(x + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase())} /> : <T size={13} color={c.muted2}>nothing yet</T>}
+          <Panel title="people each day" sub="dark: there for the first time · light: coming back. tap a day, swipe back for earlier weeks">
+            {L ? <DayBars days={L.new_vs_back.map((r) => ({ day: r.day, a: r.new, b: r.back }))} detail={(i) => { const r = L.new_vs_back[i]; return `${r.new + r.back} people · ${r.new} new`; }} />
+              : d.daily.length ? <Columns values={d.daily.map((x) => x.people)} /> : <T size={13} color={c.muted2}>nothing yet</T>}
           </Panel>
 
           {x ? (
@@ -77,10 +93,6 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
                 <Stat key="p" bare n={x.screens_per_session} label="pages a visit" />,
                 <Stat key="v" bare n={x.sessions_per_person} label="visits each" sub={range} />,
               ]}</StatGrid>
-
-              <Panel title="new and returning" sub="each day: people there for the first time (dark) and people coming back">
-                {x.new_vs_back.length ? <Stacked rows={x.new_vs_back.map((r) => ({ a: r.new, b: r.back }))} labels={[sh(x.new_vs_back[0].day), sh(x.new_vs_back[x.new_vs_back.length - 1].day)]} /> : <T size={13} color={c.muted2}>nothing yet</T>}
-              </Panel>
 
               <Panel title="do they stick around" sub="people who joined each week (by the monday), and the share still opening rally 1 to 4 weeks later">
                 {x.cohorts.length ? <Grid cols={["wk 1", "wk 2", "wk 3", "wk 4"]} rows={x.cohorts.map((k) => ({ label: sh(k.week), sub: `${k.size} joined`, cells: [k.w1, k.w2, k.w3, k.w4] }))} /> : <T size={13} color={c.muted2}>nobody's joined in the last 8 weeks</T>}
@@ -112,8 +124,7 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
                 const sum = (k: "messages" | "events" | "tasks" | "posts" | "comments") => x.made.reduce((a, r) => a + r[k], 0);
                 return (
                   <>
-                    <Columns values={x.made.map((r) => r.messages)} labels={[sh(x.made[0].day), sh(x.made[x.made.length - 1].day)]} height={60} />
-                    <T size={11.5} color={c.muted2}>messages each day</T>
+                    {L ? <DayBars days={L.made.map((r) => ({ day: r.day, a: r.messages }))} height={60} detail={(i) => { const r = L.made[i]; return `${r.messages} messages · ${r.comments} comments · ${r.events} events · ${r.posts} posts · ${r.tasks} tasks`; }} /> : null}
                     <Bars rows={[{ label: "messages", value: sum("messages"), icon: "chat" }, { label: "comments", value: sum("comments"), icon: "reply" }, { label: "events", value: sum("events"), icon: "cal" }, { label: "posts", value: sum("posts"), icon: "megaphone" }, { label: "tasks", value: sum("tasks"), icon: "dollar" }]} />
                   </>
                 );
