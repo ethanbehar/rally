@@ -91,7 +91,9 @@ export default function Chat() {
   const guideTags = new Map((guides.data ?? []).map((g) => [g.user_id, `guide${g.class_year ? " · '" + String(g.class_year).slice(2) : ""}`]));
   const locked = (t as any).ra_only && !raSet.has(me.data.id) ? "only your RA posts here" : null;
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
-  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : homeId ? router.push("/home-space") : t.org_id ? setChan(true) : setMenu(true));
+  // every channel (an org's, your hall's, your class's) opens the same channel menu; a dm opens the person
+  const isChannel = !!t.org_id || !!homeId || !!(t as any).class_year || t.id === (all.data ?? []).find((x) => (x as any).class_year)?.id;
+  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : isChannel ? setChan(true) : setMenu(true));
   const outNow = ((locs.data ?? []) as any[]).filter((l) => people.some((p) => p.id === l.user_id));
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
@@ -127,7 +129,7 @@ export default function Chat() {
           </Pressable>
         ) : null}
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Chat details" onPress={() => (t.org_id ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
       {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={

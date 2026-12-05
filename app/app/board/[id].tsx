@@ -6,10 +6,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Animated, Dimensions, Easing, FlatList, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, Easing, FlatList, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSideSwipe } from "@/components/gestures";
 import { Overlay } from "@/components/Overlay";
+import { HoldSheet, type HoldItem } from "@/components/HoldSheet";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Button, Empty, Loading, Row, Sheet, T, Toggle, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
@@ -45,6 +46,7 @@ export default function Board() {
 
   const [step, setStep] = useState<null | "pick" | Kind | "recap">(null);
   const [react, setReact] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["boardPosts", id] });
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast(friendlyError(e)); } };
 
@@ -56,8 +58,9 @@ export default function Board() {
         <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: 60, borderBottomWidth: 1, borderBottomColor: c.div }}>
           <Pressable accessibilityLabel="Back" onPress={close} hitSlop={6} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, justifyContent: "center", borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="back" size={21} color={c.ink} stroke={2.2} /></Pressable>
           {o ? <Avatar name={o.name} path={o.logo_path} size={38} square bg={o.color} /> : null}
-          <Pressable onPress={() => o && router.push(`/org/${o.id}`)} style={{ flex: 1, minWidth: 0 }}>
-            <Row gap={5}><Icon name="save" size={15} color={c.muted} /><T size={18} weight="black">board</T></Row>
+          {/* the name opens the board's menu, the same sheet as holding it in the channel list */}
+          <Pressable onPress={() => o && setMenu(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, borderRadius: 10, paddingHorizontal: 4, marginHorizontal: -4, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Row gap={5}><Icon name="save" size={15} color={c.muted} /><T size={18} weight="black">board</T><Icon name="chevron" size={12} color={c.muted2} stroke={2.6} /></Row>
             <T size={12.5} color={c.muted2} asis lines={1}>{o?.name ?? ""}</T>
           </Pressable>
           {officer ? (
@@ -74,6 +77,10 @@ export default function Board() {
           ListEmptyComponent={q.isLoading ? <Loading /> : <Empty title="nothing on the board yet" sub={officer ? "tap post to share news, a poll or a save the date" : "announcements from the officers show up here"} />}
           renderItem={({ item: p }) => <PostCard p={p} myId={me.data?.id ?? ""} role={roleOf(p.author?.id)} focus={p.id === focus} onReact={() => setReact(p.id)} act={act} />}
         />
+        {o ? <HoldSheet open={menu} onClose={() => setMenu(false)} title="board" sub={`${o.name} · ${officer ? "you can post here" : "officers post here"}`} pic={<Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} />} groups={[
+          [...(officer ? [{ label: "post something", icon: "plus", onPress: () => setStep("pick") } as HoldItem] : []), { label: "open the org", icon: "layers", onPress: () => router.push(`/org/${o.id}`) }],
+          [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } }, { label: "copy link", icon: "link", onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/board/${o.id}`; try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } }],
+        ]} /> : null}
         <Sheet open={!!react} onClose={() => setReact(null)} title="react">
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
             {EMOJI.map((e) => (

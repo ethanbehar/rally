@@ -514,9 +514,10 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         const out = c.dx < 0 ? -W : W;
         Animated.timing(x, { toValue: out, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
           go();
-          // the next page comes in from the other side, so it feels like pulling one page over to the next
-          x.setValue(-out);
-          requestAnimationFrame(() => Animated.timing(x, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start());
+          // the page stays where it slid to (off screen) while it closes. it used to come back in from the other
+          // side, which looked like the swipe went through two or three pages. if it's somehow still open a while
+          // later, it settles back in place
+          setTimeout(() => x.setValue(0), 900);
         });
         return;
       }
