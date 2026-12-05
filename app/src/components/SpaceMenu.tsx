@@ -73,7 +73,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
           </ScrollView>
           <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to ${town}`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: community ? c.soft : pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
             <CommunityBadge short={town} color={TOWN_COLOR} />
-            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town}</T><T size={12} color={c.muted2}>the town around campus</T></View>
+            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town}</T><T size={12} color={c.muted2}>local community</T></View>
             {community ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
           </Pressable>
         </View>
