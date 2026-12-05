@@ -82,6 +82,7 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
     if (from > target && i < from && i >= target) return STEP;
     return 0;
   };
+  const lift = useRef(0);
   const drop = (moved: boolean) => {
     if (moved && from >= 0 && target >= 0 && target !== from) {
       const ids = orgs.map((o) => o.id);
@@ -90,7 +91,8 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
       onOrder(ids);
       tap();
     }
-    Animated.spring(dragY, { toValue: moved && target >= 0 ? (target - from) * STEP : 0, useNativeDriver: false, speed: 30, bounciness: 4 }).start(() => { dragY.setValue(0); setLifted(null); setTarget(-1); });
+    const mine = ++lift.current;   // an org picked up again before this settles keeps its lift
+    Animated.spring(dragY, { toValue: moved && target >= 0 ? (target - from) * STEP : 0, useNativeDriver: false, speed: 30, bounciness: 4 }).start(() => { if (lift.current !== mine) return; dragY.setValue(0); setLifted(null); setTarget(-1); });
     onLock(false);
   };
   return (
@@ -98,10 +100,11 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
       {orgs.map((o, i) => (
         <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY}
           onOpen={() => onOpen(o.id)}
-          onHold={() => { setLifted(o.id); setTarget(i); onLock(true); }}
+          onHold={() => { lift.current++; dragY.stopAnimation(); dragY.setValue(0); setLifted(o.id); setTarget(i); onLock(true); }}
           onDrag={(dy) => { dragY.setValue(dy); const t = Math.max(0, Math.min(orgs.length - 1, i + Math.round(dy / STEP))); if (t !== target) { setTarget(t); tap(); } }}
           onDrop={drop}
-          onMenu={(r) => { drop(false); setMenu({ org: o, ...r }); }} />
+          onMenu={(r) => { drop(false); setMenu({ org: o, ...r }); }}
+          onMenuClose={() => setMenu(null)} />
       ))}
       <OrgMenu menu={menu} n={menu ? unread(menu.org.id) : 0} fresh={menu ? dot(menu.org.id) : false} onClose={() => setMenu(null)} onOpen={onOpen} onRead={onRead} refCode={refCode}
         onTop={(id) => { onOrder([id, ...orgs.map((x) => x.id).filter((x) => x !== id)]); }} />
@@ -109,9 +112,9 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
   );
 }
 
-function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag, onDrop, onMenu }: {
+function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag, onDrop, onMenu, onMenuClose }: {
   org: O; on: boolean; n: number; dot: boolean; shift: number; lifted: boolean; dragY: Animated.Value;
-  onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void;
+  onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void; onMenuClose: () => void;
 }) {
   const box = useRef<View>(null);
   const s = useRef(new Animated.Value(1)).current;
@@ -120,28 +123,38 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag
   useEffect(() => { Animated.spring(rad, { toValue: on || lifted ? 16 : 25, useNativeDriver: false, speed: 20, bounciness: 4 }).start(); }, [on, lifted, rad]);
   useEffect(() => { Animated.spring(sh, { toValue: shift, useNativeDriver: false, speed: 26, bounciness: 4 }).start(); }, [shift, sh]);
   useEffect(() => { Animated.spring(s, { toValue: lifted ? 1.12 : 1, useNativeDriver: false, speed: 30, bounciness: lifted ? 8 : 10 }).start(); }, [lifted, s]);
-  const g = useRef({ y0: 0, timer: 0 as any, held: false, moved: false, touch: false, used: false });
+  // hold: the org lifts (you can drag it to move it); keep holding still a moment longer and its menu opens right
+  // there, under your finger, without having to let go. moving after that closes the menu and carries on the drag.
+  const g = useRef({ y0: 0, timer: 0 as any, menuTimer: 0 as any, held: false, moved: false, touch: false, used: false, menu: false });
   const py = (e: any) => (e.nativeEvent.touches?.[0]?.pageY ?? e.nativeEvent.changedTouches?.[0]?.pageY ?? e.nativeEvent.pageY ?? 0) as number;
   const where = () => box.current?.measureInWindow((x, y, w, h) => onMenu({ x: x + w, y, h }));
-  const reset = () => { clearTimeout(g.current.timer); g.current.held = false; g.current.moved = false; };
+  const reset = () => { clearTimeout(g.current.timer); clearTimeout(g.current.menuTimer); g.current.held = false; g.current.moved = false; };
   return (
     <Animated.View style={{ zIndex: lifted ? 10 : 0, transform: [{ translateY: lifted ? dragY : sh }] }}
       onTouchStart={(e) => {
-        g.current = { y0: py(e), timer: 0, held: false, moved: false, touch: true, used: false };
+        g.current = { y0: py(e), timer: 0, menuTimer: 0, held: false, moved: false, touch: true, used: false, menu: false };
         Animated.spring(s, { toValue: 0.9, useNativeDriver: false, speed: 40, bounciness: 0 }).start();
-        g.current.timer = setTimeout(() => { g.current.held = true; g.current.used = true; tap(); onHold(); }, 320);
+        g.current.timer = setTimeout(() => {
+          g.current.held = true; g.current.used = true; tap(); onHold();
+          g.current.menuTimer = setTimeout(() => { if (!g.current.moved && g.current.held) { g.current.menu = true; where(); } }, 230);
+        }, 320);
       }}
       onTouchMove={(e) => {
         const dy = py(e) - g.current.y0;
         if (!g.current.held) { if (Math.abs(dy) > 8) { clearTimeout(g.current.timer); Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 8 }).start(); } return; }
         // held: this finger is moving the org, not the page or the card behind it
         e.stopPropagation();
-        if (Math.abs(dy) > 6) g.current.moved = true;
+        if (Math.abs(dy) > 6 && !g.current.moved) {
+          g.current.moved = true; clearTimeout(g.current.menuTimer);
+          // the menu had opened: the finger is moving the org after all, so close it and pick the org back up
+          if (g.current.menu) { g.current.menu = false; onMenuClose(); onHold(); }
+        }
         if (g.current.moved) onDrag(dy);
       }}
       onTouchEnd={(e) => {
-        const { held, moved } = g.current; reset();
-        if (held) { e.stopPropagation(); if (moved) onDrop(true); else where(); }
+        const { held, moved, menu } = g.current; reset();
+        // held: no tap follows from this finger (lifting it over the menu's backdrop would otherwise close the menu)
+        if (held) { e.stopPropagation(); (e as any).preventDefault?.(); if (moved) onDrop(true); else if (!menu) where(); }
         else Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 12 }).start();
       }}
       onTouchCancel={() => { const { held } = g.current; reset(); if (held) onDrop(false); else s.setValue(1); }}>
@@ -182,18 +195,15 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
     ["invite people", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o as any, refCode ?? undefined)}` }).catch(() => {}); }],
     ["move to the top", "expand", () => onTop(o.id)],
   ];
-  const MENU_H = 64 + items.length * 44;
+  const MENU_H = 50 + items.length * 44;
   const top = Math.max(12, Math.min(kept.y - 6, H - MENU_H - 24));
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
       <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <Pressable onPress={() => { onClose(); onOpen(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, marginBottom: 4 }}>
-          <Avatar name={o.name} path={o.logo_path} size={36} bg={o.color} square />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={15} weight="black" asis lines={1} style={{ fontFamily: fonts.displayBold }}>{o.name}</T>
-            <T size={12} color={c.muted2}>{n ? `${n} mention${n === 1 ? "" : "s"}` : fresh ? "new messages" : "all caught up"}</T>
-          </View>
+          <Avatar name={o.name} path={o.logo_path} size={26} bg={o.color} square />
+          <T size={14} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{o.name}</T>
         </Pressable>
         {items.map(([label, icon, run]) => (
           <Pressable key={label} onPress={() => { onClose(); setTimeout(run, 80); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 44, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
