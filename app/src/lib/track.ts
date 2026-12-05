@@ -50,7 +50,11 @@ function openedFrom(): Record<string, unknown> {
       : !tabs.includes(entry) ? "a link to something"
       : site ? "another site"
       : standalone ? "the home screen app" : "a browser";
-    return { source, entry, site, from: from || null };
+    const ua = navigator.userAgent || "";
+    const touchMac = /Macintosh/.test(ua) && (navigator as unknown as { maxTouchPoints?: number }).maxTouchPoints! > 1;
+    const device = /iPhone/.test(ua) ? "iphone" : /iPad/.test(ua) || touchMac ? "ipad" : /Android/.test(ua) ? (/Mobile/.test(ua) ? "android phone" : "android tablet")
+      : /Macintosh|Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : /CrOS/.test(ua) ? "chromebook" : /Linux/.test(ua) ? "linux" : "other";
+    return { source, entry, site, from: from || null, device, standalone: !!standalone };
   } catch { return { source: "unknown" }; }
 }
 

@@ -51,6 +51,7 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
   const [openWhat, setOpenWhat] = useState<"all" | "first">("all");
   const flow = useQuery({ queryKey: ["flow", days, school, page], queryFn: () => api.analyticsFlow(Math.max(7, Number(days)), school, page) });
   const F = flow.data;
+  const dev = useQuery({ queryKey: ["devices", days, school], queryFn: () => api.analyticsDevices(Math.max(7, Number(days)), school) });
   // the growth cards have their own school choice, above them
   const [gSchool, setGSchool] = useState<string | null>(null);
   const gRet = useQuery({ queryKey: ["retention", gSchool], queryFn: () => api.analyticsRetention(gSchool) });
@@ -230,7 +231,13 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
             { key: "done", label: "on rally", node: <Shares rows={[{ label: "in an org", pct: d.kinds.in_an_org }, { label: "run an org", pct: d.kinds.officers }, { label: "have a friend here", pct: d.kinds.has_friends }, { label: "share where they are", pct: d.kinds.shares_location }, { label: "posted or did a task", pct: d.kinds.did_task }]} /> },
             { key: "years", label: "class year", node: <Split parts={d.years.map((y) => ({ label: y.k === "not set" ? "not set" : `class of '${y.k.slice(2)}`, value: y.n }))} /> },
             ...(d.majors.length ? [{ key: "majors", label: "majors", node: <Shares rows={d.majors.map((m) => ({ label: m.k, pct: pctOfActive(m.n) }))} /> }] : []),
-            { key: "on", label: "devices", node: <Split parts={d.platforms.map((p) => ({ label: p.k === "ios" ? "iphone app" : p.k === "android" ? "android" : p.k === "web" ? "web / home screen" : p.k, value: p.n }))} /> },
+            { key: "on", label: "devices", node: dev.data?.devices.length ? (
+              <View style={{ gap: 8 }}>
+                <Bars rows={dev.data.devices.map((x2) => ({ label: x2.k, value: x2.n }))} total={dev.data.devices.reduce((a2, x2) => a2 + x2.n, 0)} />
+                <T size={12} weight="bold" color={c.muted2}>how they open it</T>
+                <Bars rows={dev.data.how.map((x2) => ({ label: x2.k, value: x2.n }))} total={dev.data.how.reduce((a2, x2) => a2 + x2.n, 0)} />
+              </View>
+            ) : <Split parts={d.platforms.map((p) => ({ label: p.k === "ios" ? "iphone app" : p.k === "android" ? "android" : p.k === "web" ? "web / home screen" : p.k, value: p.n }))} /> },
             ...(x?.versions.length ? [{ key: "ver", label: "app versions", node: <Bars rows={x.versions.map((v) => ({ label: v.k, value: v.n }))} total={x.versions.reduce((a, v) => a + v.n, 0)} /> }] : []),
             ...(!school && d.schools.length ? [{ key: "schools", label: "by school", node: <Bars rows={[...d.schools].sort((a, b) => b.active - a.active).map((s2) => ({ label: s2.name, value: s2.active }))} /> }] : []),
           ]} />
