@@ -175,6 +175,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   // like Life360: as you move the map, whoever is nearest the middle comes into focus
   const [near, setNear] = useState<string | null>(null);
   const onMoved = (r: { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number }) => {
+    if (r.longitudeDelta) setSpan(r.longitudeDelta);
     if (Date.now() - flying.current < 1200) return;
     const reach = Math.max(0.0004, (r.longitudeDelta ?? 0.008) * 0.16);
     let best: string | null = null, bd = reach;
@@ -183,6 +184,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   };
   // the map stays on campus and the town around it. friends sharing from further away are counted on a chip;
   // tapping it lifts the limit and fits them in, and "back to campus" brings you home.
+  const [span, setSpan] = useState(0.008);   // how much of the map shows, side to side (degrees)
   const [away, setAway] = useState(false);
   const [awayAt, setAwayAt] = useState<{ latitude: number; longitude: number } | null>(null);   // jumped to a friend far away: the map stays around them
   const offCampus = out.filter((l) => Math.hypot((l.lat - CAMPUS.latitude) * 111, (l.lng - CAMPUS.longitude) * 81.5) > 2.2);
@@ -194,6 +196,26 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
   const shown = out.filter(inGroup);
+  // zoomed out, things near each other (of the same kind) merge into one bubble with a count; tapping it zooms in
+  // until they come apart. what you've picked, and you, are never merged.
+  const cellW = span > 0.009 ? span * 0.12 : 0;
+  function bunch<X>(xs: X[], at: (x: X) => { lat: number; lng: number }, keep: (x: X) => boolean): X[][] {
+    if (!cellW) return xs.map((x) => [x]);
+    const m = new Map<string, X[]>(); const solo: X[][] = [];
+    for (const x of xs) { if (keep(x)) { solo.push([x]); continue; } const p = at(x); const k = Math.floor(p.lat / (cellW * 0.74)) + ":" + Math.floor(p.lng / cellW); (m.get(k) ?? m.set(k, []).get(k)!).push(x); }
+    return [...solo, ...m.values()];
+  }
+  const zoomInto = (pts: { lat: number; lng: number }[]) => {
+    const lat = pts.reduce((a, p) => a + p.lat, 0) / pts.length, lng = pts.reduce((a, p) => a + p.lng, 0) / pts.length;
+    const d = Math.max(0.003, Math.min(span / 3, Math.max(...pts.map((p) => Math.abs(p.lng - lng))) * 3));
+    map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: d * 0.74, longitudeDelta: d }, 400);
+  };
+  const bubble = (n: number, inner: React.ReactNode) => (
+    <View style={{ alignItems: "center", justifyContent: "center", minWidth: 50, height: 50, paddingHorizontal: 8, borderRadius: 25, backgroundColor: "rgba(255,253,246,0.96)", borderWidth: 2, borderColor: "rgba(78,68,64,0.12)", shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+      {inner}
+      <View style={{ position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: "#4E4440", borderWidth: 2, borderColor: "#fffdf6", alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{n}</T></View>
+    </View>
+  );
   const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
   const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name));
   const selectedPin = (pins.data ?? []).find((p) => p.id === pinSel);
@@ -240,7 +262,13 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
       <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
-        {(layers.friends ? shown : []).map((l) => {
+        {bunch(layers.friends ? shown : [], (l) => l, (l) => who?.user_id === l.user_id).map((grp) => {
+          if (grp.length > 1) return (
+            <Marker key={"fg" + grp[0].user_id} coordinate={{ latitude: grp[0].lat, longitude: grp[0].lng }} zIndex={2} onPress={() => zoomInto(grp)}>
+              {bubble(grp.length, <View style={{ flexDirection: "row" }}>{grp.slice(0, 2).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -12 : 0, borderRadius: 16, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user_id} size={30} /></View>)}</View>)}
+            </Marker>
+          );
+          const l = grp[0];
           const focus = who?.user_id === l.user_id || nearLoc?.user_id === l.user_id;
           return (
             <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)} zIndex={focus ? 50 : 1}>
@@ -266,14 +294,18 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </View>
           </Marker>
         ) : null}
-        {(layers.events ? today : []).filter((e) => e.lat && e.lng).map((e) => (
+        {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng), (e) => e, (e) => (ev as any)?.id === e.id).map((grp) => grp.length > 1 ? (
+          <Marker key={"eg" + grp[0].id} coordinate={{ latitude: grp[0].lat, longitude: grp[0].lng }} zIndex={3} onPress={() => zoomInto(grp)}>
+            {bubble(grp.length, <Icon name="cal" size={20} color="#4E4440" />)}
+          </Marker>
+        ) : grp.map((e) => (
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : 4}>
             <View style={{ alignItems: "center" }}>
               <View style={{ borderRadius: 14, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
               <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
             </View>
           </Marker>
-        ))}
+        )))}
         {/* tasks in the same building share one pin with a count; tapping it again steps through them. tasks sit
             above friends, and the one you picked above everything */}
         {(() => {
@@ -282,7 +314,13 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             const g = groups.find((x) => Math.abs(x[0].lat - t.lat) < 0.00025 && Math.abs(x[0].lng - t.lng) < 0.00035);
             if (g) g.push(t); else groups.push([t]);
           }
-          return groups.map((g) => {
+          return bunch(groups, (g) => g[0], (g) => g.some((t) => t.id === taskSel)).map((gs) => {
+            if (gs.length > 1) { const all = gs.flat(); return (
+              <Marker key={"tg" + all[0].id} coordinate={{ latitude: all[0].lat, longitude: all[0].lng }} zIndex={5} onPress={() => zoomInto(all)}>
+                {bubble(all.length, <T size={20} weight="black" color="#8A5A12" style={{ fontFamily: fonts.displayBold } as object}>$</T>)}
+              </Marker>
+            ); }
+            const g = gs[0];
             const selIdx = g.findIndex((t) => t.id === taskSel);
             const t = g[Math.max(0, selIdx)];
             return (

@@ -1,11 +1,10 @@
 // Two-step sign-in for rally's team. Admin and moderator powers only switch on once this session has passed a code
-// from an authenticator app (Google Authenticator, 1Password, Authy, the iPhone's own Passwords app). The first
-// time it sets the app up; after that it just asks for the 6-digit code.
+// from an authenticator app. The first time it adds rally to the phone's authenticator (or hands over the key to
+// paste in); after that it just asks for the 6-digit code.
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
-import { Image, Linking, Platform, Pressable, TextInput, View } from "react-native";
-import { Icon } from "@/components/Icon";
+import { Linking, TextInput, View } from "react-native";
 import { Button, Loading, T, useToast } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
@@ -57,30 +56,19 @@ export function TwoStep({ role }: { role: "admin" | "mod" }) {
 
   if (!ready) return <Loading />;
   const what = role === "admin" ? "admin" : "moderator";
+  // short, with the code box near the top so the keyboard never covers it
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="lock" size={18} color={c.bg} /></View>
-        <T size={20} weight="display">{setup ? "set up two-step sign-in" : "enter your code"}</T>
-        <T size={13.5} color={c.muted2} style={{ lineHeight: 19 }}>
-          {setup
-            ? `${what} tools need a second step, so someone who gets into your email still can't use them. add rally to an authenticator app (google authenticator, 1password, authy or the iphone's passwords app), then type the 6-digit code it shows.`
-            : `${what} tools need the 6-digit code from your authenticator app, once each time you sign in.`}
-        </T>
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 4 }}>
+        <T size={20} weight="display">{setup ? "turn on two-step sign-in" : "enter your code"}</T>
+        <T size={13.5} color={c.muted2}>{setup ? `${what} tools need a code from an authenticator app.` : "the 6-digit code from your authenticator app."}</T>
       </View>
-
       {setup ? (
-        <View style={{ padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12, alignItems: "center" }}>
-          {/* on a computer, scan this with your phone. on the phone itself, open it in the app or copy the key */}
-          {Platform.OS === "web" ? <img src={setup.qr} alt="Setup code to scan" style={{ width: 168, height: 168, borderRadius: 12, background: "#fff", padding: 8 }} /> : <Image source={{ uri: setup.qr }} style={{ width: 168, height: 168 }} />}
-          <View style={{ flexDirection: "row", gap: 8, alignSelf: "stretch" }}>
-            <Button small kind="soft" label="open in my app" style={{ flex: 1 }} onPress={() => Linking.openURL(setup.uri).catch(() => toast("no authenticator app opened · copy the key instead"))} />
-            <Button small kind="soft" label="copy the key" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(setup.secret); toast("key copied · paste it into your app"); }} />
-          </View>
-          <T size={11.5} color={c.muted2} asis center>{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</T>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button small label="add to my authenticator" style={{ flex: 1.3 }} onPress={() => Linking.openURL(setup.uri).catch(() => toast("no authenticator app opened · copy the key instead"))} />
+          <Button small kind="soft" label="copy the key" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(setup.secret); toast("key copied · paste it into your app"); }} />
         </View>
       ) : null}
-
       <View style={{ height: 56, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center", paddingHorizontal: 16 }}>
         <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" placeholderTextColor={c.ph} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} onSubmitEditing={verify}
           style={{ fontSize: 22, letterSpacing: 6, color: c.ink, fontFamily: fonts.bodyBold ?? fonts.body, textAlign: "center", outlineStyle: "none" } as object} />
