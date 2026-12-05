@@ -3,7 +3,7 @@
 // Hold an org: it lifts. Let go and a small menu opens beside it; drag instead and it moves to a new place in the list.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, T } from "@/components/ui";
@@ -83,22 +83,25 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
     return 0;
   };
   const lift = useRef(0);
+  const [epoch, setEpoch] = useState(0);
+  // letting go: the org glides into its new slot first, and only then does the list take the new order, in the
+  // same frame that the org and its neighbours drop their offsets. nothing jumps, then jumps back.
   const drop = (moved: boolean) => {
-    if (moved && from >= 0 && target >= 0 && target !== from) {
-      const ids = orgs.map((o) => o.id);
-      const [x] = ids.splice(from, 1);
-      ids.splice(target, 0, x);
-      onOrder(ids);
-      tap();
-    }
+    const ids = orgs.map((o) => o.id);
+    const reorder = moved && from >= 0 && target >= 0 && target !== from;
+    if (reorder) { const [x] = ids.splice(from, 1); ids.splice(target, 0, x); }
     const mine = ++lift.current;   // an org picked up again before this settles keeps its lift
-    Animated.spring(dragY, { toValue: moved && target >= 0 ? (target - from) * STEP : 0, useNativeDriver: false, speed: 30, bounciness: 4 }).start(() => { if (lift.current !== mine) return; dragY.setValue(0); setLifted(null); setTarget(-1); });
+    Animated.spring(dragY, { toValue: reorder ? (target - from) * STEP : 0, useNativeDriver: false, speed: 30, bounciness: 0, overshootClamping: true }).start(() => {
+      if (lift.current !== mine) return;
+      if (reorder) { onOrder(ids); tap(); }
+      setLifted(null); setTarget(-1); setEpoch((n) => n + 1);
+    });
     onLock(false);
   };
   return (
     <>
       {orgs.map((o, i) => (
-        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY}
+        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY} epoch={epoch}
           onOpen={() => onOpen(o.id)}
           onHold={() => { lift.current++; dragY.stopAnimation(); dragY.setValue(0); setLifted(o.id); setTarget(i); onLock(true); }}
           onDrag={(dy) => { dragY.setValue(dy); const t = Math.max(0, Math.min(orgs.length - 1, i + Math.round(dy / STEP))); if (t !== target) { setTarget(t); tap(); } }}
@@ -112,8 +115,8 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
   );
 }
 
-function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag, onDrop, onMenu, onMenuClose }: {
-  org: O; on: boolean; n: number; dot: boolean; shift: number; lifted: boolean; dragY: Animated.Value;
+function OrgItem({ org, on, n, dot, shift, lifted, dragY, epoch, onOpen, onHold, onDrag, onDrop, onMenu, onMenuClose }: {
+  org: O; on: boolean; n: number; dot: boolean; shift: number; lifted: boolean; dragY: Animated.Value; epoch: number;
   onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void; onMenuClose: () => void;
 }) {
   const box = useRef<View>(null);
@@ -123,6 +126,9 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, onOpen, onHold, onDrag
   const rad = useRef(new Animated.Value(on ? 16 : 25)).current;
   useEffect(() => { Animated.spring(rad, { toValue: on ? 16 : 25, useNativeDriver: false, speed: 20, bounciness: 4 }).start(); }, [on, rad]);
   useEffect(() => { Animated.spring(sh, { toValue: shift, useNativeDriver: false, speed: 26, bounciness: 4 }).start(); }, [shift, sh]);
+  // a drop just landed and the list is in its new order: everyone is already where they belong, so offsets go to
+  // zero before the frame is painted rather than springing back
+  useLayoutEffect(() => { if (epoch) { sh.stopAnimation(); sh.setValue(0); dragY.setValue(0); } }, [epoch]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 30, bounciness: 10 }).start(); }, [lifted, s]);
   // hold: the org lifts (you can drag it to move it); keep holding still a moment longer and its menu opens right
   // there, under your finger, without having to let go. moving after that closes the menu and carries on the drag.
