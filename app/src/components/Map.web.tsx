@@ -224,13 +224,13 @@ export const MapView = forwardRef(function MapView(
   );
 });
 
-export function Marker({ coordinate, onPress, children }: { coordinate: { latitude: number; longitude: number }; onPress?: () => void; children?: ReactNode; [k: string]: unknown }) {
+export function Marker({ coordinate, onPress, children, zIndex }: { coordinate: { latitude: number; longitude: number }; onPress?: () => void; children?: ReactNode; /** higher sits on top of the markers around it */ zIndex?: number; [k: string]: unknown }) {
   const ctx = useContext(MapCtx);
   const [el] = useState(() => document.createElement("div"));
   const press = useRef<(() => void) | undefined>(onPress);
   press.current = onPress;
   // the marker is made once; when the person moves it is slid to the new spot rather than rebuilt
-  const made = useRef<{ mk?: any; an?: any } | null>(null);
+  const made = useRef<{ mk?: any; an?: any; wrap?: HTMLElement } | null>(null);
   useEffect(() => {
     if (!ctx) return;
     if (ctx.still) {
@@ -248,7 +248,7 @@ export function Marker({ coordinate, onPress, children }: { coordinate: { latitu
       wrap.addEventListener("click", () => press.current?.());
       const an = new ctx.mk.Annotation(new ctx.mk.Coordinate(coordinate.latitude, coordinate.longitude), () => wrap, { anchorOffset: new DOMPoint(0, 0) });
       ctx.map.addAnnotation(an);
-      made.current = { an };
+      made.current = { an, wrap };
       return () => { made.current = null; ctx.map.removeAnnotation(an); };
     }
     const icon = ctx.L.divIcon({ html: el, className: "", iconSize: [0, 0] });
@@ -257,6 +257,15 @@ export function Marker({ coordinate, onPress, children }: { coordinate: { latitu
     made.current = { mk };
     return () => { made.current = null; mk.remove(); };
   }, [ctx, el]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // stacking: the one in focus goes above everything near it
+  useEffect(() => {
+    const m = made.current;
+    const z = zIndex ?? 0;
+    if (!m) return;
+    if (m.mk) m.mk.setZIndexOffset(z * 1000);
+    else if (m.wrap) { m.wrap.style.zIndex = String(z); const holder = m.wrap.parentElement; if (holder) holder.style.zIndex = String(z); }
+    else el.style.zIndex = String(2 + z);
+  }, [ctx, zIndex, el]);
   useEffect(() => {
     const m = made.current;
     if (!m || !ctx) return;

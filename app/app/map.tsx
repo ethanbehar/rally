@@ -243,7 +243,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {(layers.friends ? shown : []).map((l) => {
           const focus = who?.user_id === l.user_id || nearLoc?.user_id === l.user_id;
           return (
-            <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)}>
+            <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)} zIndex={focus ? 50 : 1}>
               <View style={{ alignItems: "center" }}>
                 <View style={[{ borderRadius: 28, borderWidth: focus ? 2.5 : 0, borderColor: c.rose, shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={44} /></View>
                 {open ? label(firstName(l.user?.full_name)) : null}
@@ -267,22 +267,36 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </Marker>
         ) : null}
         {(layers.events ? today : []).filter((e) => e.lat && e.lng).map((e) => (
-          <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)}>
+          <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : 4}>
             <View style={{ alignItems: "center" }}>
               <View style={{ borderRadius: 14, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
               <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
             </View>
           </Marker>
         ))}
-        {(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng).map((t) => (
-          <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); settle(SMALL); }}>
-            <MapTaskPin price={taskPay(t as any)} on={taskSel === t.id} />
-          </Marker>
-        ))}
+        {/* tasks in the same building share one pin with a count; tapping it again steps through them. tasks sit
+            above friends, and the one you picked above everything */}
+        {(() => {
+          const groups: (typeof tasks)[] = [];
+          for (const t of (layers.tasks ? tasks : []).filter((t) => t.lat && t.lng)) {
+            const g = groups.find((x) => Math.abs(x[0].lat - t.lat) < 0.00025 && Math.abs(x[0].lng - t.lng) < 0.00035);
+            if (g) g.push(t); else groups.push([t]);
+          }
+          return groups.map((g) => {
+            const selIdx = g.findIndex((t) => t.id === taskSel);
+            const t = g[Math.max(0, selIdx)];
+            return (
+              <Marker key={"t" + g[0].id} coordinate={{ latitude: g[0].lat, longitude: g[0].lng }} zIndex={selIdx >= 0 ? 60 : 5}
+                onPress={() => { const next = g[(selIdx + 1) % g.length]; clear(); setTaskSel(next.id); fly(next.lat, next.lng); settle(SMALL); }}>
+                <MapTaskPin price={taskPay(t as any)} on={selIdx >= 0} count={g.length} />
+              </Marker>
+            );
+          });
+        })()}
         {(layers.pins ? pins.data ?? [] : []).map((p) => {
           const st = PIN_STOPS.find((s) => s.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind))!;
           return (
-            <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onPress={() => { clear(); setPinSel(p.id); snap(true); }}>
+            <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onPress={() => { clear(); setPinSel(p.id); snap(true); }} zIndex={pinSel === p.id ? 60 : 3}>
               <View style={{ width: 36, height: 36, borderRadius: 18, shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={18} color="#4E4440" /></View>
             </Marker>
           );

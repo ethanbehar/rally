@@ -1,23 +1,30 @@
-import { View } from "react-native";
+import { Text, View } from "react-native";
+import { fonts } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { MapView } from "./Map";
 import { Avatar, T } from "./ui";
 
 
-/** A task on a map: the price in a small cream pill with a point under it (a heart when it's a favour, not cash). */
-/** A paid task (or favor) on the full map, drawn like the event pins beside it: a rounded tile with a soft shadow
- *  and a dark tag under it, here the pay instead of the time. The tile is butter with a dollar sign (or the soft pink
- *  with a heart for a favor). Selected, it lifts a little with a rose ring, like a friend's photo does. */
-export function MapTaskPin({ price, on }: { price?: string; on?: boolean }) {
+/** A task on the map: a rounded tile like an event's, a "$" (set the same way as the letters on a default profile
+ *  photo) for paid ones and a fist bump for favours, with the price underneath. `count` is how many tasks share this
+ *  spot (one building): a little number on the corner. */
+export function MapTaskPin({ price, on, size = 50, count }: { price?: string; on?: boolean; size?: number; count?: number }) {
   const cash = !price || price.startsWith("$");
+  const r = Math.round(size * 0.28);
   return (
     <View style={[{ alignItems: "center", transform: [{ scale: on ? 1.12 : 1 }] }, { transitionProperty: "transform", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object]}>
-      <View style={{ borderRadius: 14, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
-        <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: cash ? "#FFF0C4" : "#ffd5d8", alignItems: "center", justifyContent: "center", borderWidth: on ? 2.5 : 0, borderColor: "#c8878b" }}>
-          <Icon name={cash ? "dollar" : "heart"} size={22} color={cash ? "#8A5A12" : "#9C3D52"} solid={!cash} stroke={2.2} />
+      <View style={{ borderRadius: r, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+        <View style={{ width: size, height: size, borderRadius: r, overflow: "hidden", backgroundColor: cash ? "#FFF0C4" : "#ffd5d8", alignItems: "center", justifyContent: "center", borderWidth: on ? 2.5 : 0, borderColor: "#c8878b" }}>
+          {cash ? <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), color: "#8A5A12", includeFontPadding: false } as object}>$</Text>
+            : <Icon name="fist" size={Math.round(size * 0.44)} color="#9C3D52" stroke={2.2} />}
         </View>
       </View>
-      <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6" asis>{cash ? price || "paid" : "favor"}</T></View>
+      {count && count > 1 ? (
+        <View style={{ position: "absolute", top: -6, right: -8, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: "#4E4440", borderWidth: 2, borderColor: "#fffdf6", alignItems: "center", justifyContent: "center" }}>
+          <T size={10.5} weight="black" color="#fffdf6" style={{ lineHeight: 12 }}>{count}</T>
+        </View>
+      ) : null}
+      <View style={{ marginTop: -Math.round(size * 0.18), paddingHorizontal: size < 40 ? 5 : 7, height: size < 40 ? 15 : 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={size < 40 ? 9.5 : 10.5} weight="bold" color="#fffdf6" asis>{count && count > 1 && !on ? `${count} tasks` : cash ? price || "paid" : "favor"}</T></View>
     </View>
   );
 }
@@ -28,7 +35,7 @@ export function TaskPin({ price, big }: { price?: string; big?: boolean }) {
   return (
     <View style={{ alignItems: "center", ...({ filter: "drop-shadow(0 3px 6px rgba(20,14,10,0.38))" } as object) }}>
       <View style={{ height: h, minWidth: h, paddingHorizontal: cash ? (big ? 11 : 9) : 0, borderRadius: h / 2, backgroundColor: "#fffdf6", alignItems: "center", justifyContent: "center", zIndex: 1 }}>
-        {cash ? <T size={big ? 14.5 : 13} weight="black" color="#4E4440" asis>{price || "$"}</T> : <Icon name="heart" size={big ? 15 : 13} color="#c8878b" solid stroke={2.4} />}
+        {cash ? <T size={big ? 14.5 : 13} weight="black" color="#4E4440" asis>{price || "$"}</T> : <Icon name="fist" size={big ? 15 : 13} color="#c8878b" stroke={2.4} />}
       </View>
       <View style={{ width: 9, height: 9, marginTop: -5, borderRadius: 2, backgroundColor: "#fffdf6", transform: [{ rotate: "45deg" }] }} />
     </View>
@@ -44,7 +51,7 @@ export function MapWindow({ near, at, big, price, who, strip = 92 }: { strip?: n
   const mapH = big ? 300 : 132;
   const spot = at ?? CAMPUS;
   // where the marker's point sits in the strip that shows above the card
-  const PIN_X = 46, PIN_H = 31, tipY = Math.round(strip / 2 + PIN_H / 2);
+  const PIN_X = 46, TILE = 34, tipY = Math.round(strip / 2);
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#3f4a5c", overflow: "hidden" }}>
       {/* the map is drawn oversized and slid across so that its centre (the task's spot) lands under the marker */}
@@ -66,7 +73,7 @@ export function MapWindow({ near, at, big, price, who, strip = 92 }: { strip?: n
       ) : (
         /* the price is the marker: one small pill off to the left, its point on the task's spot. (where it is, in
            words, is already on the card underneath) */
-        <View style={{ position: "absolute", left: PIN_X - 40, width: 80, top: tipY - PIN_H, alignItems: "center" }}><TaskPin price={price} /></View>
+        <View style={{ position: "absolute", left: PIN_X - 40, width: 80, top: tipY - TILE / 2, alignItems: "center" }}><MapTaskPin price={price} size={TILE} /></View>
       )}
       {near?.length ? (
         <View style={{ position: "absolute", left: 10, top: 10, height: 26, paddingLeft: 3, paddingRight: 9, borderRadius: 13, backgroundColor: "rgba(255,253,246,0.9)", flexDirection: "row", alignItems: "center", gap: 5 }}>
