@@ -12,17 +12,21 @@ export function useVisibleArea(): Seen {
     if (Platform.OS !== "web" || typeof window === "undefined" || !window.visualViewport) return;
     const v = window.visualViewport;
     let raf = 0;
-    const on = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const open = window.innerHeight - v.height > 120;
-        if (!open) { setSeen(null); if (window.scrollY) window.scrollTo(0, 0); return; }
-        setSeen({ top: Math.max(0, v.offsetTop), height: v.height });
-      });
+    const read = () => {
+      const open = window.innerHeight - v.height > 120;
+      if (!open) { setSeen((s) => (s ? null : s)); if (window.scrollY) window.scrollTo(0, 0); return; }
+      const top = Math.max(0, Math.round(v.offsetTop)), height = Math.round(v.height);
+      setSeen((s) => (s && s.top === top && s.height === height ? s : { top, height }));
     };
-    v.addEventListener("resize", on); v.addEventListener("scroll", on);
+    // follow the keyboard as it moves, in the same frame (waiting a frame is what showed a strip of blank page at
+    // the top while it slid), and once more on the next frame for the position iOS settles on
+    const on = () => { read(); cancelAnimationFrame(raf); raf = requestAnimationFrame(read); };
+    // focusing the box: iOS scrolls the page a moment later, sometimes twice (once more to show the caret when
+    // there's text in it), so look again as it does
+    const focus = () => { for (const t of [60, 180, 360]) setTimeout(read, t); };
+    v.addEventListener("resize", on); v.addEventListener("scroll", on); window.addEventListener("focusin", focus);
     on();
-    return () => { cancelAnimationFrame(raf); v.removeEventListener("resize", on); v.removeEventListener("scroll", on); };
+    return () => { cancelAnimationFrame(raf); v.removeEventListener("resize", on); v.removeEventListener("scroll", on); window.removeEventListener("focusin", focus); };
   }, []);
   return seen;
 }

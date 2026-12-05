@@ -2,7 +2,7 @@
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
 import { router, useFocusEffect, usePathname } from "expo-router";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, memo } from "react";
 import {
   ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -561,7 +561,10 @@ export function Field(props: TextInputProps & { label?: string }) {
 
 // ---------- avatars ----------
 /** Photo if there is one, otherwise initials on a pastel tile with the soft letter shadow. */
-export function Avatar({ name, path, size = 38, square = false, uri, bg }: { name: string; path?: string | null; size?: number; square?: boolean; uri?: string | null; bg?: string }) {
+// memoised: a picture only redraws when what it shows changes, so typing in a chat (which redraws the messages)
+// doesn't make every photo on screen blink
+export const Avatar = memo(AvatarImpl);
+function AvatarImpl({ name, path, size = 38, square = false, uri, bg }: { name: string; path?: string | null; size?: number; square?: boolean; uri?: string | null; bg?: string }) {
   const c = useColors();
   const src = uri ?? publicUrl("avatars", path);
   const r = square ? Math.round(size * 0.28) : size / 2;

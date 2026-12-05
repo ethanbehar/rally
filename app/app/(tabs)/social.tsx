@@ -342,7 +342,7 @@ export default function Social() {
         <ScrollView scrollEnabled={!railLock} style={{ width: 74, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
           {/* a faint line under messages: your chats above, everything you're part of below */}
-          <View style={{ width: 30, height: 2, borderRadius: 1, backgroundColor: c.line, marginVertical: 2 }} />
+          <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
           {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
           {(() => {
             const dms = all.filter((t) => t.unread && !!t.last && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !isRequest(t) && t.id !== clsId).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at)).slice(0, 5);
@@ -357,7 +357,7 @@ export default function Social() {
                     </RailItem>
                   );
                 })}
-                <View style={{ width: 30, height: 2, borderRadius: 1, backgroundColor: c.line, marginVertical: 2 }} />
+                <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
               </>
             );
           })()}

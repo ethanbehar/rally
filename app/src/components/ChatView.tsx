@@ -24,6 +24,7 @@ type Out = { id: string; body: string; reply: string | null; at: string; state: 
 const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laugh: "😂", fire: "🔥", party: "🎉", wow: "😮", sad: "😢", eyes: "👀", yes: "✅", no: "❌" };
 const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"], ["laugh", "Funny"], ["fire", "Fire"], ["party", "Party"], ["wow", "Wow"]];
 
+const MAX_BOX = 140;   // about six lines, then the box scrolls
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   const c = useColors();
   const [uri, setUri] = useState<string | null>(null);
@@ -175,6 +176,8 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
   const myId = me.data?.id ?? "";
   const msgs = useMessages(threadId);
   const [draft, setDraft] = useState("");
+  const [boxW, setBoxW] = useState(0);
+  const [boxH, setBoxH] = useState(40);
   const kb = useVisibleArea();
   const box = useRef<TextInput>(null);
   // the keyboard coming up keeps the newest message in view
@@ -381,11 +384,12 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
             {m.reply_to ? (
               // Discord-style: a thin elbow from the avatar up to the message it answers
               <Pressable accessibilityLabel="Replying to" onPress={() => { const i = rows.findIndex((r) => r.m.id === m.reply_to); if (i >= 0) list.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.3 }); }} style={{ flexDirection: "row", alignItems: "center", marginTop: 10, marginBottom: -6, paddingLeft: 18 }}>
-                <View style={{ width: 28, height: 12, marginTop: 10, borderLeftWidth: 2, borderTopWidth: 2, borderColor: c.line, borderTopLeftRadius: 8 }} />
-                <Row gap={5} style={{ flex: 1, minWidth: 0, marginLeft: 4 }}>
-                  {parent ? <Avatar name={nameOf(parent.sender_id)} path={byId.get(parent.sender_id ?? "")?.avatar_path} size={18} /> : null}
-                  <T size={13} weight="bold" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>
-                  <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{parent?.body ? api.plainMentions(parent.body, people) : parent?.image_path ? "photo" : ""}</T>
+                {/* the elbow: a soft, shallow corner in the same faint tone as the quote it leads to */}
+                <View style={{ width: 28, height: 11, marginTop: 10, borderLeftWidth: 1.6, borderTopWidth: 1.6, borderColor: c.line, borderTopLeftRadius: 5, opacity: 0.75 }} />
+                <Row gap={5} style={{ flex: 1, minWidth: 0, marginLeft: 4, opacity: 0.85 }}>
+                  {parent ? <Avatar name={nameOf(parent.sender_id)} path={byId.get(parent.sender_id ?? "")?.avatar_path} size={16} /> : null}
+                  <T size={12.5} weight="semi" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>
+                  <T size={12.5} color={c.muted} asis lines={1} style={{ flex: 1 }}>{parent?.body ? api.plainMentions(parent.body, people) : parent?.image_path ? "photo" : ""}</T>
                 </Row>
               </Pressable>
             ) : null}
@@ -451,11 +455,17 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
       ) : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
-        <Row gap={4} style={{ minHeight: 56, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: 18, backgroundColor: c.soft, alignItems: "center" }}>
+        <Row gap={4} style={{ minHeight: 56, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: 18, backgroundColor: c.soft, alignItems: "flex-end" }}>
           {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 44, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1.7, borderColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={14} color={c.muted2} stroke={2.2} /></View></Pressable> : null}
-          <TextInput ref={box} value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ flex: 1, minHeight: 40, maxHeight: 120, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
+          <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
+            {/* a hidden copy of the text at the box's width: its height is how tall the box should be */}
+            <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: boxW || undefined, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text onLayout={(e) => setBoxH(Math.min(MAX_BOX, Math.max(40, Math.ceil(e.nativeEvent.layout.height))))} style={{ paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, fontFamily: fonts.body }}>{draft + "\u200b"}</Text>
+            </View>
+            <TextInput ref={box} value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
+          </View>
           {/* the arrow fills in, a warm brown, once there's something to send */}
-          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 4, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
+          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 4, marginBottom: 5, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
             <Icon name="arrow" size={18} color={draft.trim() ? c.bg : c.faint} stroke={2.4} />
           </Pressable>
         </Row>
