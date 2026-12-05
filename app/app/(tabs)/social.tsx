@@ -77,18 +77,11 @@ export default function Social() {
   // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
   const TUCK = 60;
   const tuck = useRef(new Animated.Value(0)).current;
-  // inside an org the card rises straight away to give the channels the room (the org has its own search, so the top
+  // inside an org the card rises straight away (a smooth glide, the only thing that animates on a switch) to give the channels the room (the org has its own search, so the top
   // search line folds away); back on messages it settles down again
-  const swap = useRef(new Animated.Value(1)).current;
-  const firstSpace = useRef(true);
-  useEffect(() => {
-    if (firstSpace.current) { firstSpace.current = false; return; }
-    swap.setValue(0);
-    Animated.timing(swap, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" }).start();
-  }, [space, swap]);
   const [tucked, setTucked] = useState(false);
   useEffect(() => { setTucked(!!space); }, [space]);
-  useEffect(() => { Animated.timing(tuck, { toValue: tucked && space ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [tucked, space, tuck]);
+  useEffect(() => { Animated.timing(tuck, { toValue: tucked && space ? 1 : 0, duration: 300, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(); }, [tucked, space, tuck]);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
   const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
@@ -363,9 +356,8 @@ export default function Social() {
             <View style={{ width: 50, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
           </RailItem>
         </ScrollView>
-        {/* the title stays put while the chats scroll under it. switching spaces, the new one fades in where it
-            stands (nothing moves), enough to feel the switch without slowing it down */}
-        <Animated.View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden", opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }}>
+        {/* the title stays put while the chats scroll under it */}
+        <View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden" }}>
         {space ? null : (
           <Row style={{ paddingHorizontal: 10, height: 48, backgroundColor: c.bg, zIndex: 2, borderBottomWidth: 1, borderBottomColor: under ? c.div : "transparent" }}>
             <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>messages</T>
@@ -508,7 +500,7 @@ export default function Social() {
           );
         }}
         />
-        </Animated.View>
+        </View>
       </View>
         {drop.down ? <Pressable accessibilityLabel="Bring the chats back up" onPress={drop.raise} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       </Animated.View>
