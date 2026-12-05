@@ -78,23 +78,49 @@ export const Name = ({ children, bold = true }: { children: ReactNode; bold?: bo
 /** A side page, like a chat: it slides in from the right over the page it came from, and dragging it right puts it
  *  away with that page showing underneath (the phone's own edge swipe is switched off in the app). Screen uses it;
  *  a page with its own layout can wrap itself in it, or export `withSide(Page)`. */
+// a page with changes you haven't saved says so, and going back asks first (the back arrow, a swipe, tapping out).
+// the page calling useUnsaved sits outside its own Screen, so the flag is shared: only the top page can be dirty
+const SideCtx = createContext<{ close: () => void } | null>(null);
+const unsaved = { dirty: false };
+/** Ask before leaving this side page while `dirty`. */
+export function useUnsaved(dirty: boolean) {
+  useEffect(() => { unsaved.dirty = dirty; return () => { unsaved.dirty = false; }; }, [dirty]);
+}
 export function SideFrame({ children, canClose = true }: { children: ReactNode; canClose?: boolean }) {
   const c = useColors();
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  const side = useSideSwipe(null, canClose ? close : null, !canClose, undefined, true);
+  const [asking, setAsking] = useState(false);
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const side = useSideSwipe(null, canClose ? () => close() : null, !canClose, undefined, true);
+  const close = () => {
+    if (unsaved.dirty) { Animated.spring(side.x, { toValue: 0, useNativeDriver: false, speed: 16, bounciness: 6 }).start(); setAsking(true); return; }
+    leave();
+  };
+  const ctx = useRef({ close }); ctx.current.close = close;
   useEffect(() => {
     if (Platform.OS !== "web") return;
     side.x.setValue(Dimensions.get("window").width);
     Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Overlay onClose={close}>
-      <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}
-        {/* pulled left it gives a little: page colour runs on past the right edge so nothing behind shows */}
-        <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "100%", width: 80, backgroundColor: c.bg }} />
-      </Animated.View>
-    </Overlay>
+    <SideCtx.Provider value={ctx.current}>
+      <Overlay onClose={close}>
+        <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}
+          {/* pulled left it gives a little: page colour runs on past the right edge so nothing behind shows */}
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "100%", width: 80, backgroundColor: c.bg }} />
+        </Animated.View>
+      </Overlay>
+      <Sheet open={asking} onClose={() => setAsking(false)} title="leave without saving?" sub="your changes here haven't been saved">
+        <Row gap={8}>
+          <View style={{ flex: 1 }}><Button kind="soft" label="keep editing" onPress={() => setAsking(false)} /></View>
+          <View style={{ flex: 1 }}><Button kind="danger" label="discard" onPress={() => { setAsking(false); unsaved.dirty = false; leave(); }} /></View>
+        </Row>
+      </Sheet>
+    </SideCtx.Provider>
   );
+}
+function BackArrow() {
+  const ctx = useContext(SideCtx);
+  return <IconButton name="back" onPress={() => (ctx ? ctx.close() : router.canGoBack() ? router.back() : router.replace("/"))} label="Back" />;
 }
 export function withSide<P extends object>(Page: (p: P) => ReactNode) {
   return function Side(p: P) { return <SideFrame><Page {...p} /></SideFrame>; };
@@ -110,7 +136,7 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateY: shiftY ?? 0 }] }}>
       {title !== undefined && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 6 }}>
-          {back ? <IconButton name="back" onPress={close} label="Back" /> : <View style={{ width: 8 }} />}
+          {back ? <BackArrow /> : <View style={{ width: 8 }} />}
           <T size={22} weight="display" asis style={{ flex: 1 }} lines={1}>{title}</T>
           {right}
         </View>

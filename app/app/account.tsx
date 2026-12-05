@@ -55,6 +55,12 @@ export default function Account() {
   const [nameDraft, setNameDraft] = useState("");
   const [homeOpen, setHomeOpen] = useState(false);
   const [intsOpen, setIntsOpen] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
+  const saveRef = useRef<null | (() => Promise<void>)>(null);
+  const sig = JSON.stringify([d, pro, ints, year, alt]);
+  useEffect(() => { const t = setTimeout(() => saveRef.current?.(), 900); return () => clearTimeout(t); }, [sig]);
+  // leaving mid-edit: whatever is waiting goes in now
+  useEffect(() => () => { saveRef.current?.(); }, []);
   const [offCampus, setOffCampus] = useState(false);
   const [hallQ, setHallQ] = useState("");
   // what you've typed is filled in once, when your profile first arrives. it is never refilled after that, so
@@ -87,17 +93,20 @@ export default function Account() {
       await refresh(); toast(kind === "avatar" ? "photo updated" : "banner updated");
     } catch (e) { toast(friendlyError(e)); } finally { setPhotoBusy(""); }
   };
+  // edits save themselves a moment after you stop typing: no save button. a field that doesn't look right yet
+  // (an instagram handle, a personal email) holds the save and says so under itself
+  const mail = alt.trim().toLowerCase();
+  const igBad = !!(d.instagram ?? "").trim() && !igHandle(d.instagram);
+  const mailBad = !!mail && (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail) || /\.edu$/i.test(mail));
   const saveAll = async () => {
-    if ((d.instagram ?? "").trim() && !igHandle(d.instagram)) { toast("that doesn't look like an instagram handle"); return; }
-    const mail = alt.trim().toLowerCase();
-    if (mail && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail)) { toast("that personal email doesn't look right"); return; }
-    if (/\.edu$/i.test(mail)) { toast("use a personal email · your school one shuts off"); return; }
+    if (igBad || mailBad) return;
     setBusy(true);
     try {
       await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), interests: ints, ...(year ? { class_year: year } : {}), personal_email: mail || null } as never);
-      await refresh(); toast("saved");
+      await refresh(); setSavedAt(Date.now());
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  saveRef.current = dirty && !igBad && !mailBad ? saveAll : null;
   const joinHome = async (id: string, area?: string | null, label?: string) => {
     setBusy(true);
     try { await api.joinHome(id, area); await Promise.all([homes.refetch(), qc.invalidateQueries({ queryKey: ["threads"] })]); setHomeOpen(false); setHallQ(""); toast(`you're in ${label ?? "your new space"}`); }
@@ -108,7 +117,13 @@ export default function Account() {
   const activity = fromActivity(likes.data?.categories ?? []).filter((n) => !ints.includes(n)).slice(0, 6);
 
   return (
-    <Screen title="you" right={<Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={saveAll} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, marginRight: 6, borderRadius: 12, justifyContent: "center", backgroundColor: dirty ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}><T size={14} weight="bold" color={dirty ? c.bg : c.muted2}>{dirty ? "save" : "saved"}</T></Pressable>}>
+    <Screen title="you" right={<Row gap={8} style={{ marginRight: 6 }}>
+      {busy || (dirty && !igBad && !mailBad) ? <T size={12.5} weight="bold" color={c.muted2}>saving…</T> : savedAt && !dirty ? <Row gap={4}><Icon name="check" size={12} color={c.muted2} stroke={2.6} /><T size={12.5} weight="bold" color={c.muted2}>saved</T></Row> : null}
+      {/* your profile the way other people see it */}
+      <Pressable accessibilityLabel="See your profile as others do" onPress={() => router.push(`/u/${p.id}`)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
+        <Icon name="eye" size={14} color={c.ink} /><T size={13.5} weight="bold">view</T>
+      </Pressable>
+    </Row>}>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
       <View style={{ marginTop: -4 }}>
         <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 112, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft }}>
@@ -158,7 +173,7 @@ export default function Account() {
             <Pressable onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
               <Icon name="cap" size={15} color={c.muted} />
               <T size={13.5} weight="bold" lines={1}>graduating</T>
-              <T size={13.5} color={c.muted2} lines={1} style={{ flex: 1, textAlign: "right" }}>{(p as any).grad_status === "grad" ? "grad school here" : (p as any).grad_status === "away" ? "taking time off" : (p as any).grad_status === "graduating" ? "this semester" : `${(p as any).grad_month === 12 ? "december" : "may"} ${p.class_year ?? ""}`}</T>
+              <T size={13.5} color={c.muted2} lines={1} style={{ flex: 1, textAlign: "right" }}>{(p as any).grad_student ? `grad school · ${(p as any).grad_month === 12 ? "dec" : "may"} ${p.class_year}` : (p as any).grad_status === "grad" ? "then grad school" : (p as any).grad_status === "away" ? "taking time off" : (p as any).grad_status === "graduating" ? "this semester" : `${(p as any).grad_month === 12 ? "december" : "may"} ${p.class_year ?? ""}`}</T>
               <Icon name="chevron" size={12} color={c.muted} />
             </Pressable>
           ) : null}
@@ -174,7 +189,10 @@ export default function Account() {
           {proText(pro) ? <T size={12} color={c.muted2}>shows as {proText(pro)}</T> : null}
         </View>
         <HometownField value={d.hometown ?? ""} onChange={(v) => setD({ ...d, hometown: v })} />
-        <Field label="instagram" value={d.instagram ?? ""} onChangeText={(v) => setD({ ...d, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} />
+        <View style={{ gap: 4 }}>
+          <Field label="instagram" value={d.instagram ?? ""} onChangeText={(v) => setD({ ...d, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} />
+          {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
+        </View>
         <View style={{ gap: 8 }}>
           <Row><T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>interests</T><T size={12} color={c.muted2}>{ints.length}/8</T></Row>
           {/* yours, as filled pills (tap one to take it off), and a pill to add more */}
@@ -216,7 +234,7 @@ export default function Account() {
               ))}
             </View>
           ) : null}
-          <T size={12} color={c.muted2}>shown on your profile. tap one there to find people into it. matching events and posts come up in your feed.</T>
+          <T size={12} color={c.muted2}>helps match you with friends and events. shown on your profile.</T>
         </View>
       </View>
 
@@ -243,19 +261,18 @@ export default function Account() {
         {/* the verified check */}
         <Pressable onPress={() => router.push("/verify")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: p.verified ? c.blue : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={17} color={c.ink} stroke={2.6} /></View>
-          <View style={{ flex: 1 }}><T size={15} weight="bold">{p.verified ? "you're verified" : "get the verified check"}</T><T size={12.5} color={c.muted2}>{p.verified ? "the check shows next to your name. it's needed to cash out." : "your id and a selfie, about 30 seconds. needed to cash out."}</T></View>
+          <View style={{ flex: 1 }}><T size={15} weight="bold">{p.verified ? "you're verified" : "get the verified check"}</T>{p.verified ? null : <T size={12.5} color={c.muted2}>your id and a selfie, about 30 seconds. needed to cash out.</T>}</View>
           <Icon name="chevron" size={13} color={c.muted} />
         </Pressable>
 
         <View style={{ height: 1, backgroundColor: c.div }} />
         <View style={{ gap: 6 }}>
-          <Field label="personal email · so you keep rally after you graduate" value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
-          <T size={12} color={c.muted2} asis>your school email shuts off after you graduate. this keeps you signed in. only you see it.</T>
+          <Field label="personal email" value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
+          {mailBad ? <T size={12} color={c.danger}>{/\.edu$/i.test(mail) ? "use a personal email · your school one shuts off" : "that email doesn't look right yet"}</T> : null}
+          <T size={12} color={c.muted2} asis>keep rally after you graduate. add a personal email before your school turns off your .edu one. only you see it.</T>
         </View>
       </View>
 
-      <Button label={dirty ? "save" : "saved"} loading={busy && !nameOpen} disabled={!dirty} onPress={saveAll} />
-      <Pressable onPress={() => router.push(`/u/${p.id}`)} style={{ alignSelf: "center", paddingVertical: 6 }}><T size={13} weight="bold" color={c.muted2}>see your profile as others do</T></Pressable>
     </Screen>
   );
 }

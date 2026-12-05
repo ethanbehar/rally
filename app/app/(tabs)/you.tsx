@@ -107,7 +107,7 @@ export default function You() {
   const today = useMemo(() => startOfDay(new Date()), []);
   if (!me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
   const p = me.data;
-  const pills = [p.class_year ? (((p as any).role === "alum" ? "alum · " : ((p as any).grad_status === "grad" ? "grad student · " : "")) + `class of '${String(p.class_year).slice(2)}`) : null, p.major, p.pronouns, p.hometown ? "from " + p.hometown : null].filter(Boolean) as string[];
+  const pills = [p.class_year ? (((p as any).role === "alum" ? "alum · " : ((p as any).grad_student ? "grad student · " : "")) + `class of '${String(p.class_year).slice(2)}`) : null, p.major, p.pronouns, p.hometown ? "from " + p.hometown : null].filter(Boolean) as string[];
   const lastEarned = ((ledger.data ?? []) as any[]).find((l) => l.amount_cents > 0);
   const weekStart = new Date(today.getTime() - ((today.getDay() + 6) % 7) * DAY);   // monday
   const itemsOn = (d: Date) => (week.data ?? []).filter((w) => startOfDay(new Date(w.at)).getTime() === d.getTime());
