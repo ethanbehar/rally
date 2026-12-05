@@ -283,7 +283,7 @@ export default function Home() {
   );
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ scale: pull.y.interpolate({ inputRange: [0, 84], outputRange: [1, 1.08] }) }] }}>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }}>
       <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : publicUrl("media", heroCover) ?? BANNERS.campus}>
       </Hero>
       {/* whose photo it is: pinned to the photo just under where the card's top edge rests, so it's tucked behind the

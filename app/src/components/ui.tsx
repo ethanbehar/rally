@@ -20,15 +20,13 @@ const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
 /** True for anything drawn inside a bottom popup. */
 const InSheet = createContext(false);
-/** How a banner pinned behind the top of a card moves. It never leaves the top edge (no gap above it): pulling the
- *  card down, or the content bouncing past its top, makes the picture swell from the top; scrolling the content up
- *  lets it drift up at a third of the speed and dim a touch. */
-const underMove = (scroll: Animated.Value, pull: Animated.Value) => ({
-  transformOrigin: "top center",
+/** How a banner pinned behind the top of a card moves. It never zooms: pulling the card down carries the picture
+ *  down with the card, the content bouncing past its top carries it down with the content (it stays attached, like a
+ *  normal picture), and scrolling the content up lets it drift up at a third of the speed and dim a touch. */
+const underMove = (scroll: Animated.Value, _pull: Animated.Value) => ({
   opacity: scroll.interpolate({ inputRange: [0, 160], outputRange: [1, 0.82], extrapolate: "clamp" }),
   transform: [
-    { translateY: scroll.interpolate({ inputRange: [0, 240], outputRange: [0, -70], extrapolate: "clamp" }) },
-    { scale: Animated.multiply(scroll.interpolate({ inputRange: [-140, 0], outputRange: [1.5, 1], extrapolate: "clamp" }), pull.interpolate({ inputRange: [0, 320], outputRange: [1, 1.28], extrapolate: "clamp" })) },
+    { translateY: scroll.interpolate({ inputRange: [-400, 0, 240], outputRange: [400, 0, -70], extrapolate: "clamp" }) },
   ],
 }) as object;
 /** The one search bar look, the same as the campus and map ones: a light raised strip with a soft shadow. */
@@ -456,22 +454,12 @@ function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
 export function stretchUp(_y: Animated.Value, _h: number) {
   return {};
 }
-export function BannerBack({ y, h, children, always, pin }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean; pin?: boolean }) {
-  // pin: one banner, behind the page and outside its scroll. scrolling up carries it away with the page; pulling
-  // down past the top leaves it exactly where it is while the page slides over it. nothing stretches, nothing fades
-  // in, so a late or skipped scroll event during the bounce can't make it jump.
-  if (pin) return (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
-      transform: [{ translateY: y.interpolate({ inputRange: [0, 2000], outputRange: [0, -2000], extrapolateLeft: "clamp" }) }] }}>{children}</Animated.View>
-  );
+export function BannerBack({ y, h, children, always }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean; pin?: boolean }) {
+  // one banner, behind the page and outside its scroll. scrolling up carries it away with the page; pulling down past
+  // the top leaves it exactly where it is while the page slides over it. nothing zooms or stretches.
   return (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
-      // `always`: sits there the whole time (under an opaque page), so a pull never shows a blank gap before the scroll event lands
-      opacity: always ? 1 : y.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: "clamp" }),
-      transform: [
-        { translateY: y.interpolate({ inputRange: [-400, 0], outputRange: [200, 0], extrapolateRight: "clamp" }) },
-        { scale: y.interpolate({ inputRange: [-400, 0], outputRange: [1 + 400 / Math.max(h, 1), 1], extrapolateRight: "clamp" }) },
-      ] }}>{children}</Animated.View>
+      transform: [{ translateY: y.interpolate({ inputRange: [0, 2000], outputRange: [0, -2000], extrapolateLeft: "clamp" }) }] }}>{children}</Animated.View>
   );
 }
 /** The same banner as a `Hero` with `stretch`, for behind the page: put it before the ScrollView. */
