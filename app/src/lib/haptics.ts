@@ -23,7 +23,8 @@ function webTick(strong?: boolean) {
     ticking = true; label.click(); if (strong) label.click(); ticking = false;
     // the click can leave the hidden switch focused, and iphones then bring up the keyboard and scroll to it
     const sw = label.firstChild as HTMLElement | null;
-    if (document.activeElement === sw) { sw?.blur(); if (was && was !== document.body) try { was.focus({ preventScroll: true }); } catch { /* gone */ } }
+    // (never hand focus back to a text box: that's what brought the keyboard up)
+    if (document.activeElement === sw) { sw?.blur(); if (was && was !== document.body && !/^(INPUT|TEXTAREA)$/.test(was.tagName) && !was.isContentEditable) try { was.focus({ preventScroll: true }); } catch { /* gone */ } }
   } catch { ticking = false; }
 }
 

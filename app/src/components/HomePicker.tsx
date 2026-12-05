@@ -104,7 +104,7 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
                   </Marker>
                 ))}
               </MapView>
-              <View pointerEvents="none" style={{ position: "absolute", left: "50%", top: "50%", width: 10, height: 10, marginLeft: -5, marginTop: -5, borderRadius: 5, borderWidth: 2, borderColor: "#4E4440", backgroundColor: "rgba(255,253,246,0.8)" }} />
+              
             </View>
           ) : null}
           <View style={list}>{off.areas.map((a, i) => place(a, a, null, area === a, () => setPick(a), i === off.areas.length - 1))}</View>
