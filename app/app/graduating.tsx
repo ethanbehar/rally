@@ -27,33 +27,50 @@ export default function Graduating() {
     try { await api.myGraduation(answer, y, m); qc.invalidateQueries({ queryKey: ["me"] }); toast(msg); router.canGoBack() ? router.back() : router.replace("/"); } catch (e) { toast(friendlyError(e)); }
   };
   if (p.role === "alum") return <Screen title="graduating"><T size={15} color={c.muted2}>you've graduated. congrats.</T></Screen>;
-  const now = new Date().getFullYear();
-  const choice = (icon: IconName, title: string, sub: string, onPress: () => void, on?: boolean) => (
-    <Pressable key={title} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingHorizontal: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.div })}>
-      <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
-      <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
+  const d = new Date(), now = d.getFullYear();
+  // the semester that ends next: picking it means you're graduating now, so rally turns you into an alum when it ends
+  const thisTerm = d.getMonth() < 5 ? { y: now, m: 5 } : { y: now, m: 12 };
+  const isNow = year === thisTerm.y && month === thisTerm.m;
+  const same = p.class_year === year && (p.grad_month ?? 5) === month;
+  const save = async () => {
+    try {
+      if (!same) await api.myGraduation("term", year, month);
+      if (isNow) await api.myGraduation("yes");
+      else if (same) await api.myGraduation("confirm");
+      qc.invalidateQueries({ queryKey: ["me"] });
+      toast(isNow ? "congrats · you'll become an alum when the semester ends" : `you're down for ${term(year, month)}`);
+      router.canGoBack() ? router.back() : router.replace("/");
+    } catch (e) { toast(friendlyError(e)); }
+  };
+  const pill = (on: boolean) => ({ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: "center" as const, alignItems: "center" as const, backgroundColor: on ? c.ink : c.soft });
+  // a slim text row for the less common answers
+  const other = (icon: IconName, title: string, onPress: () => void, on?: boolean) => (
+    <Pressable key={title} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
+      <Icon name={icon} size={15} color={on ? c.ink : c.muted2} />
+      <T size={14.5} weight={on ? "bold" : undefined} style={{ flex: 1 }}>{title}</T>
+      {on ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : <Icon name="chevron" size={12} color={c.muted} />}
     </Pressable>
   );
+  const status = p.grad_status === "graduating" ? "you'll become an alum when the semester ends." : p.grad_status === "grad" ? "you're staying for grad school, so you stay a student." : p.grad_status === "away" ? "you're taking time off. your account and class stay put." : null;
   return (
     <Screen title="graduating">
       <View style={{ gap: 4 }}>
-        <T size={20} weight="display">{p.class_year ? `you're down for ${term(p.class_year, p.grad_month ?? 5)}` : "when do you graduate?"}</T>
-        <T size={13.5} color={c.muted2}>{p.grad_status === "graduating" ? "you'll become an alum when the semester ends." : p.grad_status === "grad" ? "you're staying for grad school, so you stay a student." : p.grad_status === "away" ? "you're taking time off. your account and your class stay put." : "nothing changes until you say you're graduating."}</T>
+        <T size={20} weight="display">when do you graduate?</T>
+        <T size={13.5} color={c.muted2}>{status ?? "finishing early or late? just change it here."}</T>
       </View>
-      {choice("cap", "yes, I'm graduating", "you'll become an alum when the semester ends", () => go("yes", "congrats · you'll become an alum when the semester ends"), p.grad_status === "graduating")}
-      {choice("cal", "staying for grad school here", "you stay a student, with a grad label", () => go("grad", "got it · you stay a student"), p.grad_status === "grad")}
-      {choice("clock", "taking time off", "your account and class stay put", () => go("away", "got it · see you when you're back"), p.grad_status === "away")}
-      {p.grad_status ? choice("back", "never mind", "back to your expected semester", () => go("back", "back to normal")) : null}
-      <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
-        <T size={15} weight="bold">a different semester</T>
-        <T size={12.5} color={c.muted2}>finishing early or late? pick when you expect to graduate.</T>
-        <Row gap={8}>
-          {([5, 12] as const).map((m) => <Pressable key={m} onPress={() => setMonth(m)} style={{ flex: 1, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: month === m ? c.ink : c.soft }}><T size={14} weight="bold" color={month === m ? c.bg : c.ink}>{m === 12 ? "december" : "may"}</T></Pressable>)}
+      <View style={{ gap: 10 }}>
+        <Row gap={6}>
+          {([5, 12] as const).map((m) => <Pressable key={m} onPress={() => setMonth(m)} style={[pill(month === m), { flex: 1 }]}><T size={14} weight="bold" color={month === m ? c.bg : c.ink}>{m === 12 ? "december" : "may"}</T></Pressable>)}
         </Row>
-        <Row gap={6} style={{ flexWrap: "wrap" }}>
-          {Array.from({ length: 7 }, (_, i) => now + i).map((y) => <Pressable key={y} onPress={() => setYear(y)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: year === y ? c.ink : c.soft }}><T size={13.5} weight="bold" color={year === y ? c.bg : c.ink}>{y}</T></Pressable>)}
+        <Row gap={6}>
+          {Array.from({ length: 5 }, (_, i) => now + i).map((y) => <Pressable key={y} onPress={() => setYear(y)} style={[pill(year === y), { flex: 1, paddingHorizontal: 0 }]}><T size={13.5} weight="bold" color={year === y ? c.bg : c.ink}>{y}</T></Pressable>)}
         </Row>
-        <Button label={`set it to ${term(year, month)}`} onPress={() => go("term", `you're down for ${term(year, month)}`, year, month)} />
+        <Button label={isNow ? "I'm graduating this semester" : same ? "that's right" : `set it to ${term(year, month)}`} onPress={save} />
+      </View>
+      <View style={{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 4 }}>
+        {other("cal", "staying here for grad school", () => go("grad", "got it · you stay a student"), p.grad_status === "grad")}
+        {other("clock", "taking time off", () => go("away", "got it · see you when you're back"), p.grad_status === "away")}
+        {p.grad_status ? other("back", "never mind, undo that", () => go("back", "back to normal")) : null}
       </View>
     </Screen>
   );
