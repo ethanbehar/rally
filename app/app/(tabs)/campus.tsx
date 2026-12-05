@@ -285,7 +285,7 @@ export default function Campus() {
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search events, orgs, people, places" store="rally.searches" suggest={suggest} results={results} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={MAP_ON_CAMPUS && mapOpen}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
-      prev={seg === "home" ? () => router.navigate("/social") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + SUBS.length - 1) % SUBS.length])} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"}>
+      prev={seg === "home" ? () => router.navigate("/social") : () => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"} page={seg}>
       {/* kept mounted under the category pages too, so coming back to campus never reloads the map */}
       {MAP_ON_CAMPUS ? (
           // the real map is the whole background. at rest it hangs so its middle sits in the strip above the card;

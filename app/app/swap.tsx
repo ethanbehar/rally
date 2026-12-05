@@ -4,8 +4,7 @@ import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pressable, Share, Text, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Row, T, useToast } from "@/components/ui";
-import { SidePage } from "@/components/SidePage";
+import { Row, Screen, T, useToast } from "@/components/ui";
 import { GooseBuggy } from "@/components/GooseBuggy";
 import { LinearGradient } from "expo-linear-gradient";
 import { useListings, useMe } from "@/hooks/data";
@@ -47,8 +46,8 @@ export default function Swap() {
   const n = (listed.data ?? []).length;
   const tiny = (bg: string, ink: string, label: string) => <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, height: 22, borderRadius: 11, backgroundColor: bg, justifyContent: "center" }}><T size={11.5} weight="black" color={ink}>{label}</T></View>;
   return (
-    <SidePage title="move-out swap" sub={s.live ? `${s.live} season · open now` : `opens apr 20 · ${s.days} ${s.days === 1 ? "day" : "days"} to go`} right={
-      <Pressable accessibilityLabel="Share the swap" onPress={() => Share.share({ message: `rally's move-out swap · free and cheap stuff from students · https://${process.env.EXPO_PUBLIC_DOMAIN}/swap` }).catch(() => {})} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="upload" size={19} color={c.ink} /></Pressable>}>
+    <Screen title="move-out swap" right={
+      <Pressable accessibilityLabel="Share the swap" onPress={() => Share.share({ message: `rally's move-out swap · free and cheap stuff from students · https://${process.env.EXPO_PUBLIC_DOMAIN}/swap` }).catch(() => {})} style={{ width: 34, height: 34, borderRadius: 9, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center", marginRight: 8 }}><Icon name="upload" size={15} color={c.ink} /></Pressable>}>
       {/* the postcard: a beach at golden hour, the goose bumping along with a box in the back */}
       <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
         <View style={{ height: 188, overflow: "hidden" }}>
@@ -108,6 +107,6 @@ export default function Swap() {
       <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 56, paddingHorizontal: 14, borderRadius: 18, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
         <Icon name="box" size={20} color={c.ink} /><T size={15} weight="black" style={{ flex: 1 }}>{n ? `see what's listed · ${n}` : "see what's listed"}</T><Icon name="chevron" size={14} color={c.muted} />
       </Pressable>
-    </SidePage>
+    </Screen>
   );
 }

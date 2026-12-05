@@ -451,12 +451,13 @@ export function useSwiping() {
 
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
  *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */
-export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }, follow?: boolean, peek?: boolean) {
+export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }, follow?: boolean, peek?: boolean, inPlace?: boolean) {
   const x = useRef(new Animated.Value(0)).current;
   // peek: the next page (a chat) slides in from the right edge under your finger, and opens once it's most of the
   // way across. `ghost` is how far it still is from the left edge (the screen's width when it's out of sight)
   const ghost = useRef(new Animated.Value(Dimensions.get("window").width)).current;
-  const fn = useRef({ next, prev, off, tabs, follow, peek }); fn.current = { next, prev, off, tabs, follow, peek };
+  const fn = useRef({ next, prev, off, tabs, follow, peek, inPlace }); fn.current = { next, prev, off, tabs, follow, peek, inPlace };
+  const swiped = useRef(0);   // when a swipe last changed the page (so the page doesn't also play its tap-in slide)
   const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0 });
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
@@ -513,6 +514,13 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         const W = Dimensions.get("window").width;
         const out = c.dx < 0 ? -W : W;
         Animated.timing(x, { toValue: out, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
+          if (fn.current.inPlace) {
+            // the page changes inside the same screen (a campus category): the new one comes in from the side the
+            // finger was heading away from
+            swiped.current = Date.now(); go(); x.setValue(-out);
+            Animated.timing(x, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+            return;
+          }
           go();
           // the page stays where it slid to (off screen) while it closes. it used to come back in from the other
           // side, which looked like the swipe went through two or three pages. if it's somehow still open a while
@@ -530,5 +538,5 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
     onResponderTerminationRequest: () => !g.current.on,
     onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; setSwiping(false); freeScroll(); back(); ghost.setValue(Dimensions.get("window").width); },
   };
-  return { x, handlers, ghost };
+  return { x, handlers, ghost, swiped };
 }
