@@ -60,20 +60,23 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   const friends = useFriends();
   const all = friends.data ?? [];
   const inOrg = useQuery({ queryKey: ["orgFriends", event.org_id, all.length], queryFn: () => api.orgFriends(event.org_id!, all.map((f) => f.id)), enabled: open && !!event.org_id && all.length > 0 });
-  const saved = all.filter((f) => savedIds.includes(f.id));
+  // saved and going together, one list: whoever's going first, each with which it is beside their name
+  const people = useQuery({ queryKey: ["eventPeople", event.id], queryFn: () => api.eventPeople(event.id), enabled: open });
+  const goingIds = new Set(((people.data ?? []) as any[]).filter((r) => r.status === "going").map((r) => r.user.id));
+  const saved = all.filter((f) => savedIds.includes(f.id) || goingIds.has(f.id)).sort((a, b) => Number(goingIds.has(b.id)) - Number(goingIds.has(a.id)));
   // someone who saved it and is in the org is listed once, under saved
   const members = all.filter((f) => (inOrg.data ?? []).includes(f.id) && !savedIds.includes(f.id));
   const others = total - saved.length;
   useWarmProfiles([...saved, ...members].map((f) => f.id), open);   // so tapping a name here opens at once
-  const group = (label: string, list: typeof all, tag?: string) => (
+  const group = (label: string, list: typeof all, tag?: string | ((id: string) => string)) => (
     <View style={{ gap: 7 }}>
       <Row gap={6} style={{ alignItems: "baseline" }}><T size={15} weight="black" asis>{label}</T><T size={13} weight="bold" color={c.muted2}>{list.length}</T></Row>
       <View style={{ borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((f, i) => (
-          <Pressable key={f.id} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable key={f.id} unstable_pressDelay={0} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.soft : "transparent" })}>
             <Avatar name={f.full_name} path={f.avatar_path} size={36} />
             <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{f.full_name}</T>
-            {tag ? <T size={12} weight="bold" color={c.roseInk}>{tag}</T> : null}
+            {tag ? <T size={12} weight="bold" color={c.roseInk}>{typeof tag === "function" ? tag(f.id) : tag}</T> : null}
             <Icon name="chevron" size={12} color={c.muted} />
           </Pressable>
         ))}
@@ -82,7 +85,7 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   );
   return (
     <Sheet open={open} onClose={onClose} title="people you know" sub={event.title} max="70%">
-      {saved.length ? group("saved this", saved) : null}
+      {saved.length ? group("going or saved", saved, (id) => (goingIds.has(id) ? "going" : "saved")) : null}
       {members.length ? group(`in ${event.org?.name ?? "the org"}`, members, "member") : null}
       {!saved.length && !members.length ? <T size={14} color={c.muted2}>none of your friends have saved this yet. send it to someone.</T> : null}
       {others > 0 ? <T size={13} color={c.muted2} center>{saved.length ? `and ${others} other${others === 1 ? "" : "s"} saved it` : `${others} ${others === 1 ? "person has" : "people have"} saved it`}</T> : null}
