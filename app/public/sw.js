@@ -6,7 +6,7 @@
 //    (their file names change whenever their contents do, so a saved one is never out of date).
 //  - photos people posted (from storage): saved as they're seen, newest 300 kept.
 //  - everything else (the database, sign-in, payments, anything that isn't a plain GET) is left alone.
-const SHELL = "rally-shell-v1", IMG = "rally-img-v1", IMG_MAX = 300;
+const SHELL = "rally-shell-v2", IMG = "rally-img-v1", IMG_MAX = 300;
 const STATIC = /^\/(_expo\/|assets\/|fonts\/|demo\/|site\/|tour\/)|\.(png|jpg|jpeg|webp|svg|ico|ttf|woff2?)$/;
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -26,7 +26,18 @@ async function savePage(key, res) {
   await cache.put(key, res.clone());
   // code from versions before this one is no longer needed
   const live = new Set(files);
-  if (key === "/") for (const req of await cache.keys()) { const p = new URL(req.url).pathname; if (p.startsWith("/_expo/static/js/") && p.includes("/entry-") && !live.has(p)) await cache.delete(req); }
+  if (key === "/") {
+    for (const req of await cache.keys()) { const p = new URL(req.url).pathname; if (p.startsWith("/_expo/static/js/") && p.includes("/entry-") && !live.has(p)) await cache.delete(req); }
+    // and any other saved page still pointing at code that's gone (it'll be saved again, fresh, next time it's opened)
+    for (const req of await cache.keys()) { const p = new URL(req.url).pathname; if (p === "/" || p.startsWith("/_expo/") || STATIC.test(p)) continue; const r = await cache.match(req); if (r && !(await codeIsHere(cache, r))) await cache.delete(req); }
+  }
+}
+
+async function codeIsHere(cache, res) {
+  const text = await res.clone().text();
+  const files = [...new Set(text.match(/\/_expo\/static\/[^"'\s)]+\.(?:js|css)/g) || [])];
+  for (const f of files) if (!(await cache.match(f))) return false;
+  return true;
 }
 
 async function page(e) {
@@ -34,7 +45,10 @@ async function page(e) {
   // every event (or org, or profile) is the same page with a different id in the address: keep one copy, not one each
   const key = url.pathname.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "_id_");
   const cache = await caches.open(SHELL);
-  const saved = await cache.match(key);
+  let saved = await cache.match(key);
+  // a saved page is only any good if the code it names is saved too. after an update the old code is cleared out,
+  // and a page still pointing at it would leave the app stuck on its opening screen: skip it and use the network
+  if (saved && !(await codeIsHere(cache, saved))) { await cache.delete(key); saved = null; }
   const fresh = fetch(e.request).then((res) => { e.waitUntil(savePage(key, res.clone()).catch(() => {})); return res; });
   if (saved) { e.waitUntil(fresh.catch(() => {})); return saved; }
   try { return await fresh; } catch (err) { const home = await cache.match("/"); if (home) return home; throw err; }
