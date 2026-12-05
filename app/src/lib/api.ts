@@ -1297,6 +1297,7 @@ export const revokeNews = async (orgId: string) => check(await supabase.rpc("rev
 export const restoreNews = async (orgId: string) => check(await supabase.rpc("restore_news", { o: orgId }));
 // ---------- the team: admins, and moderators (the mod tools for one school) ----------
 export const myRole = async () => ((await supabase.rpc("my_role")).data ?? null) as "admin" | "mod" | "admin_2fa" | "mod_2fa" | null;
+export const resetTwoStep = async (uid: string) => check(await supabase.rpc("admin_reset_two_step", { uid }));
 export type AdminLogRow = { id: number; at: string; role: string; tbl: string; op: string; row_id: string | null; changed: string[] | null; summary: string | null; actor: string | null; who: string | null; who_id: string | null };
 export const adminLog = async (before?: number) => ((check(await supabase.rpc("admin_log_list", { lim: 100, before_id: before ?? null })) ?? []) as AdminLogRow[]);
 export type TeamRow = { id: string; full_name: string; avatar_path: string | null; email: string; school: string | null; since: string };

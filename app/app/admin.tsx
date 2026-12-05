@@ -125,13 +125,14 @@ export default function Admin() {
           <T size={13} color={c.muted2}>admins can do everything, at every school. moderators get reports, new orgs, news access and RA requests for their own school only.</T>
           <T size={13} weight="black" color={c.muted2}>admins</T>
           {(team.data?.admins ?? []).map((a) => (
-            <Row key={a.id} gap={10}><Avatar name={a.full_name} path={a.avatar_path} id={a.id} size={36} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{a.email}{a.school ? " · " + a.school : ""}</T></View></Row>
+            <Row key={a.id} gap={10}><Avatar name={a.full_name} path={a.avatar_path} id={a.id} size={36} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{a.email}{a.school ? " · " + a.school : ""}</T></View><Button small kind="outline" label="reset 2-step" onPress={async () => { try { await api.resetTwoStep(a.id); toast(`${a.full_name.split(" ")[0]} sets up two-step again next time`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
           ))}
           <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>moderators</T>
           {!(team.data?.mods ?? []).length ? <T size={13.5} color={c.muted2}>none yet</T> : (team.data?.mods ?? []).map((m) => (
             <Row key={m.id} gap={10}>
               <Avatar name={m.full_name} path={m.avatar_path} id={m.id} size={36} />
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.full_name}</T><T size={12} color={c.muted2} asis lines={1}>{m.email}{m.school ? " · moderates " + m.school : ""}</T></View>
+              <Button small kind="outline" label="reset 2-step" onPress={async () => { try { await api.resetTwoStep(m.id); toast(`${m.full_name.split(" ")[0]} sets up two-step again next time`); } catch (e) { toast(friendlyError(e)); } }} />
               <Button small kind="outline" label="remove" onPress={async () => { try { await api.adminSetMod(m.id, false); team.refetch(); toast(`${m.full_name} is no longer a moderator`); } catch (e) { toast(friendlyError(e)); } }} />
             </Row>
           ))}
