@@ -442,7 +442,13 @@ export default function Social() {
           {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)), inc.data.guide ? () => setSpaceHold("@inc") : undefined,
             <View style={{ width: 50, height: 50 }}>
               <SpaceAvatar bg={c.lav} label={incYY} />
-              {!inc.data.guide ? <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={9} color="#fffdf6" stroke={3} /></View> : null}
+              {!inc.data.guide ? (
+                // the + drawn as two bars, so it sits dead centre in its circle
+                <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ position: "absolute", width: 8, height: 1.8, borderRadius: 1, backgroundColor: "#fffdf6" }} />
+                  <View style={{ position: "absolute", width: 1.8, height: 8, borderRadius: 1, backgroundColor: "#fffdf6" }} />
+                </View>
+              ) : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
           {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
             <SpaceAvatar bg={hasHome ? c.sage : c.soft} icon="home" faded={!hasHome} />, "Where you live")}

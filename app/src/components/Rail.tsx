@@ -28,9 +28,10 @@ function Pill({ on }: { on: boolean; dot?: boolean }) {
 
 function Count({ n, dot }: { n: number; dot?: boolean }) {
   const c = useColors();
-  if (!n && dot) return <View style={{ position: "absolute", right: -2, bottom: -1, width: 14, height: 14, borderRadius: 7, backgroundColor: c.rose, borderWidth: 1.5, borderColor: c.warm }} />;
+  // the same size, place and ring as the + on the incoming class: 18 across, its middle just off the corner
+  if (!n && dot) return <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm }} />;
   if (!n) return null;
-  return <View style={{ position: "absolute", right: -5, bottom: -4, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.rose, borderWidth: 1.5, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View>;
+  return <View style={{ position: "absolute", right: -4, bottom: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View>;
 }
 
 /** One plain item (messages, class, home). */

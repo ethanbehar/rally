@@ -556,10 +556,8 @@ export function FromRally() {
   const c = useColors();
   return (
     <Row gap={5}>
-      <View style={{ width: 16, height: 16, borderRadius: 4.5, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden", alignItems: "center", justifyContent: "flex-end" }}>
-        <Image source={require("../../assets/goose.png")} style={{ width: 15, height: 14, marginBottom: -1 }} contentFit="contain" />
-      </View>
-      <T size={12.5} weight="bold" color={c.muted2} asis>Rally</T>
+      <Image source={require("../../public/favicon-96.png")} style={{ width: 16, height: 16, borderRadius: 4.5 }} contentFit="cover" />
+      <T size={12.5} weight="bold" color={c.muted2}>rally</T>
     </Row>
   );
 }
