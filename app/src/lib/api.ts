@@ -343,7 +343,7 @@ export async function feed(): Promise<FeedItem[]> {
     fresh.push({ type: "task", at: t.created_at, task: t });
   }
   // an ordinary post has a week in the feed; after that it lives on the org or the person's page
-  for (const p of (posts.data ?? []).filter((p: any) => p.author || p.org) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
+  for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
   for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
   const byNew = (a: FeedItem, b: FeedItem) => b.at.localeCompare(a.at);
   let list = fresh.filter(reaches).sort(byNew);
@@ -1520,4 +1520,37 @@ export async function eventSignups(eventId: string) {
     supabase.from("event_guests").select("*").eq("event_id", eventId).neq("status", "declined").order("created_at"),
   ]);
   return { signups: (s.data ?? []) as any[], guests: (g.data ?? []) as Guest[] };
+}
+
+// ---------- interest pages ----------
+export type InterestPage = { people: number; mine: boolean; friends: { id: string; full_name: string; avatar_path: string | null }[]; others: { id: string; full_name: string; avatar_path: string | null; class_year: number | null }[] };
+export const interestPage = async (name: string) => check(await supabase.rpc("interest_page", { name })) as InterestPage;
+export const interestCounts = async () => ((await supabase.rpc("interest_counts")).data ?? {}) as Record<string, number>;
+/** An interest's board: newest first, with how many replies each has. */
+export async function interestPosts(name: string) {
+  const rows = (check(await supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card})`).eq("interest", name).is("deleted_at", null).order("created_at", { ascending: false }).limit(50)) ?? []) as any[];
+  if (rows.length) {
+    const cm = ((await supabase.from("comments").select("target_id").eq("target_type", "post").in("target_id", rows.map((r) => r.id)).is("deleted_at", null)).data ?? []) as { target_id: string }[];
+    const by = new Map<string, number>(); for (const x of cm) by.set(x.target_id, (by.get(x.target_id) ?? 0) + 1);
+    for (const r of rows) r.replies = by.get(r.id) ?? 0;
+  }
+  return rows;
+}
+export async function postToInterest(interest: string, title: string, body: string) {
+  const me_ = await uid();
+  const p = check(await supabase.from("profiles").select("school_id").eq("id", me_).single()) as { school_id: string };
+  return check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, kind: "text", title: title.trim() || null, body: body.trim() || null, interest }).select("id").single()) as { id: string };
+}
+/** Add an interest to yours, or take it off. */
+export async function toggleInterest(name: string, on: boolean) {
+  const me_ = await uid();
+  const cur = ((check(await supabase.from("profiles").select("interests").eq("id", me_).single()) as any).interests ?? []) as string[];
+  if (on && !cur.includes(name) && cur.length >= 8) throw new Error("that's 8 interests · take one off first");
+  const next = on ? [...new Set([...cur, name])] : cur.filter((x) => x !== name);
+  check(await supabase.from("profiles").update({ interests: next }).eq("id", me_));
+  return next;
+}
+/** Upcoming events at your school, light: for matching to an interest. */
+export async function upcomingLite() {
+  return ((await supabase.from("events").select("id, title, description, starts_at, cover_path, org:orgs(id, name, category)").gte("starts_at", new Date().toISOString()).neq("status", "cancelled").order("starts_at").limit(150)).data ?? []) as any[];
 }

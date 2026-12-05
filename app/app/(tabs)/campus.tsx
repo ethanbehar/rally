@@ -1,3 +1,4 @@
+import { searchInterests } from "@/lib/interests";
 import { Image } from "expo-image";
 import { shortName } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
@@ -238,6 +239,7 @@ export default function Campus() {
     { title: "orgs to check out", items: (orgs.data ?? []).filter((o: any) => o.listed !== false).slice(0, 4).map(orgRow) },
   ];
   const results = (t: string): SearchSection[] => [
+    { title: "interests", items: searchInterests(t).slice(0, 3).map((x) => ({ key: "i" + x, title: x, sub: "people into it, and its board", icon: "star" as const, onPress: () => router.push(`/interest/${encodeURIComponent(x)}` as never) })) },
     { title: "events", items: upcoming.filter((e: any) => has(t, e.title, e.location_name, e.org?.name)).slice(0, 6).map(evRow) },
     { title: "orgs", items: (orgs.data ?? []).filter((o: any) => has(t, o.name, o.category, o.tagline)).slice(0, 6).map(orgRow) },
     { title: "people", items: (people.data ?? []).filter((p: any) => has(t, p.full_name, p.major)).slice(0, 6).map(personRow) },

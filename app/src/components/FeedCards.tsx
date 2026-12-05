@@ -465,6 +465,12 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
       ) : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"}
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} />
+      {/* a post on an interest's board says which one, and opens it */}
+      {post.interest ? (
+        <Pressable accessibilityLabel={`Open ${post.interest}`} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginTop: -4 }}>
+          <Icon name="star" size={11} color={c.muted} /><T size={12} weight="bold" color={c.muted2}>in {post.interest}</T>
+        </Pressable>
+      ) : null}
       {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
       {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}

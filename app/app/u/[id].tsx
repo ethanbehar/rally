@@ -75,6 +75,9 @@ export default function ProfileScreen() {
   };
   const pk = peek.data ?? {};
   const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = (pk.events ?? []).filter((e) => new Date(e.starts_at).getTime() < Date.now()), pos = pk.positions ?? [];   // only ones that have happened, and you both said going
+  const myInts: string[] = (me.data as any).interests ?? [];
+  const shared: string[] = ((u.interests ?? []) as string[]).filter((x) => myInts.includes(x));
+  const ints: string[] = [...shared, ...((u.interests ?? []) as string[]).filter((x) => !shared.includes(x))];
   const pills = [u.class_year ? (((u as any).role === "alum" ? "alum · " : ((u as any).grad_status === "grad" ? "grad student · " : "")) + `class of '${String(u.class_year).slice(2)}`) : null, u.major, u.pronouns, u.hometown ? "from " + u.hometown : null].filter(Boolean) as string[];
   const mutualLine = [mf.length ? `${mf.length} friend${mf.length > 1 ? "s" : ""}` : "", mo.length ? `${mo.length} org${mo.length > 1 ? "s" : ""}` : "", mc.length ? `${mc.length} class${mc.length > 1 ? "es" : ""}` : ""].filter(Boolean).join(" · ");
   const stats = [
@@ -108,6 +111,22 @@ export default function ProfileScreen() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
             {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: c.line, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}
             <IgChip handle={u.instagram} height={30} />
+          </View>
+        ) : null}
+        {/* what they're into. ones you share come first and say so; each opens that interest's page */}
+        {ints.length ? (
+          <View style={{ gap: 6, marginTop: 4 }}>
+            {!isMe && shared.length ? <T size={12.5} weight="bold" color={c.roseInk} asis>you both like {shared.slice(0, 3).join(", ")}</T> : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {ints.map((x) => {
+                const both = !isMe && shared.includes(x);
+                return (
+                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: "center", backgroundColor: both ? c.pink : c.card, borderWidth: 1, borderColor: both ? c.pink : c.line, opacity: pressed ? 0.75 : 1 })}>
+                    <T size={13} weight="bold" color={both ? c.pinkInk : c.ink}>{x}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         ) : null}
       </View>

@@ -216,7 +216,7 @@ export default function Account() {
               ))}
             </View>
           ) : null}
-          <T size={12} color={c.muted2}>events that match come up sooner in your feed.</T>
+          <T size={12} color={c.muted2}>shown on your profile. tap one there to find people into it. matching events and posts come up in your feed.</T>
         </View>
       </View>
 

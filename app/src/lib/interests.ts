@@ -40,3 +40,8 @@ export function fromActivity(categories: { name: string; score: number }[]): str
   for (const k of categories) for (const i of (ORG_CAT[k.name] ?? (INTERESTS.includes(k.name) ? [k.name] : []))) if (INTERESTS.includes(i) && !out.includes(i)) out.push(i);
   return out;
 }
+/** Interests a search points at: by name ("lift") or by a word that gives one away ("gym", "boulder"). */
+export function searchInterests(q: string): string[] {
+  const t = q.trim().toLowerCase(); if (t.length < 2) return [];
+  return INTERESTS.filter((i) => i.includes(t) || (WORDS[i] ?? []).some((w) => w.startsWith(t) || t.startsWith(w)));
+}
