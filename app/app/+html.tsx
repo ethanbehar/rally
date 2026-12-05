@@ -52,6 +52,10 @@ const BOOT = `(function(){try{var seg=(location.pathname.split("/")[1]||"");var 
 // After an update the code files have new names, so a copy of the app that was already open (a phone keeps the home
 // screen app in memory) asks for files that are gone and stops on a blank page. When that happens, load the page
 // again once; and if nothing has drawn after a while, do the same rather than leave a blank screen.
+// a swipe that starts right at the screen's edge is also iOS's own back/forward gesture, which in the home-screen
+// app moves through browser history on top of rally's own swipe (two pages at once). claiming touches that start in
+// the outer 24pt stops that; taps still work, since rally's buttons listen to the touch itself, not the click
+const EDGE = `(function(){try{document.addEventListener("touchstart",function(e){if(document.documentElement.classList.contains("site"))return;var t=e.touches&&e.touches[0];if(!t||e.touches.length>1)return;var g=e.target;if(g&&(g.tagName==="INPUT"||g.tagName==="TEXTAREA"||g.isContentEditable))return;if(t.clientX<24||t.clientX>window.innerWidth-24)e.preventDefault()},{passive:false})}catch(e){}})();`;
 const RECOVER = `(function(){try{var KEY="rl-reloaded";var again=function(){try{var t=+sessionStorage.getItem(KEY)||0;if(Date.now()-t<30000)return;sessionStorage.setItem(KEY,String(Date.now()))}catch(e){}var go=function(){location.reload()};try{if(window.caches&&caches.keys){caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf("rally-shell")===0}).map(function(n){return caches.delete(n)}))}).then(go,go);return}}catch(e){}go()};var bad=function(m){return /Loading chunk|ChunkLoadError|dynamically imported module|Importing a module script failed|Requiring unknown module|error loading dynamically/i.test(String(m||""))};window.addEventListener("error",function(e){var t=e&&e.target;if(bad(e&&e.message)||(t&&t.tagName==="SCRIPT"&&String(t.src||"").indexOf("/_expo/")>=0))again()},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(bad(r&&(r.message||r)))again()});setTimeout(function(){if(!window.__rlUp)again()},12000)}catch(e){}})();`;
 
 // Root HTML for the website (static export).
@@ -101,6 +105,7 @@ export default function Root({ children }: PropsWithChildren) {
           <div className="rlb-tag" style={{ marginTop: -6, fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: "20px", color: "#8A6450" }}>all in one place</div>
         </div>
         <script dangerouslySetInnerHTML={{ __html: RECOVER }} />
+        <script dangerouslySetInnerHTML={{ __html: EDGE }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
         {children}
         {/* a website page arriving straight from the server is in website mode from its first frame, before the app has started

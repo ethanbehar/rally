@@ -9,9 +9,9 @@ const light = {
   line: "#E5C9C2", div: "#F3E8E2", grey1: "#d8cbc2", grey3: "#EEE3D3",
   // pink is now the notification badge's rose, with cream on it. the old light pink is kept as pinkLight (and its
   // text colour as pinkLightInk) in case we want it back somewhere
-  // the accent (badges, the + button, what used to be pink) is the deep rose that dates are written in. kept for
-  // later: the softer rose it replaced (roseSoft) and the original light pink (pinkLight, with pinkLightInk)
-  pink: "#9A565C", pinkInk: "#fffdf6", roseInk: "#9A565C", rose: "#9A565C", roseSoft: "#c8878b", pinkLight: "#ffd5d8", pinkLightInk: "#9C3D52",
+  // pinkLight / pinkLightInk mirror pink for places that must stay the soft pink; roseDeep is the darker rose
+  // (the colour dates are written in) we tried as the accent, kept in case
+  pink: "#ffd5d8", pinkInk: "#9C3D52", roseInk: "#9A565C", rose: "#c8878b", roseSoft: "#c8878b", roseDeep: "#9A565C", pinkLight: "#ffd5d8", pinkLightInk: "#9C3D52",
   blue: "#b9f0f9", blueInk: "#46717B", butter: "#FFF0C4", butterInk: "#8A5A12",
   tan: "#EBD7C3", tanInk: "#94603B", sage: "#DCE5D2", lav: "#e3d9f3",
   money: "#6699a4", danger: "#b0565c", map: "#3f4a5c",
@@ -25,7 +25,7 @@ const dark: typeof light = {
   bg: "#211a16", card: "#30271f", paper: "#2d251e", soft: "#3a3029", warm: "#352c25",
   ink: "#F3EBE3", muted: "#B89F8E", muted2: "#A8968A", faint: "#7D6E65",
   line: "#5a4b40", div: "#3e342c", grey1: "#4A413A", grey3: "#3c332c",
-  pink: "#9A565C", pinkInk: "#fffdf6", roseInk: "#EDA3AA", rose: "#9A565C", roseSoft: "#c8878b", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
+  pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#c8878b", roseSoft: "#c8878b", roseDeep: "#9A565C", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
   blue: "#22434A", blueInk: "#9ADCE8", butter: "#3D3220", butterInk: "#F2CF85",
   tan: "#45382e", tanInk: "#D9A67D", sage: "#2C3A28", lav: "#3b3346",
   money: "#8FCAD6", danger: "#EDA3AA", map: "#2b2f38",
