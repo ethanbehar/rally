@@ -17,10 +17,10 @@ export default function DeleteAccount() {
         <T size={15} weight="bold" onPress={() => Linking.openURL(`mailto:${CONTACT}?subject=Delete%20my%20Rally%20account`)}>email us  ›</T>
       </Block>
       <Block title="what is deleted">
-        <T size={16.5} asis style={{ lineHeight: 25 }}>your profile, photos, posts, comments, messages, location, friends, org memberships and the payment history Rally holds are deleted.</T>
+        <T size={16.5} asis style={{ lineHeight: 25 }}>your profile, photos, posts, comments, messages, stories, listings, services, places you checked in at, location, friends, org memberships, how you used the app, and the payment history Rally holds are deleted.</T>
       </Block>
       <Block title="what is kept">
-        <T size={16.5} asis style={{ lineHeight: 25 }}>reports you filed are kept without your name. Stripe, which handles payments and identity checks for {COMPANY}, keeps its own records for as long as the law requires. copies in routine backups are removed as those backups expire.</T>
+        <T size={16.5} asis style={{ lineHeight: 25 }}>events and posts you made on behalf of an org stay with that org, without your name. reports you filed are kept without your name. totals we keep (like how many people used rally in a week) are just counts and say nothing about you. Stripe, which handles payments and identity checks for {COMPANY}, keeps its own records for as long as the law requires. copies in routine backups are removed as those backups expire.</T>
       </Block>
       <T size={15} weight="bold" onPress={() => openOutside("/privacy")}>read the full privacy policy  ›</T>
     </SitePage>
