@@ -136,7 +136,7 @@ export default function ProfileScreen() {
         <View style={{ flexDirection: "row", gap: 8, zIndex: 3 }}>
           {armed ? <Pressable accessibilityLabel="Never mind" onPress={() => arm(false)} style={{ position: "absolute", top: -1200, bottom: -2400, left: -40, right: -40 }} /> : null}
           <Pressable accessibilityRole="button" onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}>
-            <Icon name="chat" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T>
+            <Icon name="dm" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T>
           </Pressable>
           {state === "friends" ? (
             // the friends icon. tap it and it stretches out to say "remove"; tap that to go through with it. tapping

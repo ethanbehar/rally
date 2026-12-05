@@ -498,7 +498,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                     <Pressable accessibilityLabel="Later" onPress={() => say(who, "i'll come by later", "told them later")} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>later</T></Pressable>
                   </View>
                 </View>
-                <Pressable accessibilityLabel="Message" onPress={async () => { try { router.push(`/chat/${await api.startDm(who.user_id)}`); } catch (e) { toast(friendlyError(e)); } }} style={[tile, { flex: 1 }]}><Icon name="chat" size={18} color={c.ink} /><T size={13} weight="bold">message</T></Pressable>
+                <Pressable accessibilityLabel="Message" onPress={async () => { try { router.push(`/chat/${await api.startDm(who.user_id)}`); } catch (e) { toast(friendlyError(e)); } }} style={[tile, { flex: 1 }]}><Icon name="dm" size={18} color={c.ink} /><T size={13} weight="bold">message</T></Pressable>
                 <Pressable accessibilityLabel="Invite" onPress={() => router.push("/compose?kind=event")} style={[tile, { flex: 1 }]}><Icon name="cal" size={18} color={c.ink} /><T size={13} weight="bold">invite</T></Pressable>
               </View>
               {together.length ? (

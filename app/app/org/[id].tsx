@@ -89,7 +89,7 @@ export default function OrgScreen() {
       <Button label={mine ? "leave" : status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && (status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited"))} onPress={join} />
       <Row gap={8}>
         <FollowButton kind="org" id={o.id} />
-        <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
+        <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
         <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {})} />
       </Row>
       {o.kind === "greek" && !mine ? (

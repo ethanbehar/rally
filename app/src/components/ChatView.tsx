@@ -574,7 +574,7 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
         </View>
       </Row>
       <Row gap={8}>
-        <Pressable onPress={async () => { try { const th = await api.startDm(person.id); onClose(); router.push(`/chat/${th}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="chat" size={18} color={c.ink} /><T size={12.5} weight="bold">message</T></Pressable>
+        <Pressable onPress={async () => { try { const th = await api.startDm(person.id); onClose(); router.push(`/chat/${th}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="dm" size={18} color={c.ink} /><T size={12.5} weight="bold">message</T></Pressable>
         <Pressable onPress={() => { onClose(); router.push(`/u/${person.id}`); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="people" size={18} color={c.ink} /><T size={12.5} weight="bold">profile</T></Pressable>
         {loc ? <Pressable onPress={() => { onClose(); router.push("/map"); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="map" size={18} color={c.ink} /><T size={12.5} weight="bold">on the map</T></Pressable>
           : !isFriend ? <Pressable onPress={async () => { try { await api.requestFriend(person.id); toast("friend request sent"); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={18} color={c.ink} /><T size={12.5} weight="bold">add friend</T></Pressable> : null}

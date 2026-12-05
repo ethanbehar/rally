@@ -73,7 +73,7 @@ export function TaskPreviewHost() {
             <T size={15.5} weight="bold" color={c.bg}>{reward ? "claim" : `claim · ${taskPay(t)}`}</T>
           </Pressable>
           <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}>
-            <Icon name="chat" size={16} color={c.ink} /><T size={14.5} weight="bold" asis>ask {firstName(name)}</T>
+            <Icon name="ask" size={16} color={c.ink} /><T size={14.5} weight="bold" asis>ask {firstName(name)}</T>
           </Pressable>
         </Row>
       )}

@@ -24,6 +24,10 @@ export const I = {
   dollar: "M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
   // a soft rounded bubble with a little tail, not a square box
   chat: "M7.5 4.5h9A4 4 0 0 1 20.5 8.5v4.5a4 4 0 0 1-4 4h-4.3L8 20.4v-3.4h-.5a4 4 0 0 1-4-4V8.5a4 4 0 0 1 4-4z",
+  // a direct message: two bubbles, a conversation (comments keep the single bubble). after Lucide, ISC licence
+  dm: "M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2zM18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1",
+  // asking about something: the chat bubble with a small question mark in it
+  ask: "M7.5 4.5h9A4 4 0 0 1 20.5 8.5v4.5a4 4 0 0 1-4 4h-4.3L8 20.4v-3.4h-.5a4 4 0 0 1-4-4V8.5a4 4 0 0 1 4-4zM10.4 9.1a1.7 1.7 0 1 1 2.4 1.6c-.5.25-.8.6-.8 1.2M12 14.1h.01",
   save: "M6 3h12v18l-6-4-6 4z",
   eyeoff: "M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2",
   list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",

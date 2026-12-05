@@ -94,7 +94,7 @@ export function OrgPeekHost() {
             </View>
           ) : (
             <Row gap={8}>
-              <Pressable accessibilityRole="button" onPress={() => setAsk(true)} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}><Icon name="chat" size={15} color={c.bg} /><T size={14} weight="bold" color={c.bg}>message</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setAsk(true)} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}><Icon name="dm" size={15} color={c.bg} /><T size={14} weight="bold" color={c.bg}>message</T></Pressable>
               <Pressable accessibilityRole="button" disabled={busy} onPress={join} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent", opacity: busy ? 0.6 : 1 })}><Icon name={mine ? "check" : "plus"} size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">{mine ? "member" : o.join_policy === "request" ? "ask to join" : "join"}</T></Pressable>
               <Pressable accessibilityLabel="Open the page" onPress={() => { close(); router.push(`/org/${o.id}`); }} style={({ pressed }) => ({ ...slim, width: 44, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chevron" size={14} color={c.ink} /></Pressable>
             </Row>

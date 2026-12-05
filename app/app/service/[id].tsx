@@ -83,7 +83,7 @@ export default function ServiceScreen() {
         <Card key={b.id}>
           <T size={14} weight="black">you're booked · {when(b.starts_at)}</T>
           <Row>
-            <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={async () => router.push(`/chat/${await api.startDm(s.provider_id)}`)} />
+            <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={async () => router.push(`/chat/${await api.startDm(s.provider_id)}`)} />
             <Button small kind="outline" label="cancel" style={{ flex: 1 }} onPress={() => run(() => api.cancelBooking(b.id), "booking cancelled")} />
           </Row>
         </Card>
@@ -107,7 +107,7 @@ export default function ServiceScreen() {
             <Card key={b.id}>
               <Row><Avatar name={b.booker?.full_name ?? ""} path={b.booker?.avatar_path} id={b.booker?.id} size={34} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{b.booker?.full_name}</T><T size={12.5} color={c.muted2} asis>{when(b.starts_at)}{b.note ? " · " + b.note : ""}</T></View></Row>
               <Row>
-                <Button small kind="soft" icon="chat" label="message" style={{ flex: 1 }} onPress={async () => b.booked_by && router.push(`/chat/${await api.startDm(b.booked_by)}`)} />
+                <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={async () => b.booked_by && router.push(`/chat/${await api.startDm(b.booked_by)}`)} />
                 <Button small kind="outline" label="cancel" style={{ flex: 1 }} onPress={() => run(() => api.cancelBooking(b.id), "booking cancelled")} />
               </Row>
             </Card>
@@ -115,7 +115,7 @@ export default function ServiceScreen() {
           <Button kind="outline" label={s.active ? "pause this service" : "turn back on"} onPress={() => run(() => api.setServiceActive(s.id, !s.active), s.active ? "paused · hidden from campus" : "back on")} />
         </>
       ) : !myBooking.length ? (
-        <Button kind="outline" icon="chat" label="message" onPress={async () => { try { router.push(`/chat/${await api.startDm(s.provider_id)}`); } catch (e) { toast(friendlyError(e)); } }} />
+        <Button kind="outline" icon="dm" label="message" onPress={async () => { try { router.push(`/chat/${await api.startDm(s.provider_id)}`); } catch (e) { toast(friendlyError(e)); } }} />
       ) : null}
       {!mine ? <FollowButton kind="provider" id={s.provider_id} /> : null}
       <ServiceReviews serviceId={s.id} canReview={!mine} />

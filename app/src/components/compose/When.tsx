@@ -1,6 +1,6 @@
-// "when": now, or a time picked on the prototype's calendar tiles and clock dial. Events can also set an end.
+// "when": now, or a day picked on the calendar tiles and a time from the usual ones or a list. Events can also set an end.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T, useToast } from "@/components/ui";
 import { useColors } from "@/lib/theme";
@@ -167,19 +167,22 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
           {editEnd ? <T size={11} weight="semi" color={c.muted} style={{ marginTop: 6, marginLeft: 2 }}>tap a later day above for multi-day events</T> : null}
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 18, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 12 }}>
-        <Dial step={step} arc={endOn ? { from: ((at.getHours() % 12) * 4 + at.getMinutes() / 15) % 48, span: Math.min(48, (value.end!.getTime() - at.getTime()) / (15 * 60000)) } : null}
-          onStep={(s) => { const d = new Date(cur); const pm = d.getHours() >= 12; d.setHours((Math.floor(s / 4) % 12) + (pm ? 12 : 0), (s % 4) * 15, 0, 0); setTime(d); }} />
-        <View style={{ flex: 1, minWidth: 0, alignItems: "flex-start", gap: 10 }}>
-          <Readout text={`${hours % 12 || 12}:${String(mins).padStart(2, "0")}`} onStep={(dir) => setTime(new Date(cur.getTime() + dir * 15 * 60000))} />
-          {endOn ? <T size={12} weight="bold" color={c.muted2} style={{ alignSelf: "center", marginTop: -8, marginBottom: -2 }}>{durText(value.end!.getTime() - at.getTime())}</T> : null}
-          <View style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: 12, backgroundColor: c.grey3 }}>
-            {(["am", "pm"] as const).map((ap) => {
-              const on = (hours >= 12) === (ap === "pm");
-              return <Pressable key={ap} onPress={() => { if (on) return; const d = new Date(cur); d.setHours((hours % 12) + (ap === "pm" ? 12 : 0)); setTime(d); }} style={{ height: 30, paddingHorizontal: 12, borderRadius: 9, backgroundColor: on ? c.card : "transparent", justifyContent: "center" }}><T size={13} weight={on ? "black" : "semi"}>{ap}</T></Pressable>;
-            })}
-          </View>
+      <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 8 }}>
+        {/* the usual times, one tap each */}
+        <View style={{ flexDirection: "row", gap: 5 }}>
+          {[[9, 0], [12, 0], [17, 0], [19, 0], [21, 0]].map(([h, m]) => {
+            const on = hours === h && mins === m;
+            return (
+              <Pressable key={h} accessibilityState={{ selected: on }} onPress={() => { const d = new Date(cur); d.setHours(h, m, 0, 0); setTime(d); }}
+                style={{ flex: 1, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : c.card }}>
+                <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{timeLabel(new Date(2000, 0, 1, h, m))}</T>
+              </Pressable>
+            );
+          })}
         </View>
+        {/* or any time, every 15 minutes, in a list that scrolls */}
+        <TimeList hours={hours} mins={mins} onPick={(h, m) => { const d = new Date(cur); d.setHours(h, m, 0, 0); setTime(d); }} />
+        {endOn ? <T size={12} weight="bold" color={c.muted2} center>{durText(value.end!.getTime() - at.getTime())}</T> : null}
       </View>
       <Pressable onPress={() => {
           // a tick, then the panel folds back up the way it opened before it goes
@@ -193,72 +196,32 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
   );
 }
 
-/** The clock face: drag the hand (15-minute steps) or tap a number. */
-function Dial({ step, onStep, arc }: { step: number; onStep: (s: number) => void; arc: { from: number; span: number } | null }) {
+/** Every time of day in 15-minute steps, from early morning round to the small hours, the picked one in the middle. */
+function TimeList({ hours, mins, onPick }: { hours: number; mins: number; onPick: (h: number, m: number) => void }) {
   const c = useColors();
-  const box = useRef<View>(null);
-  const origin = useRef({ x: 0, y: 0 });
-  const last = useRef(step);
-  last.current = step;
-  const S = 148, R = 56;
-  const toStep = (px: number, py: number) => {
-    const a = (Math.atan2(px - origin.current.x, origin.current.y - py) * 180) / Math.PI;
-    return ((Math.round(((a + 360) % 360) / 7.5) % 48) + 48) % 48;
-  };
-  const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => {
-      const { pageX, pageY } = e.nativeEvent;
-      box.current?.measure((_x, _y, w, h, ox, oy) => { origin.current = { x: ox + w / 2, y: oy + h / 2 }; const s = toStep(pageX, pageY); if (s !== last.current) onStep(s); });
-    },
-    onPanResponderMove: (e) => { const s = toStep(e.nativeEvent.pageX, e.nativeEvent.pageY); if (s !== last.current) onStep(s); },
-  }), [onStep]);
-  const deg = step * 7.5;
-  const hr = Math.floor(step / 4) || 12;
-  const mn = String((step % 4) * 15).padStart(2, "0");
+  const ref = useRef<ScrollView>(null);
+  const ROW = 40;
+  // the day starts at 6 am; after-midnight times come last
+  const slots = useMemo(() => Array.from({ length: 96 }, (_, i) => { const q = (i + 24) % 96; return [Math.floor(q / 4), (q % 4) * 15] as [number, number]; }), []);
+  const idx = slots.findIndex(([h, m]) => h === hours && m === Math.round(mins / 15) * 15 % 60);
+  const placed = useRef(false);
+  useEffect(() => {
+    if (idx < 0) return;
+    const t = setTimeout(() => { ref.current?.scrollTo({ y: Math.max(0, idx * ROW - ROW * 2), animated: placed.current }); placed.current = true; }, 30);
+    return () => clearTimeout(t);
+  }, [idx]);
   return (
-    <View ref={box} {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel="time" {...NO_SCROLL} style={{ width: S, height: S, borderRadius: S / 2, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
-      {arc ? Array.from({ length: Math.max(1, Math.round(arc.span)) }, (_, i) => {
-        const a = (((arc.from + i) % 48) * 7.5 * Math.PI) / 180;
-        return <View key={i} pointerEvents="none" style={{ position: "absolute", left: S / 2 + Math.sin(a) * (S / 2 - 6) - 5, top: S / 2 - Math.cos(a) * (S / 2 - 6) - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: "#e3a0a8" }} />;
-      }) : null}
-      {Array.from({ length: 12 }, (_, i) => {
-        const n = i + 1, a = (n * 30 * Math.PI) / 180;
-        const on = n === hr;
-        return <T key={n} size={12} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted2} style={{ position: "absolute", left: S / 2 + Math.sin(a) * R - 8, top: S / 2 - Math.cos(a) * R - 8, width: 16, textAlign: "center", lineHeight: 16 }}>{n}</T>;
-      })}
-      <View pointerEvents="none" style={{ position: "absolute", left: S / 2, top: S / 2, width: 0, height: 0, transform: [{ rotate: `${deg}deg` }], zIndex: 2 }}>
-        <View style={{ position: "absolute", left: -5, bottom: 0, width: 10, height: 46, backgroundColor: c.ink, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
-        <View style={{ position: "absolute", left: -16, top: -71, width: 32, height: 32, borderRadius: 16, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", shadowColor: "#28140a", shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
-          <View style={{ transform: [{ rotate: `${-deg}deg` }], alignItems: "center", justifyContent: "center", width: 32, height: 32 }}>
-            <T size={13} weight="black" color={c.bg} style={{ lineHeight: 15 }}>{hr}</T>
-            <View style={{ position: "absolute", right: -9, bottom: -7, width: 21, height: 21, borderRadius: 11, borderWidth: 2, borderColor: c.ink, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={9} weight="black" style={{ lineHeight: 10 }}>{mn}</T></View>
-          </View>
-        </View>
-      </View>
-      <View pointerEvents="none" style={{ position: "absolute", left: S / 2 - 7, top: S / 2 - 7, width: 14, height: 14, borderRadius: 7, borderWidth: 4, borderColor: c.ink, backgroundColor: c.bg, zIndex: 5 }} />
-    </View>
-  );
-}
-
-/** The big time: drag it up or down (or tap the chevrons) to move by 15 minutes. */
-function Readout({ text, onStep }: { text: string; onStep: (dir: 1 | -1) => void }) {
-  const c = useColors();
-  const acc = useRef(0);
-  const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 3,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: () => { acc.current = 0; },
-    onPanResponderMove: (_, g) => { const n = Math.trunc(-g.dy / 14); while (acc.current < n) { acc.current++; onStep(1); } while (acc.current > n) { acc.current--; onStep(-1); } },
-  }), [onStep]);
-  return (
-    <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`time ${text}, drag up or down`} {...NO_SCROLL} style={{ alignItems: "center", gap: 2, marginVertical: -4, paddingHorizontal: 6, paddingVertical: 2 }}>
-      <Pressable accessibilityLabel="Later" hitSlop={6} onPress={() => onStep(1)}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.grey2} stroke={2.6} /></View></Pressable>
-      <Animated.Text style={{ fontFamily: "Outfit_700Bold", fontSize: 34, lineHeight: 36, color: c.ink, fontVariant: ["tabular-nums"], }}>{text}</Animated.Text>
-      <Pressable accessibilityLabel="Earlier" hitSlop={6} onPress={() => onStep(-1)}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.grey2} stroke={2.6} /></View></Pressable>
+    <View style={{ height: ROW * 5, borderRadius: 12, backgroundColor: c.card, overflow: "hidden" }}>
+      <ScrollView ref={ref} nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ overscrollBehavior: "contain" } as object}>
+        {slots.map(([h, m], i) => {
+          const on = i === idx;
+          return (
+            <Pressable key={i} accessibilityState={{ selected: on }} onPress={() => onPick(h, m)} style={({ pressed }) => ({ height: ROW, marginHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : pressed ? c.press : "transparent" })}>
+              <T size={15} weight={on ? "black" : "semi"} color={on ? c.bg : m ? c.muted2 : c.ink}>{timeLabel(new Date(2000, 0, 1, h, m))}</T>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
