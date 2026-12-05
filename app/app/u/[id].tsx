@@ -75,7 +75,7 @@ export default function ProfileScreen() {
   };
   const pk = peek.data ?? {};
   const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = (pk.events ?? []).filter((e) => new Date(e.starts_at).getTime() < Date.now()), pos = pk.positions ?? [];   // only ones that have happened, and you both said going
-  const pills = [u.class_year ? `class of '${String(u.class_year).slice(2)}` : null, u.major, u.pronouns, u.hometown ? "from " + u.hometown : null].filter(Boolean) as string[];
+  const pills = [u.class_year ? (((u as any).role === "alum" ? "alum · " : ((u as any).grad_status === "grad" ? "grad student · " : "")) + `class of '${String(u.class_year).slice(2)}`) : null, u.major, u.pronouns, u.hometown ? "from " + u.hometown : null].filter(Boolean) as string[];
   const mutualLine = [mf.length ? `${mf.length} friend${mf.length > 1 ? "s" : ""}` : "", mo.length ? `${mo.length} org${mo.length > 1 ? "s" : ""}` : "", mc.length ? `${mc.length} class${mc.length > 1 ? "es" : ""}` : ""].filter(Boolean).join(" · ");
   const stats = [
     pk.tasks ? { icon: "star" as const, top: `${pk.tasks} task${pk.tasks > 1 ? "s" : ""} done`, sub: pk.would_again != null ? `${pk.would_again}% would ask again` : "on rally" } : null,

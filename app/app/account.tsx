@@ -219,8 +219,8 @@ export default function Account() {
 
         <View style={{ height: 1, backgroundColor: c.div }} />
         <View style={{ gap: 6 }}>
-          <Field label="personal email · for after you graduate" value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
-          <T size={12} color={c.muted2} asis>you sign in with {(p as any).school_email ?? "your school email"}, which your school shuts off after graduation. this one keeps your account, and is only ever used to sign you in.</T>
+          <Field label="personal email · so you keep rally after you graduate" value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
+          <T size={12} color={c.muted2} asis>you sign in with {(p as any).school_email ?? "your school email"}, which your school shuts off after graduation. when you graduate, this is how you sign in and move into your school's alumni space with your friends and orgs. nobody else sees it, and it's only ever used to sign you in.</T>
         </View>
       </View>
 

@@ -153,7 +153,7 @@ export async function suggestions() {
   // classmates you're not friends with yet; ranks people with a photo first
   const me_ = await uid();
   const fr = new Set((await friends()).map((f) => f.id));
-  const rows = check(await supabase.from("profile_cards").select(card + ", class_year, major").neq("id", me_).limit(40)) as any[];
+  const rows = check(await supabase.from("profile_cards").select(card + ", class_year, major").neq("id", me_).eq("role", "student").limit(40)) as any[];   // alumni aren't suggested to students
   return rows.filter((r) => !fr.has(r.id)).sort((a, b) => Number(!!b.avatar_path) - Number(!!a.avatar_path)).slice(0, 12);
 }
 
@@ -1303,6 +1303,7 @@ export const revokeNews = async (orgId: string) => check(await supabase.rpc("rev
 export const restoreNews = async (orgId: string) => check(await supabase.rpc("restore_news", { o: orgId }));
 // ---------- the team: admins, and moderators (the mod tools for one school) ----------
 export const myRole = async () => ((await supabase.rpc("my_role")).data ?? null) as "admin" | "mod" | "admin_2fa" | "mod_2fa" | null;
+export const myGraduation = async (answer: string, y?: number, m?: number) => check(await supabase.rpc("my_graduation", { answer, y: y ?? null, m: m ?? null }));
 export const setPotwTheme = async (t: string) => check(await supabase.rpc("set_potw_theme", { t }));
 export type AutomodItem = { id: number; kind: string; target_id: string; status: "hidden" | "review" | "alert"; categories: string[] | null; score: number | null; body: string | null; images: string[]; at: string; author: string | null; author_id: string | null };
 export const automodRecent = async () => ((check(await supabase.rpc("automod_recent", { lim: 80 })) ?? []) as AutomodItem[]);

@@ -30,7 +30,7 @@ persistCache(qc);
 // pages anyone can open on the website without an account
 const PUBLIC = new Set(["e", "o", "v", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "for-businesses", "safety", "about", "contact"]);
 
-const SIDE_PAGES = ["account", "admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]"];
+const SIDE_PAGES = ["account", "admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "graduating", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]"];
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
 
 function Gate() {

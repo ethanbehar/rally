@@ -136,6 +136,7 @@ export default function Settings() {
         { icon: "pin", title: "location & close friends", sub: "who sees where you are: " + whereSub, onPress: () => setOpen("where") },
         { icon: "eye", title: "privacy", sub: "what people see · blocked · hidden", onPress: () => setOpen("privacy") },
         { icon: "smile", title: "appearance", sub: themePref === "system" ? "matches your phone" : themePref + " mode", onPress: () => setOpen("look") },
+        ...((p as any).role === "alum" ? [] : [{ icon: "cap" as const, title: "graduating", sub: (p as any).grad_status === "grad" ? "staying for grad school" : (p as any).grad_status === "away" ? "taking time off" : (p as any).grad_status === "graduating" ? "graduating this semester" : p.class_year ? `${(p as any).grad_month === 12 ? "december" : "may"} ${p.class_year}` : "set when you graduate", onPress: () => router.push("/graduating" as never) }]),
       ]} />
 
       <Group label="yours" rows={[

@@ -55,6 +55,7 @@ export default function Home() {
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [gradDone, setGradDone] = useState(false);
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
   const town = useScope() === "town";   // the town side: same page, the town's banner and feed
@@ -339,6 +340,26 @@ export default function Home() {
             <View style={{ flex: 1, backgroundColor: "#f6b3bc" }} /><View style={{ flex: 1, backgroundColor: "#8fdcec" }} />
           </View>
         </View>
+        {/* the graduation check-in: once in the fall and once in the spring, "still finishing then?" */}
+        {(() => {
+          const p = me.data as any;
+          if (!p || town || p.role !== "student" || !p.class_year || p.incoming || ["away", "graduating"].includes(p.grad_status) || gradDone) return null;
+          const now = new Date(), y = now.getFullYear();
+          const since = now >= new Date(y, 7, 15) ? new Date(y, 7, 15) : now >= new Date(y, 0, 15) ? new Date(y, 0, 15) : new Date(y - 1, 7, 15);
+          if (p.grad_checked_at && new Date(p.grad_checked_at) >= since) return null;
+          if (Date.now() - new Date(p.created_at).getTime() < 30 * 864e5) return null;   // they just told us
+          const term = `${p.grad_month === 12 ? "december" : "may"} ${p.class_year}`;
+          return (
+            <View style={{ margin: 6, padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+              <Row gap={10}><View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={16} color={c.ink} /></View>
+                <View style={{ flex: 1 }}><T size={15} weight="black">graduation check-in</T><T size={12.5} color={c.muted2}>still finishing in {term}?</T></View></Row>
+              <Row gap={8}>
+                <Button small kind="soft" label="change it" style={{ flex: 1 }} onPress={() => router.push("/graduating" as never)} />
+                <Button small label="yep, that's right" style={{ flex: 1.4 }} onPress={async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } }} />
+              </Row>
+            </View>
+          );
+        })()}
         {me.data?.incoming ? (
           <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: 20, backgroundColor: pressed ? c.press : c.blue, gap: 6 })}>
             <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>
