@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ErrorsPanel } from "@/components/ErrorsPanel";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { UsagePanel } from "@/components/UsagePanel";
 import { ContentPanel } from "@/components/ContentPanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
-import { useIsAdmin, useModOrgs, useModQueue } from "@/hooks/data";
+import { useIsAdmin, useModOrgs, useModQueue, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import * as ImagePicker from "expo-image-picker";
@@ -34,7 +34,7 @@ export default function Admin() {
   const isMod = role.data === "mod";   // the mod tools for one school; everything else here is for admins
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" || tabIn === "potw" || tabIn === "drop" || tabIn === "content" ? (tabIn as never) : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming"].includes(tabIn) ? (tabIn as never) : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -45,6 +45,7 @@ export default function Admin() {
   const [asCat, setAsCat] = useState<Record<string, string>>({});
   const openNews = (news.data?.requests ?? []).filter((r) => r.open).length;
   const queue = useModQueue();
+  const school = useSchool();
   const orgs = useModOrgs();
   if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty title="admins and moderators only" /></Screen>;
@@ -57,10 +58,8 @@ export default function Admin() {
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
   return (
-    <Screen title={isMod ? "moderator" : "admin"}>
+    <Screen title={isMod ? "moderator" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
       {isMod ? <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access and RA requests. everything here stays inside your school.</T></View> : null}
-      {isMod ? null : <Button kind="soft" icon="addfriend" label="let someone in without a school email" onPress={() => setAllowOpen(true)} />}
-      {isMod ? null : <Button kind="soft" icon="star" label="quests · make, edit and end them" onPress={() => router.push("/quest-admin" as never)} />}
       <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
         <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
         <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
@@ -72,22 +71,43 @@ export default function Admin() {
           </Row>
         ))}
       </Sheet>
-      <Button kind="soft" icon="camera" label="set the school's banner photo" onPress={async () => {
-        try {
-          const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
-          if (r.canceled) return;
-          await api.setSchoolBanner(await uploadImage("media", r.assets[0].uri, "banners"));
-          qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated · it shows behind the campus and home headers");
-        } catch (e) { toast(friendlyError(e)); }
-      }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-        {([["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["drop", "daily drop"], ["content", "content"],
-          ...(isMod ? [] : [["potw", "photo of the week"], ["usage", "usage"], ["schools", "schools"], ["team", "team"], ["incoming", "incoming"], ["errors", "errors"]])] as [typeof tab, string][]).map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", backgroundColor: tab === k ? c.ink : c.soft }}>
-            <T size={13.5} weight="bold" color={tab === k ? c.bg : c.ink}>{label}</T>
-          </Pressable>
-        ))}
-      </ScrollView>
+      {/* two levels: four sections along the top (with how much is waiting), then the pages inside the one you're in */}
+      {(() => {
+        const inbox = reports.length + (orgs.data?.length ?? 0) + openNews + (ras.data?.length ?? 0);
+        const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
+          { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["reports", "reports", reports.length], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
+          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ...(isMod ? [] : [["potw", "photo of the week"] as [typeof tab, string]])] },
+          ...(isMod ? [] : [
+            { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: [["usage", "usage"], ["errors", "errors"]] as [typeof tab, string][] },
+            { k: "school", label: "school", icon: "cap" as IconName, tabs: [["tools", "tools"], ["team", "team"], ["schools", "new schools"]] as [typeof tab, string][] },
+          ]),
+        ];
+        const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === tab)) ?? SECTIONS[0];
+        return (
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: c.soft }}>
+              {SECTIONS.map((x) => {
+                const on = x.k === cur.k;
+                return (
+                  <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.tabs[0][0])} style={{ flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", ...(on ? { shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}) }}>
+                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color="#fffdf6" style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
+                    <T size={11.5} weight="bold" color={on ? c.ink : c.muted2}>{x.label}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {cur.tabs.length > 1 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 18 }}>
+                {cur.tabs.map(([k, label, n]) => (
+                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ height: 32, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: tab === k ? c.ink : "transparent" }}>
+                    <T size={14} weight="bold" color={tab === k ? c.ink : c.muted2}>{label}{n ? <T size={12} weight="black" color={c.roseInk}>{"  " + n}</T> : null}</T>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
+        );
+      })()}
       {tab === "team" ? (
         <>
           <T size={13} color={c.muted2}>admins can do everything, at every school. moderators get reports, new orgs, news access and RA requests for their own school only.</T>
@@ -110,7 +130,28 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "usage" ? <UsagePanel onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "tools" ? (
+        <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+          {([
+            ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
+            ["camera", "school banner photo", "behind the home and campus headers when there's no photo of the week", async () => {
+              try {
+                const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
+                if (r.canceled) return;
+                await api.setSchoolBanner(await uploadImage("media", r.assets[0].uri, "banners"));
+                qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated");
+              } catch (e) { toast(friendlyError(e)); }
+            }],
+            ["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)],
+          ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (
+            <Pressable key={title} onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2}>{sub}</T></View>
+              <Icon name="chevron" size={13} color={c.muted} />
+            </Pressable>
+          ))}
+        </View>
+      ) : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>

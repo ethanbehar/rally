@@ -1380,6 +1380,17 @@ export type Overview = {
   kinds: Record<"in_an_org" | "officers" | "has_friends" | "shares_location" | "did_task", number | null>; regulars: Record<"once" | "few" | "often" | "daily", number>;
   when: { d: number; h: number; n: number }[]; funnel: Record<"signed_up" | "set_up" | "joined_org" | "went_to_event" | "messaged", number>;
 };
+export type DeepNumbers = {
+  dau: number; wau: number; mau: number; session_min: number | null; screens_per_session: number | null; sessions_per_person: number | null;
+  new_vs_back: { day: string; new: number; back: number }[];
+  cohorts: { week: string; size: number; w1: number | null; w2: number | null; w3: number | null; w4: number | null }[];
+  growth: { week: string; total: number }[];
+  made: { day: string; messages: number; events: number; tasks: number; posts: number; comments: number }[];
+  orgs: { id: string; name: string; messages: number; joined: number; events: number }[];
+  notes: { kind: string; sent: number; read_pct: number }[];
+  versions: { k: string; n: number }[];
+};
+export const analyticsDeep = async (days: number, school: string | null) => check(await supabase.rpc("analytics_deep", { days, school })) as DeepNumbers;
 export const analyticsOverview = async (days: number, school: string | null) => check(await supabase.rpc("analytics_overview", { days, school })) as Overview;
 export type ErrorGroup = { fp: string; message: string; count: number; people: number; first: string; last: string; today: number; fatal: boolean; platforms: string[] | null; version: string | null; screen: string | null; stack: string | null; resolved_at: string | null; note: string | null; status: "new" | "open" | "back" | "fixed"; since_fix: number; trend: number[] };
 export const errorsOverview = async (days: number) => check(await supabase.rpc("errors_overview", { days })) as { errors: ErrorGroup[]; people_hit: number; people_active: number };

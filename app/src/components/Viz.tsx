@@ -188,3 +188,41 @@ export function Sub({ children }: { children: string }) {
   const c = useColors();
   return <T size={12} weight="bold" color={c.muted2} style={{ marginTop: 4 }}>{children}</T>;
 }
+
+/** Two series stacked in each column (new people under returning ones). */
+export function Stacked({ rows, labels, height = 84 }: { rows: { a: number; b: number }[]; labels?: string[]; height?: number }) {
+  const c = useColors();
+  const max = Math.max(1, ...rows.map((r) => r.a + r.b));
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ height, flexDirection: "row", alignItems: "flex-end", gap: 2 }}>
+        {rows.map((r, i) => (
+          <View key={i} style={{ flex: 1, height: Math.max(2, ((r.a + r.b) / max) * height), borderRadius: 3, overflow: "hidden", backgroundColor: c.grey1 }}>
+            <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${((r.a) / Math.max(1, r.a + r.b)) * 100}%`, backgroundColor: c.ink }} />
+          </View>
+        ))}
+      </View>
+      {labels ? <Row style={{ justifyContent: "space-between" }}><T size={10.5} color={c.muted2}>{labels[0]}</T><T size={10.5} color={c.muted2}>{labels[labels.length - 1]}</T></Row> : null}
+    </View>
+  );
+}
+
+/** A grid of shares: rows are groups, columns are steps; darker is a bigger share. */
+export function Grid({ rows, cols }: { rows: { label: string; sub?: string; cells: (number | null)[] }[]; cols: string[] }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 3 }}>
+      <Row gap={3}><View style={{ flex: 1.4 }} />{cols.map((k) => <T key={k} size={10.5} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{k}</T>)}</Row>
+      {rows.map((r) => (
+        <Row key={r.label} gap={3}>
+          <View style={{ flex: 1.4 }}><T size={12} weight="bold" lines={1}>{r.label}</T>{r.sub ? <T size={10.5} color={c.muted2}>{r.sub}</T> : null}</View>
+          {r.cells.map((v, i) => (
+            <View key={i} style={{ flex: 1, height: 30, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: v == null ? "transparent" : `rgba(78,68,64,${0.08 + (v / 100) * 0.8})`, borderWidth: v == null ? 1 : 0, borderColor: c.div, borderStyle: "dashed" }}>
+              <T size={11.5} weight="black" color={v != null && v >= 50 ? "#fffdf6" : c.ink}>{v == null ? "" : `${v}%`}</T>
+            </View>
+          ))}
+        </Row>
+      ))}
+    </View>
+  );
+}
