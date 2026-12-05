@@ -15,7 +15,7 @@ export default function JoinGroup() {
   }, [code]);
   return (
     <Screen title="group chat">
-      {err ? <View style={{ gap: 12 }}><Empty title="couldn't join" sub={err} /><Button kind="soft" label="go to social" onPress={() => router.replace("/social")} /></View> : <Loading />}
+      {err ? <View style={{ gap: 12 }}><Empty title="couldn't join" sub={err} /><Button kind="soft" label="go to people" onPress={() => router.replace("/social")} /></View> : <Loading />}
     </Screen>
   );
 }

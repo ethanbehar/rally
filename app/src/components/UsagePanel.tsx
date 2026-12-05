@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { type IconName } from "@/components/Icon";
 import { Empty, Loading, Row, Segmented, T } from "@/components/ui";
-import { Bars, Columns, Funnel, Heat, Meter, Panel, Split, Stat } from "@/components/Viz";
+import { Bars, Columns, Funnel, Heat, Panel, Shares, Split, Stat, StatGrid, Sub } from "@/components/Viz";
 import { AppMap } from "@/components/AppMap";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
@@ -27,7 +27,7 @@ export function UsagePanel() {
   const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" as const });
   const range = days === "1" ? "today" : `last ${days} days`;
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 10 }}>
       <Segmented options={[["1", "today"], ["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} value={days} onChange={setDays} />
       {d?.schools && d.schools.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -35,53 +35,51 @@ export function UsagePanel() {
           {d.schools.map((s) => <Pressable key={s.id} onPress={() => setSchool(s.id)} style={chip(school === s.id)}><T size={13} weight="bold" asis color={school === s.id ? c.bg : c.ink}>{s.name}</T></Pressable>)}
         </ScrollView>
       ) : null}
-      {q.isLoading ? <Loading /> : !d ? <Empty title="no numbers yet" sub="they show up as people use rally" /> : (
+      {q.isLoading ? <Loading /> : !d ? <Empty title="no numbers yet" sub="they show up as people use rally" /> : (() => {
+        // a habit: on an average day, what share of this period's people opened rally
+        const avgDay = d.daily.length ? d.daily.reduce((a, x) => a + x.people, 0) / d.daily.length : 0;
+        const habit = d.people && days !== "1" ? Math.round((avgDay / d.people) * 100) : null;
+        const pctOfActive = (n: number) => Math.round((n / Math.max(1, d.people)) * 100);
+        return (
         <>
-          <Row gap={8}>
-            <Stat n={d.people} before={d.people_before} label="people used it" />
-            <Stat n={d.today} label="today" sub={`${d.sessions} visits ${range}`} />
-          </Row>
-          <Row gap={8}>
-            <Stat n={d.signups} before={d.signups_before} label="new sign-ups" />
-            <Stat n={d.came_back_pct} suffix="%" label="came back" sub="of last period's people" />
-            <Stat n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />
-          </Row>
+          {/* the numbers that say whether it's working, all in one card */}
+          <StatGrid per={3}>{[
+            <Stat key="a" bare n={d.people} before={d.people_before} label="active people" sub={range} />,
+            <Stat key="b" bare n={d.today} label="active today" sub={`${d.sessions} visits`} />,
+            <Stat key="c" bare n={d.signups} before={d.signups_before} label="new sign-ups" sub={range} />,
+            <Stat key="d" bare n={d.came_back_pct} suffix="%" label="came back" sub="from last period" />,
+            <Stat key="e" bare n={habit} suffix="%" label="daily habit" sub="of them, any day" />,
+            <Stat key="f" bare n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />,
+          ]}</StatGrid>
 
-          <Panel title="where people go" sub={`the app as a phone: share of active people who opened each part, ${range}`}>
-            <AppMap features={d.features} people={d.people} />
-          </Panel>
-
-          <Panel title="people each day" sub={range}>
+          <Panel title="active people each day" sub={range}>
             {d.daily.length ? <Columns values={d.daily.map((x) => x.people)} labels={[d.daily[0].day, d.daily[d.daily.length - 1].day].map((x) => new Date(x + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase())} /> : <T size={13} color={c.muted2}>nothing yet</T>}
           </Panel>
 
-          <Panel title="what people use" sub="share of people who opened each part of the app">
-            {d.features.length ? <Bars total={d.people} rows={d.features.filter((f) => f.name !== "other").slice(0, 12).map((f) => ({ label: f.name, value: f.people, icon: FEATURE_ICON[f.name] ?? "more", note: f.before ? `${f.views} views · ${f.people >= f.before ? "up" : "down"} from ${f.before} people before` : `${f.views} views` }))} /> : <T size={13} color={c.muted2}>nothing yet</T>}
-          </Panel>
-
-          <Panel title="what people did" sub="from what actually happened, not just taps">
-            <Bars rows={d.actions.filter((a) => a.count > 0).sort((a, b) => b.people - a.people).map((a) => ({ label: a.name, value: a.people, icon: ACTION_ICON[a.name] ?? "star", note: `${a.count} times` }))} total={d.people} />
-          </Panel>
-
-          <Panel title="how far people get" sub="everyone who's signed up, all time">
+          <Panel title="how far people get" sub="everyone who's signed up, all time · share of sign-ups">
             <Funnel steps={[{ label: "signed up", n: d.funnel.signed_up }, { label: "finished setup", n: d.funnel.set_up }, { label: "joined an org", n: d.funnel.joined_org }, { label: "went to an event", n: d.funnel.went_to_event }, { label: "sent a message", n: d.funnel.messaged }]} />
           </Panel>
 
+          <Panel title="where people go" sub={`share of active people who opened each part, ${range}`}>
+            <AppMap features={d.features} people={d.people} />
+          </Panel>
+
+          <Panel title="what people did" sub="real actions, not taps · people who did it">
+            {d.actions.some((a) => a.count > 0)
+              ? <Bars rows={d.actions.filter((a) => a.count > 0).sort((a, b) => b.people - a.people).map((a) => ({ label: a.name, value: a.people, icon: ACTION_ICON[a.name] ?? "star" }))} total={d.people} />
+              : <T size={13} color={c.muted2}>nothing yet</T>}
+          </Panel>
+
           <Panel title="who's using it" sub={`the ${d.people} people active ${range}`}>
-            <T size={12.5} weight="bold" color={c.muted2}>class year</T>
-            <Split parts={d.years.map((y) => ({ label: y.k === "not set" ? "not set" : `'${y.k.slice(2)}`, value: y.n }))} />
-            <T size={12.5} weight="bold" color={c.muted2}>how often they come</T>
-            <Split parts={[{ label: "once", value: d.regulars.once }, { label: "2–3 visits", value: d.regulars.few }, { label: "4–9", value: d.regulars.often }, { label: "10+", value: d.regulars.daily }]} />
-            <T size={12.5} weight="bold" color={c.muted2}>on</T>
+            <Sub>what they've done on rally</Sub>
+            <Shares rows={[{ label: "in an org", pct: d.kinds.in_an_org }, { label: "run an org", pct: d.kinds.officers }, { label: "have a friend here", pct: d.kinds.has_friends }, { label: "share where they are", pct: d.kinds.shares_location }, { label: "posted or did a task", pct: d.kinds.did_task }]} />
+            <Sub>how often they come</Sub>
+            <Split parts={[{ label: "once", value: d.regulars.once }, { label: "2–3 visits", value: d.regulars.few }, { label: "4–9 visits", value: d.regulars.often }, { label: "10+ visits", value: d.regulars.daily }]} />
+            <Sub>class year</Sub>
+            <Split parts={d.years.map((y) => ({ label: y.k === "not set" ? "not set" : `class of '${y.k.slice(2)}`, value: y.n }))} />
+            <Sub>on</Sub>
             <Split parts={d.platforms.map((p) => ({ label: p.k === "ios" ? "iphone app" : p.k === "android" ? "android" : p.k === "web" ? "web / home screen" : p.k, value: p.n }))} />
-            <View style={{ gap: 10, marginTop: 4 }}>
-              <Meter pct={d.kinds.in_an_org} label="are in an org" />
-              <Meter pct={d.kinds.officers} label="run an org" />
-              <Meter pct={d.kinds.has_friends} label="have a friend on rally" />
-              <Meter pct={d.kinds.shares_location} label="share where they are" />
-              <Meter pct={d.kinds.did_task} label="posted or did a task" />
-            </View>
-            {d.majors.length ? <><T size={12.5} weight="bold" color={c.muted2}>top majors</T><Bars rows={d.majors.map((m) => ({ label: m.k, value: m.n }))} total={d.people} /></> : null}
+            {d.majors.length ? <><Sub>top majors</Sub><Shares rows={d.majors.map((m) => ({ label: m.k, pct: pctOfActive(m.n) }))} /></> : null}
           </Panel>
 
           <Panel title="when people use it" sub="visits by day and hour, new york time">
@@ -89,20 +87,21 @@ export function UsagePanel() {
           </Panel>
 
           {!school && d.schools.length ? (
-            <Panel title="by school">
-              <Bars rows={[...d.schools].sort((a, b) => b.active - a.active).map((s) => ({ label: s.name, value: s.active, note: `${s.users} accounts · ${s.orgs} orgs on rally` }))} />
+            <Panel title="by school" sub="active people">
+              <Bars rows={[...d.schools].sort((a, b) => b.active - a.active).map((s) => ({ label: s.name, value: s.active }))} />
             </Panel>
           ) : null}
 
           {d.searches.length ? (
             <Panel title="what people search for" sub="things to add if nothing comes up">
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {d.searches.map((s) => <View key={s.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft }}><T size={13} weight="bold" asis>{s.q}</T><T size={12} color={c.muted2}>{s.count}</T></View>)}
+                {d.searches.map((s) => <View key={s.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{s.q}</T><T size={11.5} color={c.muted2}>{s.count}</T></View>)}
               </View>
             </Panel>
           ) : null}
         </>
-      )}
+        );
+      })()}
     </View>
   );
 }

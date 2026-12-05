@@ -1,39 +1,68 @@
-// Small charts for the numbers pages: built from plain views so they look like the rest of the app.
+// Small charts for the numbers pages: built from plain views so they look like the rest of the app. One colour
+// only (the app's ink, at different strengths), tight rows, and the number always written out beside its bar.
 import { View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
 import { useColors } from "@/lib/theme";
 
-export const SERIES = ["#C98E8E", "#7FA7B2", "#D9B26A", "#9C8FC0", "#8FB08A", "#B98F72", "#A8A29A"];
+/** Kept for older callers: shades of the one ink colour, strongest first. */
+export const SERIES = ["#4E4440", "#7C7069", "#A3968C", "#C4B8AD", "#DDD3C8", "#8A7E76", "#B4A89E"];
 
-/** A big number with what it is and how it moved. */
-export function Stat({ n, label, before, sub, suffix = "" }: { n: number | string | null | undefined; label: string; before?: number | null; sub?: string; suffix?: string }) {
+const pctOf = (v: number, total: number) => Math.round((v / Math.max(1, total)) * 100);
+
+/** Up or down against the period before, in the ink colour (no red or green). */
+export function Change({ now, before }: { now: number | null | undefined; before: number | null | undefined }) {
   const c = useColors();
-  const num = typeof n === "number" ? n : null;
-  const change = num != null && before != null && before > 0 ? Math.round(((num - before) / before) * 100) : null;
+  if (now == null || !before) return null;
+  const ch = Math.round(((now - before) / before) * 100);
   return (
-    <View style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 2 }}>
-      <T size={24} weight="display">{n == null ? "–" : `${n}${suffix}`}</T>
-      <T size={12.5} weight="bold" lines={1}>{label}</T>
-      {change != null ? (
-        <Row gap={3}>
-          <View style={{ transform: [{ rotate: change >= 0 ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={change >= 0 ? "#4E9A6B" : c.roseInk} stroke={3} /></View>
-          <T size={11.5} weight="bold" color={change >= 0 ? "#4E9A6B" : c.roseInk}>{Math.abs(change)}% vs before</T>
-        </Row>
-      ) : sub ? <T size={11.5} color={c.muted2} lines={1}>{sub}</T> : null}
+    <Row gap={2}>
+      <View style={{ transform: [{ rotate: ch >= 0 ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={9} color={ch >= 0 ? c.ink : c.muted2} stroke={3} /></View>
+      <T size={11} weight="bold" color={ch >= 0 ? c.ink : c.muted2}>{Math.abs(ch)}%</T>
+    </Row>
+  );
+}
+
+/** A big number with what it is and how it moved: one cell of a StatGrid. */
+export function Stat({ n, label, before, sub, suffix = "", bare }: { n: number | string | null | undefined; label: string; before?: number | null; sub?: string; suffix?: string; /** inside a StatGrid: no card of its own */ bare?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={[{ flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 12, gap: 1 }, bare ? null : { borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }]}>
+      <Row gap={6} style={{ alignItems: "baseline" }}>
+        <T size={22} weight="display">{n == null ? "–" : `${n}${suffix}`}</T>
+        <Change now={typeof n === "number" ? n : null} before={before} />
+      </Row>
+      <T size={12} weight="bold" lines={1}>{label}</T>
+      {sub ? <T size={11} color={c.muted2} lines={1}>{sub}</T> : null}
+    </View>
+  );
+}
+
+/** Stats in rows of `per`, in one card, split by hairlines. */
+export function StatGrid({ children, per = 3 }: { children: React.ReactNode[]; per?: number }) {
+  const c = useColors();
+  const rows: React.ReactNode[][] = [];
+  children.forEach((ch, i) => { if (i % per === 0) rows.push([]); rows[rows.length - 1].push(ch); });
+  return (
+    <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      {rows.map((r, i) => (
+        <View key={i} style={{ flexDirection: "row", borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+          {r.map((x, j) => <View key={j} style={{ flex: 1, minWidth: 0, borderLeftWidth: j ? 1 : 0, borderLeftColor: c.div }}>{x}</View>)}
+        </View>
+      ))}
     </View>
   );
 }
 
 /** Columns over time, with the last one picked out. */
-export function Columns({ values, labels, height = 110, color }: { values: number[]; labels?: string[]; height?: number; color?: string }) {
+export function Columns({ values, labels, height = 84, color }: { values: number[]; labels?: string[]; height?: number; color?: string }) {
   const c = useColors();
   const max = Math.max(1, ...values);
   return (
     <View style={{ gap: 4 }}>
-      <View style={{ height, flexDirection: "row", alignItems: "flex-end", gap: 3 }}>
+      <View style={{ height, flexDirection: "row", alignItems: "flex-end", gap: 2 }}>
         {values.map((v, i) => (
-          <View key={i} style={{ flex: 1, height: Math.max(2, (v / max) * height), borderRadius: 4, backgroundColor: color ?? (i === values.length - 1 ? c.ink : c.line) }} />
+          <View key={i} style={{ flex: 1, height: Math.max(2, (v / max) * height), borderRadius: 3, backgroundColor: color ?? (i === values.length - 1 ? c.ink : c.grey1) }} />
         ))}
       </View>
       {labels ? (
@@ -46,59 +75,55 @@ export function Columns({ values, labels, height = 110, color }: { values: numbe
   );
 }
 
-/** Ranked bars with an icon, a count and the share. */
-export function Bars({ rows, max: maxIn, total }: { rows: { label: string; value: number; icon?: IconName; note?: string; color?: string }[]; max?: number; total?: number }) {
+/** Ranked rows, one line each: name, a thin bar, the count, the share. */
+export function Bars({ rows, max: maxIn, total }: { rows: { label: string; value: number; icon?: IconName; note?: string; before?: number; color?: string }[]; max?: number; total?: number }) {
   const c = useColors();
   const max = maxIn ?? Math.max(1, ...rows.map((r) => r.value));
   return (
-    <View style={{ gap: 9 }}>
+    <View>
       {rows.map((r, i) => (
-        <View key={r.label + i} style={{ gap: 4 }}>
-          <Row gap={8}>
-            {r.icon ? <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={r.icon} size={14} color={c.ink} /></View> : null}
-            <T size={13.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.label}</T>
-            <T size={12.5} weight="black">{r.value}</T>
-            {total ? <T size={12} color={c.muted2} style={{ width: 38, textAlign: "right" }}>{Math.round((r.value / Math.max(1, total)) * 100)}%</T> : null}
-          </Row>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden", marginLeft: r.icon ? 34 : 0 }}>
-            <View style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, height: 8, borderRadius: 4, backgroundColor: r.color ?? SERIES[i % SERIES.length] }} />
+        <Row key={r.label + i} gap={8} style={{ height: 30 }}>
+          {r.icon ? <Icon name={r.icon} size={14} color={c.muted2} /> : null}
+          <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.label}</T>
+          {r.before != null ? <Change now={r.value} before={r.before} /> : null}
+          <View style={{ width: "28%", height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}>
+            <View style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: c.ink }} />
           </View>
-          {r.note ? <T size={11.5} color={c.muted2} style={{ marginLeft: r.icon ? 34 : 0 }}>{r.note}</T> : null}
-        </View>
+          <T size={12.5} weight="black" style={{ width: 34, textAlign: "right" }}>{r.value}</T>
+          {total ? <T size={12} color={c.muted2} style={{ width: 34, textAlign: "right" }}>{pctOf(r.value, total)}%</T> : null}
+        </Row>
       ))}
     </View>
   );
 }
 
-/** One bar split into shares, with a legend. */
+/** Shares of one whole, as rows (no coloured legend to decode). */
 export function Split({ parts }: { parts: { label: string; value: number }[] }) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  return <Shares rows={parts.filter((p) => p.value > 0).map((p) => ({ label: p.label, pct: pctOf(p.value, total) }))} />;
+}
+
+/** Rows of percentages: "62% are in an org". */
+export function Shares({ rows }: { rows: { label: string; pct: number | null | undefined }[] }) {
   const c = useColors();
-  const total = Math.max(1, parts.reduce((a, p) => a + p.value, 0));
-  const shown = parts.filter((p) => p.value > 0);
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ height: 14, borderRadius: 7, flexDirection: "row", overflow: "hidden", backgroundColor: c.soft }}>
-        {shown.map((p, i) => <View key={p.label} style={{ flex: p.value, backgroundColor: SERIES[i % SERIES.length], marginLeft: i ? 2 : 0 }} />)}
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 4 }}>
-        {shown.map((p, i) => (
-          <Row key={p.label} gap={5}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SERIES[i % SERIES.length] }} /><T size={12} weight="semi" asis>{p.label}</T><T size={12} color={c.muted2}>{Math.round((p.value / total) * 100)}%</T></Row>
-        ))}
-      </View>
+    <View>
+      {rows.map((r) => (
+        <Row key={r.label} gap={8} style={{ height: 28 }}>
+          <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.label}</T>
+          <View style={{ width: "34%", height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}>
+            <View style={{ width: `${Math.min(100, Math.max(r.pct ? 2 : 0, r.pct ?? 0))}%`, height: 6, borderRadius: 3, backgroundColor: c.ink }} />
+          </View>
+          <T size={12.5} weight="black" style={{ width: 38, textAlign: "right" }}>{r.pct == null ? "–" : `${r.pct}%`}</T>
+        </Row>
+      ))}
     </View>
   );
 }
 
-/** A share as a ring-free meter: "62% are in an org". */
+/** A share as a meter: "62% are in an org". */
 export function Meter({ pct, label }: { pct: number | null | undefined; label: string }) {
-  const c = useColors();
-  const p = pct ?? 0;
-  return (
-    <View style={{ gap: 4 }}>
-      <Row><T size={13.5} weight="bold" style={{ flex: 1 }}>{label}</T><T size={13.5} weight="black">{pct == null ? "–" : `${p}%`}</T></Row>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.min(100, p)}%`, height: 8, backgroundColor: c.ink, borderRadius: 4 }} /></View>
-    </View>
-  );
+  return <Shares rows={[{ label, pct }]} />;
 }
 
 /** Weekdays down, hours across: darker is busier. */
@@ -112,7 +137,7 @@ export function Heat({ cells }: { cells: { d: number; h: number; n: number }[] }
       {[1, 2, 3, 4, 5, 6, 0].map((d) => (
         <Row key={d} gap={2}>
           <T size={10.5} color={c.muted2} style={{ width: 26 }}>{["sun", "mon", "tue", "wed", "thu", "fri", "sat"][d]}</T>
-          {hours.map((h) => { const v = at(d, h % 24); return <View key={h} style={{ flex: 1, height: 14, borderRadius: 3, backgroundColor: v ? `rgba(78,68,64,${0.12 + (v / max) * 0.8})` : c.soft }} />; })}
+          {hours.map((h) => { const v = at(d, h % 24); return <View key={h} style={{ flex: 1, height: 12, borderRadius: 3, backgroundColor: v ? `rgba(78,68,64,${0.12 + (v / max) * 0.8})` : c.soft }} />; })}
         </Row>
       ))}
       <Row style={{ marginLeft: 28, justifyContent: "space-between" }}>{["7a", "12p", "6p", "12a"].map((l) => <T key={l} size={10} color={c.muted2}>{l}</T>)}</Row>
@@ -120,29 +145,46 @@ export function Heat({ cells }: { cells: { d: number; h: number; n: number }[] }
   );
 }
 
-/** Steps people take, each a share of the first. */
+/** Steps people take: each step's share of everyone who signed up, and how many were lost since the step before. */
 export function Funnel({ steps }: { steps: { label: string; n: number }[] }) {
   const c = useColors();
   const top = Math.max(1, steps[0]?.n ?? 1);
   return (
-    <View style={{ gap: 6 }}>
-      {steps.map((s, i) => (
-        <View key={s.label} style={{ gap: 3 }}>
-          <Row><T size={13} weight="bold" style={{ flex: 1 }}>{s.label}</T><T size={12.5} weight="black">{s.n}</T><T size={12} color={c.muted2} style={{ width: 42, textAlign: "right" }}>{Math.round((s.n / top) * 100)}%</T></Row>
-          <View style={{ height: 18, borderRadius: 6, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(2, (s.n / top) * 100)}%`, height: 18, borderRadius: 6, backgroundColor: SERIES[i % SERIES.length] }} /></View>
-        </View>
-      ))}
+    <View>
+      {steps.map((s, i) => {
+        const prev = i ? steps[i - 1].n : null;
+        const lost = prev ? prev - s.n : 0;
+        return (
+          <Row key={s.label} gap={8} style={{ height: 34 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={13} weight="bold" lines={1}>{s.label}</T>
+              {i && prev ? <T size={10.5} color={c.muted2} lines={1}>{lost > 0 ? `lost ${pctOf(lost, prev)}% here` : "nobody lost here"}</T> : null}
+            </View>
+            <View style={{ width: "34%", height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}>
+              <View style={{ width: `${Math.max(2, (s.n / top) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: c.ink }} />
+            </View>
+            <T size={12.5} weight="black" style={{ width: 34, textAlign: "right" }}>{s.n}</T>
+            <T size={12} color={c.muted2} style={{ width: 34, textAlign: "right" }}>{pctOf(s.n, top)}%</T>
+          </Row>
+        );
+      })}
     </View>
   );
 }
 
-/** A titled white box. */
+/** A titled card. */
 export function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   const c = useColors();
   return (
-    <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
-      <View style={{ gap: 2 }}><T size={15} weight="black">{title}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
+    <View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
+      <View style={{ gap: 1 }}><T size={14.5} weight="black">{title}</T>{sub ? <T size={12} color={c.muted2}>{sub}</T> : null}</View>
       {children}
     </View>
   );
+}
+
+/** A small grey heading inside a panel. */
+export function Sub({ children }: { children: string }) {
+  const c = useColors();
+  return <T size={12} weight="bold" color={c.muted2} style={{ marginTop: 4 }}>{children}</T>;
 }
