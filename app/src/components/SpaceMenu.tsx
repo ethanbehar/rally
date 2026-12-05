@@ -1,6 +1,7 @@
 // The admin dropdown under the school name: switch which school you're looking at, or over to the town community.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { Pop, T, useToast } from "@/components/ui";
@@ -10,7 +11,7 @@ import { clearCache } from "@/lib/cachePersist";
 import { setCommunityMode, useCommunityMode } from "@/lib/community";
 import { setScope } from "@/lib/scope";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { fonts, useColors } from "@/lib/theme";
 
 // everything on screen was the other school's: empty it and load this one's straight away (no pull-to-refresh, no reopening)
 async function refreshAll(qc: ReturnType<typeof useQueryClient>) {
@@ -27,7 +28,13 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
   const school = useSchool();
   const community = useCommunityMode();
   const schools = useQuery({ queryKey: ["adminSchools"], queryFn: api.adminSchools, enabled: !!isAdmin.data });
+  const [find, setFind] = useState("");
+  useEffect(() => { if (!open) setFind(""); }, [open]);
   if (!open || !isAdmin.data) return null;
+  // yours and the one you're looking at stay on top; the rest by name
+  const all = [...(schools.data ?? [])].sort((a, b) => Number(b.home) - Number(a.home) || Number(b.viewing) - Number(a.viewing) || a.short_name.localeCompare(b.short_name));
+  const f = find.trim().toLowerCase();
+  const shown = f ? all.filter((s2) => s2.short_name.toLowerCase().includes(f) || ((s2 as { name?: string }).name ?? "").toLowerCase().includes(f)) : all;
   const town = (school.data?.city ?? "town").split(",")[0];
   return (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50 }}>
@@ -35,7 +42,16 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
       <Pop style={{ position: "absolute", top: insets.top + 58, left: 12, width: 306 }}>
         <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
           <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>admin · switch school</T>
-          {(schools.data ?? []).map((s2) => {
+          {/* with lots of schools: a search box, and the list scrolls */}
+          {all.length > 6 ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 4, marginBottom: 4, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft }}>
+              <Icon name="search" size={15} color={c.muted2} />
+              <TextInput value={find} onChangeText={setFind} placeholder="find a school" placeholderTextColor={c.muted2} autoCorrect={false} style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+            </View>
+          ) : null}
+          <ScrollView style={{ maxHeight: 52 * 6.5 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {!shown.length ? <T size={13.5} color={c.muted2} style={{ padding: 12 }}>no school by that name</T> : null}
+          {shown.map((s2) => {
             const here = s2.viewing && !community;
             return (
               <Pressable key={s2.id} onPress={async () => {
@@ -45,11 +61,12 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
                 try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); await refreshAll(qc); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
               }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: here ? c.soft : pressed ? c.press : "transparent" })}>
                 <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
-                <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}{s2.home ? " · your school" : ""}</T><T size={12} color={c.muted2}>{s2.people} {s2.people === 1 ? "person" : "people"}</T></View>
+                <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}</T><T size={12} color={c.muted2}>{s2.home ? "your account · " : ""}{s2.people} {s2.people === 1 ? "person" : "people"}</T></View>
                 {here ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
               </Pressable>
             );
           })}
+          </ScrollView>
           <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to the ${town} community`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: community ? c.soft : pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
             <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: "#2F4A3A", alignItems: "center", justifyContent: "center" }}><Icon name="home" size={16} color="#F3F1EA" /></View>
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town} community</T><T size={12} color={c.muted2}>preview · jobs, pros, what's on</T></View>
