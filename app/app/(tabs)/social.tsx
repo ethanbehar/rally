@@ -479,14 +479,18 @@ export default function Social() {
                   <View style={{ transform: [{ rotate: projOpen ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} color={c.muted2} stroke={2.4} /></View>
                 </Pressable>
                 {projOpen ? (
-                  <View style={{ marginLeft: 20, paddingLeft: 10, borderLeftWidth: 1.5, borderLeftColor: c.div, marginBottom: 4 }}>
-                    {projects.map((t) => (
-                      <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-                        <T size={14} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flexShrink: 0, maxWidth: "55%" }}>{t.name}</T>
-                        <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{preview(t)}</T>
-                        {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
-                      </Pressable>
-                    ))}
+                  // the chats inside, like an org's channels: the group's faces and its name on one line, no preview
+                  <View style={{ marginLeft: 14, marginBottom: 4 }}>
+                    {projects.map((t) => {
+                      const on = lastOpen === t.id;
+                      return (
+                        <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.card + "80" : "transparent" })}>
+                          <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={26} />
+                          <T size={15} weight={t.unread || on ? "bold" : "semi"} color={t.unread || on ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name}</T>
+                          {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 ) : null}
               </View>
@@ -587,11 +591,11 @@ export default function Social() {
               {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={46} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={46} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
-                  <T size={15.5} weight={t.unread || on ? "black" : "semi"} color={t.unread || on ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
+                  <T size={15.5} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
                   <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
                 <Row gap={6}>
-                  <T size={13.5} weight={t.unread ? "semi" : "regular"} asis lines={1} color={t.unread ? c.ink : c.muted2} style={{ flex: 1, marginTop: 1 }}>{preview(t)}</T>
+                  <T size={13.5} weight="regular" asis lines={1} color={c.muted2} style={{ flex: 1, marginTop: 1 }}>{preview(t)}</T>
                   {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
                 </Row>
               </View>
