@@ -10,7 +10,7 @@ import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
-import { friendlyError, signedUrl, uploadImage } from "@/lib/supabase";
+import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase";
 import { Image } from "expo-image";
 import { useColors } from "@/lib/theme";
 
@@ -32,7 +32,7 @@ export default function Admin() {
   const isMod = role.data === "mod";   // the mod tools for one school; everything else here is for admins
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -80,7 +80,7 @@ export default function Admin() {
       }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
         {([["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`],
-          ...(isMod ? [] : [["usage", "usage"], ["schools", "schools"], ["team", "team"], ["incoming", "incoming"], ["errors", "errors"]])] as [typeof tab, string][]).map(([k, label]) => (
+          ...(isMod ? [] : [["potw", "photo of the week"], ["usage", "usage"], ["schools", "schools"], ["team", "team"], ["incoming", "incoming"], ["errors", "errors"]])] as [typeof tab, string][]).map(([k, label]) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", backgroundColor: tab === k ? c.ink : c.soft }}>
             <T size={13.5} weight="bold" color={tab === k ? c.bg : c.ink}>{label}</T>
           </Pressable>
@@ -108,7 +108,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
@@ -252,6 +252,48 @@ export default function Admin() {
 
 /** RA screenshots waiting for a look. Approving gives them the RA badge and announcements in their hall. */
 /** Admitted students asking to join their class before they have a school email. */
+function PotwPanel() {
+  const c = useColors();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["potwAdmin"], queryFn: api.potwAdmin });
+  if (q.isLoading) return <Loading />;
+  const list = q.data ?? [];
+  const weeks = [...new Set(list.map((e) => e.week))];
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={13} color={c.muted2}>this runs itself: students send photos all week, vote friday to sunday, and the winner goes up monday. a thin week gets topped up from event albums on friday. you only step in if something's off: choose a winner yourself, or take a photo out.</T>
+      {!list.length ? <Empty title="no photos yet" sub="this week's and last week's entries show up here" /> : weeks.sort().reverse().map((w) => {
+        const rows = list.filter((e) => e.week === w);
+        const top = rows.find((e) => !e.removed && e.chosen) ?? rows.find((e) => !e.removed);
+        const past = !rows[0].current;
+        return (
+          <View key={w} style={{ gap: 8 }}>
+            <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>{past ? "last week · on the banner now" : "this week · " + (new Date().getDay() >= 5 || new Date().getDay() === 0 ? "voting" : "taking photos")}</T>
+            {rows.map((e) => (
+              <Card key={e.id} style={e.removed ? { opacity: 0.5 } : undefined}>
+                <Row gap={12}>
+                  <Image source={{ uri: publicUrl("media", e.image_path)! }} style={{ width: 84, height: 64, borderRadius: 10, backgroundColor: c.soft }} contentFit="cover" />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T size={14.5} weight="bold" asis lines={1}>{e.author}</T>
+                    <T size={12.5} color={c.muted2}>{e.wins} won · {e.losses} lost{e.source === "album" ? " · from an event album" : ""}</T>
+                    {e.removed ? <T size={12.5} weight="bold" color={c.roseInk}>taken out</T> : e.chosen ? <T size={12.5} weight="bold" color={c.blueInk}>chosen by rally</T> : e.id === top?.id ? <T size={12.5} weight="bold" color={c.blueInk}>{past ? "winner" : "leading"}</T> : null}
+                  </View>
+                </Row>
+                {!e.removed ? (
+                  <Row gap={8}>
+                    <Button small kind="outline" label="take out" style={{ flex: 1 }} onPress={async () => { try { await api.potwFlag(e.id); q.refetch(); toast("taken out of the running"); } catch (x) { toast(friendlyError(x)); } }} />
+                    <Button small kind={e.chosen ? "outline" : undefined} label={e.chosen ? "undo choice" : "make it the winner"} style={{ flex: 2 }} onPress={async () => { try { await api.potwChoose(e.id, !e.chosen); q.refetch(); toast(e.chosen ? "back to the votes" : "chosen · it wins this week"); } catch (x) { toast(friendlyError(x)); } }} />
+                  </Row>
+                ) : null}
+              </Card>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function IncomingPanel() {
   const c = useColors();
   const toast = useToast();

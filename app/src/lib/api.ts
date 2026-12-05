@@ -970,6 +970,9 @@ export const potwStatus = async () => ((await supabase.rpc("potw_status")).data 
 export async function potwPair() { const r = await supabase.rpc("potw_pair"); return r.error ? [] : ((r.data ?? []) as { id: string; image_path: string }[]); }
 export const potwPick = async (winner: string, loser: string) => check(await supabase.rpc("potw_pick", { w: winner, l: loser }));
 export const potwFlag = async (entry: string) => check(await supabase.rpc("potw_flag", { e: entry }));
+export type PotwAdminEntry = { id: string; week: string; image_path: string; source: "sent" | "album"; chosen: boolean; current: boolean; removed: boolean; author: string; wins: number; losses: number };
+export const potwAdmin = async () => ((check(await supabase.rpc("potw_admin")) ?? []) as PotwAdminEntry[]);
+export const potwChoose = async (entry: string, on: boolean) => check(await supabase.rpc("potw_choose", { e: entry, on_: on }));
 export async function photoOfWeek() {
   const r = await supabase.rpc("photo_of_week");
   return r.error ? null : (((r.data ?? []) as { post_id: string; image_path: string; title: string | null; org_name: string | null; author_name: string | null; comments: number }[])[0] ?? null);
