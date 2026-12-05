@@ -14,10 +14,13 @@ import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 
 // everything on screen was the other school's: empty it and load this one's straight away (no pull-to-refresh, no reopening)
-async function refreshAll(qc: ReturnType<typeof useQueryClient>) {
+async function refreshAll(qc: ReturnType<typeof useQueryClient>, next?: { id: string; name: string; short_name: string; home: boolean }) {
   await qc.cancelQueries();
   clearCache();   // the copy saved for reopening the app is the other school's too
-  await qc.resetQueries();
+  // the name at the top changes straight to the school picked (never "campus" while the rest loads)
+  if (next) qc.setQueryData(["school"], (old: any) => ({ ...(old ?? {}), id: next.id, name: next.name, short_name: next.short_name, home: next.home, banner_path: null }));
+  await qc.resetQueries({ predicate: (q) => q.queryKey[0] !== "school" });
+  qc.invalidateQueries({ queryKey: ["school"] });
 }
 export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const c = useColors();
@@ -58,7 +61,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
                 onClose();
                 if (community) setCommunityMode(false);
                 if (s2.viewing) { if (community) toast(`back to ${s2.short_name}`); return; }
-                try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); await refreshAll(qc); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
+                try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); await refreshAll(qc, s2); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
               }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: here ? c.soft : pressed ? c.press : "transparent" })}>
                 <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
                 <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}</T><T size={12} color={c.muted2} asis lines={1}>{s2.name}</T></View>

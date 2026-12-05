@@ -360,13 +360,13 @@ export default function Home() {
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {town ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: c.ink, grad: [c.pink, c.pink, c.blue, c.blue] as string[], go: () => router.push("/swap") },
-            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.soft, ink: c.muted2, grad: null, go: () => setPhotoOpen(true) },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.ink, grad: null, ring: c.blue, go: () => router.push("/swap") },
+            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.soft, ink: c.muted2, grad: null, ring: null as string | null, go: () => setPhotoOpen(true) },
           ]).map((b) => (
-            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-              {b.grad ? <LinearGradient colors={b.grad as [string, string, ...string[]]} locations={b.grad.length === 4 ? [0, 0.5, 0.5, 1] : undefined} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
+            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
               {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
-              <View><Icon name={b.icon} size={17} color={b.ink} /></View>
+              <View><Icon name={b.icon} size={b.ring ? 15 : 17} color={b.ink} /></View>
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
             </Pressable>
           ))}

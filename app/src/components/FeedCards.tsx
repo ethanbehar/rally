@@ -133,7 +133,6 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
       {talk.count > 1 ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`View ${talk.count} comments`} onPress={onOpen} hitSlop={4}
           style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 28, opacity: pressed ? 0.6 : 1 })}>
-          <Icon name="chat" size={14} color={c.muted2} />
           <T size={13} weight="bold" color={c.muted2}>view {talk.count} comments</T>
         </Pressable>
       ) : null}
