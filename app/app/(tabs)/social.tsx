@@ -471,7 +471,7 @@ export default function Social() {
                 "projects" opens in place, its chats hanging off a thin line, one line each */}
             {!space && !q.trim() && !openFolder && projects.length ? (
               <View>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed && !swiping ? c.card + "80" : "transparent" })}>
                   <Icon name="folder" size={17} color={c.ink} />
                   <T size={14.5} weight="black">projects</T>
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{projects.length}</T>
@@ -494,7 +494,7 @@ export default function Social() {
             {!space && !q.trim() && !openFolder ? folderNames.map((f) => {
               const inside = all.filter((t) => folderOf(t) === f);
               return (
-                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed && !swiping ? c.card + "80" : "transparent" })}>
                   <Icon name="folder" size={17} color={c.ink} />
                   <T size={14.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{f}</T>
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{inside.length}</T>
@@ -574,7 +574,7 @@ export default function Social() {
           if (space) {
             const on = lastOpen === t.id;
             return (
-              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.card + "80" : "transparent" })}>
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
                 {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
