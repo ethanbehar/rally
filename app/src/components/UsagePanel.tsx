@@ -32,7 +32,7 @@ function everyDay<R extends { day: string }>(rows: R[], blank: (day: string) => 
 }
 const sh = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 /** What people are doing in rally, as pictures: who's here, what they use, who they are, when. Admins only. */
-export function UsagePanel({ onContent }: { onContent?: () => void }) {
+export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a moderator: their own school only, no school pickers */ mod?: boolean }) {
   const c = useColors();
   const [days, setDays] = useState<"1" | "7" | "30" | "90">("7");
   const [school, setSchool] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
       {/* the period, and which school: one row */}
       <Row gap={8}>
         <View style={{ flex: 1 }}><Segmented options={[["1", "today"], ["7", "7d"], ["30", "30d"], ["90", "90d"]]} value={days} onChange={setDays} /></View>
-        {d?.schools && d.schools.length > 1 ? (
+        {!mod && d?.schools && d.schools.length > 1 ? (
           <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: pressed ? c.press : c.soft })}>
             <T size={13} weight="bold" asis>{school ? d.schools.find((x) => x.id === school)?.name ?? "school" : "all schools"}</T>
             <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
@@ -94,7 +94,7 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
             <Stat key="f" bare n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />,
           ]}</StatGrid>
 
-          <Section title="growth" sub="how many people rally has, and how fast it's adding them" top={R && R.schools.length > 1 ? (
+          <Section title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {[null, ...R.schools].map((sc) => { const on = (sc?.id ?? null) === gSchool; return (
                 <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>

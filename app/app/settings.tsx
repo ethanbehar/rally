@@ -114,7 +114,7 @@ export default function Settings() {
       {role.data ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: 18, backgroundColor: pressed ? "#3a302c" : c.ink })}>
           <Icon name="shield" size={20} color={c.bg} />
-          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, new orgs, news and RAs for your school"}</T></View>
+          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, orgs, photo of the week and numbers for your school"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />
         </Pressable>
       ) : null}

@@ -37,6 +37,8 @@ export default function Admin() {
   const isMod = role.data === "mod" || previewMod;   // the mod tools for one school; everything else here is for admins
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [theme, setTheme] = useState("");
   const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log"].includes(tabIn) ? (tabIn as never) : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
@@ -71,7 +73,11 @@ export default function Admin() {
           <T size={13} weight="bold" color={c.muted2}>back to admin</T>
         </Pressable>
       ) : null}
-      {isMod ? <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access and RA requests. everything here stays inside your school.</T></View> : null}
+      {isMod ? <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
+      <Sheet open={themeOpen} onClose={() => setThemeOpen(false)} title="this week's photo theme" sub="shown when people send in a photo of the week. leave it empty for anything on campus.">
+        <Field value={theme} onChangeText={setTheme} placeholder="your study spot" maxLength={60} autoFocus />
+        <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
+      </Sheet>
       <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
         <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
         <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
@@ -88,11 +94,9 @@ export default function Admin() {
         const inbox = reports.length + (orgs.data?.length ?? 0) + openNews + (ras.data?.length ?? 0);
         const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
           { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["reports", "reports", reports.length], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
-          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ...(isMod ? [] : [["potw", "photo of the week"] as [typeof tab, string]])] },
-          ...(isMod ? [] : [
-            { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: [["usage", "usage"], ["errors", "errors"]] as [typeof tab, string][] },
-            { k: "school", label: "school", icon: "cap" as IconName, tabs: [["tools", "tools"], ["team", "team"], ["log", "log"], ["schools", "new schools"]] as [typeof tab, string][] },
-          ]),
+          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ["potw", "photo of the week"]] },
+          { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"]] : [["usage", "usage"], ["errors", "errors"]]) as [typeof tab, string][] },
+          { k: "school", label: "school", icon: "cap" as IconName, tabs: (isMod ? [["tools", "tools"], ["log", "my log"]] : [["tools", "tools"], ["team", "team"], ["log", "log"], ["schools", "new schools"]]) as [typeof tab, string][] },
         ];
         const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === tab)) ?? SECTIONS[0];
         return (
@@ -143,7 +147,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "tools" ? (
+      ) : tab === "usage" ? <UsagePanel mod={isMod} onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "tools" ? (
         <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
             ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
@@ -155,7 +159,8 @@ export default function Admin() {
                 qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated");
               } catch (e) { toast(friendlyError(e)); }
             }],
-            ["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)],
+            ["camera", "photo of the week theme", school.data && (school.data as any).potw_theme ? `now: ${(school.data as any).potw_theme}` : "anything on campus", () => setThemeOpen(true)],
+            ...(isMod ? [] : [["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)]]),
           ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (
             <Pressable key={title} onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
               <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
