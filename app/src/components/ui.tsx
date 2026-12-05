@@ -89,7 +89,10 @@ export function SideFrame({ children, canClose = true }: { children: ReactNode; 
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Overlay onClose={close}>
-      <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}</Animated.View>
+      <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}
+        {/* pulled left it gives a little: page colour runs on past the right edge so nothing behind shows */}
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "100%", width: 80, backgroundColor: c.bg }} />
+      </Animated.View>
     </Overlay>
   );
 }

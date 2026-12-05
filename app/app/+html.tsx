@@ -25,6 +25,10 @@ const CSS = [
   // dials, wheels and the map you place a pin on: dragging them must not also scroll the page underneath
   "[data-noscroll],[data-noscroll] *{touch-action:none}",
   "input:focus,textarea:focus{outline:none}",
+  // a tapped button keeps focus; coming back to the app, the browser can draw a ring round it (the back arrow).
+  // rings only for keyboard use, and never on touch screens
+  "*:focus:not(:focus-visible){outline:none}",
+  "@media (hover:none){*:focus,*:focus-visible{outline:none!important}}",
   "img{-webkit-user-drag:none;-webkit-touch-callout:none}",
   // holding a finger down should open our menus, not select text or pop the system callout
   "body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
