@@ -61,7 +61,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
                 try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); await refreshAll(qc); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
               }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: here ? c.soft : pressed ? c.press : "transparent" })}>
                 <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
-                <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}</T><T size={12} color={c.muted2} asis lines={1}>{s2.home ? "your school" : s2.name}</T></View>
+                <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}</T><T size={12} color={c.muted2} asis lines={1}>{s2.name}</T></View>
                 {here ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
               </Pressable>
             );
