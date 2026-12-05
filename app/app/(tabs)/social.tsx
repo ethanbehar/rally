@@ -225,13 +225,14 @@ export default function Social() {
   // then each category's header and, unless you've folded it away, its channels
   type CatRow = { cat: string; n: number; unread: boolean };
   const [shut, setShut] = useState<Record<string, string[]>>({});
+  const [chShut, setChShut] = useState(false);   // the org's "channels" folded away
   useEffect(() => { AsyncStorage.getItem("rally.catShut").then((v) => v && setShut(JSON.parse(v))).catch(() => {}); }, []);
   const toggleCat = (org: string, k: string) => setShut((m) => { const cur = m[org] ?? []; const n = { ...m, [org]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] }; AsyncStorage.setItem("rally.catShut", JSON.stringify(n)).catch(() => {}); return n; });
   const listRows: (api.ThreadRow | CatRow)[] = (() => {
     if (!space || isSpaceKey(space) || q.trim()) return rows;
     const cats = [...((spaceOrg?.channel_categories ?? []) as string[])];
     for (const t of rows) if (t.category && !cats.includes(t.category)) cats.push(t.category);
-    const out: (api.ThreadRow | CatRow)[] = rows.filter((t) => !t.category);
+    const out: (api.ThreadRow | CatRow)[] = rows.filter((t) => !t.category && (!chShut || t.id === lastOpen));
     for (const k of cats) {
       const inK = rows.filter((t) => t.category === k);
       out.push({ cat: k, n: inK.length, unread: inK.some((t) => t.unread) });
@@ -493,7 +494,7 @@ export default function Social() {
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : null}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
-              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} /> : null}
+              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
@@ -578,7 +579,7 @@ export default function Social() {
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : (space ? (isSpaceKey(space) ? null : <Empty title="no channels yet" />) : (
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : (space ? null : (
             <View style={{ gap: 10, paddingTop: 18, paddingHorizontal: 6 }}>
               <View style={{ alignItems: "center", gap: 3, marginBottom: 6 }}>
                 <T size={16} weight="bold">no chats yet</T>

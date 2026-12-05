@@ -25,7 +25,7 @@ import { swallowRelease } from "./gestures";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void }) {
+export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold, onChannelsFold }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void; /** the channels list folded away (or opened again) */ onChannelsFold?: (shut: boolean) => void }) {
   const c = useColors();
   const me = useMe();
   const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
@@ -45,6 +45,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const [folded, setFolded] = useState<string[]>([]);
   const foldKey = "rally.orgFold." + orgId;
   useEffect(() => { AsyncStorage.getItem(foldKey).then((v) => setFolded(v ? JSON.parse(v) : [])).catch(() => {}); }, [foldKey]);
+  useEffect(() => { onChannelsFold?.(folded.includes("channels")); }, [folded]);   // eslint-disable-line react-hooks/exhaustive-deps
   const fold = (k: string) => setFolded((f) => { const n = f.includes(k) ? f.filter((x) => x !== k) : [...f, k]; AsyncStorage.setItem(foldKey, JSON.stringify(n)).catch(() => {}); return n; });
   // what you're holding: everything in the org's column has a hold menu, in the same sheet as a channel's
   const [hold, setHoldRaw] = useState<null | { title: string; sub?: string; pic?: React.ReactNode; groups: HoldItem[][] }>(null);
@@ -188,16 +189,21 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ))}
         </>
       ) : null}
-      <Pressable onLongPress={onChannelsHold} delayLongPress={300} disabled={!onChannelsHold} style={({ pressed }) => ({ marginTop: 10, marginHorizontal: 2, paddingLeft: 8, height: 30, justifyContent: "center", borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}><T size={13.5} weight="bold" color={c.muted2}>channels</T></Pressable>
+      {/* "channels" folds like the categories under it: tap for the arrow, hold for the channel tools */}
+      <Pressable accessibilityRole="button" accessibilityLabel={`channels, ${folded.includes("channels") ? "folded" : "open"}`} onPress={() => fold("channels")} onLongPress={onChannelsHold} delayLongPress={300}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10, marginHorizontal: 2, paddingLeft: 8, height: 30, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        <T size={13.5} weight="bold" color={c.muted2}>channels</T>
+        <View style={{ transform: [{ rotate: folded.includes("channels") ? "0deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
+      </Pressable>
       {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
-      <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} delayLongPress={300} onLongPress={() => setHold({ title: "board", sub: `${o.name} · ${officer ? "you can post here" : "officers post here"}`, pic: logo(), groups: [
+      {folded.includes("channels") && !boardOn ? null : <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} delayLongPress={300} onLongPress={() => setHold({ title: "board", sub: `${o.name} · ${officer ? "you can post here" : "officers post here"}`, pic: logo(), groups: [
         [{ label: officer ? "open the board to post" : "open the board", icon: "save", onPress: () => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never)) }],
         [...(boardNew ? [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } } as HoldItem] : []), { label: "copy link", icon: "link", onPress: () => copy(`${site}/board/${o.id}`) }],
       ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew || boardOn ? c.ink : c.muted} /></View>
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}
-      </Pressable>
+      </Pressable>}
       <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
