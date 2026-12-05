@@ -359,12 +359,14 @@ export default function Home() {
               </Pressable>
             ))}
           </View>
-          {/* swap and photo of the week: flat tints from the app's own pink and blue, so they read as places without shouting */}
+          {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
+              the switch beside it, so the two don't compete */}
           {town ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.blue, ink: c.blueInk, go: () => router.push("/swap") },
-            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.pink, ink: c.pinkInk, go: () => setPhotoOpen(true) },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: c.ink, grad: [c.pink, c.blue] as [string, string], go: () => router.push("/swap") },
+            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.soft, ink: c.muted2, grad: null, go: () => setPhotoOpen(true) },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              {b.grad ? <LinearGradient colors={b.grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
               <Icon name={b.icon} size={17} color={b.ink} />
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
             </Pressable>
