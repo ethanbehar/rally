@@ -573,6 +573,20 @@ export function Avatar({ name, path, size = 38, square = false, uri, bg }: { nam
   );
 }
 
+/** A space's picture (your class, where you live): drawn just like a person's picture without a photo, a soft
+ *  pastel with the same light sheen and shading, carrying a short label ("'27") or an icon instead of initials. */
+export function SpaceAvatar({ label, icon, bg, size = 50, faded }: { label?: string; icon?: IconName; bg: string; size?: number; faded?: boolean }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 1, borderColor: "rgba(78,68,64,0.06)", opacity: faded ? 0.75 : 1 }}>
+      <LinearGradient colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} locations={[0, 0.58]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+      <LinearGradient colors={["rgba(78,68,64,0)", "rgba(78,68,64,0.07)"]} locations={[0.45, 1]} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+      {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color="#4E4440" /> : (
+        <Text style={{ fontFamily: fonts.display, fontSize: Math.round(size * 0.34), color: "#4E4440", textShadowColor: "rgba(30,22,18,0.24)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      )}
+    </View>
+  );
+}
+
 /** A group chat's picture when it has none of its own: its members' photos gathered into one circle. */
 export function GroupAvatar({ people, size = 43 }: { people: { full_name: string; avatar_path?: string | null }[]; size?: number }) {
   const c = useColors();

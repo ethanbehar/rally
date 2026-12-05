@@ -9,7 +9,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { Row, Sheet, T, useToast } from "./ui";
+import { Row, Sheet, SpaceAvatar, T, useToast } from "./ui";
 
 export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClose: () => void; onOpenOrg: (id: string) => void }) {
   const c = useColors();
@@ -45,7 +45,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
     <Sheet open={open} onClose={onClose} title="your spaces">
       {yr ? (
         <Pressable onPress={() => { onClose(); router.push("/class"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: c.dimPink, backgroundColor: pressed ? c.press : c.card })}>
-          <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold" color={c.bg}>'{String(yr).slice(2)}</T></View>
+          <SpaceAvatar bg={c.blue} label={"'" + String(yr).slice(2)} size={46} />
           <View style={{ flex: 1 }}><T size={16} weight="black">class of {yr}</T><T size={13} color={c.muted2}>from your profile</T></View>
           <Icon name="chevron" size={13} color={c.muted} />
         </Pressable>
