@@ -10,6 +10,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Bar } from "../../app/(tabs)/_layout";
 import { useSideSwipe } from "@/components/gestures";
 import { SpaceMenu } from "@/components/SpaceMenu";
+import { CommunityTitle } from "@/components/CommunityTitle";
 import { setCommunityMode } from "@/lib/community";
 import { useIsAdmin, useMe, useSchool, useServices } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -71,12 +72,8 @@ export function CommunityApp() {
         </View>
         <HeroSheet style={{ paddingHorizontal: 8, minHeight: 760 }}>
           <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
-            <Icon name="home" size={22} color={c.ink} />
             {/* the town's name is the switcher, like the school name: tap it to go back to a school */}
-            <Pressable accessibilityRole="button" accessibilityLabel={`${town}, switch community`} onPress={() => setMenu(true)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-              <T size={26} weight="display" asis>{page === "home" ? town : PAGES[i].label}</T>
-              <View style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.blue }}><T size={10.5} weight="black" color={c.ink}>admin preview</T></View>
-            </Pressable>
+            <CommunityTitle icon="home" name={page === "home" ? town : PAGES[i].label} canSwitch admin onPress={() => setMenu(true)} />
           </Row>
           <T size={13} color={c.muted2} style={{ paddingHorizontal: 6, marginTop: -4, marginBottom: 2 }}>{sub[page]}</T>
           <View style={{ paddingHorizontal: 6, paddingTop: 10, gap: 12 }}>

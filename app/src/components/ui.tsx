@@ -18,6 +18,7 @@ import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 import { Overlay } from "./Overlay";
+import Svg, { Path } from "react-native-svg";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
 /** True for anything drawn inside a bottom popup. */
@@ -643,8 +644,16 @@ export function Faces({ names, paths, size = 22 }: { names: string[]; paths?: (s
   );
 }
 
+/** The verified check: a soft scalloped seal in the app's blue with a cream tick inside, so it reads as a badge, not a blob. */
 export function VerifiedBadge({ size = 15 }: { size?: number }) {
-  return <Icon name="verified" size={size} color="#8FC1E3" fill="#8FC1E3" />;
+  return (
+    <View accessibilityLabel="Verified student" style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path d="M12 1.6l2.6 1.9 3.2-.2 1 3 2.7 1.8-.9 3.1.9 3.1-2.7 1.8-1 3-3.2-.2L12 22.4l-2.6-1.9-3.2.2-1-3-2.7-1.8.9-3.1-.9-3.1 2.7-1.8 1-3 3.2.2z" fill="#5FA8CF" strokeLinejoin="round" stroke="#5FA8CF" strokeWidth={1.2} />
+        <Path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#FFFDF6" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </View>
+  );
 }
 
 // ---------- sheets ----------

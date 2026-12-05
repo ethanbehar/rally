@@ -24,6 +24,7 @@ import { ago, firstName, when, shortName } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
 import { setScope, useScope } from "@/lib/scope";
 import { SpaceMenu } from "@/components/SpaceMenu";
+import { CommunityTitle } from "@/components/CommunityTitle";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, supabase, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -344,15 +345,7 @@ export default function Home() {
           </Pressable>
         ) : null}
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
-          <View style={{ flexShrink: 0 }}><Icon name="cap" size={24} color={c.ink} /></View>
-          {/* the school's short name, a little smaller for a long one, never squeezing the cap. admins get a chevron to
-              switch schools; looking at a school that isn't yours, it sits in a blue circle instead of a tag */}
-          <Pressable accessibilityLabel={isAdmin.data ? "Switch school (admin)" : undefined} disabled={!isAdmin.data} onPress={() => setSpaceOpen(!spaceOpen)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1, minWidth: 0 }}>
-            {(() => { const nm = school.data?.short_name ?? "campus"; const sz = nm.length <= 5 ? 26 : nm.length <= 8 ? 22 : 19; return <T size={sz} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{nm}</T>; })()}
-            {isAdmin.data ? (school.data && school.data.home === false
-              ? <View accessibilityLabel="Viewing another school" style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c.blue, alignItems: "center", justifyContent: "center", flexShrink: 0 }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.blueInk} stroke={2.8} /></View></View>
-              : <View style={{ transform: [{ rotate: "90deg" }], flexShrink: 0 }}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>) : null}
-          </Pressable>
+          <CommunityTitle icon="cap" name={school.data?.short_name ?? "campus"} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community" />
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
           <View style={{ flexDirection: "row", padding: 2, borderRadius: 16, backgroundColor: c.soft }}>

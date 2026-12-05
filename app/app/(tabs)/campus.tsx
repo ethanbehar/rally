@@ -32,7 +32,7 @@ import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
 type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
-const SUBS = ["activities", "events", "places", "orgs", "tasks", "people"] as const;
+const SUBS = ["events", "places", "orgs", "tasks", "people"] as const;
 
 export default function Campus() {
   const c = useColors();
@@ -55,6 +55,7 @@ export default function Campus() {
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
   const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
   const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
+  const [townView, setTownView] = useState<"places" | "things">("places");
   const services = useServices();
   const deals = useDeals();
   const potw = usePhotoOfWeek();
@@ -122,7 +123,7 @@ export default function Campus() {
   const CAT: Record<Exclude<Seg, "home">, { title: string; sub: string; action: string; icon: any; act: () => void }> = {
     activities: { title: "activities", sub: "things to do around here", action: "your list", icon: "save", act: () => router.push("/list") },
     events: { title: "events", sub: "what's on this week", action: "post one", icon: "plus", act: () => router.push("/compose?kind=event" as never) },
-    places: { title: "places", sub: "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), action: "i went", icon: "check", act: () => openCheckIn() },
+    places: { title: "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), sub: "places, and things to do at them", action: "i went", icon: "check", act: () => openCheckIn() },
     orgs: { title: "orgs", sub: "clubs and groups on rally", action: "start an org", icon: "plus", act: () => router.push("/org/new") },
     tasks: { title: "tasks", sub: "get paid to help out", action: "post a task", icon: "plus", act: () => router.push("/compose?kind=task" as never) },
     people: { title: "people", sub: "find classmates", action: "invite", icon: "addfriend", act: () => router.push("/you") },
@@ -230,7 +231,7 @@ export default function Campus() {
   const upcoming = events.filter((e: any) => new Date(e.starts_at).getTime() > Date.now() - 3 * 36e5);
   const placesAll = (Array.isArray(local.data) ? local.data : []) as api.LocalPlace[];
   const suggest: SearchSection[] = [
-    { title: "browse", chips: true, items: ([["events", "cal", "events"], ["orgs", "people", "orgs"], ["places", "pin", "places"], ["tasks", "check", "tasks"], ["people", "social", "people"], ["activities", "star", "activities"]] as const).map(([k, icon, label]) => ({ key: "b" + k, title: label, icon, onPress: () => { setHotStart(0); setSeg(k as Seg); } })) },
+    { title: "browse", chips: true, items: ([["events", "cal", "events"], ["orgs", "people", "orgs"], ["places", "pin", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase()], ["tasks", "check", "tasks"], ["people", "social", "people"] ] as const).map(([k, icon, label]) => ({ key: "b" + k, title: label, icon, onPress: () => { setHotStart(0); setSeg(k as Seg); } })) },
     { title: "people you may know", faces: true, items: (people.data ?? []).slice(0, 12).map(personRow) },
     { title: "trending this week", items: (trending.length ? trending.map((i: any) => i.event) : upcoming.slice(0, 3)).map(evRow) },
     { title: "orgs to check out", items: (orgs.data ?? []).filter((o: any) => o.listed !== false).slice(0, 4).map(orgRow) },
@@ -342,7 +343,23 @@ export default function Campus() {
           <WentNudge style={{ marginBottom: 2 }} />
           <QuestBanner />
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
-            {photoTile("activities", "activities", acts.data?.length ?? 0, hotFor("activities"), "things to do around here")}
+            {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
+            <View style={{ flex: 1 }}><Pager n={hotFor("places").length} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={() => setSeg("places")}
+              head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length)}
+              page={(i) => { const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
+                <View style={{ flex: 1, paddingTop: 36, paddingHorizontal: 9, paddingBottom: 10 }}>
+                  <View style={{ height: 108, backgroundColor: c.map, overflow: "visible" }}>
+                    {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[i % 4]} style={FILL} />}
+                    <View style={{ position: "absolute", top: -7, left: "38%", width: 44, height: 14, backgroundColor: "rgba(246,226,160,0.85)", transform: [{ rotate: "-3deg" }] }} />
+                    <View style={{ position: "absolute", top: 7, right: 7, paddingHorizontal: 7, height: 20, borderRadius: 6, backgroundColor: "#E9B978", justifyContent: "center", transform: [{ rotate: "3deg" }] }}><T size={11} weight="black" color={cream}>{(school.data?.city ?? "town").split(",")[0].toLowerCase()}</T></View>
+                  </View>
+                  <View style={{ paddingTop: 9, gap: 2 }}>
+                    <T size={15} weight="black" asis lines={1}>{h?.title ?? "places worth going"}</T>
+                    {act ? <T size={12} color={c.muted2} asis lines={1}>{act.label} <T size={12} weight="bold" color={c.muted2}>↑{act.up}</T></T> : null}
+                    {pl?.area ? <T size={12} weight="bold" color="#A8743A" asis lines={1}>{pl.area}</T> : null}
+                  </View>
+                </View>
+              ); }} /></View>
             <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg="#FFE6A6" label="Deals" onOpen={() => router.push("/deals")}
               head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
               page={(i) => { const d = (deals.data ?? [])[i]; return (
@@ -420,21 +437,12 @@ export default function Campus() {
               ); }} /></View>
           </Row></Appear>
           <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
-            <View style={{ flex: 1 }}><Pager n={hotFor("places").length} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={() => setSeg("places")}
-              head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length)}
-              page={(i) => { const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
-                <View style={{ flex: 1, paddingTop: 36, paddingHorizontal: 9, paddingBottom: 10 }}>
-                  <View style={{ height: 108, backgroundColor: c.map, overflow: "visible" }}>
-                    {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[i % 4]} style={FILL} />}
-                    <View style={{ position: "absolute", top: -7, left: "38%", width: 44, height: 14, backgroundColor: "rgba(246,226,160,0.85)", transform: [{ rotate: "-3deg" }] }} />
-                    <View style={{ position: "absolute", top: 7, right: 7, paddingHorizontal: 7, height: 20, borderRadius: 6, backgroundColor: "#E9B978", justifyContent: "center", transform: [{ rotate: "3deg" }] }}><T size={11} weight="black" color={cream}>{(school.data?.city ?? "town").split(",")[0].toLowerCase()}</T></View>
-                  </View>
-                  <View style={{ paddingTop: 9, gap: 2 }}>
-                    <T size={15} weight="black" asis lines={1}>{h?.title ?? "places worth going"}</T>
-                    {act ? <T size={12} color={c.muted2} asis lines={1}>{act.label} <T size={12} weight="bold" color={c.muted2}>↑{act.up}</T></T> : null}
-                    {pl?.area ? <T size={12} weight="bold" color="#A8743A" asis lines={1}>{pl.area}</T> : null}
-                  </View>
+            <View style={{ flex: 1 }}><Pager n={hotFor("tasks").length} height={TILE.height} bg="#DDEFF3" label="Tasks" onOpen={(i) => openAt("tasks", i)}
+              head={(i) => headN("tasks", tasks.length, false, i, hotFor("tasks").length)}
+              page={(i) => { const t = hotFor("tasks")[i]; return (
+                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
+                  <T size={26} weight="display" color={c.money}>{t ? t.tag : "$"}</T>
+                  <T size={13} weight="bold" asis lines={2}>{t?.title ?? "get paid to help out"}</T>
                 </View>
               ); }} /></View>
             <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
@@ -466,14 +474,6 @@ export default function Campus() {
               ); }} /></View>
           </Row></Appear>
           <Appear delay={240}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={hotFor("tasks").length} height={150} bg="#DDEFF3" label="Tasks" onOpen={(i) => openAt("tasks", i)}
-              head={(i) => headN("tasks", tasks.length, false, i, hotFor("tasks").length)}
-              page={(i) => { const t = hotFor("tasks")[i]; return (
-                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
-                  <T size={26} weight="display" color={c.money}>{t ? t.tag : "$"}</T>
-                  <T size={13} weight="bold" asis lines={2}>{t?.title ?? "get paid to help out"}</T>
-                </View>
-              ); }} /></View>
             <View style={{ flex: 1 }}><Pager n={greeks.length} height={150} bg={c.lav} label="Greek life" onOpen={() => router.push("/greek" as never)}
               head={(i) => headN("greek life", greeks.length, false, i)}
               page={(i) => { const g = greeks[i]; return (
@@ -534,7 +534,15 @@ export default function Campus() {
           </View>
         ) : null}
       </View>
-      {listSeg === "places" ? <View style={{ flex: 1 }}><LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} /></View> : listSeg === "activities" ? <View style={{ flex: 1 }}><ActivitiesPage focus={hotFor("activities")[hotStart]?.id} header={hot.length ? trendRow : null} /></View> : (
+      {listSeg === "places" || listSeg === "activities" ? (
+        // around town: the places, or the things to do at them (what used to be its own activities page)
+        <View style={{ flex: 1 }}>
+          <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Segmented options={[["places", "places"], ["things", "things to do"]]} value={listSeg === "activities" || townView === "things" ? "things" : "places"} onChange={(v) => { setTownView(v); if (listSeg === "activities") setSeg("places"); }} /></View>
+          {listSeg === "activities" || townView === "things"
+            ? <ActivitiesPage focus={hotFor("activities")[hotStart]?.id} header={null} />
+            : <LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} />}
+        </View>
+      ) : (
       <FlatList
         data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => (orgCat === "groups" ? o.student_group : o.category === orgCat)) : data) as any[]}
         keyExtractor={(x) => x.id}
