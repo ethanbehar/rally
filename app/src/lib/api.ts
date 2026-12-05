@@ -974,7 +974,17 @@ export async function dailyDrop() {
   const rows = r.data as any[] as { user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
   return { prompt, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
 }
-export type DropPrompt = { id: string; body: string; last: string | null; times: number };
+export type DropPrompt = { id: string; body: string; last: string | null; times: number; answers: number | null };
+type Kind = { k: string; n: number; going?: number; claimed_pct?: number; avg_pay?: number };
+type Word = { w: string; n: number };
+export type ContentInsights = {
+  drops: { days: { day: string; body: string; answers: number }[]; top: { body: string; times: number; avg: number }[] };
+  potw: { week: string; entries: number; sent: number; album: number; removed: number; voters: number; votes: number }[];
+  events: { total: number; kinds: Kind[]; top: { id: string; title: string; going: number; saved: number; comments: number }[]; words: Word[] };
+  tasks: { total: number; claimed_pct: number | null; avg_pay: number | null; hours_to_claim: number | null; kinds: Kind[]; words: Word[] };
+  posts: { total: number; kinds: Kind[]; top: { id: string; title: string; kind: string; reactions: number; comments: number }[]; words: Word[] };
+};
+export const contentInsights = async (days: number, school: string | null) => check(await supabase.rpc("content_insights", { days, school })) as ContentInsights;
 export const dropPromptsAdmin = async () => ((check(await supabase.rpc("drop_prompts_admin")) ?? []) as DropPrompt[]);
 export const saveDropPrompt = async (id: string | null, body: string) => check(await supabase.rpc("drop_prompt_save", { i: id, b: body })) as string;
 export const deleteDropPrompt = async (id: string) => check(await supabase.rpc("drop_prompt_delete", { i: id }));

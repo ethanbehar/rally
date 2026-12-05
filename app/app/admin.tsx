@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { Icon } from "@/components/Icon";
 import { UsagePanel } from "@/components/UsagePanel";
+import { ContentPanel } from "@/components/ContentPanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -33,7 +34,7 @@ export default function Admin() {
   const isMod = role.data === "mod";   // the mod tools for one school; everything else here is for admins
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" || tabIn === "potw" || tabIn === "drop" || tabIn === "content" ? (tabIn as never) : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -80,7 +81,7 @@ export default function Admin() {
         } catch (e) { toast(friendlyError(e)); }
       }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-        {([["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["drop", "daily drop"],
+        {([["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["drop", "daily drop"], ["content", "content"],
           ...(isMod ? [] : [["potw", "photo of the week"], ["usage", "usage"], ["schools", "schools"], ["team", "team"], ["incoming", "incoming"], ["errors", "errors"]])] as [typeof tab, string][]).map(([k, label]) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", backgroundColor: tab === k ? c.ink : c.soft }}>
             <T size={13.5} weight="bold" color={tab === k ? c.bg : c.ink}>{label}</T>
@@ -109,7 +110,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "usage" ? <UsagePanel onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
@@ -275,7 +276,7 @@ function DropPanel() {
           <Pressable key={p.id} onPress={() => setEdit({ id: p.id, body: p.body })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
             <View style={{ flex: 1, gap: 1 }}>
               <T size={14} weight="bold" asis>{p.body}</T>
-              <T size={11.5} color={c.muted2}>{p.last ? `last asked ${day(p.last)}${p.times > 1 ? ` · ${p.times} times` : ""}` : "not asked yet"}</T>
+              <T size={11.5} color={c.muted2}>{p.last ? `last asked ${day(p.last)}${p.times > 1 ? ` · ${p.times} times` : ""} · ${p.answers ?? 0} ${p.answers === 1 ? "answer" : "answers"}${p.times > 1 ? " on average" : ""}` : "not asked yet"}</T>
             </View>
             <Icon name="edit" size={15} color={c.muted} />
           </Pressable>

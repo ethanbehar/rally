@@ -145,7 +145,7 @@ export default function You() {
         </Pressable>
         <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="qr" size={18} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="addfriend" size={18} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={({ pressed }) => [round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="tune" size={18} color={c.bg} /></Pressable>
+        <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={({ pressed }) => [round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="menu" size={18} color={c.bg} /></Pressable>
       </View>
     );
   };

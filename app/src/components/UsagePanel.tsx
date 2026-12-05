@@ -5,6 +5,7 @@ import { type IconName } from "@/components/Icon";
 import { Empty, Loading, Row, Segmented, T } from "@/components/ui";
 import { Bars, Columns, Funnel, Heat, Panel, Shares, Split, Stat, StatGrid, Sub } from "@/components/Viz";
 import { AppMap } from "@/components/AppMap";
+import { ContentSummary } from "@/components/ContentPanel";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
 
@@ -18,7 +19,7 @@ const ACTION_ICON: Record<string, IconName> = {
 };
 
 /** What people are doing in rally, as pictures: who's here, what they use, who they are, when. Admins only. */
-export function UsagePanel() {
+export function UsagePanel({ onContent }: { onContent?: () => void }) {
   const c = useColors();
   const [days, setDays] = useState<"1" | "7" | "30" | "90">("7");
   const [school, setSchool] = useState<string | null>(null);
@@ -81,6 +82,8 @@ export function UsagePanel() {
             <Split parts={d.platforms.map((p) => ({ label: p.k === "ios" ? "iphone app" : p.k === "android" ? "android" : p.k === "web" ? "web / home screen" : p.k, value: p.n }))} />
             {d.majors.length ? <><Sub>top majors</Sub><Shares rows={d.majors.map((m) => ({ label: m.k, pct: pctOfActive(m.n) }))} /></> : null}
           </Panel>
+
+          {onContent ? <ContentSummary school={school} onOpen={onContent} /> : null}
 
           <Panel title="when people use it" sub="visits by day and hour, new york time">
             <Heat cells={d.when} />
