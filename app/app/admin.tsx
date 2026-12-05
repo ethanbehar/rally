@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ErrorsPanel } from "@/components/ErrorsPanel";
+import { Icon } from "@/components/Icon";
 import { UsagePanel } from "@/components/UsagePanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -32,7 +33,7 @@ export default function Admin() {
   const isMod = role.data === "mod";   // the mod tools for one school; everything else here is for admins
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop">(tabIn === "news" || tabIn === "orgs" || tabIn === "usage" || tabIn === "schools" || tabIn === "ras" || tabIn === "errors" ? tabIn : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -79,7 +80,7 @@ export default function Admin() {
         } catch (e) { toast(friendlyError(e)); }
       }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-        {([["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`],
+        {([["reports", `reports${reports.length ? " · " + reports.length : ""}`], ["orgs", `new orgs${orgs.data?.length ? " · " + orgs.data.length : ""}`], ["news", `news${openNews ? " · " + openNews : ""}`], ["ras", `RAs${ras.data?.length ? " · " + ras.data.length : ""}`], ["drop", "daily drop"],
           ...(isMod ? [] : [["potw", "photo of the week"], ["usage", "usage"], ["schools", "schools"], ["team", "team"], ["incoming", "incoming"], ["errors", "errors"]])] as [typeof tab, string][]).map(([k, label]) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", backgroundColor: tab === k ? c.ink : c.soft }}>
             <T size={13.5} weight="bold" color={tab === k ? c.bg : c.ink}>{label}</T>
@@ -108,7 +109,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "usage" ? <UsagePanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
@@ -252,6 +253,44 @@ export default function Admin() {
 
 /** RA screenshots waiting for a look. Approving gives them the RA badge and announcements in their hall. */
 /** Admitted students asking to join their class before they have a school email. */
+function DropPanel() {
+  const c = useColors();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["dropPrompts"], queryFn: api.dropPromptsAdmin });
+  const [edit, setEdit] = useState<{ id: string | null; body: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (q.isLoading) return <Loading />;
+  const list = q.data ?? [];
+  const day = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
+  const save = async () => {
+    if (!edit) return; setBusy(true);
+    try { await api.saveDropPrompt(edit.id, edit.body); setEdit(null); q.refetch(); toast(edit.id ? "question updated" : "question added"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={13} color={c.muted2}>one question a day for everyone. a new day takes the question asked longest ago, so new ones come up soon. friends see each other's answers once they've answered.</T>
+      <Button icon="plus" label="add a question" onPress={() => setEdit({ id: null, body: "" })} />
+      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        {list.map((p, i) => (
+          <Pressable key={p.id} onPress={() => setEdit({ id: p.id, body: p.body })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+            <View style={{ flex: 1, gap: 1 }}>
+              <T size={14} weight="bold" asis>{p.body}</T>
+              <T size={11.5} color={c.muted2}>{p.last ? `last asked ${day(p.last)}${p.times > 1 ? ` · ${p.times} times` : ""}` : "not asked yet"}</T>
+            </View>
+            <Icon name="edit" size={15} color={c.muted} />
+          </Pressable>
+        ))}
+      </View>
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? "edit question" : "new question"}>
+        <Field value={edit?.body ?? ""} onChangeText={(t) => setEdit((e) => (e ? { ...e, body: t } : e))} placeholder="the best nap spot on campus" maxLength={120} multiline autoFocus />
+        <T size={12} color={c.muted2}>short and specific gets the most answers. lowercase, no question mark needed.</T>
+        <Button label={busy ? "saving…" : edit?.id ? "save" : "add it"} disabled={busy || (edit?.body.trim().length ?? 0) < 3} onPress={save} />
+        {edit?.id ? <Button kind="outline" label="delete it" onPress={async () => { try { await api.deleteDropPrompt(edit.id!); setEdit(null); q.refetch(); toast("question deleted"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
+      </Sheet>
+    </View>
+  );
+}
+
 function PotwPanel() {
   const c = useColors();
   const toast = useToast();

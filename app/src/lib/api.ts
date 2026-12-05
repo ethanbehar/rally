@@ -954,15 +954,21 @@ export const DROP_PROMPTS = ["best thing you ate on campus this week", "where ar
 /** Today's prompt (rotates daily), my answer, and friends' answers once I've answered. */
 export async function dailyDrop() {
   const now = new Date();
-  const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
-  const prompt = DROP_PROMPTS[dayOfYear % DROP_PROMPTS.length];
   const me_ = await uid();
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
+  // the day's question comes from the list rally's team keeps (the built-in list if that can't be reached)
+  const pr = await supabase.rpc("drop_prompt", { d: day });
+  const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
+  const prompt = (pr.data as string | null) || DROP_PROMPTS[dayOfYear % DROP_PROMPTS.length];
   const r = await supabase.from("drop_answers").select(`user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
   if (r.error) return null;
   const rows = r.data as any[] as { user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
   return { prompt, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
 }
+export type DropPrompt = { id: string; body: string; last: string | null; times: number };
+export const dropPromptsAdmin = async () => ((check(await supabase.rpc("drop_prompts_admin")) ?? []) as DropPrompt[]);
+export const saveDropPrompt = async (id: string | null, body: string) => check(await supabase.rpc("drop_prompt_save", { i: id, b: body })) as string;
+export const deleteDropPrompt = async (id: string) => check(await supabase.rpc("drop_prompt_delete", { i: id }));
 export async function answerDrop(body: string) { check(await supabase.from("drop_answers").insert({ body })); }
 // the weekly photo contest: send one in, vote between pairs fri–sun, the winner is next week's banner
 export type PotwStatus = { voting: boolean; entered: boolean; entries: number; my_votes: number };
@@ -1107,11 +1113,13 @@ export async function dropWeek() {
   const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (i + 1) * 864e5));
   const r = await supabase.from("drop_answers").select("user_id, body, day").in("day", days.map((d) => fmt.format(d)));
   const rows = (r.data ?? []) as { user_id: string; body: string; day: string }[];
+  const asked = await supabase.from("drop_days").select("day, body").in("day", days.map((d) => fmt.format(d)));
+  const askedBy = new Map(((asked.data ?? []) as { day: string; body: string }[]).map((x) => [x.day, x.body]));
   return days.map((d) => {
     const day = fmt.format(d);
     const doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
     const of = rows.filter((x) => x.day === day);
-    return { day, date: d, prompt: DROP_PROMPTS[doy % DROP_PROMPTS.length], mine: of.find((x) => x.user_id === me_)?.body ?? null, others: of.filter((x) => x.user_id !== me_).length };
+    return { day, date: d, prompt: askedBy.get(day) ?? DROP_PROMPTS[doy % DROP_PROMPTS.length], mine: of.find((x) => x.user_id === me_)?.body ?? null, others: of.filter((x) => x.user_id !== me_).length };
   });
 }
 // ---------- campus guide: questions from visitors ----------
