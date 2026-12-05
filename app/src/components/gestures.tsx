@@ -440,8 +440,9 @@ export function swallowRelease() {
 // whether a sideways swipe is under way: a row your finger landed on drops its pressed look as soon as the page
 // starts moving, since the finger is now dragging the page, not pressing the row
 let swipingNow = false;
+let swipeEndedAt = 0;   // a swipe that just finished (closing a chat, say) doesn't run straight on into the page under it
 const swipeSubs = new Set<(v: boolean) => void>();
-function setSwiping(v: boolean) { if (swipingNow === v) return; swipingNow = v; swipeSubs.forEach((f) => f(v)); }
+function setSwiping(v: boolean) { if (swipingNow === v) return; swipingNow = v; if (!v) swipeEndedAt = Date.now(); swipeSubs.forEach((f) => f(v)); }
 export function useSwiping() {
   const [v, setV] = useState(swipingNow);
   useEffect(() => { swipeSubs.add(setV); return () => { swipeSubs.delete(setV); }; }, []);
@@ -460,7 +461,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
   const handlers = {
-    onTouchStart: (e: GestureResponderEvent) => { const p = px(e); g.current = { x0: p, y0: pageY(e), ok: !fn.current.off && !inSideScroller(e), on: false, dx: 0, pager: false, last: p, lastT: Date.now(), v: 0 }; },
+    onTouchStart: (e: GestureResponderEvent) => { const p = px(e); g.current = { x0: p, y0: pageY(e), ok: !fn.current.off && !inSideScroller(e) && Date.now() - swipeEndedAt > 450, on: false, dx: 0, pager: false, last: p, lastT: Date.now(), v: 0 }; },
     onTouchMove: (e: GestureResponderEvent) => {
       const c = g.current; if (!c.ok) return;
       const p = px(e), dx = p - c.x0, dy = pageY(e) - c.y0;
@@ -522,6 +523,10 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       back();
       go?.();
     },
+    // once the page is sliding, it takes the touch over: the row the finger started on is let go (its pressed look
+    // clears, and it can't fire a tap when the finger lifts)
+    onMoveShouldSetResponderCapture: () => g.current.on,
+    onResponderTerminationRequest: () => !g.current.on,
     onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; setSwiping(false); freeScroll(); back(); ghost.setValue(Dimensions.get("window").width); },
   };
   return { x, handlers, ghost };

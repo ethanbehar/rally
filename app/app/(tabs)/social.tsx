@@ -249,7 +249,7 @@ export default function Social() {
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} />
-    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else if (d) router.push(`/chat/${d}?via=swipe` as never); }}
+    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
         // what the swipe opens, sketched so it can follow the finger in: the chat's header and its message box
         const d = here(); if (!d) return null;

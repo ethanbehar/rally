@@ -23,7 +23,7 @@ export function useVisibleArea(): Seen {
     const on = () => { read(); cancelAnimationFrame(raf); raf = requestAnimationFrame(read); };
     // focusing the box: iOS scrolls the page a moment later, sometimes twice (once more to show the caret when
     // there's text in it), so look again as it does
-    const focus = () => { for (const t of [60, 180, 360]) setTimeout(read, t); };
+    const focus = () => { for (const t of [60, 180, 360, 600]) setTimeout(read, t); };
     v.addEventListener("resize", on); v.addEventListener("scroll", on); window.addEventListener("focusin", focus);
     on();
     return () => { cancelAnimationFrame(raf); v.removeEventListener("resize", on); v.removeEventListener("scroll", on); window.removeEventListener("focusin", focus); };
