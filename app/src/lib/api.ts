@@ -1393,6 +1393,16 @@ export type DeepNumbers = {
   notes: { kind: string; sent: number; read_pct: number }[];
   versions: { k: string; n: number }[];
 };
+export type Retention = {
+  growth: { week: string; total: number; signups: number; by: Record<string, number> }[];
+  weekly: { week: string; active: number; avg_day: number | null }[];
+  day_n: { d1: number | null; d7: number | null; d30: number | null; w2: number | null; people: number };
+  drivers: { label: string; did: number; didnt: number; did_pct: number | null; didnt_pct: number | null; gap: number | null }[];
+  first_opened: { k: string; n: number }[];
+  slipping: number; came_back: number;
+  schools: { short: string; id: string }[];
+};
+export const analyticsRetention = async (school: string | null) => check(await supabase.rpc("analytics_retention", { school })) as Retention;
 export const analyticsDeep = async (days: number, school: string | null) => check(await supabase.rpc("analytics_deep", { days, school })) as DeepNumbers;
 export const analyticsOverview = async (days: number, school: string | null) => check(await supabase.rpc("analytics_overview", { days, school })) as Overview;
 export type ErrorGroup = { fp: string; message: string; count: number; people: number; first: string; last: string; today: number; fatal: boolean; platforms: string[] | null; version: string | null; screen: string | null; stack: string | null; resolved_at: string | null; note: string | null; status: "new" | "open" | "back" | "fixed"; since_fix: number; trend: number[] };

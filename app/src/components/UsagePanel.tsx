@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { ActionList, Empty, Loading, Row, Segmented, Sheet, T } from "@/components/ui";
-import { Bars, Columns, DayBars, Funnel, Grid, Heat, Panel, Shares, Split, Stat, StatGrid, Sub } from "@/components/Viz";
+import { Bars, DayBars, Funnel, Grid, Heat, LineChart, Section, Shares, Split, Stat, StatGrid } from "@/components/Viz";
 import { AppMap } from "@/components/AppMap";
 import { ContentSummary } from "@/components/ContentPanel";
 import * as api from "@/lib/api";
@@ -31,6 +31,26 @@ function everyDay<R extends { day: string }>(rows: R[], blank: (day: string) => 
   }
   return out;
 }
+/** Accounts over time: every school together, or one at a time. */
+function GrowthChart({ R }: { R: api.Retention }) {
+  const c = useColors();
+  const [one, setOne] = useState<string | null>(null);
+  const names = Object.keys(R.growth[R.growth.length - 1]?.by ?? {});
+  return (
+    <View style={{ gap: 8 }}>
+      {names.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {[null, ...names].map((n) => (
+            <Pressable key={n ?? "all"} onPress={() => setOne(n)} style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", borderWidth: 1, borderColor: one === n ? c.ink : c.line, backgroundColor: one === n ? c.ink : "transparent" }}>
+              <T size={12} weight="bold" asis color={one === n ? c.bg : c.ink}>{n ?? "all schools"}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+      <LineChart points={R.growth.map((g) => ({ label: `week of ${sh(g.week)}`, value: one ? g.by[one] ?? 0 : g.total }))} fmt={(n) => `${n} accounts`} />
+    </View>
+  );
+}
 const sh = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 /** What people are doing in rally, as pictures: who's here, what they use, who they are, when. Admins only. */
 export function UsagePanel({ onContent }: { onContent?: () => void }) {
@@ -45,6 +65,8 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
   const long = useQuery({ queryKey: ["deepNumbers", "90", school], queryFn: () => api.analyticsDeep(90, school) });
   const L = long.data ? { ...long.data, new_vs_back: everyDay(long.data.new_vs_back, (day) => ({ day, new: 0, back: 0 })) } : undefined;
   const d = q.data;
+  const ret = useQuery({ queryKey: ["retention", school], queryFn: () => api.analyticsRetention(school) });
+  const R = ret.data;
   const range = days === "1" ? "today" : `last ${days} days`;
   return (
     <View style={{ gap: 10 }}>
@@ -78,115 +100,96 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
             <Stat key="f" bare n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />,
           ]}</StatGrid>
 
-          <Panel title="people each day" sub="dark: there for the first time · light: coming back. tap a day, swipe back for earlier weeks">
-            {L ? <DayBars days={L.new_vs_back.map((r) => ({ day: r.day, a: r.new, b: r.back }))} detail={(i) => { const r = L.new_vs_back[i]; return `${r.new + r.back} people · ${r.new} new`; }} />
-              : d.daily.length ? <Columns values={d.daily.map((x) => x.people)} /> : <T size={13} color={c.muted2}>nothing yet</T>}
-          </Panel>
+          <Section title="growth" sub="how many people rally has, and how fast it's adding them" pages={[
+            { key: "accounts", label: "accounts", node: R ? <GrowthChart R={R} /> : <Loading /> },
+            { key: "signups", label: "sign-ups a week", node: R ? <LineChart points={R.growth.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.signups }))} fmt={(n) => `${n} joined`} /> : <Loading /> },
+            { key: "weekly", label: "active a week", node: R ? <LineChart points={R.weekly.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.active }))} fmt={(n) => `${n} people`} /> : <Loading /> },
+            { key: "daily", label: "each day", node: L ? <DayBars days={L.new_vs_back.map((r) => ({ day: r.day, a: r.new, b: r.back }))} detail={(i) => { const r = L.new_vs_back[i]; return `${r.new + r.back} people · ${r.new} new`; }} /> : <Loading /> },
+          ]} />
 
-          {x ? (
-            <>
-              <StatGrid per={3}>{[
-                <Stat key="d" bare n={x.dau} label="today" sub="people" />,
-                <Stat key="w" bare n={x.wau} label="this week" sub="people" />,
-                <Stat key="m" bare n={x.mau} label="this month" sub="people" />,
-                <Stat key="s" bare n={x.session_min} suffix="m" label="a visit lasts" sub="the middle one" />,
-                <Stat key="p" bare n={x.screens_per_session} label="pages a visit" />,
-                <Stat key="v" bare n={x.sessions_per_person} label="visits each" sub={range} />,
+          <Section title="retention" sub="do people keep coming back" pages={[
+            { key: "dayn", label: "come back after", node: R ? (
+              <View style={{ gap: 10 }}>
+                <StatGrid per={2}>{[
+                  <Stat key="1" bare n={R.day_n.d1} suffix="%" label="the next day" />,
+                  <Stat key="7" bare n={R.day_n.d7} suffix="%" label="a week later" />,
+                  <Stat key="30" bare n={R.day_n.d30} suffix="%" label="a month later" />,
+                  <Stat key="w2" bare n={R.day_n.w2} suffix="%" label="in their 2nd week" sub={`of ${R.day_n.people} people`} />,
+                ]}</StatGrid>
+                <T size={12} color={c.muted2}>of people who signed up, the share who opened rally again on that day after joining.</T>
+              </View>
+            ) : <Loading /> },
+            { key: "cohorts", label: "by week joined", node: x?.cohorts.length ? <Grid cols={["wk 1", "wk 2", "wk 3", "wk 4"]} rows={x.cohorts.map((k) => ({ label: sh(k.week), sub: `${k.size} joined`, cells: [k.w1, k.w2, k.w3, k.w4] }))} /> : <T size={13} color={c.muted2}>nobody's joined lately</T> },
+            { key: "habit", label: "daily habit", node: R ? <LineChart points={R.weekly.map((g) => ({ label: `week of ${sh(g.week)}`, value: g.active ? Math.round(((g.avg_day ?? 0) / g.active) * 100) : 0 }))} fmt={(n) => `${n}% on a given day`} /> : <Loading /> },
+            { key: "drift", label: "drifting", node: R ? (
+              <StatGrid per={2}>{[
+                <Stat key="s" bare n={R.slipping} label="slipping away" sub="here last month, not in 2 weeks" />,
+                <Stat key="b" bare n={R.came_back} label="came back" sub="quiet 2+ weeks, back this week" />,
               ]}</StatGrid>
+            ) : <Loading /> },
+          ]} />
 
-              <Panel title="do they stick around" sub="people who joined each week (by the monday), and the share still opening rally 1 to 4 weeks later">
-                {x.cohorts.length ? <Grid cols={["wk 1", "wk 2", "wk 3", "wk 4"]} rows={x.cohorts.map((k) => ({ label: sh(k.week), sub: `${k.size} joined`, cells: [k.w1, k.w2, k.w3, k.w4] }))} /> : <T size={13} color={c.muted2}>nobody's joined in the last 8 weeks</T>}
-              </Panel>
+          <Section title="what keeps people" sub="for new people: did doing this in their first week mean they were back in their second?" pages={[
+            { key: "drivers", label: "first week", node: R?.drivers.length ? (
+              <View>
+                {R.drivers.map((k, i) => (
+                  <View key={k.label} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 4 }}>
+                    <Row gap={8}><T size={13.5} weight="bold" style={{ flex: 1 }}>{k.label}</T><T size={12.5} weight="black">{k.gap == null ? "–" : `${k.gap > 0 ? "+" : ""}${k.gap} pts`}</T></Row>
+                    <Shares rows={[{ label: `did it · ${k.did}`, pct: k.did_pct }, { label: `didn't · ${k.didnt}`, pct: k.didnt_pct }]} />
+                  </View>
+                ))}
+                <T size={11.5} color={c.muted2} style={{ marginTop: 4 }}>the share back in their second week. a big gap means it's worth nudging new people toward it.</T>
+              </View>
+            ) : <T size={13} color={c.muted2}>shows once people have been here two weeks</T> },
+            { key: "first", label: "what they open", node: R?.first_opened.length ? <Bars rows={R.first_opened.map((f) => ({ label: f.k, value: f.n, icon: FEATURE_ICON[f.k] ?? "more" }))} total={R.first_opened.reduce((a, f) => a + f.n, 0)} /> : <T size={13} color={c.muted2}>nothing yet</T> },
+            { key: "notes", label: "notifications", node: x?.notes.length ? <Shares rows={x.notes.map((n) => ({ label: `${n.kind.replace(/_/g, " ")} · ${n.sent} sent`, pct: n.read_pct }))} /> : <T size={13} color={c.muted2}>nothing yet</T> },
+            { key: "freq", label: "how often", node: <Split parts={[{ label: "once", value: d.regulars.once }, { label: "2–3 visits", value: d.regulars.few }, { label: "4–9 visits", value: d.regulars.often }, { label: "10+ visits", value: d.regulars.daily }]} /> },
+          ]} />
 
-              <Panel title="accounts over time" sub="real accounts at the end of each week">
-                {x.growth.length ? <Columns values={x.growth.map((g) => g.total)} labels={[sh(x.growth[0].week), sh(x.growth[x.growth.length - 1].week)]} /> : null}
-              </Panel>
-            </>
-          ) : null}
+          <Section title="using it" sub={range} pages={[
+            { key: "where", label: "where people go", node: <AppMap features={d.features} people={d.people} /> },
+            { key: "did", label: "what they did", node: d.actions.some((a) => a.count > 0) ? <Bars rows={d.actions.filter((a) => a.count > 0).sort((a, b) => b.people - a.people).map((a) => ({ label: a.name, value: a.people, icon: ACTION_ICON[a.name] ?? "star" }))} total={d.people} /> : <T size={13} color={c.muted2}>nothing yet</T> },
+            { key: "funnel", label: "how far they get", node: <Funnel steps={[{ label: "signed up", n: d.funnel.signed_up }, { label: "finished setup", n: d.funnel.set_up }, { label: "joined an org", n: d.funnel.joined_org }, { label: "went to an event", n: d.funnel.went_to_event }, { label: "sent a message", n: d.funnel.messaged }]} /> },
+            { key: "visits", label: "visits", node: x ? (
+              <StatGrid per={3}>{[
+                <Stat key="s" bare n={x.session_min} suffix="m" label="a visit" sub="the middle one" />,
+                <Stat key="p" bare n={x.screens_per_session} label="pages" sub="a visit" />,
+                <Stat key="v" bare n={x.sessions_per_person} label="visits" sub="each" />,
+              ]}</StatGrid>
+            ) : <Loading /> },
+            { key: "when", label: "when", node: <Heat cells={d.when} /> },
+          ]} />
 
-          <Panel title="how far people get" sub="everyone who's signed up, all time · share of sign-ups">
-            <Funnel steps={[{ label: "signed up", n: d.funnel.signed_up }, { label: "finished setup", n: d.funnel.set_up }, { label: "joined an org", n: d.funnel.joined_org }, { label: "went to an event", n: d.funnel.went_to_event }, { label: "sent a message", n: d.funnel.messaged }]} />
-          </Panel>
-
-          <Panel title="where people go" sub={`share of active people who opened each part, ${range}`}>
-            <AppMap features={d.features} people={d.people} />
-          </Panel>
-
-          <Panel title="what people did" sub="real actions, not taps · people who did it">
-            {d.actions.some((a) => a.count > 0)
-              ? <Bars rows={d.actions.filter((a) => a.count > 0).sort((a, b) => b.people - a.people).map((a) => ({ label: a.name, value: a.people, icon: ACTION_ICON[a.name] ?? "star" }))} total={d.people} />
-              : <T size={13} color={c.muted2}>nothing yet</T>}
-          </Panel>
-
-          {x && x.made.length ? (
-            <Panel title="what got made" sub={range}>
-              {(() => {
-                const sum = (k: "messages" | "events" | "tasks" | "posts" | "comments") => x.made.reduce((a, r) => a + r[k], 0);
-                return (
-                  <>
-                    {L ? <DayBars days={L.made.map((r) => ({ day: r.day, a: r.messages }))} height={60} detail={(i) => { const r = L.made[i]; return `${r.messages} messages · ${r.comments} comments · ${r.events} events · ${r.posts} posts · ${r.tasks} tasks`; }} /> : null}
-                    <Bars rows={[{ label: "messages", value: sum("messages"), icon: "chat" }, { label: "comments", value: sum("comments"), icon: "reply" }, { label: "events", value: sum("events"), icon: "cal" }, { label: "posts", value: sum("posts"), icon: "megaphone" }, { label: "tasks", value: sum("tasks"), icon: "dollar" }]} />
-                  </>
-                );
-              })()}
-            </Panel>
-          ) : null}
-
-          {x && x.orgs.length ? (
-            <Panel title="busiest orgs" sub={`messages in their chats, new members and events · ${range}`}>
-              {x.orgs.map((o, i) => (
-                <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
-                  <T size={12} weight="black" color={c.muted2} style={{ width: 16 }}>{i + 1}</T>
-                  <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
-                  <T size={12} color={c.muted2}>{o.messages} msgs · +{o.joined} · {o.events} events</T>
-                </Pressable>
-              ))}
-            </Panel>
-          ) : null}
-
-          <Panel title="who's using it" sub={`the ${d.people} people active ${range}`}>
-            <Sub>what they've done on rally</Sub>
-            <Shares rows={[{ label: "in an org", pct: d.kinds.in_an_org }, { label: "run an org", pct: d.kinds.officers }, { label: "have a friend here", pct: d.kinds.has_friends }, { label: "share where they are", pct: d.kinds.shares_location }, { label: "posted or did a task", pct: d.kinds.did_task }]} />
-            <Sub>how often they come</Sub>
-            <Split parts={[{ label: "once", value: d.regulars.once }, { label: "2–3 visits", value: d.regulars.few }, { label: "4–9 visits", value: d.regulars.often }, { label: "10+ visits", value: d.regulars.daily }]} />
-            <Sub>class year</Sub>
-            <Split parts={d.years.map((y) => ({ label: y.k === "not set" ? "not set" : `class of '${y.k.slice(2)}`, value: y.n }))} />
-            <Sub>on</Sub>
-            <Split parts={d.platforms.map((p) => ({ label: p.k === "ios" ? "iphone app" : p.k === "android" ? "android" : p.k === "web" ? "web / home screen" : p.k, value: p.n }))} />
-            {d.majors.length ? <><Sub>top majors</Sub><Shares rows={d.majors.map((m) => ({ label: m.k, pct: pctOfActive(m.n) }))} /></> : null}
-          </Panel>
+          <Section title="what's happening" sub={range} pages={[
+            ...(L ? [{ key: "made", label: "made each day", node: <DayBars days={L.made.map((r) => ({ day: r.day, a: r.messages }))} height={70} detail={(i) => { const r = L.made[i]; return `${r.messages} messages · ${r.comments} comments · ${r.events} events · ${r.posts} posts · ${r.tasks} tasks`; }} /> }] : []),
+            ...(x?.orgs.length ? [{ key: "orgs", label: "busiest orgs", node: (
+              <View>
+                {x.orgs.map((o, i) => (
+                  <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+                    <T size={12} weight="black" color={c.muted2} style={{ width: 16 }}>{i + 1}</T>
+                    <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                    <T size={12} color={c.muted2}>{o.messages} msgs · +{o.joined} · {o.events} ev</T>
+                  </Pressable>
+                ))}
+              </View>
+            ) }] : []),
+            ...(d.searches.length ? [{ key: "search", label: "searches", node: (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {d.searches.map((q2) => <View key={q2.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{q2.q}</T><T size={11.5} color={c.muted2}>{q2.count}</T></View>)}
+              </View>
+            ) }] : []),
+          ]} />
 
           {onContent ? <ContentSummary school={school} onOpen={onContent} /> : null}
 
-          {x && x.notes.length ? (
-            <Panel title="notifications" sub={`sent, and the share opened · ${range}`}>
-              <Shares rows={x.notes.map((n) => ({ label: `${n.kind.replace(/_/g, " ")} · ${n.sent} sent`, pct: n.read_pct }))} />
-            </Panel>
-          ) : null}
-
-          <Panel title="when people use it" sub="visits by day and hour, new york time">
-            <Heat cells={d.when} />
-          </Panel>
-
-          {x && x.versions.length ? (
-            <Panel title="app versions" sub="what people are running">
-              <Bars rows={x.versions.map((v) => ({ label: v.k, value: v.n }))} total={x.versions.reduce((a, v) => a + v.n, 0)} />
-            </Panel>
-          ) : null}
-
-          {!school && d.schools.length ? (
-            <Panel title="by school" sub="active people">
-              <Bars rows={[...d.schools].sort((a, b) => b.active - a.active).map((s) => ({ label: s.name, value: s.active }))} />
-            </Panel>
-          ) : null}
-
-          {d.searches.length ? (
-            <Panel title="what people search for" sub="things to add if nothing comes up">
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {d.searches.map((s) => <View key={s.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{s.q}</T><T size={11.5} color={c.muted2}>{s.count}</T></View>)}
-              </View>
-            </Panel>
-          ) : null}
+          <Section title="who's here" sub={`the ${d.people} people active ${range}`} pages={[
+            { key: "done", label: "on rally", node: <Shares rows={[{ label: "in an org", pct: d.kinds.in_an_org }, { label: "run an org", pct: d.kinds.officers }, { label: "have a friend here", pct: d.kinds.has_friends }, { label: "share where they are", pct: d.kinds.shares_location }, { label: "posted or did a task", pct: d.kinds.did_task }]} /> },
+            { key: "years", label: "class year", node: <Split parts={d.years.map((y) => ({ label: y.k === "not set" ? "not set" : `class of '${y.k.slice(2)}`, value: y.n }))} /> },
+            ...(d.majors.length ? [{ key: "majors", label: "majors", node: <Shares rows={d.majors.map((m) => ({ label: m.k, pct: pctOfActive(m.n) }))} /> }] : []),
+            { key: "on", label: "devices", node: <Split parts={d.platforms.map((p) => ({ label: p.k === "ios" ? "iphone app" : p.k === "android" ? "android" : p.k === "web" ? "web / home screen" : p.k, value: p.n }))} /> },
+            ...(x?.versions.length ? [{ key: "ver", label: "app versions", node: <Bars rows={x.versions.map((v) => ({ label: v.k, value: v.n }))} total={x.versions.reduce((a, v) => a + v.n, 0)} /> }] : []),
+            ...(!school && d.schools.length ? [{ key: "schools", label: "by school", node: <Bars rows={[...d.schools].sort((a, b) => b.active - a.active).map((s2) => ({ label: s2.name, value: s2.active }))} /> }] : []),
+          ]} />
         </>
         );
       })()}

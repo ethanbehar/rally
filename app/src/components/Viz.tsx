@@ -2,6 +2,7 @@
 // only (the app's ink, at different strengths), tight rows, and the number always written out beside its bar.
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import Svg, { Circle, Line, Path } from "react-native-svg";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
 import { useColors } from "@/lib/theme";
@@ -259,6 +260,85 @@ export function DayBars({ days, height = 90, detail }: { days: { day: string; a:
           );
         })}
       </ScrollView>
+    </View>
+  );
+}
+
+/** A line over time you can touch: drag along it and a dot follows your finger with that point's number and date
+ *  written above. Lets go on the latest point. A second, fainter line can sit behind it (`ghost`). */
+export function LineChart({ points, height = 120, fmt = (n: number) => String(n), ghost }: { points: { label: string; value: number }[]; height?: number; fmt?: (n: number) => string; ghost?: number[] }) {
+  const c = useColors();
+  const [w, setW] = useState(0);
+  const [at, setAt] = useState<number | null>(null);
+  if (points.length < 2) return <T size={13} color={c.muted2}>not enough yet</T>;
+  const vals = points.map((p) => p.value);
+  const max = Math.max(1, ...vals, ...(ghost ?? [])), min = Math.min(0, ...vals);
+  const pad = 6;
+  const X = (i: number) => pad + (i / (points.length - 1)) * Math.max(1, w - pad * 2);
+  const Y = (v: number) => pad + (1 - (v - min) / Math.max(1, max - min)) * (height - pad * 2);
+  const path = (vs: number[]) => vs.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const i = at ?? points.length - 1;
+  const pick = (e: any) => { const x = e.nativeEvent.locationX as number; setAt(Math.max(0, Math.min(points.length - 1, Math.round(((x - pad) / Math.max(1, w - pad * 2)) * (points.length - 1))))); };
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+        <T size={22} weight="display">{fmt(points[i].value)}</T>
+        <T size={12} color={c.muted2} asis>{points[i].label}</T>
+      </View>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ height }, { touchAction: "none" } as object]}
+        // the finger belongs to the chart: it mustn't also drag the page or the row of cards
+        onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}
+        onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
+        onResponderGrant={pick} onResponderMove={pick} onResponderRelease={() => setAt(null)}>
+        {w ? (
+          <Svg width={w} height={height} pointerEvents="none">
+            {[0.25, 0.5, 0.75].map((f) => <Line key={f} x1={0} x2={w} y1={height * f} y2={height * f} stroke={c.div} strokeWidth={1} />)}
+            {ghost && ghost.length === points.length ? <Path d={path(ghost)} stroke={c.grey1} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
+            <Path d={`${path(vals)} L${X(points.length - 1).toFixed(1)},${height} L${X(0).toFixed(1)},${height} Z`} fill="rgba(78,68,64,0.06)" />
+            <Path d={path(vals)} stroke={c.ink} strokeWidth={2.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            <Line x1={X(i)} x2={X(i)} y1={0} y2={height} stroke={c.grey1} strokeWidth={1} strokeDasharray="3,3" />
+            <Circle cx={X(i)} cy={Y(points[i].value)} r={5} fill={c.ink} stroke={c.card} strokeWidth={2} />
+          </Svg>
+        ) : null}
+      </View>
+      <Row style={{ justifyContent: "space-between" }}><T size={10.5} color={c.muted2} asis>{points[0].label}</T><T size={10.5} color={c.muted2} asis>{points[points.length - 1].label}</T></Row>
+    </View>
+  );
+}
+
+/** A section of the numbers page: its own heading, and a row of cards you swipe through sideways (the names of the
+ *  cards along the top: tap one to jump to it). */
+export function Section({ title, sub, pages }: { title: string; sub?: string; pages: { key: string; label: string; node: React.ReactNode }[] }) {
+  const c = useColors();
+  const [w, setW] = useState(0);
+  const [at, setAt] = useState(0);
+  const ref = useRef<ScrollView>(null);
+  const shown = pages.filter(Boolean);
+  if (!shown.length) return null;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 8, marginTop: 6 }}>
+      <View style={{ gap: 1 }}><T size={18} weight="display">{title}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
+      {shown.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {shown.map((p, i) => (
+            <Pressable key={p.key} onPress={() => { setAt(i); ref.current?.scrollTo({ x: i * (w + 10), animated: true }); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: i === at ? c.ink : c.soft }}>
+              <T size={12.5} weight="bold" color={i === at ? c.bg : c.ink}>{p.label}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+      {w ? (
+        <ScrollView ref={ref} horizontal pagingEnabled={false} snapToInterval={w + 10} decelerationRate="fast" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}
+          scrollEventThrottle={32} onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / (w + 10)); if (i !== at) setAt(i); }}
+          style={{ marginHorizontal: 0 }}>
+          {shown.map((p) => (
+            <View key={p.key} style={{ width: w, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
+              <T size={14.5} weight="black">{p.label}</T>
+              {p.node}
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
