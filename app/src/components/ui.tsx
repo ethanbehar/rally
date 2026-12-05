@@ -7,6 +7,7 @@ import {
   ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
+import { Dimensions } from "react-native";
 import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context";
 import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
@@ -189,8 +190,9 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
       {/* (the tab next door is the real page, sliding alongside: no stand-in here, which used to cover it with a blank) */}
       {children}
       {/* the page a swipe left opens (a chat), coming in from the right edge under your finger */}
+      {/* out of sight (and see-through) until a swipe pulls it in, so switching tabs never slides it across the screen */}
       {peek ? (
-        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "100%", zIndex: 50, transform: [{ translateX: sw.ghost }], shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } }}>{peek}</Animated.View>
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "100%", zIndex: 50, transform: [{ translateX: sw.ghost }], opacity: sw.ghost.interpolate({ inputRange: [Dimensions.get("window").width - 2, Dimensions.get("window").width - 1], outputRange: [1, 0], extrapolate: "clamp" }), shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } }}>{peek}</Animated.View>
       ) : null}
     </Animated.View>
   );
