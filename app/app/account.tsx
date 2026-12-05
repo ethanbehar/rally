@@ -17,7 +17,8 @@ import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
-export const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
+import { fromActivity, INTEREST_GROUPS } from "@/lib/interests";
+export { INTERESTS } from "@/lib/interests";
 const YEARS = () => { const y = new Date().getFullYear(); return Array.from({ length: 9 }, (_, i) => y - 2 + i); };
 
 // pronouns: pick any that fit. stored the way people write them ("she/her", "she/they", "ask me")
@@ -53,6 +54,7 @@ export default function Account() {
   const [nameOpen, setNameOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [homeOpen, setHomeOpen] = useState(false);
+  const [intsOpen, setIntsOpen] = useState(false);
   const [offCampus, setOffCampus] = useState(false);
   const [hallQ, setHallQ] = useState("");
   // what you've typed is filled in once, when your profile first arrives. it is never refilled after that, so
@@ -103,7 +105,7 @@ export default function Account() {
   };
   const box = { borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 12 } as const;
   const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card } as const);
-  const guessed = (likes.data?.categories ?? []).map((k) => k.name).filter((n) => !ints.includes(n)).slice(0, 8);
+  const activity = fromActivity(likes.data?.categories ?? []).filter((n) => !ints.includes(n)).slice(0, 6);
 
   return (
     <Screen title="you" right={<Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={saveAll} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, marginRight: 6, borderRadius: 12, justifyContent: "center", backgroundColor: dirty ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}><T size={14} weight="bold" color={dirty ? c.bg : c.muted2}>{dirty ? "save" : "saved"}</T></Pressable>}>
@@ -174,22 +176,47 @@ export default function Account() {
         <HometownField value={d.hometown ?? ""} onChange={(v) => setD({ ...d, hometown: v })} />
         <Field label="instagram" value={d.instagram ?? ""} onChangeText={(v) => setD({ ...d, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} />
         <View style={{ gap: 8 }}>
-          <T size={13} weight="bold" color={c.muted2}>interests · up to 8</T>
+          <Row><T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>interests</T><T size={12} color={c.muted2}>{ints.length}/8</T></Row>
+          {/* yours, as filled pills (tap one to take it off), and a pill to add more */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {INTERESTS.map((x) => {
-              const on = ints.includes(x);
-              return <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { if (!on && ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts(on ? ints.filter((i) => i !== x) : [...ints, x]); }} style={[chip(on), { borderRadius: 17 }]}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{x}</T></Pressable>;
-            })}
+            {ints.map((x) => (
+              <Pressable key={x} accessibilityLabel={`Remove ${x}`} onPress={() => setInts(ints.filter((i) => i !== x))} style={({ pressed }) => ({ height: 34, paddingLeft: 13, paddingRight: 9, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.ink, opacity: pressed ? 0.8 : 1 })}>
+                <T size={13.5} weight="bold" color={c.bg}>{x}</T><Icon name="close" size={11} color={c.bg} stroke={2.6} />
+              </Pressable>
+            ))}
+            <Pressable accessibilityLabel="Add interests" onPress={() => setIntsOpen(!intsOpen)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Icon name={intsOpen ? "check" : "plus"} size={12} color={c.ink} stroke={2.6} /><T size={13.5} weight="bold">{intsOpen ? "done" : ints.length ? "add" : "add your interests"}</T>
+            </Pressable>
           </View>
-          {/* what the app has worked out for itself sits right under what you picked: one place for "what you like" */}
-          {guessed.length || likes.data?.terms.length ? (
-            <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 6 }}>
-              <Row gap={6}><Icon name="lock" size={12} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>rally also thinks you like · only you see this</T></Row>
-              {guessed.length ? <T size={13.5} asis>{guessed.join(" · ")}</T> : null}
-              {likes.data?.terms.length ? <T size={12.5} color={c.muted2} asis>you've searched for: {likes.data.terms.map((t) => t.q).join(", ")}</T> : null}
-              <T size={12} color={c.muted2}>worked out from the orgs you're in, events you save and what you search. it decides what shows first for you. it's never shown to anyone or sold.</T>
+          {/* what your activity points at: tap one to make it yours */}
+          {activity.length ? (
+            <View style={{ gap: 6 }}>
+              <Row gap={5}><Icon name="lock" size={11} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>from your activity · only you see these</T></Row>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {activity.map((x) => (
+                  <Pressable key={x} accessibilityLabel={`Add ${x}`} onPress={() => { if (ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts([...ints, x]); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+                    <T size={13} weight="bold" color={c.muted2}>{x}</T><Icon name="plus" size={11} color={c.muted2} stroke={2.6} />
+                  </Pressable>
+                ))}
+              </View>
             </View>
           ) : null}
+          {intsOpen ? (
+            <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 12 }}>
+              {INTEREST_GROUPS.map(([g, xs]) => (
+                <View key={g} style={{ gap: 6 }}>
+                  <T size={12} weight="bold" color={c.muted2}>{g}</T>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                    {xs.map((x) => {
+                      const on = ints.includes(x);
+                      return <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { if (!on && ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts(on ? ints.filter((i) => i !== x) : [...ints, x]); }} style={{ height: 32, paddingHorizontal: 11, borderRadius: 10, justifyContent: "center", backgroundColor: on ? c.ink : c.card }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{x}</T></Pressable>;
+                    })}
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <T size={12} color={c.muted2}>events that match come up sooner in your feed.</T>
         </View>
       </View>
 
@@ -199,22 +226,17 @@ export default function Account() {
         <View style={{ gap: 8 }}>
           <T size={13} weight="bold" color={c.muted2}>where you live</T>
           {!homeOpen ? (
-            <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setOffCampus(mine?.kind === "off"); setHomeOpen(true); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.div }}>
-              <Icon name="home" size={16} color={c.muted2} />
-              <T size={16} weight="semi" asis style={{ flex: 1 }} color={mine ? c.ink : c.muted2}>{mine ? (mine.kind === "off" ? "off campus" + (mine.area ? " · " + mine.area : "") : mine.name) : "add your hall, or off campus"}</T>
+            <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setHomeOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
+              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={mine?.kind === "off" ? "pin" : "home"} size={16} color={mine ? c.ink : c.muted2} /></View>
+              <View style={{ flex: 1 }}>
+                <T size={15} weight="bold" asis lines={1} color={mine ? c.ink : c.muted2}>{mine ? (mine.kind === "off" ? (mine.area ?? "off campus") : mine.name) : "add your hall or area"}</T>
+                {mine ? <T size={12} color={c.muted2}>{mine.kind === "off" ? "off campus" : "on campus"}</T> : null}
+              </View>
               <T size={12.5} weight="bold" color={c.muted2}>{locked ? `locked until ${locked}` : mine ? "change" : "add"}</T>
             </Pressable>
           ) : (
-            <View style={{ gap: 10 }}>
-              <HomePicker onDone={() => setHomeOpen(false)} />
-              <Row gap={14}>
-                <T size={12.5} weight="bold" color={c.muted2} onPress={() => setHomeOpen(false)}>never mind</T>
-                {mine ? <T size={12.5} weight="bold" color={c.danger} onPress={async () => { try { await api.leaveHome(); await homes.refetch(); setHomeOpen(false); toast("removed"); } catch (e) { toast(friendlyError(e)); } }}>remove where i live</T> : null}
-              </Row>
-            </View>
+            <HomePicker onDone={() => setHomeOpen(false)} onCancel={() => setHomeOpen(false)} onRemove={async () => { try { await api.leaveHome(); await homes.refetch(); setHomeOpen(false); toast("removed"); } catch (e) { toast(friendlyError(e)); } }} />
           )}
-          <T size={12} color={c.muted2}>only the people who live there see you in its group. you can switch once a month.</T>
-          {mine ? <T size={12.5} weight="bold" color={c.roseInk} onPress={() => router.push("/home-space")}>open your {mine.kind === "off" ? "area's" : "hall's"} space ›</T> : null}
         </View>
 
         <View style={{ height: 1, backgroundColor: c.div }} />

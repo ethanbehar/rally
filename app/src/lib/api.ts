@@ -1,4 +1,5 @@
 // Data access. Screens call these through React Query hooks (src/hooks/data.ts).
+import { matchInterests } from "@/lib/interests";
 import { track } from "./track";
 import { supabase } from "./supabase";
 import type { PinKind } from "./pins";
@@ -263,12 +264,16 @@ export async function feed(): Promise<FeedItem[]> {
   const likes = new Map<string, number>();
   try { for (const c of (await myInterests())?.categories ?? []) likes.set(c.name, c.score); } catch { /* the feed works without it */ }
   const top = Math.max(1, ...likes.values());
+  let mySaid: string[] = [];
+  try { mySaid = (((await supabase.from("profiles").select("interests").eq("id", me_).maybeSingle()).data as any)?.interests ?? []) as string[]; } catch { /* none */ }
   // and so does being free: events that don't clash with your classes or busy times come up a little sooner
   let blocks: ClassBlock[] = [];
   try { blocks = await classBlocks(me_); } catch { /* no schedule, no nudge */ }
   const lift = (e: EventRow) => {
     const s = likes.get(((e as any).org?.category ?? "") as string) ?? 0;
-    const hours = (s ? (s / top) * 12 : 0) + (blocks.length && freeFor(blocks, e.starts_at, e.ends_at) ? 6 : 0);
+    // what you said you're into, matched on the event's own words
+    const said = mySaid.length ? matchInterests(mySaid, `${e.title ?? ""} ${(e as any).description ?? ""} ${(e as any).org?.name ?? ""}`, (e as any).org?.category).length : 0;
+    const hours = (s ? (s / top) * 12 : 0) + (said ? 10 + 4 * Math.min(2, said - 1) : 0) + (blocks.length && freeFor(blocks, e.starts_at, e.ends_at) ? 6 : 0);
     return hours ? new Date(new Date(e.created_at).getTime() + hours * 3600e3).toISOString() : e.created_at;
   };
   const friendIds = new Map(fr.map((f) => [f.id, f.full_name]));
