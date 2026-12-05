@@ -8,7 +8,7 @@ import { Animated, Easing, Linking, Modal, Platform, Pressable, Share, View, use
 import { BringRallySheet } from "@/components/BringRally";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
-import { useMe } from "@/hooks/data";
+import { useMe, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
 import { shortName } from "@/lib/names";
@@ -58,7 +58,10 @@ export default function Settings() {
   const qc = useQueryClient();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const me = useMe();
-  const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
+  const roleQ = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
+  const adminQ = useIsAdmin();
+  // either check is enough to show the team's way in (one failing never hides it)
+  const role = { data: roleQ.data ?? (adminQ.data ? "admin" : null) };
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const [open, setOpen] = useState<"" | "notif" | "privacy" | "look" | "where" | "hidden" | "delete" | "data">("");
   const [bring, setBring] = useState(false);

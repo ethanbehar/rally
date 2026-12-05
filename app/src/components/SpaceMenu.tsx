@@ -1,4 +1,5 @@
 // The admin dropdown under the school name: switch which school you're looking at, or over to the town community.
+import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
@@ -75,6 +76,12 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
             <CommunityBadge short={town} color={TOWN_COLOR} />
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town}</T><T size={12} color={c.muted2}>local community</T></View>
             {community ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
+          </Pressable>
+          {/* the admin pages, one tap from wherever you're looking */}
+          <Pressable onPress={() => { onClose(); router.push("/admin" as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
+            <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="chart" size={16} color={c.bg} /></View>
+            <T size={15} weight="bold" style={{ flex: 1 }}>admin dashboard</T>
+            <Icon name="chevron" size={13} color={c.muted} />
           </Pressable>
         </View>
       </Pop>
