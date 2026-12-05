@@ -986,6 +986,12 @@ export type ContentInsights = {
   tasks: { total: number; claimed_pct: number | null; avg_pay: number | null; hours_to_claim: number | null; kinds: Kind[]; words: Word[] };
   posts: { total: number; kinds: Kind[]; top: { id: string; title: string; kind: string; reactions: number; comments: number }[]; words: Word[] };
 };
+export type Reactions = {
+  feedback: { answered: number; skipped: number; loved: number; ok: number; not: number; events: { id: string; title: string; n: number; loved_pct: number }[]; kinds: { k: string; n: number; loved_pct: number }[] };
+  posts: { k: string; n: number; reactions: number; comments: number }[]; emoji: { k: string; n: number }[]; shares: { k: string; n: number; people: number }[];
+  drop_kinds: { k: string; days: number; avg: number }[]; potw_themes: { k: string; entries: number; voters: number }[];
+};
+export const contentReactions = async (days: number, school: string | null) => check(await supabase.rpc("content_reactions", { days, school })) as Reactions;
 export const contentInsights = async (days: number, school: string | null) => check(await supabase.rpc("content_insights", { days, school })) as ContentInsights;
 export const dropPromptsAdmin = async () => ((check(await supabase.rpc("drop_prompts_admin")) ?? []) as DropPrompt[]);
 export const saveDropPrompt = async (id: string | null, body: string, kind: "text" | "scale" | "pick" = "text", options: string[] | null = null) => check(await supabase.rpc("drop_prompt_save2", { i: id, b: body, k: kind, o: options })) as string;

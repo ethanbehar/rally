@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Empty, Loading, Row, Segmented, T } from "@/components/ui";
-import { Bars, Columns, Panel, Stat, StatGrid, Sub } from "@/components/Viz";
+import { Bars, Columns, Panel, Section, Stat, StatGrid, Sub } from "@/components/Viz";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
 
@@ -44,6 +44,8 @@ export function ContentPanel({ school, onTab }: { school?: string | null; onTab?
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const q = useQuery({ queryKey: ["contentInsights", days, school ?? null], queryFn: () => api.contentInsights(Number(days), school ?? null) });
   const d = q.data;
+  const rx = useQuery({ queryKey: ["contentReactions", days, school ?? null], queryFn: () => api.contentReactions(Number(days), school ?? null) });
+  const X = rx.data;
   const range = `last ${days} days`;
   return (
     <View style={{ gap: 10 }}>
@@ -62,6 +64,34 @@ export function ContentPanel({ school, onTab }: { school?: string | null; onTab?
               <Stat key="e" bare n={d.tasks.total} label="tasks posted" sub={d.tasks.claimed_pct != null ? `${d.tasks.claimed_pct}% got claimed` : range} />,
               <Stat key="f" bare n={d.posts.total} label="posts" sub={range} />,
             ]}</StatGrid>
+
+            {X ? (
+              <Section title="how people react" sub={range} pages={[
+                { key: "fb", label: "\"how was it\"", node: (
+                  <View style={{ gap: 8 }}>
+                    <StatGrid per={2}>{[
+                      <Stat key="a" bare n={X.feedback.answered} label="answered" sub={`${X.feedback.skipped} skipped`} />,
+                      <Stat key="l" bare n={X.feedback.answered ? Math.round((X.feedback.loved / X.feedback.answered) * 100) : null} suffix="%" label="loved it" />,
+                    ]}</StatGrid>
+                    <Bars rows={[{ label: "loved it", value: X.feedback.loved }, { label: "it was ok", value: X.feedback.ok }, { label: "not for me", value: X.feedback.not }]} total={X.feedback.answered} />
+                  </View>
+                ) },
+                { key: "loved", label: "most loved events", node: X.feedback.events.length ? <TopList rows={X.feedback.events.map((e) => ({ key: e.id, title: e.title, meta: `${e.loved_pct}% loved · ${e.n}`, go: `/event/${e.id}` }))} /> : <T size={12.5} color={c.muted2}>needs 2+ answers an event</T> },
+                { key: "kinds", label: "by kind of event", node: X.feedback.kinds.length ? <Bars rows={X.feedback.kinds.map((k) => ({ label: `${k.k} · ${k.n} answers`, value: k.loved_pct }))} max={100} /> : <T size={12.5} color={c.muted2}>nothing yet</T> },
+                { key: "posts", label: "posts", node: X.posts.length ? (
+                  <View>{X.posts.map((p2, i) => (
+                    <Row key={p2.k} gap={8} style={{ minHeight: 36, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+                      <T size={13} weight="bold" style={{ flex: 1 }}>{p2.k === "text" ? "updates" : p2.k === "new_org" ? "new orgs" : p2.k} · {p2.n}</T>
+                      <T size={12} color={c.muted2}>{p2.reactions} reactions · {p2.comments} comments each</T>
+                    </Row>
+                  ))}</View>
+                ) : <T size={12.5} color={c.muted2}>nothing yet</T> },
+                { key: "emoji", label: "reactions used", node: X.emoji.length ? <Bars rows={X.emoji.map((e) => ({ label: e.k, value: e.n }))} total={X.emoji.reduce((a2, e) => a2 + e.n, 0)} /> : <T size={12.5} color={c.muted2}>nothing yet</T> },
+                { key: "shares", label: "shares", node: X.shares.length ? <Bars rows={X.shares.map((e) => ({ label: `${e.k} · ${e.people} people`, value: e.n }))} /> : <T size={12.5} color={c.muted2}>tracking from now on</T> },
+                { key: "dropk", label: "drop by kind", node: X.drop_kinds.length ? <Bars rows={X.drop_kinds.map((k) => ({ label: `${k.k === "text" ? "typed" : k.k === "scale" ? "1 to 10" : "pick one"} · ${k.days} days`, value: Number(k.avg) }))} /> : <T size={12.5} color={c.muted2}>nothing yet</T> },
+                { key: "themes", label: "photo themes", node: X.potw_themes.length ? <Bars rows={X.potw_themes.map((k) => ({ label: `${k.k} · ${k.entries} photos`, value: k.voters }))} /> : <T size={12.5} color={c.muted2}>nothing yet</T> },
+              ]} />
+            ) : null}
 
             <Panel title="daily drop" sub="how many answer each day's question">
               {dropDays.length ? <Columns values={dropDays.map((x) => x.answers)} labels={[short(dropDays[0].day), short(dropDays[dropDays.length - 1].day)]} /> : <T size={12.5} color={c.muted2}>nothing yet</T>}
