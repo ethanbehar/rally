@@ -45,7 +45,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
       <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.25)" }} />
       <Pop style={{ position: "absolute", top: insets.top + 58, left: 12, width: 306 }}>
         <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
-          <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>admin · switch school</T>
+          <T size={11} weight="bold" color={c.muted2} style={{ letterSpacing: 1, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>switch community</T>
           {/* with lots of schools: a search box, and the list scrolls */}
           {all.length > 6 ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 4, marginBottom: 4, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft }}>
@@ -71,9 +71,9 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
             );
           })}
           </ScrollView>
-          <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to the ${town} community`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: community ? c.soft : pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
+          <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to ${town}`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: community ? c.soft : pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
             <CommunityBadge short={town} color={TOWN_COLOR} />
-            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town} community</T><T size={12} color={c.muted2}>the town around campus</T></View>
+            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town}</T><T size={12} color={c.muted2}>the town around campus</T></View>
             {community ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
           </Pressable>
         </View>
