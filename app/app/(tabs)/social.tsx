@@ -1,4 +1,5 @@
 import { taskPay } from "@/lib/taskFlow";
+import { useSwiping } from "@/components/gestures";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -38,6 +39,7 @@ export default function Social() {
   const me = useMe();
   const threads = useThreads();
   const insets = useSafeAreaInsets();
+  const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
   const { height: winH } = useWindowDimensions();
   // pulled down, the card leaves the screen and the map behind it takes over; the tab bar slides away with it
   const [mapOpen, setMapOpen] = useState(false);
@@ -89,7 +91,9 @@ export default function Social() {
   // search line folds away); back on messages it settles down again
   const [tucked, setTucked] = useState(false);
   useEffect(() => { setTucked(!!space); }, [space]);
-  useEffect(() => { Animated.timing(tuck, { toValue: tucked && space ? 1 : 0, duration: 300, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(); }, [tucked, space, tuck]);
+  useEffect(() => { const up = !!(tucked && space);
+    // into an org: a smooth glide up. back to messages: a touch quicker, moving straight away and settling softly
+    Animated.timing(tuck, { toValue: up ? 1 : 0, duration: up ? 300 : 230, easing: up ? Easing.inOut(Easing.cubic) : Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [tucked, space, tuck]);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
   const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
@@ -188,6 +192,8 @@ export default function Social() {
   });
   const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? null; if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? null; };
   const lastOpen = space ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
+  const peekId = (() => { const d = here(); return d && d !== "board" ? d : null; })();
+  const peekMsgs = useQuery({ queryKey: ["messages", peekId], queryFn: () => api.messages(peekId!), enabled: !!peekId, staleTime: 30_000 });
 
   const titleOf = (t: api.ThreadRow) => {
     if (t.name) return t.name;
@@ -243,7 +249,7 @@ export default function Social() {
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} />
-    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (d === "board" && space) router.push(`/board/${space}` as never); else if (d) router.push(`/chat/${d}`); }}
+    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else if (d) router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
         // what the swipe opens, sketched so it can follow the finger in: the chat's header and its message box
         const d = here(); if (!d) return null;
@@ -261,8 +267,23 @@ export default function Social() {
                 {org ? <T size={12} color={c.muted2} asis lines={1}>{org.name}</T> : null}
               </View>
             </View>
-            <View style={{ flex: 1 }} />
-            <View style={{ marginHorizontal: 10, marginBottom: Math.max(insets.bottom, 10) + 4, height: 52, borderRadius: 18, backgroundColor: c.soft }} />
+            {/* the latest messages, from the copy already loaded, so the chat is there as it slides in */}
+            <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 14, paddingBottom: 8, overflow: "hidden" }}>
+              {d !== "board" ? ((peekMsgs.data ?? []) as api.Message[]).filter((m) => m.kind !== "system").slice(-9).map((m, i, arr) => {
+                const first = i === 0 || arr[i - 1].sender_id !== m.sender_id;
+                const who = t?.members.find((x) => x.user.id === m.sender_id)?.user;
+                return (
+                  <View key={m.id} style={{ flexDirection: "row", gap: 12, marginTop: first ? 12 : 2 }}>
+                    {first ? <Avatar name={who?.full_name ?? "someone"} path={who?.avatar_path} size={38} /> : <View style={{ width: 38 }} />}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      {first ? <T size={15} weight="bold" asis lines={1}>{who?.full_name ?? "someone"}</T> : null}
+                      <T size={15} asis lines={3}>{m.kind === "photo" ? "photo" : api.plainMentions(m.body ?? "", (t?.members ?? []).map((x) => x.user) as any)}</T>
+                    </View>
+                  </View>
+                );
+              }) : null}
+            </View>
+            <View style={{ marginHorizontal: 10, marginBottom: Math.max(insets.bottom, 10) + 4, height: 56, borderRadius: 18, backgroundColor: c.soft }} />
           </View>
         );
       })()}>
@@ -324,7 +345,7 @@ export default function Social() {
             <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={() => setFinding(true)} style={{ flex: 1, minWidth: 0, height: 42, justifyContent: "center" }}><T size={16} color={c.ph} lines={1}>search</T></Pressable>
             {/* the orgs you run live inside the search bar: a few logos tucked together and a dropdown for the rest */}
             {run.length ? (
-              <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                 {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: 9, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} size={24} square bg={m.org.color} /></View>)}
                 {run.length > 3 ? <T size={11.5} weight="black" color={c.muted2} style={{ marginLeft: 2 }}>+{run.length - 3}</T> : null}
                 <View style={{ transform: [{ rotate: "90deg" }], marginLeft: 1 }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
@@ -421,7 +442,7 @@ export default function Social() {
                 "projects" opens in place, its chats hanging off a thin line, one line each */}
             {!space && !q.trim() && !openFolder && projects.length ? (
               <View>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <Icon name="folder" size={17} color={c.ink} />
                   <T size={14.5} weight="black">projects</T>
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{projects.length}</T>
@@ -431,7 +452,7 @@ export default function Social() {
                 {projOpen ? (
                   <View style={{ marginLeft: 20, paddingLeft: 10, borderLeftWidth: 1.5, borderLeftColor: c.div, marginBottom: 4 }}>
                     {projects.map((t) => (
-                      <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+                      <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                         <T size={14} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flexShrink: 0, maxWidth: "55%" }}>{t.name}</T>
                         <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{preview(t)}</T>
                         {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
@@ -444,7 +465,7 @@ export default function Social() {
             {!space && !q.trim() && !openFolder ? folderNames.map((f) => {
               const inside = all.filter((t) => folderOf(t) === f);
               return (
-                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <Icon name="folder" size={17} color={c.ink} />
                   <T size={14.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{f}</T>
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{inside.length}</T>
@@ -455,7 +476,7 @@ export default function Social() {
             }) : null}
             {!space && !q.trim() && !openFolder && (projects.length || folderNames.length) ? <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 12, marginVertical: 4 }} /> : null}
             {!space && (requests.length || waiting.length) ? (
-              <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                 <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
                 <View style={{ flex: 1 }}>
                   <T size={14.5} weight="black">message requests</T>
@@ -473,7 +494,7 @@ export default function Social() {
               const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t as any)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t as any));
               const needs = !doer && t.status === "review";
               return (
-                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 14, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <View>
                     <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} size={43} />
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fffdf6">$</T></View>
@@ -498,7 +519,7 @@ export default function Social() {
               <Button label="message a friend" onPress={() => setPicker(true)} />
               {cls.data ? <Button kind="soft" label={me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)} chat` : "your class chat"} onPress={() => router.push("/class")} /> : null}
               {((orgs.data ?? []) as any[]).slice(0, 3).map((m) => (
-                <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
+                <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed && !swiping ? c.press : c.soft })}>
                   <Avatar name={m.org.name} path={m.org.logo_path} size={34} bg={m.org.color} />
                   <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.org.name}</T>
                   <T size={13} weight="bold" color={c.muted2}>channels</T>
@@ -512,7 +533,7 @@ export default function Social() {
           if (space) {
             const on = lastOpen === t.id;
             return (
-              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: (t as any).officers_only, unread: t.unread }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.card : pressed ? c.press : "transparent" })}>
+              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: (t as any).officers_only, unread: t.unread }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
                 {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
@@ -521,7 +542,7 @@ export default function Social() {
           }
           const on = lastOpen === t.id;
           return (
-            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 64, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 12, backgroundColor: on ? c.card : pressed ? c.press : "transparent" })}>
+            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 64, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 12, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
               {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={46} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={46} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
@@ -577,7 +598,7 @@ export default function Social() {
             ["your spaces", "home", () => setSpacesOpen(true)],
             ["start an org", "plus", () => router.push("/org/new")],
           ] as [string, any, () => void][]).map(([label, icon, run], i) => (
-            <Pressable key={label} onPress={() => { setRailAdd(false); setTimeout(run, 220); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingHorizontal: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable key={label} onPress={() => { setRailAdd(false); setTimeout(run, 220); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingHorizontal: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>
               <T size={16.5} weight="semi" style={{ flex: 1 }}>{label}</T>
               <Icon name="chevron" size={13} color={c.muted} />
@@ -644,7 +665,7 @@ export default function Social() {
               const u = t.members.find((m) => m.user.id !== myId)?.user;
               if (!u) return null;
               return (
-                <Pressable key={t.id} onPress={() => { setReqOpen(false); router.push(`/chat/${t.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.card })}>
+                <Pressable key={t.id} onPress={() => { setReqOpen(false); router.push(`/chat/${t.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 14, backgroundColor: pressed && !swiping ? c.press : c.card })}>
                   <Avatar name={u.full_name} path={u.avatar_path} size={34} />
                   <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{u.full_name}</T><T size={12.5} color={c.muted2} asis lines={1}>{t.last?.body ?? "sent"}</T></View>
                   <T size={12} weight="bold" color={c.muted2}>not answered</T>

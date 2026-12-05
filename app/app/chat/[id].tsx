@@ -23,7 +23,7 @@ export default function Chat() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id, open, post: forumPost, new: forumNew } = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string }>();
+  const { id, open, post: forumPost, new: forumNew, via } = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string; via?: string }>();
   const th = useThread(id);
   const me = useMe();
   const friends = useFriends();
@@ -38,8 +38,9 @@ export default function Chat() {
   const locs = useFriendLocations();
   const aboutId = (th.data as any)?.about_task as string | null | undefined;
   const about = useQuery({ queryKey: ["task", aboutId], queryFn: () => api.task(aboutId!), enabled: !!aboutId });
-  // the chat slides in from the right when it opens (it used to just appear)
-  useEffect(() => { const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // the chat slides in from the right when it opens (it used to just appear). swiped in, your finger already
+  // brought it across, so it's simply there
+  useEffect(() => { if (via === "swipe") return; const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
   const [chan, setChan] = useState(false);
   const [pinsTick, setPinsTick] = useState(0);

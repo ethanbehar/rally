@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
@@ -21,6 +22,7 @@ import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void }) {
   const c = useColors();
   const me = useMe();
+  const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
   const q = useOrg(orgId);
   const o = q.data?.org as any;
   const members = ((q.data?.members ?? []) as any[]);
@@ -47,7 +49,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <>
           <T size={13.5} weight="bold" color={c.muted2} style={label}>coming up</T>
           {events.slice(0, 3).map((e) => (
-            <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 20, alignItems: "center" }}><Icon name="cal" size={16} color={c.muted} /></View>
               <T size={16} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{e.title}</T>
               <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
@@ -92,7 +94,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       </Row>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
-        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.press : "transparent" })}>
+        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
           <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
           {waiting ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11} weight="bold" color="#fffdf6">{waiting}</T></View> : null}
@@ -109,7 +111,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <>
           <T size={13.5} weight="bold" color={c.muted2} style={label}>committees</T>
           {fam.data.committees.map((k) => (
-            <Pressable key={k.id} onPress={() => router.push(`/org/${k.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed ? c.soft : "transparent" })}>
+            <Pressable key={k.id} onPress={() => router.push(`/org/${k.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed && !swiping ? c.soft : "transparent" })}>
               <Avatar name={k.name} path={k.logo_path} size={28} square bg={k.color ?? undefined} />
               <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{k.name}</T>
               <T size={12} color={c.muted2}>{k.members}</T>
@@ -122,7 +124,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <T size={13.5} weight="bold" color={c.muted2} style={label}>projects</T>
           {projects.data.map((p) => (
             <Pressable key={p.id} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); }}
-              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 16, alignItems: "center" }}><Icon name="folder" size={15} color={c.muted2} /></View>
               <View style={{ flex: 1 }}>
                 <T size={15} asis lines={1}>{p.name}</T>
@@ -135,7 +137,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       ) : null}
       <T size={13.5} weight="bold" color={c.muted2} style={label}>channels</T>
       {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
-      <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: boardOn ? c.card : pressed ? c.press : "transparent" })}>
+      <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew || boardOn ? c.ink : c.muted} /></View>
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}
@@ -158,7 +160,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             ["invite", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); }],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
             ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
-            <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card })}>
+            <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: 16, backgroundColor: pressed && !swiping ? c.press : c.card })}>
               <Icon name={icon} size={20} color={c.ink} /><T size={12.5} weight="bold" lines={1}>{l}</T>
             </Pressable>
           ))}
@@ -171,13 +173,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             ...(officer ? [["dues", "dollar", o.money_on ? "on" : "set up", () => router.push(`/org/dues/${o.id}` as never)]] : []),
             ...(officer ? [["org settings", "gear", waiting ? `${waiting} to answer` : "", () => router.push(`/org/manage/${o.id}` as never)]] : []),
           ] as [string, any, string, () => void][]).map(([l, icon, right, go], i) => (
-            <Pressable key={l} onPress={() => { setAbout(false); go(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable key={l} onPress={() => { setAbout(false); go(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <Icon name={icon} size={18} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T>{right ? <T size={13.5} color={c.muted2}>{right}</T> : null}<Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
           ))}
         </View>
-        <Pressable onPress={() => { setAbout(false); router.push(`/org/${o.id}?report=1` as never); }} style={({ pressed }) => ({ minHeight: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>report</T></Pressable>
-        {mine && mine.role !== "owner" ? <Pressable onPress={async () => { setAbout(false); try { await api.leaveOrg(o.id); qc.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ minHeight: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>leave</T></Pressable> : null}
+        <Pressable onPress={() => { setAbout(false); router.push(`/org/${o.id}?report=1` as never); }} style={({ pressed }) => ({ minHeight: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>report</T></Pressable>
+        {mine && mine.role !== "owner" ? <Pressable onPress={async () => { setAbout(false); try { await api.leaveOrg(o.id); qc.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ minHeight: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>leave</T></Pressable> : null}
       </Sheet>
     </View>
   );

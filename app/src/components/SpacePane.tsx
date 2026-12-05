@@ -2,6 +2,7 @@
 // in the space's colour with its tile over the edge, its name and who's in it, then its channels as plain rows.
 // Tapping a channel opens it like any org channel; tapping the name opens the full space page for everything else.
 import { useQuery } from "@tanstack/react-query";
+import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, View } from "react-native";
@@ -19,6 +20,7 @@ type Chan = { id: string; name: string; icon: IconName; unread?: boolean; note?:
 export function SpacePane({ space, selected, onOpen, onGuide }: { space: SpaceKey; selected?: string | null; onOpen: (id: string) => void; onGuide?: () => void }) {
   const c = useColors();
   const me = useMe();
+  const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
   const cls = useClassSpace();
   const mates = useQuery({ queryKey: ["classmates"], queryFn: api.classmates, enabled: space === "@class" });
   const threadsId = useQuery({ queryKey: ["classThreads"], queryFn: api.myClassThreads, enabled: space === "@class" });
@@ -88,7 +90,7 @@ export function SpacePane({ space, selected, onOpen, onGuide }: { space: SpaceKe
         const on = selected === ch.id;
         const strong = on || !!ch.unread;
         return (
-          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.card : pressed ? c.press : "transparent" })}>
+          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
             <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <T size={18} color={strong ? c.ink : c.muted}>#</T> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
             {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}

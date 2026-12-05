@@ -27,7 +27,7 @@ export default function Board() {
   const toast = useToast();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
-  const { id, post: focus } = useLocalSearchParams<{ id: string; post?: string }>();
+  const { id, post: focus, via } = useLocalSearchParams<{ id: string; post?: string; via?: string }>();
   const me = useMe();
   const org = useOrg(id);
   const q = useQuery({ queryKey: ["boardPosts", id], queryFn: () => api.boardPosts(id), enabled: !!id });
@@ -41,7 +41,7 @@ export default function Board() {
   const close = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   // swipe left again: on to campus, the same as from a chat; right goes back to the org's channels
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, close, false, undefined, true);
-  useEffect(() => { side.x.setValue(Dimensions.get("window").width); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (via === "swipe") return; side.x.setValue(Dimensions.get("window").width); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const [step, setStep] = useState<null | "pick" | Kind | "recap">(null);
   const [react, setReact] = useState<string | null>(null);

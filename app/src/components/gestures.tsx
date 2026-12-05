@@ -437,6 +437,17 @@ export function swallowRelease() {
   setTimeout(() => { up(); }, 20000);
 }
 
+// whether a sideways swipe is under way: a row your finger landed on drops its pressed look as soon as the page
+// starts moving, since the finger is now dragging the page, not pressing the row
+let swipingNow = false;
+const swipeSubs = new Set<(v: boolean) => void>();
+function setSwiping(v: boolean) { if (swipingNow === v) return; swipingNow = v; swipeSubs.forEach((f) => f(v)); }
+export function useSwiping() {
+  const [v, setV] = useState(swipingNow);
+  useEffect(() => { swipeSubs.add(setV); return () => { swipeSubs.delete(setV); }; }, []);
+  return v;
+}
+
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
  *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */
 export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }, follow?: boolean, peek?: boolean) {
@@ -456,7 +467,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       if (!c.on) {
         if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; }
         if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-        c.on = true;
+        c.on = true; setSwiping(true);
         holdScroll(e);   // the page under the finger stops scrolling up and down while it slides sideways
         // toward another tab: the two pages travel together under the finger. anywhere else: this page just leans.
         c.pager = !!(dx < 0 ? fn.current.tabs?.next && fn.current.next : fn.current.tabs?.prev && fn.current.prev);
@@ -476,7 +487,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       // tab pages themselves stay put: sliding one over would show a strip of bare background beside it
     },
     onTouchEnd: () => {
-      const c = g.current; if (!c.on) return; c.on = false; freeScroll(); swallowTap();
+      const c = g.current; if (!c.on) return; c.on = false; setSwiping(false); freeScroll(); swallowTap();
       if (c.pager) {
         const W = Dimensions.get("window").width;
         const far = Math.abs(c.dx) > W * 0.3 || (Math.abs(c.v) > 0.45 && Math.abs(c.dx) > 30 && Math.sign(c.v) === Math.sign(c.dx));
@@ -511,7 +522,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       back();
       go?.();
     },
-    onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; freeScroll(); back(); ghost.setValue(Dimensions.get("window").width); },
+    onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; setSwiping(false); freeScroll(); back(); ghost.setValue(Dimensions.get("window").width); },
   };
   return { x, handlers, ghost };
 }

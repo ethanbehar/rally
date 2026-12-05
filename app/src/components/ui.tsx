@@ -186,9 +186,7 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
   const at = TAB_PAGES.findIndex((t) => (t.path === "/" ? path === "/" : path.startsWith(t.path)));
   return (
     <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>
-      {/* the tab next door, waiting just off screen, so a drag shows it peeking in instead of a blank edge */}
-      {at > 0 && prevTab ? <TabGhost page={TAB_PAGES[at - 1]} side="left" /> : null}
-      {at >= 0 && at < TAB_PAGES.length - 1 && nextTab ? <TabGhost page={TAB_PAGES[at + 1]} side="right" /> : null}
+      {/* (the tab next door is the real page, sliding alongside: no stand-in here, which used to cover it with a blank) */}
       {children}
       {/* the page a swipe left opens (a chat), coming in from the right edge under your finger */}
       {peek ? (
