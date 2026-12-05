@@ -561,7 +561,7 @@ export function Avatar({ name, path, size = 38, square = false, uri, bg }: { nam
   const c = useColors();
   const src = uri ?? publicUrl("avatars", path);
   const r = square ? Math.round(size * 0.28) : size / 2;
-  if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: r, backgroundColor: c.soft }} contentFit="cover" transition={150} />;
+  if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: r, backgroundColor: c.soft }} contentFit="cover" />;
   return (
     <View style={{ width: size, height: size, borderRadius: r, backgroundColor: bg ?? pastelFor(name, c), alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 1, borderColor: "rgba(78,68,64,0.06)" }}>
       <LinearGradient colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} locations={[0, 0.58]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />

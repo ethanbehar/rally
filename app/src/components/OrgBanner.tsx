@@ -10,7 +10,7 @@ const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as c
 
 export function OrgBanner({ org, banner }: { org?: { logo_path?: string | null; color?: string | null } | null; banner?: string | null }) {
   const c = useColors();
-  if (banner) return <Image source={{ uri: publicUrl("media", banner)! }} style={FILL} contentFit="cover" transition={150} />;
+  if (banner) return <Image source={{ uri: publicUrl("media", banner)! }} style={FILL} contentFit="cover" />;
   const logo = org?.logo_path ? publicUrl("avatars", org.logo_path) : null;
   return (
     <View style={[FILL, { backgroundColor: org?.color ?? c.soft, overflow: "hidden" }]}>
