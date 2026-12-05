@@ -6,7 +6,7 @@ import { Avatar, T } from "./ui";
 
 
 /** A task on the map: a rounded tile like an event's, a "$" (set the same way as the letters on a default profile
- *  photo) for paid ones and a fist bump for favours, with the price underneath. `count` is how many tasks share this
+ *  photo) for paid ones and a handshake for favours, with the price underneath. `count` is how many tasks share this
  *  spot (one building): a little number on the corner. */
 export function MapTaskPin({ price, on, size = 50, count }: { price?: string; on?: boolean; size?: number; count?: number }) {
   const cash = !price || price.startsWith("$");
@@ -14,9 +14,9 @@ export function MapTaskPin({ price, on, size = 50, count }: { price?: string; on
   return (
     <View style={[{ alignItems: "center", transform: [{ scale: on ? 1.12 : 1 }] }, { transitionProperty: "transform", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object]}>
       <View style={{ borderRadius: r, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
-        <View style={{ width: size, height: size, borderRadius: r, overflow: "hidden", backgroundColor: cash ? "#FFF0C4" : "#ffd5d8", alignItems: "center", justifyContent: "center", borderWidth: on ? 2.5 : 0, borderColor: "#c8878b" }}>
+        <View style={{ width: size, height: size, borderRadius: r, overflow: "hidden", backgroundColor: cash ? "#FFF0C4" : "#EBD7C3", alignItems: "center", justifyContent: "center", borderWidth: on ? 2.5 : 0, borderColor: "#c8878b" }}>
           {cash ? <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), color: "#8A5A12", includeFontPadding: false } as object}>$</Text>
-            : <Icon name="fist" size={Math.round(size * 0.44)} color="#9C3D52" stroke={2.2} />}
+            : <Icon name="handshake" size={Math.round(size * 0.5)} color="#94603B" stroke={2} />}
         </View>
       </View>
       {count && count > 1 ? (
@@ -35,7 +35,7 @@ export function TaskPin({ price, big }: { price?: string; big?: boolean }) {
   return (
     <View style={{ alignItems: "center", ...({ filter: "drop-shadow(0 3px 6px rgba(20,14,10,0.38))" } as object) }}>
       <View style={{ height: h, minWidth: h, paddingHorizontal: cash ? (big ? 11 : 9) : 0, borderRadius: h / 2, backgroundColor: "#fffdf6", alignItems: "center", justifyContent: "center", zIndex: 1 }}>
-        {cash ? <T size={big ? 14.5 : 13} weight="black" color="#4E4440" asis>{price || "$"}</T> : <Icon name="fist" size={big ? 15 : 13} color="#c8878b" stroke={2.4} />}
+        {cash ? <T size={big ? 14.5 : 13} weight="black" color="#4E4440" asis>{price || "$"}</T> : <Icon name="handshake" size={big ? 16 : 14} color="#94603B" stroke={2.2} />}
       </View>
       <View style={{ width: 9, height: 9, marginTop: -5, borderRadius: 2, backgroundColor: "#fffdf6", transform: [{ rotate: "45deg" }] }} />
     </View>
