@@ -874,7 +874,7 @@ function PinForm({ frame, report, restore }: FormProps) {
   useEffect(() => { currentSpot().then((s) => { setStart(s); setSpot(s); }).catch(() => {}); }, []);
   useEffect(() => { setMins(DEFAULT_MINUTES[pk]); }, [pk]);
   useEffect(() => { report({ title: body, body: "" }); }, [body, report]);
-  const COL: Record<string, string> = { food: c.butter, hang: c.blue, need: c.pink, alert: "#ffd8b8", lf: c.tan };
+  const COL: Record<string, string> = { food: c.butter, hang: c.blue, need: c.pinkLight, alert: "#ffd8b8", lf: c.tan };
   const post = async () => {
     if (!spot) { toast("turn on location to drop a pin"); return; }
     if (RIDE_WORDS.test(body)) { toast("ride posts aren't allowed on rally"); return; }

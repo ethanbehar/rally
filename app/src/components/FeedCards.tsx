@@ -202,7 +202,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                   <T size={20} weight="display" color={cream} asis lines={2}>{sl.d.title}</T>
                   {sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
                   <Row gap={8} style={{ marginTop: 4 }}>
-                    <Pressable accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: mine.data?.[sl.d.id] ? "rgba(200,135,139,0.95)" : "#fffdf6", opacity: pressed || busy === sl.d.id ? 0.7 : 1 })}>
+                    <Pressable accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: mine.data?.[sl.d.id] ? "rgba(154,86,92,0.95)" : "#fffdf6", opacity: pressed || busy === sl.d.id ? 0.7 : 1 })}>
                       {mine.data?.[sl.d.id] ? <Icon name="check" size={14} color="#4E4440" stroke={2.8} /> : null}
                       <T size={14} weight="bold" color="#4E4440">{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
                     </Pressable>
@@ -296,7 +296,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
             </Row>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
-              <Pressable accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(200,135,139,0.72)" } : null]}>
+              <Pressable accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(154,86,92,0.72)" } : null]}>
                 {item.mine === "going" ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} solid={!!item.mine} />}
                 <T size={13} weight="black" color={cream}>{e.signup_required ? (item.mine === "going" ? "signed up" : "sign up") : item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
               </Pressable></Animated.View>

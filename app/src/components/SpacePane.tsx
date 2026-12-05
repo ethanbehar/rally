@@ -8,7 +8,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, View } from "react-native";
 import { useClassSpace, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { useColors } from "@/lib/theme";
+import { pastelFor, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { Row, SpaceAvatar, T } from "./ui";
 
@@ -60,6 +60,8 @@ export function SpacePane({ space, selected, onOpen, onGuide }: { space: SpaceKe
     if (homes.isSuccess && !mine) empty = { text: "pick your hall and you're in its space with everyone who lives there", action: "pick where you live", go: () => router.push("/home-space") };
   }
 
+  // the banner takes the same theme colour as the space's tile
+  if (!(space === "@home" && !homes.data?.mine)) bg = pastelFor(label ?? icon ?? "space", c);
   return (
     <View>
       <Pressable accessibilityLabel={`About ${title}`} onPress={() => router.push(page as never)}>
@@ -90,7 +92,7 @@ export function SpacePane({ space, selected, onOpen, onGuide }: { space: SpaceKe
         const on = selected === ch.id;
         const strong = on || !!ch.unread;
         return (
-          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.tile : pressed && !swiping ? c.card : "transparent" })}>
+          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
             <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <T size={18} color={strong ? c.ink : c.muted}>#</T> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
             {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}

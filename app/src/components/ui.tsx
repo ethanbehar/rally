@@ -580,10 +580,10 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg }: { name: 
 
 /** A space's picture (your class, the incoming class, where you live): a cream tile with a hairline edge and the
  *  space's mark in ink, the same as the messages button beside it on the rail, so they read as one quiet set. */
-export function SpaceAvatar({ label, icon, size = 50, faded }: { label?: string; icon?: IconName; bg?: string; size?: number; faded?: boolean }) {
+export function SpaceAvatar({ label, icon, size = 50, faded, seed }: { label?: string; icon?: IconName; bg?: string; size?: number; faded?: boolean; /** picks its theme colour, the same one every time */ seed?: string }) {
   const c = useColors();
   return (
-    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: faded ? c.card : pastelFor(seed ?? label ?? icon ?? "space", c), borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", opacity: faded ? 0.85 : 1, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color={faded ? c.muted : c.ink} /> : (
         <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), color: c.ink, letterSpacing: 0.2 }}>{label}</Text>
       )}

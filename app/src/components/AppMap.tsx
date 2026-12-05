@@ -18,7 +18,7 @@ export function AppMap({ features, people }: { features: F[]; people: number }) 
   const by = Object.fromEntries(features.map((f) => [f.name, f]));
   const pct = (name: string) => (people ? Math.round(((by[name]?.people ?? 0) / people) * 100) : 0);
   // cream to rose: how much of the app's active crowd touched it
-  const tint = (p: number) => `rgba(200,135,139,${(0.08 + Math.min(1, p / 100) * 0.82).toFixed(2)})`;
+  const tint = (p: number) => `rgba(154,86,92,${(0.08 + Math.min(1, p / 100) * 0.82).toFixed(2)})`;
   const ink = (p: number) => (p >= 55 ? "#fffdf6" : c.ink);
   const cell = (name: string, label: string, icon: IconName, big?: boolean) => {
     const p = pct(name), f = by[name];

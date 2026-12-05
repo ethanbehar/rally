@@ -14,16 +14,16 @@ import { useColors } from "@/lib/theme";
 // one tile per kind of thing, like the prototype's left column
 function tileFor(kind: string, c: ReturnType<typeof useColors>): { icon: IconName; bg: string } {
   if (kind === "message") return { icon: "chat", bg: c.blue };
-  if (kind.startsWith("friend")) return { icon: "addfriend", bg: c.pink };
+  if (kind.startsWith("friend")) return { icon: "addfriend", bg: c.pinkLight };
   if (kind.startsWith("task")) return { icon: "dollar", bg: c.tan };
   if (kind === "booking") return { icon: "clock", bg: c.tan };
   if (kind === "comment") return { icon: "reply", bg: c.lav };
-  if (kind === "event_update") return { icon: "megaphone", bg: c.pink };
+  if (kind === "event_update") return { icon: "megaphone", bg: c.pinkLight };
   if (kind === "election") return { icon: "poll", bg: c.tan };
   if (kind === "rush" || kind === "bid") return { icon: "star", bg: c.lav };
   if (kind.startsWith("org")) return { icon: "people", bg: c.blue };
-  if (kind === "guest") return { icon: "addfriend", bg: c.pink };
-  if (kind === "event") return { icon: "cal", bg: c.pink };
+  if (kind === "guest") return { icon: "addfriend", bg: c.pinkLight };
+  if (kind === "event") return { icon: "cal", bg: c.pinkLight };
   return { icon: "bell", bg: c.soft };
 }
 

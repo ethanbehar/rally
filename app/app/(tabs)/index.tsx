@@ -147,7 +147,7 @@ export default function Home() {
   const hoursLeft = 24 - new Date().getHours();
   const dropCard = drop.data ? (
   <Bounce scale={0.99} onPress={() => router.push("/drop")} style={{ borderRadius: 20, overflow: "hidden", backgroundColor: c.lav }}>
-    <LinearGradient pointerEvents="none" colors={[c.lav, c.pink]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} />
+    <LinearGradient pointerEvents="none" colors={[c.lav, c.pinkLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} />
     <View pointerEvents="none" style={{ position: "absolute", right: 12, top: -30, opacity: 0.5 }}><T size={120} weight="display" color="#fffdf6" style={{ lineHeight: 140 }}>"</T></View>
     <View style={{ padding: 16, gap: 10 }}>
       <Row gap={8}>

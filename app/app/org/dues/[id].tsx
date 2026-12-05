@@ -44,7 +44,7 @@ export default function DuesIntro() {
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {how.map((h, i) => (
             <View key={h.title} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: [c.butter, c.pink, c.blue, c.lav][i % 4], alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={18} color={c.ink} /></View>
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: [c.butter, c.pinkLight, c.blue, c.lav][i % 4], alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={18} color={c.ink} /></View>
               <View style={{ flex: 1, gap: 2 }}><T size={15.5} weight="black">{h.title}</T><T size={13.5} color={c.muted2}>{h.body}</T></View>
             </View>
           ))}
