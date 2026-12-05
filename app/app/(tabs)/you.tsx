@@ -203,7 +203,7 @@ export default function You() {
         {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: 8, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
-          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">export</T></Pressable>
+          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>
           <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={13} weight="bold">add a block</T></Pressable>
         </Row>
 
@@ -250,7 +250,7 @@ export default function You() {
       </View>
     </ScrollView>
       <DaySheet day={day} setDay={setDay} today={today} classesOn={classesOn} itemsOn={itemsOn} />
-      <Sheet open={exp} onClose={() => setExp(false)} title="export" sub="your saved events and tasks, in the calendar you already use. it stays up to date by itself.">
+      <Sheet open={exp} onClose={() => setExp(false)} title="sync" sub="your saved events and tasks, in the calendar you already use. it stays up to date by itself.">
         <Opt c={c} icon="cal" title="apple calendar" sub="opens calendar to subscribe" onPress={() => { setExp(false); subscribe("apple"); }} />
         <Opt c={c} icon="cal" title="google calendar" sub="opens google calendar to add it" onPress={() => { setExp(false); subscribe("google"); }} />
         <Opt c={c} icon="download" title="download a file" sub="a one-time copy for any other calendar. it won't update itself." onPress={() => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready · open it to add the events" : "nothing saved to export yet")); }} />
