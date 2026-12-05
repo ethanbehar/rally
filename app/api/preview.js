@@ -15,7 +15,7 @@ const whenText = (iso, tz) => {
 
 module.exports = async (req, res) => {
   const kind = String(req.query.kind || "e"), id = String(req.query.id || "").slice(0, 80);
-  let title = "rally", desc = "your campus, all in one place", image = SITE + "/site/og.jpg";
+  let title = "rally", desc = "your campus, all in one place", image = SITE + "/site/og.jpg", body = "", ld = null;
   try {
     if (kind === "e") {
       const e = ((await rpc("public_event_by", { k: id })) || [])[0];
@@ -23,6 +23,16 @@ module.exports = async (req, res) => {
         title = e.title;
         desc = [whenText(e.starts_at), e.location_name, e.host_name ? "hosted by " + e.host_name : null].filter(Boolean).join(" · ") + (e.going_count > 2 ? ` · ${e.going_count} going` : "");
         image = img(e.cover_path);
+        // a real page for search engines: what, when, where and who, and the event marked up so it can show as one
+        const when = whenText(e.starts_at);
+        body = `<main><h1>${esc(e.title)}</h1><p>${esc(when)}${e.location_name ? " · " + esc(e.location_name) : ""}${e.school ? " · " + esc(e.school) : ""}</p>`
+          + `${e.host_name ? `<p>hosted by ${esc(e.host_name)}</p>` : ""}${e.description ? `<p>${esc(e.description).replace(/\n/g, "<br>")}</p>` : ""}`
+          + `${e.going_count > 2 ? `<p>${e.going_count} going</p>` : ""}<p><a href="${esc(SITE)}/e/${esc(id)}">see it on rally</a></p></main>`;
+        ld = { "@context": "https://schema.org", "@type": "Event", name: e.title, startDate: e.starts_at, ...(e.ends_at ? { endDate: e.ends_at } : {}),
+          eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+          location: { "@type": "Place", name: e.location_name || e.school || "campus", address: [e.location_name, e.school].filter(Boolean).join(", ") || "campus" },
+          image: [image], description: e.description || desc, ...(e.host_name ? { organizer: { "@type": "Organization", name: e.host_name } } : {}),
+          url: `${SITE}/e/${id}` };
       }
     } else if (kind === "o") {
       const o = await rpc("public_org_by", { k: id });
@@ -46,5 +56,6 @@ module.exports = async (req, res) => {
 <meta property="og:image" content="${esc(image)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}">
-</head><body><a href="${esc(url)}">${esc(title)}</a></body></html>`);
+${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}
+</head><body>${body || `<a href="${esc(url)}">${esc(title)}</a>`}</body></html>`);
 };

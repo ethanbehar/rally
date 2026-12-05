@@ -4,6 +4,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/sitemap-events.xml",
+      "destination": "/api/sitemap-events"
+    },
+    {
       "source": "/e/:id",
       "has": [
         {

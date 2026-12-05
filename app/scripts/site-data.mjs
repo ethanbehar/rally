@@ -28,5 +28,5 @@ for (const s of schools) {
 }
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`;
 writeFileSync(new URL("../public/sitemap.xml", import.meta.url), xml);
-writeFileSync(new URL("../public/robots.txt", import.meta.url), `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /settings\nDisallow: /chat/\nDisallow: /compose\nSitemap: ${SITE}/sitemap.xml\n`);
+writeFileSync(new URL("../public/robots.txt", import.meta.url), `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /settings\nDisallow: /chat/\nDisallow: /compose\nSitemap: ${SITE}/sitemap.xml\nSitemap: ${SITE}/sitemap-events.xml\n`);
 console.log(`sitemap: ${pages.length} pages`);
