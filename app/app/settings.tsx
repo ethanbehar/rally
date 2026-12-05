@@ -110,9 +110,14 @@ export default function Settings() {
       {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
       {role.data ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: 18, backgroundColor: pressed ? "#3a302c" : c.ink })}>
-          <Icon name="verified" size={20} color={c.bg} />
+          <Icon name="shield" size={20} color={c.bg} />
           <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, new orgs, news and RAs for your school"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />
+        </Pressable>
+      ) : null}
+      {role.data === "admin" ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: 16, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the moderator view</T>
         </Pressable>
       ) : null}
       {role.data === "admin" ? <Group rows={[{ icon: "star", title: "your year on rally", sub: "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}

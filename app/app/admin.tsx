@@ -23,7 +23,7 @@ const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "
 export default function Admin() {
   const c = useColors();
   const toast = useToast();
-  const { tab: tabIn } = useLocalSearchParams<{ tab?: string }>();
+  const { tab: tabIn, as: asIn } = useLocalSearchParams<{ tab?: string; as?: string }>();
   const [allowOpen, setAllowOpen] = useState(false);
   const [allowAddr, setAllowAddr] = useState("");
   const [allowWhy, setAllowWhy] = useState("");
@@ -31,7 +31,9 @@ export default function Admin() {
   const qc = useQueryClient();
   const admin = useIsAdmin();
   const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
-  const isMod = role.data === "mod";   // the mod tools for one school; everything else here is for admins
+  // an admin can look at exactly what a campus moderator sees (?as=mod): same pages, same limits on screen
+  const previewMod = role.data === "admin" && asIn === "mod";
+  const isMod = role.data === "mod" || previewMod;   // the mod tools for one school; everything else here is for admins
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
   const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming"].includes(tabIn) ? (tabIn as never) : "reports");
@@ -59,6 +61,13 @@ export default function Admin() {
 
   return (
     <Screen title={isMod ? "moderator" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+      {previewMod ? (
+        <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="eye" size={16} color={c.ink} />
+          <T size={13.5} weight="bold" style={{ flex: 1 }}>you're seeing what a moderator sees</T>
+          <T size={13} weight="bold" color={c.muted2}>back to admin</T>
+        </Pressable>
+      ) : null}
       {isMod ? <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access and RA requests. everything here stays inside your school.</T></View> : null}
       <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
         <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
