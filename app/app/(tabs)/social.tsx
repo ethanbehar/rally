@@ -363,9 +363,9 @@ export default function Social() {
             <View style={{ width: 50, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
           </RailItem>
         </ScrollView>
-        {/* the title stays put while the chats scroll under it. switching spaces, the new one eases in: a short fade
-            and a few points of rise, enough to feel the switch without slowing it down */}
-        <Animated.View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden", opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ translateY: swap.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+        {/* the title stays put while the chats scroll under it. switching spaces, the new one fades in where it
+            stands (nothing moves), enough to feel the switch without slowing it down */}
+        <Animated.View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: 18, overflow: "hidden", opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }}>
         {space ? null : (
           <Row style={{ paddingHorizontal: 10, height: 48, backgroundColor: c.bg, zIndex: 2, borderBottomWidth: 1, borderBottomColor: under ? c.div : "transparent" }}>
             <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>messages</T>
