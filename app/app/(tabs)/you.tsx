@@ -61,11 +61,11 @@ function WeekStrip({ labels, at, onAt }: { labels: string[]; at: number; onAt: (
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 40, justifyContent: "center" }}>
       {w ? (
-        <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item} decelerationRate="fast" scrollEventThrottle={16}
+        <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item} decelerationRate="fast" scrollEventThrottle={16} style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
           onScroll={(e) => { snap.onScroll(e); const i = Math.max(0, Math.min(labels.length - 1, Math.round(e.nativeEvent.contentOffset.x / item))); if (i !== mine.current) { mine.current = i; onAt(i); } }}
           contentContainerStyle={{ paddingHorizontal: side }}>
           {labels.map((l, i) => (
-            <Pressable key={l} onPress={() => onAt(i)} style={[{ width: item, height: 40, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ scrollSnapAlign: "center" } as object) : null]}>
+            <Pressable key={l} onPress={() => onAt(i)} style={[{ width: item, height: 40, alignItems: "center", justifyContent: "center" }]}>
               <T size={i === at ? 17 : 14} weight="display" color={i === at ? c.ink : c.muted2} lines={1}>{l}</T>
             </Pressable>
           ))}

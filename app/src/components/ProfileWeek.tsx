@@ -48,15 +48,22 @@ function Tile({ w, height, big, onPress }: { w: api.WeekItem; height: number; bi
  *  catching the page's vertical scroll). */
 export function snapAfter(step: number, get: () => { scrollTo: (o: { x: number; animated?: boolean }) => void } | null | undefined) {
   let t: ReturnType<typeof setTimeout> | null = null;
+  let settled = 0;
   return {
     scrollEventThrottle: 16,
     onScroll: (e: any) => {
-      const x = e.nativeEvent.contentOffset.x as number;
+      const n = e.nativeEvent, x = n.contentOffset.x as number;
+      const max = Math.max(0, (n.contentSize?.width ?? 0) - (n.layoutMeasurement?.width ?? 0));
       if (t) clearTimeout(t);
+      // an up-and-down swipe across the row nudges it sideways a hair, or bounces it at an end. snapping after that
+      // would be a programmatic scroll, and on iphones that stops the page's own fling dead. only settle after a
+      // real sideways move, and leave the bounce at either end to the browser
+      if (x <= 0 || x >= max - 1 || Math.abs(x - settled) < step * 0.15 || Math.abs(x - Math.round(x / step) * step) < 8) return;
       t = setTimeout(() => {
-        const to = Math.round(x / step) * step;
+        const to = Math.min(max, Math.round(x / step) * step);
+        settled = to;
         if (Math.abs(to - x) > 1) get()?.scrollTo({ x: to, animated: true });
-      }, 140);
+      }, 160);
     },
   };
 }
@@ -85,6 +92,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
               {...(Platform.OS === "web" ? snapAfter(colW + 6, () => rows.current[k]) : null)}
               // no css scroll-snap here: on iphones a snapping row stops the page's own up-and-down fling dead
               // whenever a swipe crosses it. it settles onto a day once it stops moving instead
+              style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
               contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
               {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                 const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
