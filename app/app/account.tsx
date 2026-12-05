@@ -152,6 +152,15 @@ export default function Account() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {YEARS().map((y) => <Pressable key={y} accessibilityState={{ selected: year === y }} onPress={() => setYear(y)} style={chip(year === y)}><T size={13.5} weight="bold" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T></Pressable>)}
           </View>
+          {/* graduating early or late, grad school, time off: the details of your class year */}
+          {(p as any).role !== "alum" ? (
+            <Pressable onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
+              <Icon name="cap" size={14} color={c.muted2} />
+              <T size={13} weight="bold" style={{ flex: 1 }}>{(p as any).grad_status === "grad" ? "staying for grad school" : (p as any).grad_status === "away" ? "taking time off" : (p as any).grad_status === "graduating" ? "graduating this semester" : `graduating ${(p as any).grad_month === 12 ? "december" : "may"} ${p.class_year ?? ""}`}</T>
+              <T size={12} color={c.muted2}>early, late, grad school</T>
+              <Icon name="chevron" size={12} color={c.muted} />
+            </Pressable>
+          ) : null}
         </View>
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>pronouns · pick any that fit</T>
