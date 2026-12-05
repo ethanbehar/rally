@@ -77,10 +77,10 @@ export default function Social() {
   // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
   const TUCK = 60;
   const tuck = useRef(new Animated.Value(0)).current;
-  // inside an org nothing moves when you open it (your finger and eyes stay where they were); the search line folds
-  // away only once you scroll down the org, and comes back at the top
+  // inside an org the card rises straight away to give the channels the room (the org has its own search, so the top
+  // search line folds away); back on messages it settles down again
   const [tucked, setTucked] = useState(false);
-  useEffect(() => { setTucked(false); }, [space]);
+  useEffect(() => { setTucked(!!space); }, [space]);
   useEffect(() => { Animated.timing(tuck, { toValue: tucked && space ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [tucked, space, tuck]);
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
@@ -180,19 +180,6 @@ export default function Social() {
   });
   const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? null; };
   const lastOpen = space ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
-  // tapping an org goes straight back to where you were in it (its first channel the first time), the way Discord does;
-  // its channel list sits right underneath, one swipe back. tapping the org you're already in just shows that list.
-  const [goIn, setGoIn] = useState<string | null>(null);
-  const enterOrg = (id: string) => { if (space === id) return; setSpace(id); setGoIn(id); };
-  useEffect(() => {
-    if (!goIn || goIn !== space) return;
-    const d = here();
-    if (!d) { if (threads.isSuccess) setGoIn(null); return; }
-    setGoIn(null);
-    const org = goIn;
-    // a beat so the org's list is drawn first and sits underneath the chat as it slides in
-    setTimeout(() => { if (d === "board") router.push(`/board/${org}` as never); else router.push(`/chat/${d}`); }, 90);
-  }, [goIn, space, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const titleOf = (t: api.ThreadRow) => {
     if (t.name) return t.name;
@@ -354,7 +341,7 @@ export default function Social() {
             const shown = tuck && !moreOpen ? allO.filter((o: any) => !isStale(o.id)) : allO;
             return (
               <>
-          <RailOrgs orgs={shown} active={space} unread={mentionsIn} dot={newIn} onOpen={enterOrg} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data as any)?.ref_code}
+          <RailOrgs orgs={shown} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data as any)?.ref_code}
             onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
           {tuck ? (
             <Pressable accessibilityLabel={moreOpen ? "Show fewer orgs" : `${stale.length} more orgs`} onPress={() => setMoreOpen(!moreOpen)} style={({ pressed }) => ({ alignItems: "center", gap: 1, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
@@ -382,7 +369,7 @@ export default function Social() {
           data={rows}
           keyExtractor={(t) => t.id}
           showsVerticalScrollIndicator={false}
-          onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; const u = y > 2; if (u !== under) setUnder(u); if (space) { if (!tucked && y > 70) setTucked(true); else if (tucked && y < 8) setTucked(false); } }}
+          onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; const u = y > 2; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
           ListFooterComponent={space ? <OrgPane orgId={space} part="foot" /> : null}
@@ -474,7 +461,7 @@ export default function Social() {
               <Button label="message a friend" onPress={() => setPicker(true)} />
               {cls.data ? <Button kind="soft" label={me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)} chat` : "your class chat"} onPress={() => router.push("/class")} /> : null}
               {((orgs.data ?? []) as any[]).slice(0, 3).map((m) => (
-                <Pressable key={m.org.id} onPress={() => enterOrg(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
+                <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
                   <Avatar name={m.org.name} path={m.org.logo_path} size={34} bg={m.org.color} />
                   <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.org.name}</T>
                   <T size={13} weight="bold" color={c.muted2}>channels</T>

@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { PanResponder, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { tap, thump } from "@/lib/haptics";
+import { T } from "./ui";
 import { useColors } from "@/lib/theme";
 
 // low to high, left to right, like any scale: the best answer sits under the right thumb
@@ -87,6 +88,14 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
             <View key={label} accessible accessibilityRole="button" accessibilityLabel={label} onAccessibilityTap={() => pick(s)}
               style={{ width: sz, height: sz, borderRadius: sz * 0.29, borderWidth: 1, borderColor: lit || near ? c.pink : c.line, backgroundColor: lit ? c.pink : near ? c.soft : c.card, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.45 : 1, transform: [{ scale: lit ? 1.06 : near ? 1.1 : 1 }] }}>
               <Face level={s} size={Math.round(sz * 0.66)} color={c.ink} />
+              {/* the word pops up over the goose your finger is on (and stays on the one you picked), like reactions */}
+              {near || lit ? (
+                <View pointerEvents="none" style={{ position: "absolute", bottom: sz + 6, left: -40, right: -40, alignItems: "center" }}>
+                  <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 8, backgroundColor: c.ink, justifyContent: "center" }}>
+                    <T size={12} weight="bold" color={c.bg} lines={1}>{label}</T>
+                  </View>
+                </View>
+              ) : null}
             </View>
           );
         })}
