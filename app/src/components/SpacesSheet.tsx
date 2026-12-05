@@ -9,6 +9,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
+import { HomePicker } from "./HomePicker";
 import { Row, Sheet, SpaceAvatar, T, useToast } from "./ui";
 
 export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClose: () => void; onOpenOrg: (id: string) => void }) {
@@ -21,6 +22,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
   const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes, enabled: open });
   const [find, setFind] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
   const yr = me.data?.class_year;
   const myIds = new Set(((mine.data ?? []) as any[]).map((m) => m.org?.id));
   const groups = ((orgs.data ?? []) as any[]).filter((o) => o.student_group && o.listed).map((o) => ({ ...o, n: o.members?.[0]?.count ?? 0 })).sort((a, b) => b.n - a.n);
@@ -80,16 +82,8 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
           <T size={13} weight="bold" color={c.muted2}>open</T>
         </Pressable>
       ) : null}
-      <Row gap={8} style={{ borderBottomWidth: 1.5, borderBottomColor: c.dimPink, paddingVertical: 6 }}>
-        <Icon name="search" size={16} color={c.muted2} />
-        <TextInput value={find} onChangeText={setFind} placeholder={home ? "moved? search dorms & streets" : "search dorms & streets"} placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body, paddingVertical: 6 }} />
-      </Row>
-      {(home && !find.trim() ? [] : halls.slice(0, find.trim() ? 30 : 12)).map((h, i) => (
-        <Pressable key={h.id} disabled={busy === h.id} onPress={() => live(h)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 50, paddingHorizontal: 6, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent", opacity: busy === h.id ? 0.6 : 1 })}>
-          <T size={16} asis style={{ flex: 1 }}>{h.kind === "off" ? "off campus" : h.name}</T>
-          {h.ra ? <T size={13} weight="bold" color={c.tanInk}>ra verified</T> : h.people ? <T size={12.5} color={c.muted2}>{h.people} here</T> : null}
-        </Pressable>
-      ))}
+      {/* the same picker as in your profile's settings */}
+      {!home || moving ? <HomePicker onDone={() => setMoving(false)} /> : <T size={13} weight="bold" color={c.muted2} onPress={() => setMoving(true)}>moved? change where you live</T>}
     </Sheet>
   );
 }

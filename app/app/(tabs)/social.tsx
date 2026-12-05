@@ -445,8 +445,8 @@ export default function Social() {
               {!inc.data.guide ? (
                 // the + drawn as two bars, so it sits dead centre in its circle
                 <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
-                  <View style={{ position: "absolute", width: 8, height: 1.8, borderRadius: 1, backgroundColor: "#fffdf6" }} />
-                  <View style={{ position: "absolute", width: 1.8, height: 8, borderRadius: 1, backgroundColor: "#fffdf6" }} />
+                  <View style={{ position: "absolute", width: 6, height: 1.8, borderRadius: 1, backgroundColor: "#fffdf6" }} />
+                  <View style={{ position: "absolute", width: 1.8, height: 6, borderRadius: 1, backgroundColor: "#fffdf6" }} />
                 </View>
               ) : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
@@ -492,7 +492,7 @@ export default function Social() {
           contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : null}
           ListHeaderComponent={<View>
-            {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} />
+            {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
               : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>

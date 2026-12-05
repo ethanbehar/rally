@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { igHandle } from "@/components/Instagram";
-import { MapView, Marker } from "@/components/Map";
+import { HomePicker } from "@/components/HomePicker";
 import { HometownField, MAJORS, SuggestField } from "@/components/Suggest";
 import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch } from "@/components/ui";
 import { useMe } from "@/hooks/data";
@@ -19,11 +19,6 @@ import { useColors } from "@/lib/theme";
 
 export const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
 const YEARS = () => { const y = new Date().getFullYear(); return [y - 1, y, y + 1, y + 2, y + 3, y + 4]; };
-// roughly where each off-campus area is, so they can be picked off a map. an area that isn't here still shows as a chip
-const AREA_AT: Record<string, [number, number]> = {
-  "15th St": [42.7318, -73.6745], "College Ave": [42.7262, -73.6768], "Burdett Ave": [42.734, -73.666], "Sage Ave": [42.7302, -73.6812],
-  "Hoosick St": [42.7395, -73.673], "Downtown Troy": [42.731, -73.6905], "Lansingburgh": [42.778, -73.673],
-};
 
 // pronouns: pick any that fit. stored the way people write them ("she/her", "she/they", "ask me")
 const PRO = ["he", "she", "they"] as const;
@@ -203,37 +198,7 @@ export default function Account() {
             </Pressable>
           ) : (
             <View style={{ gap: 10 }}>
-              <Row style={{ minHeight: 40 }}>
-                <T size={15} weight="bold" style={{ flex: 1 }}>i live off campus</T>
-                <Switch accessibilityLabel="I live off campus" value={offCampus} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={setOffCampus} />
-              </Row>
-              {offCampus ? (off ? (
-                <>
-                  {off.areas.some((a) => AREA_AT[a]) ? (
-                    <View style={{ height: 230, borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
-                      <MapView style={{ flex: 1 }} initialRegion={{ latitude: 42.7335, longitude: -73.678, latitudeDelta: 0.03, longitudeDelta: 0.03 }}>
-                        {off.areas.filter((a) => AREA_AT[a]).map((a) => (
-                          <Marker key={a} coordinate={{ latitude: AREA_AT[a][0], longitude: AREA_AT[a][1] }} onPress={() => joinHome(off.id, a, a)}>
-                            <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: mine?.area === a ? "#4E4440" : "#fffdf6", shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><T size={12.5} weight="black" color={mine?.area === a ? "#fffdf6" : "#4E4440"} asis>{a}</T></View>
-                          </Marker>
-                        ))}
-                      </MapView>
-                    </View>
-                  ) : null}
-                  <T size={12} color={c.muted2}>drag the map and tap your area, or pick it here</T>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                    {off.areas.map((a) => <Pressable key={a} disabled={busy} onPress={() => joinHome(off.id, a, a)} style={chip(mine?.kind === "off" && mine.area === a)}><T size={13.5} weight="bold" asis color={mine?.kind === "off" && mine.area === a ? c.bg : c.ink}>{a}</T></Pressable>)}
-                  </View>
-                </>
-              ) : <T size={13} color={c.muted2}>off-campus areas aren't set up for your school yet. tell us yours at hello@rallyu.app</T>) : (
-                <>
-                  <Field value={hallQ} onChangeText={setHallQ} placeholder="type your hall" autoCapitalize="none" autoCorrect={false} />
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                    {(hallQ.trim() ? halls : halls.slice(0, 8)).slice(0, 14).map((h) => <Pressable key={h.id} disabled={busy} onPress={() => joinHome(h.id, null, h.name)} style={chip(mine?.id === h.id)}><T size={13.5} weight="bold" asis color={mine?.id === h.id ? c.bg : c.ink}>{h.name}</T></Pressable>)}
-                    {hallQ.trim() && !halls.length ? <T size={13} color={c.muted2}>no hall by that name</T> : null}
-                  </View>
-                </>
-              )}
+              <HomePicker onDone={() => setHomeOpen(false)} />
               <Row gap={14}>
                 <T size={12.5} weight="bold" color={c.muted2} onPress={() => setHomeOpen(false)}>never mind</T>
                 {mine ? <T size={12.5} weight="bold" color={c.danger} onPress={async () => { try { await api.leaveHome(); await homes.refetch(); setHomeOpen(false); toast("removed"); } catch (e) { toast(friendlyError(e)); } }}>remove where i live</T> : null}

@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { HomePicker } from "@/components/HomePicker";
 import { Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, uploadImage } from "@/lib/supabase";
@@ -68,8 +69,7 @@ export default function HomeSpace() {
     return (
       <Screen title="where you live">
         <T size={15} color={c.muted2}>pick your hall and you're in its space with everyone who lives there. it resets every may 15 for the next year's residents.</T>
-        {picker}
-        <AreaSheet home={areaFor} onClose={() => setAreaFor(null)} onPick={(a) => areaFor && join(areaFor, a)} />
+        <HomePicker />
       </Screen>
     );
   }
@@ -105,7 +105,7 @@ export default function HomeSpace() {
           );
         })}
       </View>
-      {mine.kind === "off" ? <Button kind="soft" label={mine.area ? "change your neighborhood" : "pick your neighborhood"} onPress={() => setAreaFor({ id: mine.id, name: mine.name, kind: "off", areas: mine.areas, people: mine.people, ra: false })} /> : null}
+      {mine.kind === "off" ? <Button kind="soft" label={mine.area ? "change your neighborhood" : "pick your neighborhood"} onPress={() => setPicking(true)} /> : null}
       {mine.kind === "hall" && !mine.i_am_ra && !mine.ra ? (
         mine.ra_pending ? (
           <Card style={{ gap: 4 }}><T size={15} weight="bold">checking your ra screenshot</T><T size={13} color={c.muted2}>we'll let you know when you're verified.</T></Card>
@@ -123,7 +123,7 @@ export default function HomeSpace() {
         <Button kind="outline" label="switch where you live" disabled={!!locked} onPress={() => { setFind(""); setPicking(true); }} />
         <T size={13} weight="bold" color={c.muted2} style={{ alignSelf: "center", marginTop: 4 }} onPress={async () => { try { await api.leaveHome(); refresh(); toast(`left ${mine.kind === "off" ? "off campus" : mine.name}`); } catch (e) { toast(friendlyError(e)); } }}>leave this space</T>
       </View>
-      <Sheet open={picking} onClose={() => setPicking(false)} title="where do you live now?" sub="you can switch once a month">{picker}</Sheet>
+      <Sheet open={picking} onClose={() => setPicking(false)} title="where do you live now?" sub="you can switch once a month"><HomePicker onDone={() => setPicking(false)} /></Sheet>
       <AreaSheet home={areaFor} onClose={() => setAreaFor(null)} onPick={(a) => areaFor && join(areaFor, a)} current={mine.kind === "off" ? mine.area : null} />
       <Sheet open={raOpen} onClose={() => setRaOpen(false)} title="verify as the ra" sub={mine.name}>
         <T size={13.5} color={c.muted2}>a screenshot of your ra assignment email or the housing portal works. only rally's team sees it.</T>
