@@ -38,7 +38,7 @@ export default function Drop() {
       {d?.mine ? (
         <View style={{ gap: 10 }}>
           <T size={13} weight="bold" color={c.muted2}>friends · {d.friends.length}</T>
-          {d.friends.map((f) => (
+          {d.friends.filter((f) => f.user).map((f) => (
             <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
               <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={36} />
               <View style={{ flex: 1, padding: 11, borderRadius: 14, borderTopLeftRadius: 5, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={13} weight="bold" asis>{f.user.full_name}</T><T size={14.5} asis>{f.body}</T></View>
@@ -50,7 +50,7 @@ export default function Drop() {
       <T size={13} weight="bold" color={c.muted2} style={{ marginTop: 6 }}>this week</T>
       {(week.data ?? []).map((w) => (
         <View key={w.day} style={{ padding: 12, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 3 }}>
-          <T size={11.5} weight="bold" color={c.faint}>{w.date.toLocaleDateString("en", { weekday: "long" }).toLowerCase()}{w.others ? ` · ${w.others} friend${w.others > 1 ? "s" : ""} answered` : ""}</T>
+          <T size={11.5} weight="bold" color={c.faint}>{new Date(w.date).toLocaleDateString("en", { weekday: "long" }).toLowerCase()}{w.others ? ` · ${w.others} friend${w.others > 1 ? "s" : ""} answered` : ""}</T>
           <T size={15} weight="bold" asis>{w.prompt}</T>
           <T size={14} color={w.mine ? c.ink : c.muted2} asis>{w.mine ?? "you skipped this one"}</T>
         </View>

@@ -27,7 +27,7 @@ export function CommunityBadge({ short, color, size = 38 }: { short: string; col
   const letters = communityLetters(short);
   return (
     <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: col + "24", borderWidth: 1, borderColor: col + "30", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-      <T size={letters.length > 3 ? size * 0.27 : letters.length > 2 ? size * 0.32 : size * 0.38} weight="black" color={col} asis style={{ letterSpacing: -0.3 }}>{letters}</T>
+      {(() => { const fs = Math.round(letters.length > 3 ? size * 0.27 : letters.length > 2 ? size * 0.32 : size * 0.38); return <T size={fs} weight="black" color={c.ink} asis center style={{ lineHeight: Math.round(fs * 1.15), letterSpacing: -0.3, includeFontPadding: false } as object}>{letters}</T>; })()}
     </View>
   );
 }
@@ -41,13 +41,13 @@ export function AdminTag() {
   );
 }
 
-export function CommunityTitle({ name, color, canSwitch, onPress, label }: { icon?: IconName; name: string; color?: string | null; canSwitch?: boolean; admin?: boolean; onPress?: () => void; label?: string }) {
+export function CommunityTitle({ icon, name, canSwitch, onPress, label }: { icon?: IconName; name: string; color?: string | null; canSwitch?: boolean; admin?: boolean; onPress?: () => void; label?: string }) {
   const c = useColors();
   // a little smaller for a long name; never cut off (the school's name is the point of the page)
   const size = name.length <= 5 ? 26 : name.length <= 8 ? 22 : name.length <= 12 ? 19 : 17;
   return (
     <Row gap={7} style={{ height: 40, flexShrink: 0 }}>
-      <CommunityBadge short={name} color={color} size={30} />
+      <View style={{ flexShrink: 0 }}><Icon name={icon ?? "cap"} size={icon === "home" ? 22 : 24} color={c.ink} /></View>
       <Pressable accessibilityRole={canSwitch ? "button" : undefined} accessibilityLabel={canSwitch ? label ?? `${name}, switch community` : undefined} disabled={!canSwitch} onPress={onPress} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <T size={size} weight="display" asis>{name}</T>
         {canSwitch ? <View style={{ transform: [{ rotate: "90deg" }], flexShrink: 0 }}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View> : null}
