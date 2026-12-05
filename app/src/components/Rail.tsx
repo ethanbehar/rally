@@ -34,6 +34,22 @@ function Count({ n, dot }: { n: number; dot?: boolean }) {
   return <View style={{ position: "absolute", right: -4, bottom: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View>;
 }
 
+function LiveMark({ now }: { now: boolean }) {
+  const c = useColors();
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!now) return;
+    const a = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 1100, useNativeDriver: native }), Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: native })]));
+    a.start(); return () => a.stop();
+  }, [now, pulse]);
+  return (
+    <View accessibilityLabel={now ? "Event happening now" : "Event starting soon"} style={{ position: "absolute", right: -3, top: -3, width: 14, height: 14, alignItems: "center", justifyContent: "center" }}>
+      {now ? <Animated.View style={{ position: "absolute", width: 14, height: 14, borderRadius: 7, backgroundColor: c.rose, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2] }) }] }} /> : null}
+      <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: now ? 2 : 3, borderColor: now ? c.warm : c.rose, backgroundColor: now ? c.rose : c.warm }} />
+    </View>
+  );
+}
+
 /** One plain item (messages, class, home). */
 export function RailItem({ on, n, onPress, onHold, label, children, round }: { on: boolean; n: number; onPress: () => void; onHold?: () => void; label: string; children: ReactNode; round?: boolean }) {
   const s = useRef(new Animated.Value(1)).current;
@@ -63,7 +79,9 @@ export function useOrgOrder<T extends { org: O }>(list: T[]): [T[], (ids: string
   return [sorted, save];
 }
 
-export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, onRead, refCode }: {
+export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, onRead, refCode, live }: {
+  /** an event of theirs is on now ("now") or starts within the hour ("soon") */
+  live?: (id: string) => "now" | "soon" | null;
   orgs: O[];
   active: string | null;
   /** the number on an org: only @mentions of you */
@@ -109,7 +127,7 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
   return (
     <>
       {orgs.map((o, i) => (
-        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY} epoch={epoch}
+        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} live={live?.(o.id) ?? null} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY} epoch={epoch}
           onOpen={() => onOpen(o.id)}
           onHold={() => { lift.current++; dragY.stopAnimation(); dragY.setValue(0); setLifted(o.id); setTarget(i); onLock(true); }}
           onDrag={(dy) => { dragY.setValue(dy); const t = Math.max(0, Math.min(orgs.length - 1, i + Math.round(dy / STEP))); if (t !== target) { setTarget(t); tap(); } }}
@@ -123,8 +141,8 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
   );
 }
 
-function OrgItem({ org, on, n, dot, shift, lifted, dragY, epoch, onOpen, onHold, onDrag, onDrop, onMenu, onMenuClose }: {
-  org: O; on: boolean; n: number; dot: boolean; shift: number; lifted: boolean; dragY: Animated.Value; epoch: number;
+function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, onHold, onDrag, onDrop, onMenu, onMenuClose }: {
+  org: O; on: boolean; n: number; dot: boolean; live: "now" | "soon" | null; shift: number; lifted: boolean; dragY: Animated.Value; epoch: number;
   onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void; onMenuClose: () => void;
 }) {
   const box = useRef<View>(null);
@@ -184,6 +202,8 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, epoch, onOpen, onHold,
             <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
           </View>
           <Count n={n} dot={dot} />
+          {/* an event on now: a solid dot at the top corner. starting within the hour: a ring */}
+          {live ? <LiveMark now={live === "now"} /> : null}
         </Animated.View>
       </Pressable>
     </Animated.View>

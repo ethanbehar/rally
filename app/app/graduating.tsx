@@ -79,7 +79,8 @@ export default function Graduating() {
         <Pressable accessibilityState={{ selected: on }} onPress={() => set({ kind: on ? "term" : k, started: k === "grad" && !on ? st.started : false })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name={icon} size={16} color={on ? c.ink : c.muted2} />
           <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2}>{sub}</T></View>
-          <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 0 : 1.5, borderColor: c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+          {/* a plus to add it; added, it turns into a tick */}
+          <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: on ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={on ? "check" : "plus"} size={12} color={on ? c.bg : c.ink} stroke={2.8} /></View>
         </Pressable>
         {on ? <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>{inner}</View> : null}
       </View>
@@ -102,11 +103,7 @@ export default function Graduating() {
         {pickRow(years(now, 5), st.y, (y) => set({ y }))}
         {isNow ? <Row gap={6}><Icon name="cap" size={13} color={c.ink} /><T size={12.5} weight="bold">that's this semester. you'll become an alum when it ends.</T></Row> : null}
       </View>
-      <Row gap={10} style={{ marginVertical: 2 }}>
-        <View style={{ flex: 1, height: 1, backgroundColor: c.div }} />
-        <T size={12.5} weight="bold" color={c.muted2}>or</T>
-        <View style={{ flex: 1, height: 1, backgroundColor: c.div }} />
-      </Row>
+      <T size={12.5} weight="bold" color={c.muted2} style={{ marginTop: 4, marginBottom: -4 }}>anything else?</T>
       {option("grad", "cal", "grad school here", "you stay a student, with a grad label", <>
         {pickRow<0 | 1>([[1, "i'm already in it"], [0, "starting after i graduate"]], st.started ? 1 : 0, (v) => set({ started: !!v }))}
         <T size={12} color={c.muted2}>{st.started ? "you're labelled a grad student now." : `you stay as you are till ${term(st.y, st.m)}, then switch to grad student instead of becoming an alum.`}</T>

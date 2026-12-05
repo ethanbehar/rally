@@ -150,3 +150,9 @@ export function useAction<A extends unknown[], R>(fn: (...a: A) => Promise<R>, r
 }
 
 export const useMyDateRsvps = () => useQuery({ queryKey: ["myDateRsvps"], queryFn: api.myDateRsvps });
+/** Your orgs' events starting within the hour or on now, checked every minute. */
+export function useOrgLive() {
+  const orgs = useMyOrgs();
+  const ids = ((orgs.data ?? []) as any[]).map((m) => m.org?.id).filter(Boolean).sort() as string[];
+  return useQuery({ queryKey: ["orgLive", ids.join()], queryFn: () => api.orgLive(ids), enabled: ids.length > 0, refetchInterval: 60_000, staleTime: 50_000 });
+}

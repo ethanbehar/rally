@@ -310,6 +310,17 @@ export default function EventScreen() {
           : <Button kind="ink" icon="check" label="check in" onPress={() => setCheckOpen(true)} />
       ) : null}
       {canEdit && e.signup_required ? <HostSignups eventId={e.id} /> : null}
+      {/* an hour before until it ends: the heads-up to everyone coming is the first thing a host sees */}
+      {canEdit && Date.now() > new Date(e.starts_at).getTime() - 60 * 6e4 && Date.now() < new Date(e.ends_at ?? new Date(e.starts_at).getTime() + 3 * 36e5).getTime() ? (
+        <Pressable onPress={() => setUpd(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card, borderWidth: 1.5, borderColor: c.rose })}>
+          <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="megaphone" size={17} color={c.ink} /></View>
+          <View style={{ flex: 1 }}>
+            <T size={15} weight="bold">send a heads-up{going.length ? ` to the ${going.length} going` : ""}</T>
+            <T size={12.5} color={c.muted2}>a reminder or a rule for today. it's pinned in your org's chat till the event ends</T>
+          </View>
+          <Icon name="chevron" size={13} color={c.muted} />
+        </Pressable>
+      ) : null}
       {canEdit ? (
         <Card>
           <T size={13} weight="black" color={c.muted2}>host tools</T>
@@ -407,7 +418,7 @@ export default function EventScreen() {
       </Sheet>
       {/* the same small send sheet as everywhere else: recent people and group chats, search, and one button for other apps */}
       <ShareSheet item={shareOpen ? { title: e.title, link: `/event/${e.id}`, eventId: e.id, outside: link } : null} onClose={() => setShareOpen(false)} />
-      <Sheet open={upd} onClose={() => setUpd(false)} title="post an update" sub="everyone who saved this gets it">
+      <Sheet open={upd} onClose={() => setUpd(false)} title="post an update" sub="everyone who saved this or is going gets it, and it shows on the event and in your org's chat while it's on">
         <Field value={updText} onChangeText={setUpdText} placeholder="e.g. we moved to the '86 field" multiline maxLength={500} />
         <Button label="post update" onPress={async () => { try { await api.postEventUpdate(e.id, updText.trim()); setUpd(false); setUpdText(""); toast("update posted"); } catch (er) { toast(friendlyError(er)); } }} disabled={!updText.trim()} />
       </Sheet>

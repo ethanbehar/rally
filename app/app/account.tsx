@@ -280,16 +280,33 @@ export default function Account() {
 function YearStrip({ year, onPick, chip }: { year: number | null | undefined; onPick: (y: number) => void; chip: (on: boolean) => object }) {
   const c = useColors();
   const ref = useRef<ScrollView>(null);
-  const W = 64;
+  const W = 64, STEP = W + 6;
   const years = YEARS();
+  const [x, setX] = useState(0);
+  const [w, setW] = useState(0);
+  const max = Math.max(0, years.length * STEP - 6 + 56 - w);
   const centre = (y: number | null | undefined, animated: boolean) => {
     const i = years.indexOf(y ?? new Date().getFullYear() + 1);
-    if (i >= 0) ref.current?.scrollTo({ x: Math.max(0, i * (W + 6) - 2 * (W + 6)), animated });
+    if (i >= 0) ref.current?.scrollTo({ x: Math.max(0, i * STEP - 2 * STEP + 28), animated });
   };
   useEffect(() => { const t = setTimeout(() => centre(year, false), 30); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // arrows at each end show there's more to drag to, and move a few years when tapped
+  const arrow = (side: "l" | "r") => {
+    const off = side === "l" ? x < 4 : x > max - 4;
+    return (
+      <Pressable accessibilityLabel={side === "l" ? "Earlier years" : "Later years"} disabled={off} hitSlop={6}
+        onPress={() => ref.current?.scrollTo({ x: Math.max(0, Math.min(max, x + (side === "l" ? -3 : 3) * STEP)), animated: true })}
+        style={{ position: "absolute", top: 0, bottom: 0, [side === "l" ? "left" : "right"]: 0, width: 28, alignItems: "center", justifyContent: "center", backgroundColor: c.card, opacity: off ? 0 : 1 }}>
+        <Icon name={side === "l" ? "back" : "chevron"} size={15} color={c.ink} stroke={2.6} />
+      </Pressable>
+    );
+  };
   return (
-    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={W + 6} decelerationRate="fast" contentContainerStyle={{ gap: 6, paddingRight: 4 }} style={{ marginRight: -4 }}>
-      {years.map((y) => <Pressable key={y} accessibilityState={{ selected: year === y }} onPress={() => { onPick(y); centre(y, true); }} style={[chip(year === y), { width: W, alignItems: "center", paddingHorizontal: 0 }]}><T size={14} weight="bold" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T></Pressable>)}
-    </ScrollView>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={STEP} decelerationRate="fast" scrollEventThrottle={32} onScroll={(e) => setX(e.nativeEvent.contentOffset.x)} contentContainerStyle={{ gap: 6, paddingHorizontal: 28 }}>
+        {years.map((y) => <Pressable key={y} accessibilityState={{ selected: year === y }} onPress={() => { onPick(y); centre(y, true); }} style={[chip(year === y), { width: W, alignItems: "center", paddingHorizontal: 0 }]}><T size={14} weight="bold" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T></Pressable>)}
+      </ScrollView>
+      {arrow("l")}{arrow("r")}
+    </View>
   );
 }

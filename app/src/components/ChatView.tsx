@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
-import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, usePoll } from "@/hooks/data";
+import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useOrgLive, usePoll } from "@/hooks/data";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
 import { clock, when } from "@/lib/format";
@@ -314,6 +314,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
       ) : null}
       <Animated.View style={{ flex: 1, zIndex: 1, backgroundColor: c.bg, opacity: fade, transform: [{ translateY: pullY }] }}>
       {top}
+      {boardOf ? <OrgLiveCard orgId={boardOf} /> : null}
       {pins.length ? (
         <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
           <View style={{ transform: [{ rotate: "45deg" }] }}><Icon name="pin" size={14} color={c.roseInk} /></View>
@@ -657,5 +658,32 @@ function Linked({ text, people = [], myId, onPerson }: { text: string; people?: 
           : p;
       })}
     </T>
+  );
+}
+
+/** An org's chat, while one of its events starts within the hour or is on: the event pinned at the top, with the
+ *  hosts' newest update on it (the "please don't do x while you're there"). Goes away when the event ends. */
+function OrgLiveCard({ orgId }: { orgId: string }) {
+  const c = useColors();
+  const live = useOrgLive().data?.[orgId];
+  if (!live) return null;
+  const mins = Math.max(1, Math.round((new Date(live.event.starts_at).getTime() - Date.now()) / 6e4));
+  return (
+    <Pressable accessibilityLabel={`${live.event.title}, ${live.now ? "happening now" : `starting in ${mins} minutes`}`} onPress={() => router.push(`/event/${live.event.id}` as never)}
+      style={({ pressed }) => ({ marginHorizontal: 10, marginTop: 6, padding: 11, gap: 6, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1.5, borderColor: live.now ? c.rose : c.line })}>
+      <Row gap={8}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: live.now ? c.rose : "transparent", borderWidth: live.now ? 0 : 2, borderColor: c.rose }} />
+        <T size={11.5} weight="black" color={c.roseInk}>{live.now ? "happening now" : `starting in ${mins} min`}</T>
+        <T size={11.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{[live.event.location_name, live.going ? `${live.going} going` : null].filter(Boolean).join(" · ")}</T>
+        <Icon name="chevron" size={12} color={c.muted} />
+      </Row>
+      <T size={14.5} weight="bold" asis lines={1}>{live.event.title}</T>
+      {live.update ? (
+        <View style={{ flexDirection: "row", gap: 8, padding: 9, borderRadius: 10, backgroundColor: c.soft }}>
+          <Icon name="megaphone" size={13} color={c.ink} />
+          <T size={13} asis style={{ flex: 1 }} lines={4}>{live.update.body}</T>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }

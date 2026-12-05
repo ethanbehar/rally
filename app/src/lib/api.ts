@@ -1556,3 +1556,27 @@ export async function upcomingLite() {
 }
 export const setGraduation = async (j: Record<string, unknown>) => { check(await supabase.rpc("set_graduation", { j })); };
 export const myCalendarToken = async () => check(await supabase.rpc("my_calendar_token")) as string;
+
+// ---------- an org's event starting soon or happening now ----------
+export type OrgLive = { org_id: string; now: boolean; event: { id: string; title: string; starts_at: string; ends_at: string | null; location_name: string | null }; going: number; update: { body: string; created_at: string } | null };
+/** For each of these orgs: its event starting within the hour or on right now (the soonest one), with its newest update. */
+export async function orgLive(orgIds: string[]): Promise<Record<string, OrgLive>> {
+  if (!orgIds.length) return {};
+  const now = Date.now();
+  const rows = ((await supabase.from("events").select("id, title, starts_at, ends_at, location_name, org_id, status").in("org_id", orgIds.slice(0, 100)).in("status", ["scheduled", "live"])
+    .lte("starts_at", new Date(now + 60 * 6e4).toISOString()).gte("starts_at", new Date(now - 12 * 36e5).toISOString()).order("starts_at")).data ?? []) as any[];
+  const on = rows.filter((e) => new Date(e.ends_at ?? new Date(e.starts_at).getTime() + 3 * 36e5).getTime() > now);
+  if (!on.length) return {};
+  const ids = on.map((e) => e.id);
+  const [ups, rs] = await Promise.all([
+    supabase.from("event_updates").select("event_id, body, created_at").in("event_id", ids).order("created_at", { ascending: false }),
+    supabase.from("event_rsvps").select("event_id").in("event_id", ids).eq("status", "going"),
+  ]);
+  const out: Record<string, OrgLive> = {};
+  for (const e of on) {
+    if (out[e.org_id]) continue;
+    const u = ((ups.data ?? []) as any[]).find((x) => x.event_id === e.id);
+    out[e.org_id] = { org_id: e.org_id, now: new Date(e.starts_at).getTime() <= now, event: e, going: ((rs.data ?? []) as any[]).filter((x) => x.event_id === e.id).length, update: u ? { body: u.body, created_at: u.created_at } : null };
+  }
+  return out;
+}
