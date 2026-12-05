@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Linking, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
-import { TaskPin } from "@/components/MiniMap";
+import { MapTaskPin } from "@/components/MiniMap";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners } from "@/components/ui";
@@ -276,7 +276,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         ))}
         {(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng).map((t) => (
           <Marker key={"t" + t.id} coordinate={{ latitude: t.lat, longitude: t.lng }} onPress={() => { clear(); setTaskSel(t.id); fly(t.lat, t.lng); settle(SMALL); }}>
-            <TaskPin big price={taskPay(t as any)} />
+            <MapTaskPin price={taskPay(t as any)} on={taskSel === t.id} />
           </Marker>
         ))}
         {(layers.pins ? pins.data ?? [] : []).map((p) => {

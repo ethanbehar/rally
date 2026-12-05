@@ -5,6 +5,23 @@ import { Avatar, T } from "./ui";
 
 
 /** A task on a map: the price in a small cream pill with a point under it (a heart when it's a favour, not cash). */
+/** A paid task (or favor) on the full map, drawn like the event pins beside it: a rounded tile with a soft shadow
+ *  and a dark tag under it, here the pay instead of the time. The tile is butter with a dollar sign (or the soft pink
+ *  with a heart for a favor). Selected, it lifts a little with a rose ring, like a friend's photo does. */
+export function MapTaskPin({ price, on }: { price?: string; on?: boolean }) {
+  const cash = !price || price.startsWith("$");
+  return (
+    <View style={[{ alignItems: "center", transform: [{ scale: on ? 1.12 : 1 }] }, { transitionProperty: "transform", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object]}>
+      <View style={{ borderRadius: 14, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+        <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: cash ? "#FFF0C4" : "#ffd5d8", alignItems: "center", justifyContent: "center", borderWidth: on ? 2.5 : 0, borderColor: "#c8878b" }}>
+          <Icon name={cash ? "dollar" : "heart"} size={22} color={cash ? "#8A5A12" : "#9C3D52"} solid={!cash} stroke={2.2} />
+        </View>
+      </View>
+      <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6" asis>{cash ? price || "paid" : "favor"}</T></View>
+    </View>
+  );
+}
+
 export function TaskPin({ price, big }: { price?: string; big?: boolean }) {
   const cash = !price || price.startsWith("$");
   const h = big ? 30 : 26;
