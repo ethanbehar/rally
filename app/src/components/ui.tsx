@@ -657,14 +657,23 @@ export function Faces({ names, paths, size = 22 }: { names: string[]; paths?: (s
   );
 }
 
-/** The verified check: a soft scalloped seal in the app's blue with a cream tick inside, so it reads as a badge, not a blob. */
+/** The verified check for students: a soft round tick in the app's own pastel blue, flat with a hairline, like the
+ *  rest of rally (not a saturated social-network seal). */
 export function VerifiedBadge({ size = 15 }: { size?: number }) {
+  const c = useColors();
   return (
-    <View accessibilityLabel="Verified student" style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox="0 0 24 24">
-        <Path d="M12 1.6l2.6 1.9 3.2-.2 1 3 2.7 1.8-.9 3.1.9 3.1-2.7 1.8-1 3-3.2-.2L12 22.4l-2.6-1.9-3.2.2-1-3-2.7-1.8.9-3.1-.9-3.1 2.7-1.8 1-3 3.2.2z" fill="#5FA8CF" strokeLinejoin="round" stroke="#5FA8CF" strokeWidth={1.2} />
-        <Path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#FFFDF6" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
+    <View accessibilityLabel="Verified student" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.blue, borderWidth: 1, borderColor: "rgba(70,113,123,0.25)", alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke={c.blueInk} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+    </View>
+  );
+}
+
+/** An org run by the school itself (student union, res life): a small word, not a verified tick. */
+export function OfficialTag() {
+  const c = useColors();
+  return (
+    <View accessibilityLabel="Official school office" style={{ height: 18, paddingHorizontal: 6, borderRadius: 6, backgroundColor: c.soft, justifyContent: "center", flexShrink: 0 }}>
+      <T size={10} weight="black" color={c.muted2} style={{ lineHeight: 12 }}>official</T>
     </View>
   );
 }

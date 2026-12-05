@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
+import { CommunityBadge, TOWN_COLOR } from "@/components/CommunityTitle";
 import { Pop, T, useToast } from "@/components/ui";
 import { useIsAdmin, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -18,7 +19,7 @@ async function refreshAll(qc: ReturnType<typeof useQueryClient>, next?: { id: st
   await qc.cancelQueries();
   clearCache();   // the copy saved for reopening the app is the other school's too
   // the name at the top changes straight to the school picked (never "campus" while the rest loads)
-  if (next) qc.setQueryData(["school"], (old: any) => ({ ...(old ?? {}), id: next.id, name: next.name, short_name: next.short_name, home: next.home, banner_path: null }));
+  if (next) qc.setQueryData(["school"], (old: any) => ({ ...(old ?? {}), id: next.id, name: next.name, short_name: next.short_name, home: next.home, color: (next as any).color ?? null, banner_path: null }));
   await qc.resetQueries({ predicate: (q) => q.queryKey[0] !== "school" });
   qc.invalidateQueries({ queryKey: ["school"] });
 }
@@ -63,7 +64,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
                 if (s2.viewing) { if (community) toast(`back to ${s2.short_name}`); return; }
                 try { await api.adminViewSchool(s2.home ? null : s2.id); setScope("school"); await refreshAll(qc, s2); toast(s2.home ? `back to ${s2.short_name}` : `looking at ${s2.short_name} as an admin`); } catch (e) { toast(friendlyError(e)); }
               }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: here ? c.soft : pressed ? c.press : "transparent" })}>
-                <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={c.ink} asis>{s2.short_name.slice(0, 4)}</T></View>
+                <CommunityBadge short={s2.short_name} color={s2.color} />
                 <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{s2.short_name}</T><T size={12} color={c.muted2} asis lines={1}>{s2.name}</T></View>
                 {here ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
               </Pressable>
@@ -71,8 +72,8 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
           })}
           </ScrollView>
           <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to the ${town} community`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: 12, backgroundColor: community ? c.soft : pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
-            <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: "#2F4A3A", alignItems: "center", justifyContent: "center" }}><Icon name="home" size={16} color="#F3F1EA" /></View>
-            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town} community</T><T size={12} color={c.muted2}>preview · jobs, pros, what's on</T></View>
+            <CommunityBadge short={town} color={TOWN_COLOR} />
+            <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town} community</T><T size={12} color={c.muted2}>the town around campus</T></View>
             {community ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}
           </Pressable>
         </View>

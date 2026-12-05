@@ -24,6 +24,7 @@ import { ago, firstName, when, shortName } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
 import { setScope, useScope } from "@/lib/scope";
 import { SpaceMenu } from "@/components/SpaceMenu";
+import Svg, { Path } from "react-native-svg";
 import { AdminTag, CommunityTitle } from "@/components/CommunityTitle";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, supabase, uploadImage } from "@/lib/supabase";
@@ -346,7 +347,7 @@ export default function Home() {
           </Pressable>
         ) : null}
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
-          <CommunityTitle icon="cap" name={school.data?.short_name ?? "campus"} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community" />
+          {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data as any)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
           <View style={{ flexDirection: "row", padding: 2, borderRadius: 16, backgroundColor: c.soft }}>
@@ -360,10 +361,16 @@ export default function Home() {
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {town ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.ink, grad: null, ring: c.blue, go: () => router.push("/swap") },
-            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.soft, ink: c.muted2, grad: null, ring: null as string | null, go: () => setPhotoOpen(true) },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.ink, grad: null, ring: null as string | null, wave: true, go: () => router.push("/swap") },
+            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.soft, ink: c.muted2, grad: null, ring: null as string | null, wave: false, go: () => setPhotoOpen(true) },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              {b.wave ? (
+                // a little blue wave rolling in at the bottom right: the beach, like the swap page's postcard
+                <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17, overflow: "hidden" }}>
+                  <Svg width={34} height={34} viewBox="0 0 34 34"><Path d="M12 34 C15 28 18 30 21 26 C24 22 27 25 30 20 C32 17 34 18 34 18 L34 34 Z" fill={c.blue} /></Svg>
+                </View>
+              ) : null}
               {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
               {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
               <View><Icon name={b.icon} size={b.ring ? 15 : 17} color={b.ink} /></View>

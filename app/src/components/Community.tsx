@@ -10,7 +10,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Bar } from "../../app/(tabs)/_layout";
 import { useSideSwipe } from "@/components/gestures";
 import { SpaceMenu } from "@/components/SpaceMenu";
-import { AdminTag, CommunityTitle } from "@/components/CommunityTitle";
+import { AdminTag, CommunityTitle, TOWN_COLOR } from "@/components/CommunityTitle";
 import { setCommunityMode } from "@/lib/community";
 import { useIsAdmin, useMe, useSchool, useServices } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -74,7 +74,7 @@ export function CommunityApp() {
         <HeroSheet style={{ paddingHorizontal: 8, minHeight: 760 }}>
           <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
             {/* the town's name is the switcher, like the school name: tap it to go back to a school */}
-            <CommunityTitle icon="home" name={page === "home" ? town : PAGES[i].label} canSwitch admin onPress={() => setMenu(true)} />
+            <CommunityTitle icon="home" name={page === "home" ? town : PAGES[i].label} color={TOWN_COLOR} canSwitch admin onPress={() => setMenu(true)} />
           </Row>
           <T size={13} color={c.muted2} style={{ paddingHorizontal: 6, marginTop: -4, marginBottom: 2 }}>{sub[page]}</T>
           <View style={{ paddingHorizontal: 6, paddingTop: 10, gap: 12 }}>

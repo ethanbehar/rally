@@ -2,7 +2,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
@@ -44,11 +44,29 @@ function Tile({ w, height, big, onPress }: { w: api.WeekItem; height: number; bi
 }
 
 /** Two weeks, each a row of seven day columns you swipe through three at a time. */
+/** Settle a sideways row onto the nearest step a moment after it stops moving (what css scroll-snap did, without
+ *  catching the page's vertical scroll). */
+export function snapAfter(step: number, get: () => { scrollTo: (o: { x: number; animated?: boolean }) => void } | null | undefined) {
+  let t: ReturnType<typeof setTimeout> | null = null;
+  return {
+    scrollEventThrottle: 16,
+    onScroll: (e: any) => {
+      const x = e.nativeEvent.contentOffset.x as number;
+      if (t) clearTimeout(t);
+      t = setTimeout(() => {
+        const to = Math.round(x / step) * step;
+        if (Math.abs(to - x) > 1) get()?.scrollTo({ x: to, animated: true });
+      }, 140);
+    },
+  };
+}
+
 export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }: Lookups & { weekStart: Date; offset: number; onDay: (d: Date) => void }) {
   const c = useColors();
   const { width } = useWindowDimensions();
   const colW = Math.floor((Math.min(width, 520) - 28 - 12) / 3);
   const [at, setAt] = useState<Record<string, number>>({});
+  const rows = useRef<Record<number, any>>({});
   // both weeks share one height (the taller one's), so the rows line up and don't jump as you page
   const [hs, setHs] = useState<Record<string, number>>({});
   const rowH = Math.max(150, hs[`${offset}`] ?? 0, hs[`${offset + 1}`] ?? 0);
@@ -63,8 +81,11 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
           <View key={k} style={{ gap: 4 }}>
             <Row gap={8} style={{ paddingHorizontal: 16 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="black" color={c.muted2}>{k === 0 ? "this week" : k === 1 ? "next week" : "week of " + mon.toLocaleDateString("en", { month: "short", day: "numeric" })}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></Row>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} snapToAlignment="start" decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }}
-              ref={(r) => { if (r && first && !(r as any).__placed) { (r as any).__placed = true; setTimeout(() => r.scrollTo({ x: first * (colW + 6), animated: false }), 0); } }}
-              style={Platform.OS === "web" ? ({ scrollSnapType: "x mandatory", scrollPaddingLeft: 12 } as object) : undefined} contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
+              ref={(r) => { rows.current[k] = r as any; if (r && first && !(r as any).__placed) { (r as any).__placed = true; setTimeout(() => r.scrollTo({ x: first * (colW + 6), animated: false }), 0); } }}
+              {...(Platform.OS === "web" ? snapAfter(colW + 6, () => rows.current[k]) : null)}
+              // no css scroll-snap here: on iphones a snapping row stops the page's own up-and-down fling dead
+              // whenever a swipe crosses it. it settles onto a day once it stops moving instead
+              contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
               {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                 const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
                 const key = d.toDateString();

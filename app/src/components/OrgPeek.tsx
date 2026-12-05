@@ -10,7 +10,7 @@ import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { OrgBanner } from "./OrgBanner";
-import { Avatar, BANNERS, Button, Field, Row, Sheet, T, VerifiedBadge, useToast } from "./ui";
+import { Avatar, BANNERS, Button, Field, Row, Sheet, T, VerifiedBadge, OfficialTag, useToast } from "./ui";
 
 type Peek = { id: string; name: string; logo_path?: string | null; color?: string; kind?: string } | null;
 let current: Peek = null;
@@ -66,7 +66,7 @@ export function OrgPeekHost() {
           {/* the logo overlaps the banner; its cream edge follows the logo's own corner */}
           <View style={{ marginTop: 44, alignSelf: "flex-start", borderRadius: logoR + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={72} square bg={o.color} /></View>
           <Pressable onPress={() => { close(); router.push(`/org/${o.id}`); }} style={{ gap: 3, marginTop: -4 }}>
-            <Row gap={6}><T size={24} weight="display" asis style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={16} /> : null}<Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></Row>
+            <Row gap={6}><T size={24} weight="display" asis style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}<Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></Row>
             <T size={13} weight="bold" color={c.muted2} asis>{[kind, members.length ? `${members.length} member${members.length === 1 ? "" : "s"}` : null, o.category].filter(Boolean).join(" · ")}</T>
           </Pressable>
           {o.tagline || o.about ? <T size={14.5} asis lines={2} color={c.ink}>{o.tagline || o.about}</T> : null}

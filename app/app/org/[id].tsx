@@ -9,7 +9,7 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
-import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading } from "@/components/ui";
+import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -70,7 +70,7 @@ export default function OrgScreen() {
       <Row style={{ alignItems: "flex-end" }}>
         <View style={{ borderRadius: 22, borderWidth: 4, borderColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={76} square bg={o.color} /></View>
         <View style={{ flex: 1, height: 50, justifyContent: "flex-end" }}>
-          <Row gap={6}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={17} /> : null}</Row>
+          <Row gap={6}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
           <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · in review" : ""}</T>
         </View>
       </Row>

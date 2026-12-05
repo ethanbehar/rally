@@ -159,7 +159,7 @@ export async function suggestions() {
 
 /** The school the app is showing: your own, or the one an admin switched to (`home` says which). */
 export async function mySchool() {
-  return check(await supabase.rpc("current_school")) as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null; home: boolean };
+  return check(await supabase.rpc("current_school")) as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null; home: boolean; color?: string | null };
 }
 // ---------- referral links, founding members, public pages ----------
 export const myReferrals = async () => check(await supabase.rpc("my_referrals")) as { code: string; joined: number; waiting: number };
@@ -177,7 +177,7 @@ export type WaitlistSchool = { key: string; name: string; count: number; reps: n
 export const waitlistAdmin = async () => (check(await supabase.rpc("waitlist_admin")) ?? []) as WaitlistSchool[];
 export const waitlistPeople = async (key: string) => (check(await supabase.rpc("waitlist_people", { k: key })) ?? []) as { email: string; created_at: string; shares: number; rep: boolean; rep_note: string | null; ref: string | null; brought: number; first: boolean; founding: boolean }[];
 export const launchSchool = async (a: { key: string; name: string; short: string; city?: string }) => check(await supabase.rpc("launch_school", { k: a.key, nm: a.name, short_: a.short, city_: a.city ?? null, la: null, ln: null })) as string;
-export type AdminSchool = { id: string; name: string; short_name: string; home: boolean; viewing: boolean; people: number };
+export type AdminSchool = { id: string; name: string; short_name: string; home: boolean; viewing: boolean; people: number; color: string | null; city: string | null };
 export const adminSchools = async () => (check(await supabase.rpc("admin_schools")) ?? []) as AdminSchool[];
 export const adminViewSchool = async (id: string | null) => { const r = check(await supabase.rpc("admin_view_school", { s: id })); keeping = null; return r; };
 /** Everything on my calendar: events I'm going to or saved, events I host, tasks I'm doing. */

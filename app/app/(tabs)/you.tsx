@@ -11,7 +11,7 @@ import { Image as Banner } from "expo-image";
 import { Animated, Image, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, BannerBack } from "@/components/ui";
-import { DaySheet, WeekRows } from "@/components/ProfileWeek";
+import { DaySheet, WeekRows, snapAfter } from "@/components/ProfileWeek";
 import { BucketCard } from "@/components/Bucket";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -54,6 +54,7 @@ function WeekStrip({ labels, at, onAt }: { labels: string[]; at: number; onAt: (
   const ref = useRef<ScrollView>(null);
   const item = Math.round(w * 0.46), side = (w - item) / 2;
   const mine = useRef(at);
+  const snap = useMemo(() => snapAfter(item || 1, () => ref.current), [item]);
   // moved from outside (the arrows, "today"): slide there
   useEffect(() => { if (w && mine.current !== at) { mine.current = at; ref.current?.scrollTo({ x: at * item, animated: true }); } }, [at, w, item]);
   const clear = c.bg.startsWith("#2") ? "rgba(33,26,22,0)" : "rgba(250,246,238,0)";
@@ -61,8 +62,8 @@ function WeekStrip({ labels, at, onAt }: { labels: string[]; at: number; onAt: (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 40, justifyContent: "center" }}>
       {w ? (
         <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item} decelerationRate="fast" scrollEventThrottle={16}
-          onScroll={(e) => { const i = Math.max(0, Math.min(labels.length - 1, Math.round(e.nativeEvent.contentOffset.x / item))); if (i !== mine.current) { mine.current = i; onAt(i); } }}
-          style={Platform.OS === "web" ? ({ scrollSnapType: "x mandatory" } as object) : undefined} contentContainerStyle={{ paddingHorizontal: side }}>
+          onScroll={(e) => { snap.onScroll(e); const i = Math.max(0, Math.min(labels.length - 1, Math.round(e.nativeEvent.contentOffset.x / item))); if (i !== mine.current) { mine.current = i; onAt(i); } }}
+          contentContainerStyle={{ paddingHorizontal: side }}>
           {labels.map((l, i) => (
             <Pressable key={l} onPress={() => onAt(i)} style={[{ width: item, height: 40, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ scrollSnapAlign: "center" } as object) : null]}>
               <T size={i === at ? 17 : 14} weight="display" color={i === at ? c.ink : c.muted2} lines={1}>{l}</T>

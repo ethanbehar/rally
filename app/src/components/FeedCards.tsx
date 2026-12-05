@@ -17,7 +17,7 @@ import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
+import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge, OfficialTag } from "./ui";
 import { Upvote } from "./Engage";
 import { peekOrg } from "./OrgPeek";
 import { OrgBanner } from "./OrgBanner";
@@ -178,7 +178,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
         <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
         <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flex: 1 }}>{hostName}</T>
-        {e.org?.kind === "official" ? <VerifiedBadge /> : null}
+        {e.org?.kind === "official" ? <OfficialTag /> : null}
         <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
       {w ? (
@@ -282,7 +282,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
           <Row gap={7}>
             <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
             <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
-            {e.org?.kind === "official" ? <VerifiedBadge /> : null}
+            {e.org?.kind === "official" ? <OfficialTag /> : null}
             <View style={{ flex: 1 }} />
             <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
           </Row>

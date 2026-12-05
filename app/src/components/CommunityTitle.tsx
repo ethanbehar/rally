@@ -7,6 +7,31 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
 import { useColors } from "@/lib/theme";
 
+/** The town communities' colour: a river green. */
+export const TOWN_COLOR = "#4F7A5A";
+
+/** A community's letters: RPI, NYU, RU for Rally U, TROY. */
+export function communityLetters(short: string) {
+  const t = short.trim();
+  if (/^[A-Za-z]{1,4}$/.test(t)) return t.toUpperCase();
+  const words = t.split(/\s+/).filter(Boolean);
+  if (words.length > 1) return words.slice(0, 3).map((w) => w[0]).join("").toUpperCase();
+  const caps = t.replace(/[^A-Z]/g, "");
+  return (caps.length >= 2 ? caps.slice(0, 3) : t.slice(0, 2)).toUpperCase();
+}
+
+/** The community's tile: its letters in its own colour, on a soft wash of that colour. */
+export function CommunityBadge({ short, color, size = 38 }: { short: string; color?: string | null; size?: number }) {
+  const c = useColors();
+  const col = color && /^#[0-9a-f]{6}$/i.test(color) ? color : c.roseDeep;
+  const letters = communityLetters(short);
+  return (
+    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: col + "24", borderWidth: 1, borderColor: col + "30", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+      <T size={letters.length > 3 ? size * 0.27 : letters.length > 2 ? size * 0.32 : size * 0.38} weight="black" color={col} asis style={{ letterSpacing: -0.3 }}>{letters}</T>
+    </View>
+  );
+}
+
 export function AdminTag() {
   const c = useColors();
   return (
@@ -16,13 +41,13 @@ export function AdminTag() {
   );
 }
 
-export function CommunityTitle({ icon, name, canSwitch, admin, onPress, label }: { icon: IconName; name: string; canSwitch?: boolean; admin?: boolean; onPress?: () => void; label?: string }) {
+export function CommunityTitle({ name, color, canSwitch, onPress, label }: { icon?: IconName; name: string; color?: string | null; canSwitch?: boolean; admin?: boolean; onPress?: () => void; label?: string }) {
   const c = useColors();
   // a little smaller for a long name; never cut off (the school's name is the point of the page)
   const size = name.length <= 5 ? 26 : name.length <= 8 ? 22 : name.length <= 12 ? 19 : 17;
   return (
     <Row gap={7} style={{ height: 40, flexShrink: 0 }}>
-      <View style={{ flexShrink: 0 }}><Icon name={icon} size={icon === "home" ? 22 : 24} color={c.ink} /></View>
+      <CommunityBadge short={name} color={color} size={30} />
       <Pressable accessibilityRole={canSwitch ? "button" : undefined} accessibilityLabel={canSwitch ? label ?? `${name}, switch community` : undefined} disabled={!canSwitch} onPress={onPress} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <T size={size} weight="display" asis>{name}</T>
         {canSwitch ? <View style={{ transform: [{ rotate: "90deg" }], flexShrink: 0 }}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View> : null}

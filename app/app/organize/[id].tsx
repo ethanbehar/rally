@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Empty, Loading, Row, T, VerifiedBadge, withSide } from "@/components/ui";
+import { Avatar, Button, Empty, Loading, Row, T, VerifiedBadge, withSide, OfficialTag } from "@/components/ui";
 import { useMe, useOrg, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -54,7 +54,7 @@ function Organize() {
         <Row>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
           <Avatar name={o.name} path={o.logo_path} id={o.id} size={48} square bg={o.color} />
-          <View style={{ flex: 1 }}><Row gap={6}><T size={26} weight="display" asis>{o.name}</T>{o.kind === "official" ? <VerifiedBadge size={18} /> : null}</Row><T size={13} color={c.muted2}>organizer dashboard{o.status === "pending" ? " · in review" : ""}</T></View>
+          <View style={{ flex: 1 }}><Row gap={6}><T size={26} weight="display" asis>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row><T size={13} color={c.muted2}>organizer dashboard{o.status === "pending" ? " · in review" : ""}</T></View>
           <Button small icon="plus" label="new event" onPress={() => router.push("/compose?kind=event")} />
         </Row>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
