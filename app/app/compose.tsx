@@ -210,13 +210,14 @@ function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra }:
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const beat = (to: number, ms: number) => Animated.timing(glow, { toValue: to, duration: ms, useNativeDriver: false });
-    const a = Animated.sequence([Animated.delay(380), beat(1, 320), beat(0.25, 260), beat(1, 260), beat(0, 520)]);
+    // one soft beige flash, to show where to start
+    const a = Animated.sequence([Animated.delay(380), beat(1, 300), beat(0, 620)]);
     a.start();
     return () => a.stop();
   }, [glow]);
   return (
     <>
-      <Animated.View style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, borderRadius: 12, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(244,169,182,0)", "rgba(244,169,182,0.34)"] }) }}>
+      <Animated.View style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, borderRadius: 12, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
         <TextInput accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next"
           style={{ flex: 1, minHeight: 52, paddingTop: 4, paddingLeft: 12, paddingRight: 36, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
         {!title.trim() ? <T size={18} weight="bold" color={c.roseInk} style={{ position: "absolute", right: 14, top: 18 }}>*</T> : null}

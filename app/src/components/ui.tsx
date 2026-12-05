@@ -567,11 +567,12 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg }: { name: 
   const src = uri ?? publicUrl("avatars", path);
   const r = square ? Math.round(size * 0.28) : size / 2;
   if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: r, backgroundColor: c.soft }} contentFit="cover" />;
-  // no photo: the same quiet tile as the spaces on social's strip (cream, a hairline edge, initials in ink), for
-  // people and orgs alike. `bg` (an org's colour) is no longer used for this, but stays so callers needn't change
+  // no photo: a flat tile in one of the theme's soft colours (the same one each time for the same name), drawn like
+  // the spaces on social's strip: a hairline edge and initials in ink, no sheen. `bg` (an org's own colour) is no
+  // longer used for this, but stays so callers needn't change
   void bg;
   return (
-    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: c.card, borderWidth: size >= 24 ? 1 : 0.5, borderColor: c.div, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: pastelFor(name, c), borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: c.ink, letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
     </View>
   );
