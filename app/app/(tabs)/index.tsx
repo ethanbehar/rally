@@ -15,7 +15,7 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwVoteCard } from "@/components/PhotoWeekSheet";
-import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard } from "@/components/FeedCards";
+import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
 import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
@@ -240,7 +240,10 @@ export default function Home() {
   })() : null);
   const todoCard = todo.length ? (
   <Card>
-    <SectionHead title="something to do" action="see all" onAction={() => router.push("/map")} />
+    <View style={{ gap: 4 }}>
+      <FromRally />
+      <SectionHead title="something to do" action="see all" onAction={() => router.push("/map")} />
+    </View>
     {todo.map((t) => (
       <Pressable key={t.key} onPress={t.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
         {"avatar" in t && t.avatar ? <Avatar name={t.avatar.full_name} path={t.avatar.avatar_path} size={40} /> : (

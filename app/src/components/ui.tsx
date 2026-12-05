@@ -567,13 +567,12 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg }: { name: 
   const src = uri ?? publicUrl("avatars", path);
   const r = square ? Math.round(size * 0.28) : size / 2;
   if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: r, backgroundColor: c.soft }} contentFit="cover" />;
+  // no photo: the same quiet tile as the spaces on social's strip (cream, a hairline edge, initials in ink), for
+  // people and orgs alike. `bg` (an org's colour) is no longer used for this, but stays so callers needn't change
+  void bg;
   return (
-    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: bg ?? pastelFor(name, c), alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 1, borderColor: "rgba(78,68,64,0.06)" }}>
-      <LinearGradient colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} locations={[0, 0.58]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-      <LinearGradient colors={["rgba(78,68,64,0)", "rgba(78,68,64,0.07)"]} locations={[0.45, 1]} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-      <Text style={{ fontFamily: fonts.display, fontSize: Math.round(size * 0.34), color: "#4E4440", textShadowColor: "rgba(30,22,18,0.24)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
-        {initialsOf(name)}
-      </Text>
+    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: c.card, borderWidth: size >= 24 ? 1 : 0.5, borderColor: c.div, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: c.ink, letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
     </View>
   );
 }

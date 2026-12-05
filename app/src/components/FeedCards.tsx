@@ -547,6 +547,20 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
   );
 }
 
+/** Who a card is from when Rally itself put it in your feed (a quick question, something to do): the same small
+ *  line an org's card has above its title, with the goose for a picture. */
+export function FromRally() {
+  const c = useColors();
+  return (
+    <Row gap={5}>
+      <View style={{ width: 16, height: 16, borderRadius: 4.5, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden", alignItems: "center", justifyContent: "flex-end" }}>
+        <Image source={require("../../assets/goose.png")} style={{ width: 15, height: 14, marginBottom: -1 }} contentFit="contain" />
+      </View>
+      <T size={12.5} weight="bold" color={c.muted2} asis>Rally</T>
+    </Row>
+  );
+}
+
 /** "quick question": pick what you actually go to, so the feed can lean that way. */
 export const TASTES = ["free food", "outdoors", "sports & fitness", "music & shows", "arts & making", "games", "tech & hackathons", "career & startups", "talks & workshops", "volunteering", "culture", "greek life"];
 export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
@@ -554,7 +568,10 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
   const [on, setOn] = useState<string[]>([]);
   return (
     <Bounce scale={0.99} onPress={() => {}} style={{ padding: 14, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-      <T size={15} weight="display">quick question</T>
+      <View style={{ gap: 4 }}>
+        <FromRally />
+        <T size={15} weight="display">quick question</T>
+      </View>
       <T size={18} weight="black" style={{ lineHeight: 23, letterSpacing: -0.2 }}>what do you actually go to?</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {TASTES.map((t) => { const sel = on.includes(t); return (
