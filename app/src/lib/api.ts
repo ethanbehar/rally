@@ -1410,6 +1410,8 @@ export type Flow = {
 };
 export const analyticsFlow = async (days: number, school: string | null, page: string | null) => check(await supabase.rpc("analytics_flow", { days, school, page })) as Flow;
 export const analyticsDevices = async (days: number, school: string | null) => check(await supabase.rpc("analytics_devices", { days, school })) as { devices: { k: string; n: number }[]; how: { k: string; n: number }[] };
+export type Holding = { k: string; avg: number; median: number; max: number; people: number; buckets: number[] };
+export const analyticsHoldings = async (school: string | null) => ((check(await supabase.rpc("analytics_holdings", { school })) ?? []) as Holding[]);
 export const analyticsRetention = async (school: string | null) => check(await supabase.rpc("analytics_retention", { school })) as Retention;
 export const analyticsDeep = async (days: number, school: string | null) => check(await supabase.rpc("analytics_deep", { days, school })) as DeepNumbers;
 export const analyticsOverview = async (days: number, school: string | null) => check(await supabase.rpc("analytics_overview", { days, school })) as Overview;

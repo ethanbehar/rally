@@ -51,6 +51,9 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
   const [openWhat, setOpenWhat] = useState<"all" | "first">("all");
   const flow = useQuery({ queryKey: ["flow", days, school, page], queryFn: () => api.analyticsFlow(Math.max(7, Number(days)), school, page) });
   const F = flow.data;
+  const hold = useQuery({ queryKey: ["holdings", school], queryFn: () => api.analyticsHoldings(school) });
+  const [holdK, setHoldK] = useState("friends");
+  const [pickHold, setPickHold] = useState(false);
   const dev = useQuery({ queryKey: ["devices", days, school], queryFn: () => api.analyticsDevices(Math.max(7, Number(days)), school) });
   // the growth cards have their own school choice, above them
   const [gSchool, setGSchool] = useState<string | null>(null);
@@ -201,6 +204,9 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
             ) },
             { key: "when", label: "when", node: <Heat cells={d.when} /> },
           ]} />
+          <Sheet open={pickHold} onClose={() => setPickHold(false)} title="how many">
+            <ActionList items={(hold.data ?? []).map((h2) => ({ label: `${h2.k} · ${h2.avg} on average`, icon: (holdK === h2.k ? "check" : undefined) as IconName | undefined, onPress: () => { setHoldK(h2.k); setPickHold(false); } })) as never} />
+          </Sheet>
           <Sheet open={pickPage} onClose={() => setPickPage(false)} title="which page">
             <ActionList items={(F?.pages ?? []).map((p2) => ({ label: `${p2.k} · ${p2.views} views`, icon: (page === p2.k ? "check" : undefined) as IconName | undefined, onPress: () => { setPage(p2.k); setPickPage(false); } })) as never} />
           </Sheet>
@@ -228,6 +234,25 @@ export function UsagePanel({ onContent }: { onContent?: () => void }) {
           {onContent ? <ContentSummary school={school} onOpen={onContent} /> : null}
 
           <Section title="who's here" sub={`the ${d.people} people active ${range}`} pages={[
+            { key: "has", label: "how much they have", node: (() => {
+              const h = (hold.data ?? []).find((x2) => x2.k === holdK) ?? hold.data?.[0];
+              if (!h) return hold.isLoading ? <Loading /> : <T size={13} color={c.muted2}>nothing yet</T>;
+              return (
+                <View style={{ gap: 10 }}>
+                  <Pressable onPress={() => setPickHold(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
+                    <T size={14} weight="bold" style={{ flex: 1 }}>{h.k}</T>
+                    <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
+                  </Pressable>
+                  <StatGrid per={3}>{[
+                    <Stat key="a" bare n={h.avg} label="average" />,
+                    <Stat key="m" bare n={Math.round(h.median * 10) / 10} label="the middle person" />,
+                    <Stat key="x" bare n={h.max} label="the most" />,
+                  ]}</StatGrid>
+                  <Bars rows={["none", "1", "2 to 4", "5 to 9", "10 or more"].map((label, i) => ({ label, value: h.buckets[i] ?? 0 }))} total={h.people} />
+                  <T size={11.5} color={c.muted2}>how many of the {h.people} people with an account have that many</T>
+                </View>
+              );
+            })() },
             { key: "done", label: "on rally", node: <Shares rows={[{ label: "in an org", pct: d.kinds.in_an_org }, { label: "run an org", pct: d.kinds.officers }, { label: "have a friend here", pct: d.kinds.has_friends }, { label: "share where they are", pct: d.kinds.shares_location }, { label: "posted or did a task", pct: d.kinds.did_task }]} /> },
             { key: "years", label: "class year", node: <Split parts={d.years.map((y) => ({ label: y.k === "not set" ? "not set" : `class of '${y.k.slice(2)}`, value: y.n }))} /> },
             ...(d.majors.length ? [{ key: "majors", label: "majors", node: <Shares rows={d.majors.map((m) => ({ label: m.k, pct: pctOfActive(m.n) }))} /> }] : []),
