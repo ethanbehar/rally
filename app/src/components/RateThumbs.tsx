@@ -1,6 +1,6 @@
 // "how was it?" after an event: three geese (Rally's mascot), low to high. The mascot's own unimpressed look for meh,
 // a happy squint for good, and a star-eyed honk for loved it. No sad one: nobody taps it on a friend's event, and the
-// unimpressed goose says it with a wink. Each sits in its own rounded square; the one you tap fills pink and grows a little, then the answer goes off.
+// unimpressed goose says it with a wink. No buttons around them, just the geese; the one under your finger or the one you pick turns into the mascot and grows a little, then the answer goes off.
 // The host only ever sees totals.
 import { useMemo, useRef, useState } from "react";
 import { PanResponder, View } from "react-native";
@@ -12,44 +12,46 @@ import { useColors } from "@/lib/theme";
 // low to high, left to right, like any scale: the best answer sits under the right thumb
 const CHOICES: [1 | 2 | 3, string][] = [[1, "meh"], [2, "good"], [3, "loved it"]];
 
-/** One goose, Rally's mascot, drawn in the same line style as the icons. Same head and neck each time; only the eye
- *  and beak change: the mascot's own half-shut eye for meh, a happy squint for good, a star eye and an open honk for loved it. */
-export function Face({ level, size = 22, color }: { level: 1 | 2 | 3; size?: number; color: string }) {
+/** One goose, Rally's mascot, as a solid little bust (Discord's "how'd the call go?" faces, in geese): soft grey at
+ *  rest with the face cut out of it; picked (or under your finger), it becomes the mascot itself, a white goose with
+ *  a brown outline and an orange beak. Only the eye and beak change: the mascot's own half-shut eye for meh, a happy
+ *  squint for good, a star eye, an open honk and two sparkles for loved it. */
+export function Face({ level, size = 22, lit, tone }: { level: 1 | 2 | 3; size?: number; lit?: boolean; tone?: string; color?: string }) {
+  const c = useColors();
+  const head = lit ? "#FFFFFF" : tone ?? c.grey1;
+  const beak = lit ? "#E8A24A" : tone ? tone : "#C9B4A6";
+  const line = lit ? c.muted2 : undefined;
+  const feat = lit ? c.muted2 : c.bg;
+  const spark = line ?? head;
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-      {/* head and neck, open at the bottom like the mascot's bust; the beak gets a light fill so it reads as a beak */}
-      <Path d="M5.5 22.5V11.2C5.5 6.4 8.3 3.5 12 3.5c2.6 0 4.4 1.4 5 3.7" />
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={{ overflow: "visible" }}>
+      <Path d="M11.4 2.6a7.4 7.4 0 0 1 7.3 8.6c-.3 1.6-1 2.8-1.9 3.6-.5 2.1-.5 4.3 0 6.6-3.5 1.2-7 1.2-10.5 0 .3-2.2.3-4.2 0-6.1A7.4 7.4 0 0 1 11.4 2.6z" fill={head} stroke={line} strokeWidth={line ? 0.9 : 0} />
       {level === 3 ? (
-        // a happy honk: the beak open
         <>
-          <Path d="M16.6 15.2c-.7 2.2-1.3 4.5-1.3 7.3" />
-          <Path d="M17 7.2c2.8-.1 5.5 1.2 5.6 3l-6.3.8C16.2 9.6 16.4 8.3 17 7.2z" fill={color} fillOpacity={0.16} />
-          <Path d="M16.6 12.8l5 .9c-.5 1.5-2.7 2.1-5 1.5-.2-.8-.2-1.6 0-2.4z" fill={color} fillOpacity={0.16} />
+          <Path d="M17.2 7.4c3-.1 5.6 1.2 5.7 3l-6 .9c.4-1.3.4-2.6.3-3.9z" fill={beak} />
+          <Path d="M16.6 12.6l5.3.4c-.4 1.7-2.8 2.4-5.6 1.9.2-.8.3-1.5.3-2.3z" fill={beak} />
+          <Path d="M10.90 7.00L11.49 8.59L13.18 8.66L11.85 9.71L12.31 11.34L10.90 10.40L9.49 11.34L9.95 9.71L8.62 8.66L10.31 8.59Z" fill={feat} />
+          <Path d="M21.40 1.70L21.72 3.08L23.10 3.40L21.72 3.72L21.40 5.10L21.08 3.72L19.70 3.40L21.08 3.08Z" fill={spark} />
+          <Path d="M2.60 4.10L2.83 4.97L3.70 5.20L2.83 5.43L2.60 6.30L2.37 5.43L1.50 5.20L2.37 4.97Z" fill={spark} />
         </>
       ) : (
         <>
-          <Path d="M16.6 13.8c-.8 2.5-1.3 5.1-1.3 8.7" />
-          <Path d="M17 7.2c3 0 5.6 2.1 5.3 4.2-.3 1.9-3.1 2.8-5.7 2.4C16 11.8 16.1 9.4 17 7.2z" fill={color} fillOpacity={0.16} />
+          <Path d="M17.2 7.6c3 .1 5.4 1.9 5.3 3.7-.1 1.7-2.8 2.5-5.7 2.1.9-1.9 1-3.9.4-5.8z" fill={beak} />
+          {level === 1 ? (
+            <>
+              <Path d="M8.9 9h4" stroke={feat} strokeWidth={1.5} strokeLinecap="round" />
+              <Path d="M9.8 9a1.1 1.1 0 0 0 2.2 0z" fill={feat} />
+            </>
+          ) : <Path d="M9.5 10a1.45 1.45 0 0 1 2.9 0" stroke={feat} strokeWidth={1.5} strokeLinecap="round" fill="none" />}
         </>
-      )}
-      {level === 1 ? (
-        <>
-          {/* the mascot's eye: a heavy lid over a half-moon pupil, not mad, just unimpressed */}
-          <Path d="M9.8 8.7h4" />
-          <Path d="M10.8 8.7a1.1 1.1 0 0 0 2.2 0z" fill={color} strokeWidth={1.1} />
-        </>
-      ) : level === 2 ? (
-        <Path d="M10.4 9.7a1.45 1.45 0 0 1 2.9 0" />
-      ) : (
-        <Path d="M11.80 6.60L12.42 8.25L14.18 8.33L12.80 9.42L13.27 11.12L11.80 10.15L10.33 11.12L10.80 9.42L9.42 8.33L11.18 8.25Z" fill={color} strokeWidth={0.7} />
       )}
     </Svg>
   );
 }
 
 // the middle answer is the usual one, so it's the biggest target; the two ends sit a size down
-const SIZE = { 1: 50, 2: 62, 3: 50 } as const;
-const GAP = 12;
+const SIZE = { 1: 54, 2: 66, 3: 54 } as const;
+const GAP = 18;
 
 /** Tap a face, or hold and slide across them: whichever is under your finger lights up, and letting go picks it. */
 export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
@@ -86,8 +88,8 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
           const sz = SIZE[s];
           return (
             <View key={label} accessible accessibilityRole="button" accessibilityLabel={label} onAccessibilityTap={() => pick(s)}
-              style={{ width: sz, height: sz, borderRadius: sz * 0.29, borderWidth: 1, borderColor: lit || near ? c.pink : c.line, backgroundColor: lit ? c.pink : near ? c.soft : c.card, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.45 : 1, transform: [{ scale: lit ? 1.06 : near ? 1.1 : 1 }] }}>
-              <Face level={s} size={Math.round(sz * 0.66)} color={c.ink} />
+              style={{ width: sz, height: sz, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.4 : 1, transform: [{ scale: lit ? 1.08 : near ? 1.12 : 1 }] }}>
+              <Face level={s} size={sz} lit={lit || near} />
               {/* the word pops up over the goose your finger is on (and stays on the one you picked), like reactions */}
               {near || lit ? (
                 <View pointerEvents="none" style={{ position: "absolute", bottom: sz + 6, left: -40, right: -40, alignItems: "center" }}>

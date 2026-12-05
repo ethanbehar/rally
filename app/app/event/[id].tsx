@@ -266,7 +266,7 @@ export default function EventScreen() {
           <T size={13.5} weight="bold">how it went <T size={12.5} color={c.muted2}>· only you and your officers see this</T></T>
           <Row gap={8}>
             {([[went.data.no, "meh", 1], [went.data.ok, "good", 2], [went.data.loved, "loved it", 3]] as [number, string, 1 | 2 | 3][]).map(([n, l, lv]) => (
-              <View key={l} style={{ flex: 1, paddingVertical: 9, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", gap: 2 }}><Face level={lv} size={18} color={c.muted2} /><T size={20} weight="display">{n}</T><T size={11.5} weight="bold" color={c.muted2}>{l}</T></View>
+              <View key={l} style={{ flex: 1, paddingVertical: 9, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", gap: 2 }}><Face level={lv} size={20} /><T size={20} weight="display">{n}</T><T size={11.5} weight="bold" color={c.muted2}>{l}</T></View>
             ))}
           </Row>
         </View>
