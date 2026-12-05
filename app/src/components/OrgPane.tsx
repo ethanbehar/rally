@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +7,8 @@ import { friendlyError } from "@/lib/supabase";
 import { ago } from "@/lib/format";
 import { Platform, Pressable, ScrollView, Share, TextInput, View } from "react-native";
 import { fonts, useColors } from "@/lib/theme";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -40,6 +42,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const toast = useToast();
   const [about, setAbout] = useState(false);
   const findBox = useRef<TextInput>(null);
+  const [folded, setFolded] = useState<string[]>([]);
+  const foldKey = "rally.orgFold." + orgId;
+  useEffect(() => { AsyncStorage.getItem(foldKey).then((v) => setFolded(v ? JSON.parse(v) : [])).catch(() => {}); }, [foldKey]);
+  const fold = (k: string) => setFolded((f) => { const n = f.includes(k) ? f.filter((x) => x !== k) : [...f, k]; AsyncStorage.setItem(foldKey, JSON.stringify(n)).catch(() => {}); return n; });
   // what you're holding: everything in the org's column has a hold menu, in the same sheet as a channel's
   const [hold, setHoldRaw] = useState<null | { title: string; sub?: string; pic?: React.ReactNode; groups: HoldItem[][] }>(null);
   const setHold = (x: typeof hold) => { if (x) swallowRelease(); setHoldRaw(x); };
@@ -64,13 +70,24 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const label = { paddingHorizontal: 10, paddingTop: 16, paddingBottom: 4 };
+  const head = (k: string, title: string, extra: HoldItem[] = []) => {
+    const shut = folded.includes(k);
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${shut ? "folded" : "open"}`} onPress={() => fold(k)} delayLongPress={300}
+        onLongPress={() => setHold({ title, sub: o.name, pic: logo(), groups: [[{ label: shut ? "show it" : "fold it away", icon: "chevron", onPress: () => fold(k) }, ...extra]] })}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10, marginHorizontal: 2, paddingLeft: 8, height: 30, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        <T size={13.5} weight="bold" color={c.muted2}>{title}</T>
+        <View style={{ transform: [{ rotate: shut ? "0deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
+      </Pressable>
+    );
+  };
   // under the channels: what's coming up and the photo albums, kept small so the chats come first
   if (part === "foot") return (
     <View style={{ paddingBottom: 8 }}>
       {events.length ? (
         <>
-          <T size={13.5} weight="bold" color={c.muted2} style={label}>coming up</T>
-          {events.slice(0, 3).map((e) => (
+          {head("events", "coming up", [{ label: "see every event", icon: "cal", onPress: () => router.push(`/org/${o.id}`) }])}
+          {folded.includes("events") ? null : events.slice(0, 3).map((e) => (
             <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} delayLongPress={300} onLongPress={() => setHold({ title: e.title, sub: when(e.starts_at) + (e.location_name ? " · " + e.location_name : ""), pic: tile("cal"), groups: [
               [{ label: "open the event", icon: "cal", onPress: () => router.push(`/event/${e.id}`) }],
               [{ label: "share", icon: "share", onPress: () => { Share.share({ message: `${e.title} · ${api.shareLink("e", e)}` }).catch(() => {}); } }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("e", e)) }],
@@ -107,8 +124,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {mine ? (
             // styled like the soft grey glass buttons over event photos; one arrow on this header is enough,
             // and the org's name already has it
-            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: 7, borderWidth: 1, borderColor: "rgba(78,68,64,0.14)", backgroundColor: pressed && !swiping ? "rgba(78,68,64,0.16)" : "rgba(78,68,64,0.08)", transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-              <T size={11.5} weight="bold" color={c.ink} asis>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
+            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: 7, overflow: "hidden", opacity: pressed && !swiping ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              {/* a darker grey with a slight top-to-bottom gradient, like the glass buttons over event photos */}
+              <LinearGradient colors={["#988C84", "#7C7069"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+              <T size={11.5} weight="bold" color="#fffdf6" asis>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
             </Pressable>
           ) : null}
         </View>
@@ -140,8 +159,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       ) : null}
       {fam.data?.committees.length ? (
         <>
-          <T size={13.5} weight="bold" color={c.muted2} style={label}>committees</T>
-          {fam.data.committees.map((k) => (
+          {head("committees", "committees")}
+          {folded.includes("committees") ? null : fam.data.committees.map((k) => (
             <Pressable key={k.id} onPress={() => router.push(`/org/${k.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 8, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <Avatar name={k.name} path={k.logo_path} size={28} square bg={k.color ?? undefined} />
               <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{k.name}</T>
@@ -152,8 +171,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       ) : null}
       {projects.data?.length ? (
         <>
-          <T size={13.5} weight="bold" color={c.muted2} style={label}>projects</T>
-          {projects.data.map((p) => (
+          {head("projects", "projects")}
+          {folded.includes("projects") ? null : projects.data.map((p) => (
             <Pressable key={p.id} delayLongPress={300} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("folder"), groups: [
               [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); } }],
               ...(p.mine ? [[{ label: "mark as read", icon: "eye", onPress: async () => { try { await api.markRead(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } } }, { label: "copy link", icon: "link", onPress: () => copy(`${site}/chat/${p.id}`) }] as HoldItem[]] : []),

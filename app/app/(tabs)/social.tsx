@@ -311,7 +311,7 @@ export default function Social() {
         const t = d === "board" ? null : all.find((x) => x.id === d);
         const org = space && !isSpaceKey(space) ? spaceOrg : null;
         const isDm = !!t && !t.org_id && !t.home_id && t.kind === "dm";
-        const name = d === "board" ? "board" : t ? (t.org_id || t.home_id || t.id === clsId ? (t.name ?? "general") : titleOf(t)) : "chat";
+        const name = d === "board" ? "board" : d === clsId ? "class-chat" : t ? (t.org_id || t.home_id ? (t.name ?? "general") : titleOf(t)) : (inc.data?.channels ?? []).find((x) => x.id === d)?.name ?? "chat";
         return (
           <View style={{ flex: 1, backgroundColor: c.bg }}>
             <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>
@@ -516,9 +516,12 @@ export default function Social() {
                     {projects.map((t) => {
                       const on = lastOpen === t.id;
                       return (
-                        <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-                          <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={26} />
-                          <T size={15} weight={t.unread || on ? "bold" : "semi"} color={t.unread || on ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name}</T>
+                        <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+                          <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={28} />
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <T size={15} weight={t.unread || on ? "bold" : "semi"} color={c.ink} asis lines={1}>{t.name}</T>
+                            {t.last ? <T size={12.5} color={c.muted2} asis lines={1}>{preview(t)}</T> : null}
+                          </View>
                           {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
                         </Pressable>
                       );
