@@ -243,7 +243,29 @@ export default function Social() {
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} />
-    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (d === "board" && space) router.push(`/board/${space}` as never); else if (d) router.push(`/chat/${d}`); }}>
+    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (d === "board" && space) router.push(`/board/${space}` as never); else if (d) router.push(`/chat/${d}`); }}
+      peek={(() => {
+        // what the swipe opens, sketched so it can follow the finger in: the chat's header and its message box
+        const d = here(); if (!d) return null;
+        const t = d === "board" ? null : all.find((x) => x.id === d);
+        const org = space && !isSpaceKey(space) ? spaceOrg : null;
+        const isDm = !!t && !t.org_id && !t.home_id && t.kind === "dm";
+        const name = d === "board" ? "board" : t ? (t.org_id || t.home_id || t.id === clsId ? (t.name ?? "general") : titleOf(t)) : "chat";
+        return (
+          <View style={{ flex: 1, backgroundColor: c.bg }}>
+            <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>
+              <Icon name="back" size={18} color={c.ink} />
+              {isDm ? <Avatar name={name} path={avatarOf(t!)?.avatar_path} size={32} /> : null}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={17} weight="black" asis lines={1}>{isDm || !t?.org_id && d !== "board" ? name : (d === "board" ? "board" : "# " + name)}</T>
+                {org ? <T size={12} color={c.muted2} asis lines={1}>{org.name}</T> : null}
+              </View>
+            </View>
+            <View style={{ flex: 1 }} />
+            <View style={{ marginHorizontal: 10, marginBottom: Math.max(insets.bottom, 10) + 4, height: 52, borderRadius: 18, backgroundColor: c.soft }} />
+          </View>
+        );
+      })()}>
       {/* the real map is the whole background. at rest it is hung so its middle sits in the strip above the chats,
           a little zoomed out; as the card is pulled down it settles into place and its controls fade in. it is the
           same map all the way, so nothing reloads or jumps. */}
@@ -319,6 +341,8 @@ export default function Social() {
         </View>
         <ScrollView scrollEnabled={!railLock} style={{ width: 74, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
+          {/* a faint line under messages: your chats above, everything you're part of below */}
+          <View style={{ width: 30, height: 2, borderRadius: 1, backgroundColor: c.line, marginVertical: 2 }} />
           {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
           {(() => {
             const dms = all.filter((t) => t.unread && !!t.last && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !isRequest(t) && t.id !== clsId).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at)).slice(0, 5);
@@ -328,7 +352,7 @@ export default function Social() {
                 {dms.map((t) => {
                   const who = avatarOf(t);
                   return (
-                    <RailItem key={"u" + t.id} on={false} n={1} label={`Unread from ${titleOf(t)}`} onPress={() => openChat(t.id)}>
+                    <RailItem key={"u" + t.id} round on={false} n={1} label={`Unread from ${titleOf(t)}`} onPress={() => openChat(t.id)}>
                       {t.kind === "group" ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={50} /> : <Avatar name={titleOf(t)} path={who?.avatar_path} size={50} />}
                     </RailItem>
                   );

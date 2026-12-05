@@ -439,9 +439,12 @@ export function swallowRelease() {
 
 /** Swipe a page sideways: left for the next thing, right for the one before. With nothing on that side the page
  *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */
-export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }, follow?: boolean) {
+export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }, follow?: boolean, peek?: boolean) {
   const x = useRef(new Animated.Value(0)).current;
-  const fn = useRef({ next, prev, off, tabs, follow }); fn.current = { next, prev, off, tabs, follow };
+  // peek: the next page (a chat) slides in from the right edge under your finger, and opens once it's most of the
+  // way across. `ghost` is how far it still is from the left edge (the screen's width when it's out of sight)
+  const ghost = useRef(new Animated.Value(Dimensions.get("window").width)).current;
+  const fn = useRef({ next, prev, off, tabs, follow, peek }); fn.current = { next, prev, off, tabs, follow, peek };
   const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0 });
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
@@ -467,6 +470,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         pagerMove(toward ? dx : 0);   // never the other way: that would show bare page behind
         return;
       }
+      if (fn.current.peek && fn.current.next) { const W = Dimensions.get("window").width; ghost.setValue(dx < 0 ? Math.max(0, W + dx) : W); if (dx < 0) return; }
       // a page on top of the tabs (a chat) slides with your finger; it gives only a little toward a side with nowhere to go
       if (fn.current.follow) x.setValue((dx < 0 ? fn.current.next : fn.current.prev) ? dx : give(dx, 40, 120));
       // tab pages themselves stay put: sliding one over would show a strip of bare background beside it
@@ -481,6 +485,18 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         return;
       }
       const go = c.dx < -64 || (c.v < -0.45 && c.dx < -24) ? fn.current.next : c.dx > 64 || (c.v > 0.45 && c.dx > 24) ? fn.current.prev : null;
+      if (fn.current.peek && fn.current.next && c.dx < 0) {
+        const W = Dimensions.get("window").width;
+        const open = c.dx < -W * 0.4 || (c.v < -0.4 && c.dx < -30);
+        if (!open) { Animated.timing(ghost, { toValue: W, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); return; }
+        const n = fn.current.next;
+        Animated.timing(ghost, { toValue: 0, duration: 170, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
+          n();
+          // the real page is up on top of the preview by now: put the preview back out of sight
+          setTimeout(() => ghost.setValue(W), 450);
+        });
+        return;
+      }
       if (fn.current.follow && go) {
         const W = Dimensions.get("window").width;
         const out = c.dx < 0 ? -W : W;
@@ -495,7 +511,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       back();
       go?.();
     },
-    onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; freeScroll(); back(); },
+    onTouchCancel: () => { const c = g.current; if (c.on && c.pager) pagerEnd(0); c.on = false; freeScroll(); back(); ghost.setValue(Dimensions.get("window").width); },
   };
-  return { x, handlers };
+  return { x, handlers, ghost };
 }

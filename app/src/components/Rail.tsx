@@ -15,6 +15,8 @@ const STEP = 58;
 // no grey tap square, text selection or picture callout while holding an icon on a phone
 const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent", WebkitTouchCallout: "none", userSelect: "none", outlineStyle: "none" } : {}) as object;   // one item (50) and the gap (8)
 const native = Platform.OS !== "web";
+/** A very faint, soft shadow under every tile on the rail, just enough to lift it off the strip. */
+export const RAIL_SHADOW = { shadowColor: "#28140a", shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } as const;
 
 /** The bar on the left edge: tall for where you are, a dot for unread, nothing otherwise. */
 function Pill({ on }: { on: boolean; dot?: boolean }) {
@@ -32,14 +34,17 @@ function Count({ n, dot }: { n: number; dot?: boolean }) {
 }
 
 /** One plain item (messages, class, home). */
-export function RailItem({ on, n, onPress, label, children }: { on: boolean; n: number; onPress: () => void; label: string; children: ReactNode }) {
+export function RailItem({ on, n, onPress, label, children, round }: { on: boolean; n: number; onPress: () => void; label: string; children: ReactNode; round?: boolean }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
   return (
     // the squish starts the instant a finger lands (touch), not when the press is recognized
     <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onTouchStart={() => to(0.86)} onTouchEnd={() => to(1, 14)} onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { tap(); onPress(); }} style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       <Pill on={on} dot={!!n} />
-      <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>{children}<Count n={n} /></Animated.View>
+      <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
+        <View style={{ width: 50, height: 50, borderRadius: round ? 25 : 16, ...RAIL_SHADOW }}>{children}</View>
+        <Count n={n} />
+      </Animated.View>
     </Pressable>
   );
 }
@@ -122,9 +127,7 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, epoch, onOpen, onHold,
   const box = useRef<View>(null);
   const s = useRef(new Animated.Value(1)).current;
   const sh = useRef(new Animated.Value(0)).current;
-  // picked up to move, the org looks exactly as it did: same size, same shape, no shadow. it just follows the finger
-  const rad = useRef(new Animated.Value(on ? 16 : 25)).current;
-  useEffect(() => { Animated.spring(rad, { toValue: on ? 16 : 25, useNativeDriver: false, speed: 20, bounciness: 4 }).start(); }, [on, rad]);
+  // picked up to move, the org looks exactly as it did. it just follows the finger
   useEffect(() => { Animated.spring(sh, { toValue: shift, useNativeDriver: false, speed: 26, bounciness: 4 }).start(); }, [shift, sh]);
   // a drop just landed and the list is in its new order: everyone is already where they belong, so offsets go to
   // zero before the frame is painted rather than springing back
@@ -173,10 +176,10 @@ function OrgItem({ org, on, n, dot, shift, lifted, dragY, epoch, onOpen, onHold,
         style={[{ width: 74, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
         {lifted ? null : <Pill on={on} dot={dot || !!n} />}
         <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
-          {/* like Discord: round at rest, a soft square while it's the one you're in */}
-          <Animated.View style={{ width: 50, height: 50, borderRadius: rad, overflow: "hidden", backgroundColor: org.color }}>
-            <Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square />
-          </Animated.View>
+          {/* a rounded square, the way orgs look everywhere else in rally (people are the round ones) */}
+          <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: org.color, ...RAIL_SHADOW }}>
+            <View style={{ width: 50, height: 50, borderRadius: 16, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} size={50} bg={org.color} square /></View>
+          </View>
           <Count n={n} dot={dot} />
         </Animated.View>
       </Pressable>

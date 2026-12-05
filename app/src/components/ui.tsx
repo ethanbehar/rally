@@ -179,9 +179,9 @@ function PushIn({ children }: { children: ReactNode }) {
 }
 
 /** A tab's content fades up a few points each time the tab is opened. */
-export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab, follow }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean; follow?: boolean }) {
+export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab, follow, peek }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean; follow?: boolean; peek?: ReactNode }) {
   // swipe sideways to the page next door; at either end the page gives a little and springs back
-  const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab }, follow);
+  const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab }, follow, !!peek);
   const path = usePathname();
   const at = TAB_PAGES.findIndex((t) => (t.path === "/" ? path === "/" : path.startsWith(t.path)));
   return (
@@ -190,6 +190,10 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
       {at > 0 && prevTab ? <TabGhost page={TAB_PAGES[at - 1]} side="left" /> : null}
       {at >= 0 && at < TAB_PAGES.length - 1 && nextTab ? <TabGhost page={TAB_PAGES[at + 1]} side="right" /> : null}
       {children}
+      {/* the page a swipe left opens (a chat), coming in from the right edge under your finger */}
+      {peek ? (
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "100%", zIndex: 50, transform: [{ translateX: sw.ghost }], shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } }}>{peek}</Animated.View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -573,16 +577,14 @@ export function Avatar({ name, path, size = 38, square = false, uri, bg }: { nam
   );
 }
 
-/** A space's picture (your class, the incoming class, where you live): drawn like a person's picture without a
- *  photo (a soft pastel with the same light sheen and shading) but kept a rounded square, so spaces still read as
- *  places rather than people. It carries a short label ("'27") or an icon instead of initials. */
-export function SpaceAvatar({ label, icon, bg, size = 50, faded }: { label?: string; icon?: IconName; bg: string; size?: number; faded?: boolean }) {
+/** A space's picture (your class, the incoming class, where you live): a cream tile with a hairline edge and the
+ *  space's mark in ink, the same as the messages button beside it on the rail, so they read as one quiet set. */
+export function SpaceAvatar({ label, icon, size = 50, faded }: { label?: string; icon?: IconName; bg?: string; size?: number; faded?: boolean }) {
+  const c = useColors();
   return (
-    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), backgroundColor: bg, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 1, borderColor: "rgba(78,68,64,0.06)", opacity: faded ? 0.75 : 1 }}>
-      <LinearGradient colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} locations={[0, 0.58]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-      <LinearGradient colors={["rgba(78,68,64,0)", "rgba(78,68,64,0.07)"]} locations={[0.45, 1]} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-      {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color="#4E4440" /> : (
-        <Text style={{ fontFamily: fonts.display, fontSize: Math.round(size * 0.34), color: "#4E4440", textShadowColor: "rgba(30,22,18,0.24)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color={faded ? c.muted : c.ink} /> : (
+        <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), color: c.ink, letterSpacing: 0.2 }}>{label}</Text>
       )}
     </View>
   );

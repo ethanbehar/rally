@@ -39,7 +39,8 @@ export default function Board() {
   // the board counts as seen once you've opened it (the channel's "N new" goes away)
   useEffect(() => { if (id) markBoardSeen(id); }, [id]);
   const close = () => (router.canGoBack() ? router.back() : router.replace("/social"));
-  const side = useSideSwipe(null, close, false, undefined, true);
+  // swipe left again: on to campus, the same as from a chat; right goes back to the org's channels
+  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, close, false, undefined, true);
   useEffect(() => { side.x.setValue(Dimensions.get("window").width); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const [step, setStep] = useState<null | "pick" | Kind | "recap">(null);
