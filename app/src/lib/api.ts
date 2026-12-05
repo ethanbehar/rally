@@ -1304,6 +1304,9 @@ export const restoreNews = async (orgId: string) => check(await supabase.rpc("re
 // ---------- the team: admins, and moderators (the mod tools for one school) ----------
 export const myRole = async () => ((await supabase.rpc("my_role")).data ?? null) as "admin" | "mod" | "admin_2fa" | "mod_2fa" | null;
 export const setPotwTheme = async (t: string) => check(await supabase.rpc("set_potw_theme", { t }));
+export type AutomodItem = { id: number; kind: string; target_id: string; status: "hidden" | "review" | "alert"; categories: string[] | null; score: number | null; body: string | null; images: string[]; at: string; author: string | null; author_id: string | null };
+export const automodRecent = async () => ((check(await supabase.rpc("automod_recent", { lim: 80 })) ?? []) as AutomodItem[]);
+export const modRestore = async (id: number) => check(await supabase.rpc("mod_restore", { q: id }));
 export const resetTwoStep = async (uid: string) => check(await supabase.rpc("admin_reset_two_step", { uid }));
 export type AdminLogRow = { id: number; at: string; role: string; tbl: string; op: string; row_id: string | null; changed: string[] | null; summary: string | null; actor: string | null; who: string | null; who_id: string | null };
 export const adminLog = async (before?: number) => ((check(await supabase.rpc("admin_log_list", { lim: 100, before_id: before ?? null })) ?? []) as AdminLogRow[]);

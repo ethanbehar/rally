@@ -39,7 +39,7 @@ export default function Admin() {
   const [modAddr, setModAddr] = useState("");
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log"].includes(tabIn) ? (tabIn as never) : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod"].includes(tabIn) ? (tabIn as never) : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -93,7 +93,7 @@ export default function Admin() {
       {(() => {
         const inbox = reports.length + (orgs.data?.length ?? 0) + openNews + (ras.data?.length ?? 0);
         const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
-          { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["reports", "reports", reports.length], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
+          { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["reports", "reports", reports.length], ["automod", "automod"], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
           { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ["potw", "photo of the week"]] },
           { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"]] : [["usage", "usage"], ["errors", "errors"]]) as [typeof tab, string][] },
           { k: "school", label: "school", icon: "cap" as IconName, tabs: (isMod ? [["tools", "tools"], ["log", "my log"]] : [["tools", "tools"], ["team", "team"], ["log", "log"], ["schools", "new schools"]]) as [typeof tab, string][] },
@@ -147,7 +147,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel mod={isMod} onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "tools" ? (
+      ) : tab === "usage" ? <UsagePanel mod={isMod} onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "automod" ? <AutomodPanel /> : tab === "tools" ? (
         <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
             ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
@@ -324,6 +324,41 @@ function logLine(r: api.AdminLogRow) {
   const verb = r.op === "insert" ? "added" : r.op === "delete" ? "deleted" : "edited";
   return `${verb} ${r.op === "insert" ? "a" : r.who ? r.who + "'s" : "a"} ${what}${r.op === "update" && ch.length ? ` (${ch.slice(0, 3).join(", ").replace(/_/g, " ")})` : ""}`;
 }
+// what automod caught lately: hidden, sent to the queue, or flagged to admins. put back anything it got wrong
+const CAT: Record<string, string> = { "sexual": "sexual", "sexual/minors": "minor", "harassment": "harassment", "harassment/threatening": "threat", "hate": "hate", "hate/threatening": "threat", "violence": "violence", "violence/graphic": "graphic", "self-harm": "self-harm", "self-harm/intent": "self-harm", "self-harm/instructions": "self-harm", "illicit": "illegal", "illicit/violent": "illegal" };
+function AutomodPanel() {
+  const c = useColors();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["automod"], queryFn: api.automodRecent });
+  if (q.isLoading) return <Loading />;
+  const list = q.data ?? [];
+  return (
+    <View style={{ gap: 8 }}>
+      <T size={13} color={c.muted2}>everything people post is checked automatically. clearly bad things are hidden, unsure ones go to reports, and anything about a minor, a threat or self-harm comes to admins right away. put back anything it got wrong.</T>
+      {!list.length ? <Empty title="nothing caught" sub="what automod hides or flags shows up here" /> : (
+        <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+          {list.map((m, i) => (
+            <View key={m.id} style={{ padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 6 }}>
+              <Row gap={6}>
+                <View style={{ height: 20, paddingHorizontal: 7, borderRadius: 6, justifyContent: "center", backgroundColor: m.status === "alert" ? c.pink : m.status === "hidden" ? c.soft : c.blueTint }}><T size={10.5} weight="black" color={m.status === "alert" ? c.pinkInk : m.status === "hidden" ? c.ink : c.blueInk}>{m.status === "review" ? "in the queue" : m.status}</T></View>
+                <T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{m.kind} · {m.author ?? "someone"} · {[...new Set((m.categories ?? []).map((k) => CAT[k] ?? k))].join(", ")}</T>
+                <T size={11.5} color={c.faint}>{ago(m.at)}</T>
+              </Row>
+              {m.body ? <T size={13.5} asis lines={3}>{m.body}</T> : null}
+              {m.images?.length ? <T size={12} color={c.muted2}>{m.images.length} photo{m.images.length > 1 ? "s" : ""}</T> : null}
+              {m.status === "hidden" || m.status === "alert" ? (
+                <Row gap={8}>
+                  <Button small kind="outline" label="put it back" onPress={async () => { try { await api.modRestore(m.id); q.refetch(); toast("it's back up"); } catch (e) { toast(friendlyError(e)); } }} />
+                </Row>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
 function LogPanel() {
   const c = useColors();
   const q = useQuery({ queryKey: ["adminLog"], queryFn: () => api.adminLog() });
