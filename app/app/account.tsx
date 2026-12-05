@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { igHandle } from "@/components/Instagram";
 import { HomePicker } from "@/components/HomePicker";
@@ -18,7 +18,7 @@ import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
 export const INTERESTS = ["music", "film", "gaming", "climbing", "running", "lifting", "hiking", "skiing", "soccer", "basketball", "hockey", "cooking", "coffee", "art", "photography", "coding", "robotics", "startups", "research", "reading", "theater", "dance", "volunteering", "board games"];
-const YEARS = () => { const y = new Date().getFullYear(); return [y - 1, y, y + 1, y + 2, y + 3, y + 4]; };
+const YEARS = () => { const y = new Date().getFullYear(); return Array.from({ length: 9 }, (_, i) => y - 2 + i); };
 
 // pronouns: pick any that fit. stored the way people write them ("she/her", "she/they", "ask me")
 const PRO = ["he", "she", "they"] as const;
@@ -106,7 +106,7 @@ export default function Account() {
   const guessed = (likes.data?.categories ?? []).map((k) => k.name).filter((n) => !ints.includes(n)).slice(0, 8);
 
   return (
-    <Screen title="you">
+    <Screen title="you" right={<Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={saveAll} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, marginRight: 6, borderRadius: 12, justifyContent: "center", backgroundColor: dirty ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}><T size={14} weight="bold" color={dirty ? c.bg : c.muted2}>{dirty ? "save" : "saved"}</T></Pressable>}>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
       <View style={{ marginTop: -4 }}>
         <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 112, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft }}>
@@ -149,15 +149,14 @@ export default function Account() {
         <SuggestField label="major" value={d.major ?? ""} onChange={(v) => setD({ ...d, major: v.slice(0, 60) })} options={MAJORS} placeholder="start typing · e.g. business analytics" />
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>class year</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {YEARS().map((y) => <Pressable key={y} accessibilityState={{ selected: year === y }} onPress={() => setYear(y)} style={chip(year === y)}><T size={13.5} weight="bold" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T></Pressable>)}
-          </View>
+          {/* a strip you drag through: a few years at a time, yours in the middle */}
+          <YearStrip year={year} onPick={setYear} chip={chip} />
           {/* graduating early or late, grad school, time off: the details of your class year */}
           {(p as any).role !== "alum" ? (
-            <Pressable onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
-              <Icon name="cap" size={14} color={c.muted2} />
-              <T size={13} weight="bold" style={{ flex: 1 }}>{(p as any).grad_status === "grad" ? "staying for grad school" : (p as any).grad_status === "away" ? "taking time off" : (p as any).grad_status === "graduating" ? "graduating this semester" : `graduating ${(p as any).grad_month === 12 ? "december" : "may"} ${p.class_year ?? ""}`}</T>
-              <T size={12} color={c.muted2}>early, late, grad school</T>
+            <Pressable onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
+              <Icon name="cap" size={15} color={c.muted} />
+              <T size={13.5} weight="bold" lines={1}>graduating</T>
+              <T size={13.5} color={c.muted2} lines={1} style={{ flex: 1, textAlign: "right" }}>{(p as any).grad_status === "grad" ? "grad school here" : (p as any).grad_status === "away" ? "taking time off" : (p as any).grad_status === "graduating" ? "this semester" : `${(p as any).grad_month === 12 ? "december" : "may"} ${p.class_year ?? ""}`}</T>
               <Icon name="chevron" size={12} color={c.muted} />
             </Pressable>
           ) : null}
@@ -229,12 +228,29 @@ export default function Account() {
         <View style={{ height: 1, backgroundColor: c.div }} />
         <View style={{ gap: 6 }}>
           <Field label="personal email · so you keep rally after you graduate" value={alt} onChangeText={setAlt} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
-          <T size={12} color={c.muted2} asis>you sign in with {(p as any).school_email ?? "your school email"}, which your school shuts off after graduation. when you graduate, this is how you sign in and move into your school's alumni space with your friends and orgs. nobody else sees it, and it's only ever used to sign you in.</T>
+          <T size={12} color={c.muted2} asis>your school email shuts off after you graduate. this keeps you signed in. only you see it.</T>
         </View>
       </View>
 
       <Button label={dirty ? "save" : "saved"} loading={busy && !nameOpen} disabled={!dirty} onPress={saveAll} />
       <Pressable onPress={() => router.push(`/u/${p.id}`)} style={{ alignSelf: "center", paddingVertical: 6 }}><T size={13} weight="bold" color={c.muted2}>see your profile as others do</T></Pressable>
     </Screen>
+  );
+}
+
+function YearStrip({ year, onPick, chip }: { year: number | null | undefined; onPick: (y: number) => void; chip: (on: boolean) => object }) {
+  const c = useColors();
+  const ref = useRef<ScrollView>(null);
+  const W = 64;
+  const years = YEARS();
+  const centre = (y: number | null | undefined, animated: boolean) => {
+    const i = years.indexOf(y ?? new Date().getFullYear() + 1);
+    if (i >= 0) ref.current?.scrollTo({ x: Math.max(0, i * (W + 6) - 2 * (W + 6)), animated });
+  };
+  useEffect(() => { const t = setTimeout(() => centre(year, false), 30); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={W + 6} decelerationRate="fast" contentContainerStyle={{ gap: 6, paddingRight: 4 }} style={{ marginRight: -4 }}>
+      {years.map((y) => <Pressable key={y} accessibilityState={{ selected: year === y }} onPress={() => { onPick(y); centre(y, true); }} style={[chip(year === y), { width: W, alignItems: "center", paddingHorizontal: 0 }]}><T size={14} weight="bold" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T></Pressable>)}
+    </ScrollView>
   );
 }
