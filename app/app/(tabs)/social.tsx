@@ -305,6 +305,10 @@ export default function Social() {
         </Row>
         </Animated.View>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.warm, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
+        {/* a grab bar: the card can be pulled down to the map behind it, and this is the hint that it can */}
+        <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 0, right: 0, alignItems: "center", zIndex: 5 }}>
+          <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(60,40,30,0.22)" }} />
+        </View>
         <ScrollView scrollEnabled={!railLock} style={{ width: 74, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
           {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
