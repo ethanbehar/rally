@@ -205,6 +205,8 @@ export default function You() {
         <Row gap={8}>
           <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>
           <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={13} weight="bold">add a block</T></Pressable>
+          {/* a picture of your open times this week, without what you're doing, to send to friends */}
+          <Pressable onPress={() => router.push("/schedule?share=1" as never)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="share" size={15} color={c.ink} /><T size={13} weight="bold">free times</T></Pressable>
         </Row>
 
         <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
@@ -264,7 +266,6 @@ export default function You() {
               qc.invalidateQueries({ queryKey: ["classBlocks"] });
               toast(n ? `linked · ${n} busy times added to your week` : "linked · saved events now go to your calendar");
             }); }} />) : null}
-        <Opt c={c} icon="share" title="send someone when i'm free" sub="a picture of your open times this week, without what you're doing" onPress={() => { setExp(false); router.push("/schedule"); }} />
       </Sheet>
       <Sheet open={pass} onClose={() => setPass(false)}>
         {/* two sides: the code people scan to find you, and the camera for scanning theirs (or an event's door code) */}

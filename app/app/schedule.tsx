@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
@@ -20,7 +21,8 @@ export default function Schedule() {
   const qc = useQueryClient();
   const q = useClassBlocks();
   const [open, setOpen] = useState(false);
-  const [freeOpen, setFreeOpen] = useState(false);
+  // opened from "free times" on your profile: straight to sharing them
+  const [freeOpen, setFreeOpen] = useState(useLocalSearchParams<{ share?: string }>().share === "1");
   const [freeDay, setFreeDay] = useState(0);
   const [title, setTitle] = useState("");
   const [busyKind, setBusyKind] = useState(false);
