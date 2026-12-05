@@ -122,7 +122,7 @@ export default function ServiceScreen() {
 
       <Sheet open={!!slot} onClose={() => setSlot(null)} title={slot ? when(slot.starts_at) : ""} sub={`${s.title} · ${price(s.price_cents)} · pay ${s.provider?.full_name?.split(" ")[0]} directly`}>
         <Field value={note} onChangeText={setNote} placeholder="anything they should know (optional)" maxLength={200} />
-        <Button label="book it" onPress={async () => { const t = await run(() => api.bookSlot(slot!.id, note.trim() || undefined), "booked · you can message them in people"); if (t) { setSlot(null); setNote(""); } }} />
+        <Button label="book it" onPress={async () => { const t = await run(() => api.bookSlot(slot!.id, note.trim() || undefined), "booked · you can message them in chats"); if (t) { setSlot(null); setNote(""); } }} />
       </Sheet>
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="add times" sub="tap an hour to open it · tap again on the page to remove">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

@@ -61,7 +61,10 @@ export default function Settings() {
   const roleQ = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const adminQ = useIsAdmin();
   // either check is enough to show the team's way in (one failing never hides it)
-  const role = { data: roleQ.data ?? (adminQ.data ? "admin" : null) };
+  const raw = roleQ.data ?? (adminQ.data ? "admin" : null);
+  // on the team but not past the second step this session: the button still shows, and opens the code screen
+  const needsCode = raw === "admin_2fa" || raw === "mod_2fa";
+  const role = { data: raw === "admin_2fa" ? "admin" : raw === "mod_2fa" ? "mod" : raw };
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const [open, setOpen] = useState<"" | "notif" | "privacy" | "look" | "where" | "hidden" | "delete" | "data">("");
   const [bring, setBring] = useState(false);
@@ -111,11 +114,11 @@ export default function Settings() {
       {role.data ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: 18, backgroundColor: pressed ? "#3a302c" : c.ink })}>
           <Icon name="shield" size={20} color={c.bg} />
-          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, new orgs, news and RAs for your school"}</T></View>
+          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, new orgs, news and RAs for your school"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />
         </Pressable>
       ) : null}
-      {role.data === "admin" ? (
+      {role.data === "admin" && !needsCode ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: 16, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the moderator view</T>
         </Pressable>

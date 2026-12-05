@@ -3,6 +3,7 @@ import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { Icon, type IconName } from "@/components/Icon";
 import { UsagePanel } from "@/components/UsagePanel";
 import { ContentPanel } from "@/components/ContentPanel";
+import { TwoStep } from "@/components/TwoStep";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -36,7 +37,7 @@ export default function Admin() {
   const isMod = role.data === "mod" || previewMod;   // the mod tools for one school; everything else here is for admins
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming"].includes(tabIn) ? (tabIn as never) : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log"].includes(tabIn) ? (tabIn as never) : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -51,6 +52,8 @@ export default function Admin() {
   const orgs = useModOrgs();
   if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty title="admins and moderators only" /></Screen>;
+  // on the team, but this session hasn't done the second step yet
+  if (role.data === "admin_2fa" || role.data === "mod_2fa") return <Screen title={role.data === "admin_2fa" ? "admin" : "moderator"}><TwoStep role={role.data === "admin_2fa" ? "admin" : "mod"} /></Screen>;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["modQueue"] }); qc.invalidateQueries({ queryKey: ["modOrgs"] }); toast(ok); } catch (e) { toast(friendlyError(e)); }
     setPicked(null);
@@ -88,7 +91,7 @@ export default function Admin() {
           { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ...(isMod ? [] : [["potw", "photo of the week"] as [typeof tab, string]])] },
           ...(isMod ? [] : [
             { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: [["usage", "usage"], ["errors", "errors"]] as [typeof tab, string][] },
-            { k: "school", label: "school", icon: "cap" as IconName, tabs: [["tools", "tools"], ["team", "team"], ["schools", "new schools"]] as [typeof tab, string][] },
+            { k: "school", label: "school", icon: "cap" as IconName, tabs: [["tools", "tools"], ["team", "team"], ["log", "log"], ["schools", "new schools"]] as [typeof tab, string][] },
           ]),
         ];
         const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === tab)) ?? SECTIONS[0];
@@ -139,7 +142,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "tools" ? (
+      ) : tab === "usage" ? <UsagePanel onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "tools" ? (
         <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
             ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
@@ -304,6 +307,41 @@ export default function Admin() {
 
 /** RA screenshots waiting for a look. Approving gives them the RA badge and announcements in their hall. */
 /** Admitted students asking to join their class before they have a school email. */
+// what the team has done, newest first: who, to whose thing, what changed
+const TBL: Record<string, string> = { profiles: "account", orgs: "org", org_members: "org member", posts: "post", events: "event", comments: "comment", messages: "message", tasks: "task", reports: "report", mods: "moderator", admins: "admin", potw_entries: "photo of the week entry", drop_prompts: "daily drop question", schools: "school", deals: "deal", quests: "quest", places: "place", news_requests: "news access request", incoming_requests: "incoming student", verifications: "verification", listings: "listing", services: "service" };
+function logLine(r: api.AdminLogRow) {
+  const what = TBL[r.tbl] ?? r.tbl.replace(/_/g, " ");
+  const ch = r.changed ?? [];
+  if (r.tbl === "profiles" && ch.includes("suspended_at")) return `paused or unpaused ${r.who ?? "an account"}`;
+  if (ch.includes("deleted_at") || ch.includes("removed_at")) return `took down ${r.who ? r.who + "'s " : "a "}${what}`;
+  if (ch.includes("status")) return `changed the status of ${r.who ? r.who + "'s " : "a "}${what}`;
+  const verb = r.op === "insert" ? "added" : r.op === "delete" ? "deleted" : "edited";
+  return `${verb} ${r.op === "insert" ? "a" : r.who ? r.who + "'s" : "a"} ${what}${r.op === "update" && ch.length ? ` (${ch.slice(0, 3).join(", ").replace(/_/g, " ")})` : ""}`;
+}
+function LogPanel() {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["adminLog"], queryFn: () => api.adminLog() });
+  if (q.isLoading) return <Loading />;
+  const list = q.data ?? [];
+  if (!list.length) return <Empty title="nothing yet" sub="everything an admin or moderator changes on someone else's things shows up here" />;
+  return (
+    <View style={{ gap: 8 }}>
+      <T size={13} color={c.muted2}>every change an admin or moderator makes to someone else's things. it can't be edited or deleted from the app.</T>
+      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        {list.map((r, i) => (
+          <View key={r.id} style={{ paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 2 }}>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <T size={13.5} weight="bold" asis style={{ flex: 1 }}><T size={13.5} weight="black" asis>{r.actor ?? "someone"}</T> {logLine(r)}</T>
+              <T size={11.5} color={c.faint}>{ago(r.at)}</T>
+            </View>
+            {r.summary ? <T size={12} color={c.muted2} asis lines={1}>{r.summary}</T> : null}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function DropPanel() {
   const c = useColors();
   const toast = useToast();

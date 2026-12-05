@@ -46,7 +46,7 @@ export function OrgPeekHost() {
       if (mine) { toast("you're already a member"); return; }
       const st = await api.joinOrg(o.id);
       await qc.invalidateQueries({ queryKey: ["org", o.id] }); qc.invalidateQueries({ queryKey: ["myOrgs"] });
-      toast(st === "requested" ? "request sent" : "you're in · the chat is in people");
+      toast(st === "requested" ? "request sent" : "you're in · the chat is in chats");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const members = ((full.data?.members ?? []) as any[]);

@@ -25,7 +25,7 @@ function BidDay() {
   if (!o) return <View style={{ flex: 1, backgroundColor: c.pink }}><Loading /></View>;
   const respond = async (yes: boolean) => {
     setBusy(true);
-    try { await api.rushRespond(id, yes); qc.invalidateQueries({ queryKey: ["rush", id] }); qc.invalidateQueries({ queryKey: ["org", id] }); toast(yes ? "welcome · the chapter chat is in people" : "declined"); router.replace(`/org/${id}`); }
+    try { await api.rushRespond(id, yes); qc.invalidateQueries({ queryKey: ["rush", id] }); qc.invalidateQueries({ queryKey: ["org", id] }); toast(yes ? "welcome · the chapter chat is in chats" : "declined"); router.replace(`/org/${id}`); }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const anim = { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] };

@@ -87,7 +87,7 @@ let pickedFn: ((i: number | null) => void) | null = null;
 export const onTabPicked = (fn: ((i: number | null) => void) | null) => { pickedFn = fn; };
 let sliding = false;
 // arrives a touch past the page and eases back onto it
-const LAND = Easing.out(Easing.back(0.35));
+const LAND = Easing.out(Easing.cubic);   // lands on the page, no overshoot (overshooting showed the next page's edge)
 /** The row slides to tab `to`. The navigating (`go`) waits until it has landed: switching tabs re-renders a lot,
  *  and doing that first is what made a tap feel late and the slide stutter. */
 function slideTo(to: number, ms: number, go?: () => void) {
@@ -98,7 +98,8 @@ function slideTo(to: number, ms: number, go?: () => void) {
     sliding = false;
     go?.();
     // hand the pages back to the navigator once it has caught up with the tab change
-    setTimeout(() => { if (pagerBusy === mine) { pagerOn.setValue(0); pickedFn?.(null); } }, go ? 140 : 0);
+    // (after the navigator's own 220ms tab change has finished: handing over mid-way blended the two pages for a moment)
+    setTimeout(() => { if (pagerBusy === mine) { pagerOn.setValue(0); pickedFn?.(null); } }, go ? 280 : 0);
   });
 }
 /** Let go. `by` is -1, 0 or 1: the tab to settle on, relative to where the swipe started. `go` does the navigating. */
