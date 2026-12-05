@@ -3,7 +3,7 @@
 // Nothing is saved until you tap done.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, TextInput, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import * as api from "@/lib/api";
@@ -50,7 +50,19 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
   const nearest = (lat: number, lng: number) => {
     let best: string | null = null, d = Infinity;
     for (const a of off?.areas ?? []) { const p = AREA_AT[a]; if (!p) continue; const x = (p[0] - lat) ** 2 + ((p[1] - lng) * 0.74) ** 2; if (x < d) { d = x; best = a; } }
-    if (best && best !== area) { setPick(best); tap(); }
+    if (best && best !== area) { keepScroll(); setPick(best); tap(); }
+  };
+  // picking an area off the map must not move the page: hold the scroll where it was while the list re-draws
+  const mapBox = useRef<View>(null);
+  const keepScroll = () => {
+    if (Platform.OS !== "web") return;
+    let el = (mapBox.current as unknown as HTMLElement | null)?.parentElement ?? null;
+    while (el && !(el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+    if (!el) return;
+    const top = el.scrollTop, box = el;
+    const back = () => { if (Math.abs(box.scrollTop - top) > 2) box.scrollTop = top; };
+    requestAnimationFrame(() => { back(); requestAnimationFrame(back); });
+    setTimeout(back, 120); setTimeout(back, 400);
   };
   const start = mine?.kind === "off" && mine.area && AREA_AT[mine.area] ? AREA_AT[mine.area] : [42.7335, -73.678];
   // one place per row: the name, and a tick on the one that's yours
@@ -84,10 +96,10 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
       {offCampus ? (off ? (
         <>
           {off.areas.some((a) => AREA_AT[a]) ? (
-            <View style={{ height: 200, borderRadius: 14, overflow: "hidden", backgroundColor: c.soft }}>
-              <MapView style={{ flex: 1 }} initialRegion={{ latitude: start[0], longitude: start[1], latitudeDelta: 0.03, longitudeDelta: 0.03 }} onRegionChangeComplete={(r: any) => nearest(r.latitude, r.longitude)}>
+            <View ref={mapBox} style={{ height: 200, borderRadius: 14, overflow: "hidden", backgroundColor: c.soft }}>
+              <MapView {...({ dark: true } as object)} style={{ flex: 1 }} initialRegion={{ latitude: start[0], longitude: start[1], latitudeDelta: 0.03, longitudeDelta: 0.03 }} onRegionChangeComplete={(r: any) => nearest(r.latitude, r.longitude)}>
                 {off.areas.filter((a) => AREA_AT[a]).map((a) => (
-                  <Marker key={a} coordinate={{ latitude: AREA_AT[a][0], longitude: AREA_AT[a][1] }} onPress={() => setPick(a)}>
+                  <Marker key={a} coordinate={{ latitude: AREA_AT[a][0], longitude: AREA_AT[a][1] }} onPress={() => { keepScroll(); setPick(a); }}>
                     <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: area === a ? "#4E4440" : "#fffdf6", shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><T size={12.5} weight="black" color={area === a ? "#fffdf6" : "#4E4440"} asis>{a}</T></View>
                   </Marker>
                 ))}

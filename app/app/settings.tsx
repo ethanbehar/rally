@@ -30,7 +30,7 @@ const SITE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}`;
 /** Policies and help live on the website; open them there, outside the app. */
 const outside = openOutside;
 
-type RowT = { icon: IconName; title: string; sub?: string; onPress: () => void; danger?: boolean; out?: boolean };
+type RowT = { icon?: IconName; title: string; sub?: string; onPress: () => void; danger?: boolean; out?: boolean; plain?: boolean };
 function Group({ label, rows }: { label?: string; rows: (RowT | null | false | undefined)[] }) {
   const c = useColors();
   const list = rows.filter(Boolean) as RowT[];
@@ -41,9 +41,9 @@ function Group({ label, rows }: { label?: string; rows: (RowT | null | false | u
       <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((r, i) => (
           <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-            <Icon name={r.icon} size={18} color={r.danger ? c.danger : c.ink} />
-            <View style={{ flex: 1 }}><T size={15} weight="bold" color={r.danger ? c.danger : c.ink}>{r.title}</T>{r.sub ? <T size={12.5} color={c.muted2} asis lines={1}>{r.sub}</T> : null}</View>
-            <Icon name={r.out ? "expand" : "chevron"} size={r.out ? 12 : 13} color={c.muted} />
+            {r.plain ? null : <Icon name={r.icon ?? "chevron"} size={18} color={r.danger ? c.danger : c.ink} />}
+            <View style={{ flex: 1, alignItems: r.plain ? "center" : undefined }}><T size={15} weight="bold" color={r.danger ? c.danger : c.ink}>{r.title}</T>{r.sub ? <T size={12.5} color={c.muted2} asis lines={1}>{r.sub}</T> : null}</View>
+            {r.plain ? null : <Icon name={r.out ? "external" : "chevron"} size={r.out ? 14 : 13} color={c.muted} />}
           </Pressable>
         ))}
       </View>
@@ -152,8 +152,8 @@ export default function Settings() {
       ]} />
 
       <Group rows={[
-        { icon: "back", title: "sign out", onPress: () => api.signOut() },
-        { icon: "close", title: "delete account", danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
+        { title: "sign out", plain: true, onPress: () => api.signOut() },
+        { title: "delete account", plain: true, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
       ]} />
 
       {/* the bottom of the page. the goose is worth a tap */}
