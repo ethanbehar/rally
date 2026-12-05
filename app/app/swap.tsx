@@ -75,7 +75,7 @@ export default function Swap() {
       <T size={13} weight="black" color={c.muted2} style={{ marginTop: 4 }}>when it's open</T>
       <Row gap={10} style={{ alignItems: "stretch" }}>
         <View style={{ flex: 1, backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }}>
-          <Text style={hand(c.pinkInk, 24)}>move-out</Text><T size={14.5} weight="black">apr 20 – may 15</T><T size={12.5} color={c.muted2}>sell or give away stuff before you leave</T>
+          <Text style={hand(c.roseInk, 24)}>move-out</Text><T size={14.5} weight="black">apr 20 – may 15</T><T size={12.5} color={c.muted2}>sell or give away stuff before you leave</T>
         </View>
         <View style={{ flex: 1, backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }}>
           <Text style={hand(c.blueInk, 24)}>move-in</Text><T size={14.5} weight="black">aug 15 – sep 10</T><T size={12.5} color={c.muted2}>stock your new room for cheap</T>

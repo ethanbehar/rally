@@ -87,7 +87,7 @@ export default function HomeSpace() {
         <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={mine.kind === "off" ? "pin" : "home"} size={21} color={c.pinkInk} /></View>
         <View style={{ flex: 1 }}>
           <T size={17} weight="black" asis>{mine.kind === "off" ? "off campus" : mine.name}</T>
-          <T size={12.5} color={mine.i_am_ra || mine.ra ? c.pinkInk : c.muted2} asis>{sub}</T>
+          <T size={12.5} color={mine.i_am_ra || mine.ra ? c.roseInk : c.muted2} asis>{sub}</T>
           <T size={12} color={c.muted2}>{mine.people} {mine.people === 1 ? "person" : "people"} · resets may 15</T>
         </View>
       </Card>
@@ -144,7 +144,7 @@ function AreaSheet({ home, onClose, onPick, current }: { home: api.HomeRow | nul
         <Pressable key={a} onPress={() => onPick(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.warm : "transparent" })}>
           <Icon name="pin" size={16} color={c.muted2} />
           <T size={15.5} weight="bold" asis style={{ flex: 1 }}>{a}</T>
-          {current === a ? <Icon name="check" size={16} color={c.pinkInk} /> : null}
+          {current === a ? <Icon name="check" size={16} color={c.roseInk} /> : null}
         </Pressable>
       ))}
     </Sheet>

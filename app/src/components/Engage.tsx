@@ -27,8 +27,8 @@ export function Upvote({ postId }: { postId: string }) {
   const v = useFlip(["postVotes", postId], () => api.postVotes(postId), (on) => api.votePost(postId, on));
   return (
     <Pressable accessibilityLabel="Upvote" accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: v.mine ? c.pink : c.soft, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-      <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={v.mine ? c.pinkInk : c.muted2} stroke={2.8} /></View>
-      <T size={13} weight="bold" color={v.mine ? c.pinkInk : c.muted2}>{v.count || "upvote"}</T>
+      <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={v.mine ? c.roseInk : c.muted2} stroke={2.8} /></View>
+      <T size={13} weight="bold" color={v.mine ? c.roseInk : c.muted2}>{v.count || "upvote"}</T>
     </Pressable>
   );
 }

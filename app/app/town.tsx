@@ -90,7 +90,7 @@ export default function Town() {
                   {proof(p) ? <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{proof(p)}{p.recs ? ` · on ${p.recs} ${p.recs === 1 ? "profile" : "profiles"}` : ""}</T> : null}
                 </View>
                 <Pressable accessibilityLabel={p.liked ? "Take back thumbs up" : "Thumbs up"} accessibilityState={{ selected: p.liked }} hitSlop={6} onPress={() => thumb(p)} style={({ pressed }) => ({ height: 36, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: p.liked ? c.pink : pressed ? c.press : c.soft })}>
-                  <Icon name="thumb" size={15} color={p.liked ? c.pinkInk : c.ink} fill={p.liked ? c.pinkInk : undefined} />{p.likes ? <T size={13} weight="bold" color={p.liked ? c.pinkInk : c.ink}>{p.likes}</T> : null}
+                  <Icon name="thumb" size={15} color={p.liked ? c.roseInk : c.ink} fill={p.liked ? c.roseInk : undefined} />{p.likes ? <T size={13} weight="bold" color={p.liked ? c.roseInk : c.ink}>{p.likes}</T> : null}
                 </Pressable>
               </Row>
             ))}
