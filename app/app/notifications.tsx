@@ -49,6 +49,7 @@ export default function Notifications() {
     try { await (yes ? api.requestFriend(id) : api.removeFriend(id)); toast(yes ? "you're friends now" : "request removed"); reqs.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); }
   };
 
+  const [openFolds, setOpenFolds] = useState<Set<string>>(new Set());
   return (
     <Screen title="notifications" right={fresh.current?.size ? (
       <Pressable accessibilityLabel="Mark all read" hitSlop={10} onPress={() => { fresh.current = new Set(); bump((n) => n + 1); }} style={{ paddingHorizontal: 10 }}><T size={13} weight="bold" color={c.muted2}>mark read</T></Pressable>
@@ -77,21 +78,37 @@ export default function Notifications() {
       {q.isLoading ? <Loading /> : !all.length && !reqs.data?.length ? <Empty title="nothing yet" sub="replies, friend requests and task updates land here" /> : groups.map((g) => (
         <View key={g.label} style={{ gap: 4 }}>
           <T size={13} weight="bold" color={c.roseInk} style={{ paddingHorizontal: 2, paddingBottom: 4 }}>{g.label}</T>
-          {g.rows.map((n) => {
+          {(() => {
+            // lots of "you're friends now" in a row read as a wall: the first two, then the rest folded into one line
+            const fr = g.rows.filter((n) => n.kind.startsWith("friend"));
+            const fold = fr.length > 3 && !openFolds.has(g.label);
+            const hidden = fold ? new Set(fr.slice(2).map((n) => n.id)) : new Set<string>();
+            const rows = g.rows.filter((n) => !hidden.has(n.id));
+            const at = rows.indexOf(fr[1]);
+            const out: any[] = rows.map((n) => ({ n }));
+            if (fold) out.splice(at + 1, 0, { more: fr.slice(2) });
+            return out;
+          })().map(({ n, more }: { n?: any; more?: any[] }) => {
+            if (more) return (
+              <Pressable key={g.label + "more"} onPress={() => setOpenFolds((x) => new Set([...x, g.label]))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+                <View style={{ width: 38, flexDirection: "row" }}>{more.slice(0, 2).map((m, i) => <View key={m.id} style={{ marginLeft: i ? -18 : 0, borderRadius: 14, borderWidth: 2, borderColor: c.bg }}><Avatar name={m.title} path={m.image_path} size={26} /></View>)}</View>
+                <T size={13.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>+{more.length} more new {more.length === 1 ? "friend" : "friends"}</T>
+              </Pressable>
+            );
             const tile = tileFor(n.kind, c);
             const bubble = n.kind === "message" || n.kind === "comment" || n.kind === "event_update" || n.kind === "org_announce";
             return (
-              <Pressable key={n.id} onPress={() => n.link && router.push(n.link)} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 9, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable key={n.id} onPress={() => n.link && router.push(n.link)} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: n.body ? "flex-start" : "center", paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
                 {/* the tile: the person or org it's from when there is one, a short label for votes and free food, otherwise an icon */}
-                {n.image_path ? <Avatar name={n.title} path={n.image_path} size={42} square={n.kind !== "message" && !n.kind.startsWith("friend")} />
-                  : <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: n.tag === "FREE" ? c.butter : n.tag ? c.tan : tile.bg, alignItems: "center", justifyContent: "center" }}>{n.tag ? <T size={10.5} weight="black" asis color={c.ink}>{n.tag}</T> : <Icon name={tile.icon} size={19} color={c.ink} />}</View>}
+                {n.image_path ? <Avatar name={n.title} path={n.image_path} size={38} square={n.kind !== "message" && !n.kind.startsWith("friend")} />
+                  : <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: n.tag === "FREE" ? c.butter : n.tag ? c.tan : tile.bg, alignItems: "center", justifyContent: "center" }}>{n.tag ? <T size={10.5} weight="black" asis color={c.ink}>{n.tag}</T> : <Icon name={tile.icon} size={19} color={c.ink} />}</View>}
                 <View style={{ flex: 1, gap: 4 }}>
                   <T size={13.5} weight="bold" asis lines={2} style={{ lineHeight: 17 }}>{n.title}</T>
                   {n.body ? bubble ? (
                     <View style={{ alignSelf: "flex-start", maxWidth: "100%", paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, borderTopLeftRadius: 5, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={14} asis lines={2} style={{ lineHeight: 19 }}>{n.body}</T></View>
                   ) : <T size={14} asis lines={2} style={{ lineHeight: 19 }}>{n.body}</T> : null}
                 </View>
-                <View style={{ alignItems: "flex-end", gap: 7, paddingTop: 1, minWidth: 26 }}>
+                <View style={{ alignItems: "flex-end", gap: 7, paddingTop: n.body ? 1 : 0, minWidth: 26 }}>
                   <T size={11.5} color={c.faint}>{ago(n.created_at)}</T>
                   {isNew(n) ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.rose }} /> : null}
                 </View>
