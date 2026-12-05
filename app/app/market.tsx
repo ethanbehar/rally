@@ -154,7 +154,7 @@ export default function Market() {
               <View style={{ gap: 6 }}>
                 <T size={13} weight="black" color={c.muted2}>landlord · optional</T>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {(lords.data ?? []).slice(0, 12).map((l) => <Pressable key={l.id} onPress={() => setF({ ...f, landlord: f.landlord === l.id ? "" : l.id })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: f.landlord === l.id ? c.ink : c.soft }}><T size={13} weight="bold" color={f.landlord === l.id ? c.bg : c.ink} asis>{l.name}</T></Pressable>)}
+                  {(lords.data ?? []).slice(0, 12).map((l) => <Pressable key={l.id} onPress={() => setF({ ...f, landlord: f.landlord === l.id ? "" : l.id })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: f.landlord === l.id ? c.ink : c.soft }}><T size={13} weight="bold" color={f.landlord === l.id ? c.bg : c.ink} asis>{l.name}</T></Pressable>)}
                 </View>
               </View>
             ) : null}

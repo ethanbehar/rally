@@ -81,7 +81,7 @@ export default function Deals() {
           <T size={15} weight="black" style={{ paddingTop: 14, borderTopWidth: 1, borderTopColor: c.div }}>all deals</T>
           {cats.length > 2 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-              {cats.map((k) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: cat === k ? c.ink : c.line, backgroundColor: cat === k ? c.ink : "transparent", justifyContent: "center" }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}
+              {cats.map((k) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: cat === k ? c.ink : c.line, backgroundColor: cat === k ? c.ink : "transparent", justifyContent: "center" }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}
             </ScrollView>
           ) : null}
           <Pressable accessibilityLabel="Your rally student card" onPress={() => setCard(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: c.ink, opacity: pressed ? 0.92 : 1 })}>
@@ -134,7 +134,7 @@ export default function Deals() {
         <Field label="business" value={f.business} onChangeText={(v) => setF({ ...f, business: v })} placeholder="e.g. Collar City Bagels" autoCapitalize="words" maxLength={60} />
         <Field label="the deal" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. 15% off" maxLength={40} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {api.DEAL_CATS.map((k) => <Pressable key={k} onPress={() => setF({ ...f, category: k })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: f.category === k ? c.ink : c.soft, justifyContent: "center" }}><T size={13} weight="bold" color={f.category === k ? c.bg : c.ink}>{k}</T></Pressable>)}
+          {api.DEAL_CATS.map((k) => <Pressable key={k} onPress={() => setF({ ...f, category: k })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: f.category === k ? c.ink : c.soft, justifyContent: "center" }}><T size={13} weight="bold" color={f.category === k ? c.bg : c.ink}>{k}</T></Pressable>)}
         </View>
         <Field label="details" value={f.detail} onChangeText={(v) => setF({ ...f, detail: v })} placeholder="optional" maxLength={200} />
         <Field label="how to redeem" value={f.redeem} onChangeText={(v) => setF({ ...f, redeem: v })} maxLength={80} />

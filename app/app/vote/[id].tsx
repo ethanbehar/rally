@@ -25,7 +25,7 @@ export default function BigScreenVote() {
       <SafeAreaView style={{ flex: 1, padding: 28, gap: 20 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <T size={22} weight="display" color={CREAM} asis style={{ flex: 1 }}>{ev.data?.title ?? "rally"}</T>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: CREAM }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 34, paddingHorizontal: 14, borderRadius: 10, backgroundColor: CREAM }}>
             <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: v?.open ? "#c8878b" : "#A08A7E" }} />
             <T size={14} weight="black" color="#4E4440">{v?.open ? "voting is open" : "voting closed"}</T>
           </View>

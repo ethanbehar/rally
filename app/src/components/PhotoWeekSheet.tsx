@@ -106,7 +106,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
     <Sheet open={open} onClose={onClose}>
       <Row gap={10} style={{ alignItems: "flex-end" }}>
         <Text style={{ flex: 1, fontFamily: "Caveat_700Bold", fontSize: 31, lineHeight: 34, color: c.roseInk, transform: [{ rotate: "-2deg" }], marginTop: 2 }}>{uri ? "crop your photo" : "photo of the week"}</Text>
-        {st.data?.entered && !uri ? <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: c.blueTint, justifyContent: "center", marginBottom: 4 }}><T size={12} weight="black" color={c.blueInk}>you're in</T></View> : null}
+        {st.data?.entered && !uri ? <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c.blueTint, justifyContent: "center", marginBottom: 4 }}><T size={12} weight="black" color={c.blueInk}>you're in</T></View> : null}
       </Row>
       {uri ? (
         <>

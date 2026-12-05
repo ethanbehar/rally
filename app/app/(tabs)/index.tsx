@@ -154,14 +154,14 @@ export default function Home() {
     <View pointerEvents="none" style={{ position: "absolute", right: 12, top: -30, opacity: 0.5 }}><T size={120} weight="display" color="#fffdf6" style={{ lineHeight: 140 }}>"</T></View>
     <View style={{ padding: 16, gap: 10 }}>
       <Row gap={8}>
-        <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(255,253,246,0.7)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="chat" size={11} color={c.ink} /><T size={11.5} weight="black">daily drop</T></View>
+        <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.7)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="chat" size={11} color={c.ink} /><T size={11.5} weight="black">daily drop</T></View>
         <T size={11.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>new one in {hoursLeft}h</T>
       </Row>
       <T size={21} weight="display" asis style={{ lineHeight: 25 }}>{drop.data.prompt}</T>
       {drop.data.mine ? (
         <View style={{ gap: 7 }}>
           <Row gap={8} style={{ alignItems: "flex-start" }}>
-            <View style={{ height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: c.ink, justifyContent: "center" }}><T size={11} weight="black" color={c.bg}>you</T></View>
+            <View style={{ height: 22, paddingHorizontal: 7, borderRadius: 8, backgroundColor: c.ink, justifyContent: "center" }}><T size={11} weight="black" color={c.bg}>you</T></View>
             <T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}>{drop.data.mine}</T>
           </Row>
           {drop.data.friends.slice(0, 3).map((f) => (
@@ -206,7 +206,7 @@ export default function Home() {
         </Row>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {(afterRate.loved ? ["do it again!!", "so fun", "thanks for hosting"] : ["thanks for hosting", "would come again"]).map((q) => (
-            <Pressable key={q} onPress={() => sendNote(q)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
+            <Pressable key={q} onPress={() => sendNote(q)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center", backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
           ))}
         </View>
         <Row gap={8} style={{ height: 44, paddingLeft: 14, paddingRight: 5, borderRadius: 22, backgroundColor: c.soft }}>
@@ -375,7 +375,7 @@ export default function Home() {
           <View style={{ flexDirection: "row", padding: 2, borderRadius: 16, backgroundColor: c.soft }}>
             {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
-                style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
+                style={{ height: 28, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
                 <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
               </Pressable>
             ))}
@@ -488,7 +488,7 @@ export default function Home() {
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           {/* quiet: a small cream chip just under the title bar, not a dark button over the feed */}
-          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: 8, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
             <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
             <T size={12} weight="bold" color={c.muted2}>new posts</T>
           </Pressable>

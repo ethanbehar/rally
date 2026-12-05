@@ -54,7 +54,7 @@ export function Recs({ userId, own, title = "recs" }: { userId: string; own?: bo
   };
   const remove = async () => { if (!edit?.id) return; try { await api.deleteRec(edit.id); setEdit(null); qc.invalidateQueries({ queryKey: ["recs", userId] }); } catch (er) { toast(friendlyError(er)); } };
   const placeHits = (town.data ?? []).filter((p) => !find.trim() || p.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => b.likes - a.likes).slice(0, 6);
-  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center" as const, backgroundColor: on ? c.ink : "transparent", borderWidth: 1, borderColor: on ? c.ink : c.line });
+  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center" as const, backgroundColor: on ? c.ink : "transparent", borderWidth: 1, borderColor: on ? c.ink : c.line });
   const kind = edit?.kind;
   const sq = w ? Math.floor((w - 16) / 3) : 0;
 

@@ -115,7 +115,7 @@ export function HoursSheet({ open, onClose }: { open: boolean; onClose: () => vo
   const kinds = KINDS.filter((k) => [...places.values()].some((p) => p.kind === k));
   const all = [...places.values()].filter((p) => kind === "all" || p.kind === kind).map((p) => ({ p, s: placeState(p) })).filter((x) => !onlyOpen || x.s.open);
   const openNow = all.filter((x) => x.s.open), shut = all.filter((x) => !x.s.open);
-  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" as const });
+  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" as const });
   const row = ({ p, s }: (typeof all)[number]) => (
     <Pressable key={p.name} onPress={() => setOpenRow(openRow === p.name ? null : p.name)}
       onLongPress={admin.data ? () => Alert.alert("remove these hours?", p.name, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { for (const r of p.rows) await api.removeCampusHours(r.id); qc.invalidateQueries({ queryKey: ["campusHours"] }); } catch (e) { toast(friendlyError(e)); } } }]) : undefined}

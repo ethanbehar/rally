@@ -100,7 +100,7 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
               <MapView {...({ dark: true } as object)} style={{ flex: 1 }} initialRegion={{ latitude: start[0], longitude: start[1], latitudeDelta: 0.065, longitudeDelta: 0.065 }} onRegionChangeComplete={(r: any) => nearest(r.latitude, r.longitude)}>
                 {off.areas.filter((a) => AREA_AT[a]).map((a) => (
                   <Marker key={a} coordinate={{ latitude: AREA_AT[a][0], longitude: AREA_AT[a][1] }} onPress={() => { keepScroll(); setPick(a); }}>
-                    <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: area === a ? "#4E4440" : "#fffdf6", shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><T size={12.5} weight="black" color={area === a ? "#fffdf6" : "#4E4440"} asis>{a}</T></View>
+                    <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: area === a ? "#4E4440" : "#fffdf6", shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><T size={12.5} weight="black" color={area === a ? "#fffdf6" : "#4E4440"} asis>{a}</T></View>
                   </Marker>
                 ))}
               </MapView>

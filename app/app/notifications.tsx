@@ -72,8 +72,8 @@ export default function Notifications() {
             <T size={14.5} weight="bold" asis lines={1}>{r.requester?.full_name}</T>
             <T size={12.5} color={c.muted2}>wants to be friends</T>
           </View>
-          <Pressable accessibilityLabel="Decline" onPress={() => answer(r.requester_id, false)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: c.line, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold" color={c.muted2}>not now</T></Pressable>
-          <Pressable accessibilityLabel="Accept" onPress={() => answer(r.requester_id, true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: c.ink, justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><T size={13} weight="bold" color={c.bg}>accept</T></Pressable>
+          <Pressable accessibilityLabel="Decline" onPress={() => answer(r.requester_id, false)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: c.line, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold" color={c.muted2}>not now</T></Pressable>
+          <Pressable accessibilityLabel="Accept" onPress={() => answer(r.requester_id, true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><T size={13} weight="bold" color={c.bg}>accept</T></Pressable>
         </View>
       ))}
       {q.isLoading ? <Loading /> : !all.length && !reqs.data?.length ? <Empty title="nothing yet" sub="replies, friend requests and task updates land here" /> : groups.map((g) => (

@@ -191,7 +191,7 @@ export default function EventScreen() {
           {mine === "going" || myRow?.checked_in_at ? (
             <>
               <Row gap={8}>
-                <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
+                <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
                 <T size={15} weight="black">{myRating.data ? "thanks · that helps" : "how was it?"}</T>
               </Row>
               {!myRating.data && !canEdit ? <RateThumbs onRate={async (s2) => { try { await api.howWasIt(e.id, s2); myRating.refetch(); qcEv.setQueryData(["eventToRate"], null); qcEv.invalidateQueries({ queryKey: ["eventToRate"] }); } catch (er) { toast(friendlyError(er)); } }} /> : null}

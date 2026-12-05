@@ -68,7 +68,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
       <Row gap={8}>
         <View style={{ flex: 1 }}><Segmented options={[["1", "today"], ["7", "7d"], ["30", "30d"], ["90", "90d"]]} value={days} onChange={setDays} /></View>
         {!mod && d?.schools && d.schools.length > 1 ? (
-          <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 11, backgroundColor: pressed ? c.press : c.soft })}>
             <T size={13} weight="bold" asis>{school ? d.schools.find((x) => x.id === school)?.name ?? "school" : "all schools"}</T>
             <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
           </Pressable>
@@ -97,7 +97,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
           <Section title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {[null, ...R.schools].map((sc) => { const on = (sc?.id ?? null) === gSchool; return (
-                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 9, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
                   <T size={12.5} weight="bold" asis color={on ? c.bg : c.ink}>{sc?.short ?? "all schools"}</T>
                 </Pressable>
               ); })}

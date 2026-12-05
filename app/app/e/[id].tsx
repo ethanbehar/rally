@@ -82,7 +82,7 @@ export default function PublicEvent() {
                   <T size={22} weight="display" color={cream}>rally</T>
                 </Pressable>
                 <View style={{ flex: 1 }} />
-                <View style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.2)", borderWidth: 1, borderColor: "rgba(255,253,246,0.36)" }}><T size={12.5} weight="bold" color={cream} asis>{e.school}</T></View>
+                <View style={{ height: 28, paddingHorizontal: 11, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.2)", borderWidth: 1, borderColor: "rgba(255,253,246,0.36)" }}><T size={12.5} weight="bold" color={cream} asis>{e.school}</T></View>
               </View>
               <View style={{ gap: 10 }}>
                 {/* the one handwritten thing on the page */}

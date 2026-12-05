@@ -223,7 +223,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const bubble = (n: number, inner: React.ReactNode) => (
     <View style={{ alignItems: "center", justifyContent: "center", minWidth: 50, height: 50, paddingHorizontal: 8, borderRadius: 25, backgroundColor: "rgba(255,253,246,0.96)", borderWidth: 2, borderColor: "rgba(78,68,64,0.12)", shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
       {inner}
-      <View style={{ position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: "#4E4440", borderWidth: 2, borderColor: "#fffdf6", alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{n}</T></View>
+      <View style={{ position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 8, backgroundColor: "#4E4440", borderWidth: 2, borderColor: "#fffdf6", alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{n}</T></View>
     </View>
   );
   const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
@@ -469,7 +469,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 40 + FOOT, gap: 12 }}>
           {!q.trim() && rec.recent.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-              {rec.recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
+              {rec.recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 8, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
               <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={rec.clear} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
             </View>
           ) : null}
@@ -566,7 +566,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                 <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 20, backgroundColor: pressed ? c.warm : c.card })}>
                   <View style={{ width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                   <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={2}>{short(e.starts_at)} · {e.location_name ?? "on campus"}{e.org?.name ? " · " + e.org.name : ""}</T></View>
-                  <Pressable accessibilityLabel="I'm going" onPress={async () => { setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); toast("you're going"); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
+                  <Pressable accessibilityLabel="I'm going" onPress={async () => { setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); toast("you're going"); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
                 </Pressable>
               ))}
               {!today.length ? <T size={14} color={c.muted2}>nothing on the calendar today yet</T> : null}

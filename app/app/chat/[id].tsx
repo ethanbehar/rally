@@ -124,7 +124,7 @@ export default function Chat() {
           </View>
         </Pressable>
         {t.org_id && boardNew ? (
-          <Pressable accessibilityLabel={`${boardNew} new on the board`} onPress={() => router.push(`/board/${t.org_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.rose, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+          <Pressable accessibilityLabel={`${boardNew} new on the board`} onPress={() => router.push(`/board/${t.org_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: c.rose, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
             <Icon name="save" size={12} color="#fffdf6" solid /><T size={13} weight="black" color="#fffdf6">{boardNew} new</T>
           </Pressable>
         ) : null}

@@ -25,7 +25,7 @@ export default function Friends() {
   const refresh = () => { reqs.refetch(); out.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); qc.invalidateQueries({ queryKey: ["friendLinks"] }); };
   const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); refresh(); } catch (e) { toast(friendlyError(e)); } };
   const match = (n?: string | null) => !q.trim() || (n ?? "").toLowerCase().includes(q.trim().toLowerCase());
-  const pill = (ink: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center" as const, backgroundColor: ink ? c.ink : "transparent", borderWidth: 1, borderColor: ink ? c.ink : c.line });
+  const pill = (ink: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center" as const, backgroundColor: ink ? c.ink : "transparent", borderWidth: 1, borderColor: ink ? c.ink : c.line });
   const row = (u: any, right: React.ReactNode, sub?: string) => (
     <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
       <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={44} />

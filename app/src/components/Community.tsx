@@ -138,7 +138,7 @@ function Home({ go }: { go: (p: Page, trade?: string) => void }) {
       {head("who's good around here", "pros", (pros.data ?? []).length)}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {TRADES.slice(0, 8).map(([k, l]) => (
-          <Pressable key={k} onPress={() => go("pros", k)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: pressed ? K.line : K.moss })}><T size={13} weight="bold" color={K.mossInk}>{l}</T></Pressable>
+          <Pressable key={k} onPress={() => go("pros", k)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: pressed ? K.line : K.moss })}><T size={13} weight="bold" color={K.mossInk}>{l}</T></Pressable>
         ))}
       </View>
       {(pros.data ?? []).slice(0, 3).map((p) => (
@@ -223,7 +223,7 @@ function Chips<T2 extends string>({ list, value, onChange }: { list: [T2, string
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
       {([["all", "all"], ...list] as [T2 | "all", string][]).map(([k, l]) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: value === k ? K.ink : "transparent", borderWidth: 1, borderColor: value === k ? K.ink : K.line }}>
+        <Pressable key={k} onPress={() => onChange(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: value === k ? K.ink : "transparent", borderWidth: 1, borderColor: value === k ? K.ink : K.line }}>
           <T size={13} weight="bold" color={value === k ? K.bg : K.ink}>{l}</T>
         </Pressable>
       ))}
@@ -263,7 +263,7 @@ function Hire() {
       <Sheet open={open} onClose={() => setOpen(false)} title="post a job" sub="what needs doing, roughly what you'll pay, and how to reach you">
         <TextInput value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. rake the front yard" placeholderTextColor={K.muted} maxLength={80} style={input} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {JOBS.map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, kind: k })} style={{ height: 32, paddingHorizontal: 11, borderRadius: 16, justifyContent: "center", backgroundColor: f.kind === k ? K.forest : K.moss }}><T size={12.5} weight="bold" color={f.kind === k ? "#fffdf6" : K.mossInk}>{l}</T></Pressable>)}
+          {JOBS.map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, kind: k })} style={{ height: 32, paddingHorizontal: 11, borderRadius: 10, justifyContent: "center", backgroundColor: f.kind === k ? K.forest : K.moss }}><T size={12.5} weight="bold" color={f.kind === k ? "#fffdf6" : K.mossInk}>{l}</T></Pressable>)}
         </View>
         <TextInput value={f.details} onChangeText={(v) => setF({ ...f, details: v })} placeholder="details · how big, anything to bring" placeholderTextColor={K.muted} multiline maxLength={600} style={[input, { minHeight: 80, paddingTop: 12 }]} />
         <Row gap={8}>
@@ -337,7 +337,7 @@ function Pros({ trade0 = "all" }: { trade0?: string }) {
       <Sheet open={add} onClose={() => setAdd(false)} title="add a local pro" sub="someone you've actually hired">
         <TextInput value={f.name} onChangeText={(x) => setF({ ...f, name: x })} placeholder="business or person's name" placeholderTextColor={K.muted} maxLength={80} style={input} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {TRADES.map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, trade: k })} style={{ height: 32, paddingHorizontal: 11, borderRadius: 16, justifyContent: "center", backgroundColor: f.trade === k ? K.forest : K.moss }}><T size={12.5} weight="bold" color={f.trade === k ? "#fffdf6" : K.mossInk}>{l}</T></Pressable>)}
+          {TRADES.map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, trade: k })} style={{ height: 32, paddingHorizontal: 11, borderRadius: 10, justifyContent: "center", backgroundColor: f.trade === k ? K.forest : K.moss }}><T size={12.5} weight="bold" color={f.trade === k ? "#fffdf6" : K.mossInk}>{l}</T></Pressable>)}
         </View>
         <TextInput value={f.area} onChangeText={(x) => setF({ ...f, area: x })} placeholder="where they work · Troy and Albany" placeholderTextColor={K.muted} maxLength={60} style={input} />
         <Row gap={8}>
@@ -400,7 +400,7 @@ function Guide() {
       <Sheet open={add} onClose={() => setAdd(false)} title="add to the guide">
         <TextInput value={f.title} onChangeText={(x) => setF({ ...f, title: x })} placeholder="e.g. Lansingburgh rec soccer" placeholderTextColor={K.muted} maxLength={80} style={input} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {GUIDE.map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, kind: k })} style={{ height: 32, paddingHorizontal: 11, borderRadius: 16, justifyContent: "center", backgroundColor: f.kind === k ? K.forest : K.moss }}><T size={12.5} weight="bold" color={f.kind === k ? "#fffdf6" : K.mossInk}>{l}</T></Pressable>)}
+          {GUIDE.map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, kind: k })} style={{ height: 32, paddingHorizontal: 11, borderRadius: 10, justifyContent: "center", backgroundColor: f.kind === k ? K.forest : K.moss }}><T size={12.5} weight="bold" color={f.kind === k ? "#fffdf6" : K.mossInk}>{l}</T></Pressable>)}
         </View>
         <Row gap={8}>
           <TextInput value={f.when_text} onChangeText={(x) => setF({ ...f, when_text: x })} placeholder="when · every sunday" placeholderTextColor={K.muted} maxLength={80} style={[input, { flex: 1 }]} />

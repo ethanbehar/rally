@@ -195,9 +195,9 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                 : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
-                <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(30,20,15,0.4)" }}><T size={12} weight="bold" color={cream}>{sl.i + 1} of {dates.length}</T></View>
+                <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(30,20,15,0.4)" }}><T size={12} weight="bold" color={cream}>{sl.i + 1} of {dates.length}</T></View>
                 <View style={{ gap: 6 }}>
-                  <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(sl.d.starts_at)}</T></View>
+                  <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(sl.d.starts_at)}</T></View>
                   <T size={20} weight="display" color={cream} asis lines={2}>{sl.d.title}</T>
                   {sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
                   <Row gap={8} style={{ marginTop: 4 }}>
@@ -479,7 +479,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
       {isNewOrg ? null : <TalkLine talk={talk} onOpen={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />}
       <Row gap={8}>
         {isNewOrg ? null : <Upvote postId={post.id} />}
-        {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
+        {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
         <View style={{ flex: 1 }} />
         <T size={12} color={c.muted}>{agoLabel(post.created_at)}</T>
       </Row>

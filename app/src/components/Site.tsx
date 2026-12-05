@@ -28,7 +28,7 @@ export function SiteNav({ onDark }: { onDark?: boolean }) {
         <T size={26} weight="display" color={ink}>rally</T>
       </Pressable>
       {NAV.map(([label, href]) => <T key={href} size={15} weight="bold" color={ink} onPress={() => router.push(href as never)}>{label}</T>)}
-      <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={{ height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: "center", backgroundColor: onDark ? "#FFFBF2" : c.ink }}>
+      <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={{ height: 38, paddingHorizontal: 16, borderRadius: 11, justifyContent: "center", backgroundColor: onDark ? "#FFFBF2" : c.ink }}>
         <T size={14} weight="black" color={onDark ? "#4E4440" : c.bg}>sign in</T>
       </Pressable>
     </View>

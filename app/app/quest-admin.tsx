@@ -115,7 +115,7 @@ function Editor({ id }: { id: string | null }) {
       <T size={13} weight="bold" color={c.muted2}>runs for · {f.ends_at ? `ends ${day(f.ends_at)}` : "no end date"}</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {LENGTHS.map(([l, d]) => { const on = d == null ? !f.ends_at : daysOut === d; return (
-          <Pressable key={l} onPress={() => setF({ ...f, ends_at: d == null ? null : new Date(new Date(f.starts_at ?? Date.now()).getTime() + d * 864e5).toISOString() })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+          <Pressable key={l} onPress={() => setF({ ...f, ends_at: d == null ? null : new Date(new Date(f.starts_at ?? Date.now()).getTime() + d * 864e5).toISOString() })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
             <T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T>
           </Pressable>
         ); })}

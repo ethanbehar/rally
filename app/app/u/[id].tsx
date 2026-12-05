@@ -121,7 +121,7 @@ export default function ProfileScreen() {
               {ints.map((x) => {
                 const both = !isMe && shared.includes(x);
                 return (
-                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: "center", backgroundColor: both ? c.pink : c.card, borderWidth: 1, borderColor: both ? c.pink : c.line, opacity: pressed ? 0.75 : 1 })}>
+                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: 9, justifyContent: "center", backgroundColor: both ? c.pink : c.card, borderWidth: 1, borderColor: both ? c.pink : c.line, opacity: pressed ? 0.75 : 1 })}>
                     <T size={13} weight="bold" color={both ? c.pinkInk : c.ink}>{x}</T>
                   </Pressable>
                 );

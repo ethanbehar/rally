@@ -26,7 +26,7 @@ export function Upvote({ postId }: { postId: string }) {
   const c = useColors();
   const v = useFlip(["postVotes", postId], () => api.postVotes(postId), (on) => api.votePost(postId, on));
   return (
-    <Pressable accessibilityLabel="Upvote" accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: v.mine ? c.pink : c.soft, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+    <Pressable accessibilityLabel="Upvote" accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: v.mine ? c.pink : c.soft, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
       <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={v.mine ? c.roseInk : c.muted2} stroke={2.8} /></View>
       <T size={13} weight="bold" color={v.mine ? c.roseInk : c.muted2}>{v.count || "upvote"}</T>
     </Pressable>
@@ -37,7 +37,7 @@ export function FollowButton({ kind, id }: { kind: "org" | "provider"; id: strin
   const c = useColors();
   const v = useFlip([kind + "Follow", id], () => (kind === "org" ? api.orgFollow(id) : api.providerFollow(id)), (on) => (kind === "org" ? api.followOrg(id, on) : api.followProvider(id, on)));
   return (
-    <Pressable accessibilityLabel={v.mine ? "Following" : "Follow"} accessibilityState={{ selected: v.mine }} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: v.mine ? c.soft : c.ink, borderWidth: 1, borderColor: v.mine ? c.line : c.ink, opacity: pressed ? 0.8 : 1 })}>
+    <Pressable accessibilityLabel={v.mine ? "Following" : "Follow"} accessibilityState={{ selected: v.mine }} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: v.mine ? c.soft : c.ink, borderWidth: 1, borderColor: v.mine ? c.line : c.ink, opacity: pressed ? 0.8 : 1 })}>
       {v.mine ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
       <T size={14} weight="bold" color={v.mine ? c.ink : c.bg}>{v.mine ? "following" : "follow"}{v.count > 1 ? ` · ${v.count}` : ""}</T>
     </Pressable>

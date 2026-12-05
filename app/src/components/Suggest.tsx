@@ -39,7 +39,7 @@ export function SuggestField({ label, value, onChange, options, placeholder, hin
     <Box label={label} hint={hint}>
       <View>
       <TextInput value={value} onChangeText={onChange} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder={placeholder} placeholderTextColor={c.ph}
-        style={{ minHeight: 46, paddingHorizontal: 12, paddingRight: saved ? 38 : 12, borderRadius: 12, borderWidth: 1, borderColor: focus ? c.ink : c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        style={{ minHeight: 42, paddingHorizontal: 12, paddingRight: saved ? 38 : 12, borderRadius: 12, borderWidth: 1, borderColor: focus ? c.ink : c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {saved ? <SavedTick top={14} /> : null}
       </View>
 
@@ -92,7 +92,7 @@ export function HometownField({ value, onChange }: { value: string; onChange: (v
   return (
     <Box label="from" hint="we show the area, not your exact town">
       {value && !q ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
           <T size={12.5} color={c.muted2}>shows as</T>
           <View style={{ paddingHorizontal: 9, height: 26, borderRadius: 8, backgroundColor: c.soft, justifyContent: "center" }}><T size={13.5} weight="bold" asis>from {value}</T></View>
           <View style={{ flex: 1 }} />
@@ -100,7 +100,7 @@ export function HometownField({ value, onChange }: { value: string; onChange: (v
         </View>
       ) : (
         <TextInput value={q} onChangeText={(v) => setQ(v.slice(0, 40))} placeholder="search your hometown" placeholderTextColor={c.ph} autoCorrect={false}
-          style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          style={{ minHeight: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       )}
       {q && rows.length ? <List rows={rows.map((t) => ({ key: `${t.name}${t.state}${t.cc}${t.lat}`, title: [t.name, t.cc === "us" ? t.state : t.country].filter(Boolean).join(", "), right: areaFor(t) }))}
         onPick={(r) => { onChange(r.right ?? ""); setQ(""); setRows([]); }} /> : null}

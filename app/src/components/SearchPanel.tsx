@@ -92,7 +92,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
       ) : s.chips ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 10, paddingTop: 2 }}>
           {s.items.map((it) => (
-            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
               {it.icon ? <Icon name={it.icon} size={14} color={c.ink} /> : null}
               <T size={13} weight="bold" asis>{it.title}</T>
             </Pressable>

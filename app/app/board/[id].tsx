@@ -64,7 +64,7 @@ export default function Board() {
             <T size={12.5} color={c.muted2} asis lines={1}>{o?.name ?? ""}</T>
           </Pressable>
           {officer ? (
-            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.pink, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 14, borderRadius: 11, backgroundColor: c.pink, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
               <Icon name={step ? "close" : "plus"} size={14} color={c.pinkInk} stroke={2.6} /><T size={14} weight="black" color={c.pinkInk}>{step ? "close" : "post"}</T>
             </Pressable>
           ) : null}
@@ -116,7 +116,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
           <T size={15} weight="bold" asis lines={1}>{p.author ? shortName(p.author.full_name) : "an officer"}</T>
           <T size={12.5} color={c.muted2} lines={1}>{role ?? "officer"} · {ago(p.created_at)}{p.audience === "members" ? " · members" : p.audience === "officers" ? " · e-board" : ""}</T>
         </View>
-        <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: c[tint], justifyContent: "center" }}><T size={12.5} weight="bold" color={c[(tint + "Ink") as "pinkInk"] ?? c.ink}>{tag}</T></View>
+        <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c[tint], justifyContent: "center" }}><T size={12.5} weight="bold" color={c[(tint + "Ink") as "pinkInk"] ?? c.ink}>{tag}</T></View>
       </Row>
       {p.title ? <T size={20} weight="display" asis style={{ lineHeight: 25 }}>{p.title}</T> : null}
       {date ? (
@@ -257,14 +257,14 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
         </Row>
       </View>
     ) : (
-      <Pressable onPress={() => setPoll(["", ""])} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+      <Pressable onPress={() => setPoll(["", ""])} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
         <Icon name="poll" size={15} color={c.tanInk} /><T size={14} weight="bold" color={c.tanInk}>add a poll</T>
       </Pressable>
     )}
     {label("who sees this")}
     <Row gap={8} style={{ flexWrap: "wrap" }}>
       {([["all", "everyone (followers too)"], ["members", "members only"], ["officers", "e-board"]] as const).map(([k, l]) => (
-        <Pressable key={k} onPress={() => setAud(k)} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: "center", backgroundColor: aud === k ? c.pink : c.soft, borderWidth: 1.5, borderColor: aud === k ? c.rose : "transparent" }}><T size={13.5} weight="bold" color={aud === k ? c.pinkInk : c.ink}>{l}</T></Pressable>
+        <Pressable key={k} onPress={() => setAud(k)} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, justifyContent: "center", backgroundColor: aud === k ? c.pink : c.soft, borderWidth: 1.5, borderColor: aud === k ? c.rose : "transparent" }}><T size={13.5} weight="bold" color={aud === k ? c.pinkInk : c.ink}>{l}</T></Pressable>
       ))}
     </Row>
     <Row gap={10} style={{ marginTop: 6 }}>

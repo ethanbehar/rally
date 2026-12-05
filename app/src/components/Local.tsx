@@ -205,7 +205,7 @@ export function TownPostHost() {
       <Sheet open={step === "place"} onClose={() => setStep(null)} title="add a place" sub="it shows up for everyone right away. mods can hide anything that isn't real.">
         <Field value={name} onChangeText={setName} placeholder="its name" maxLength={60} autoCapitalize="words" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {(["food", "coffee", "outdoors", "fitness", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: cat === k ? c.ink : "transparent", borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
+          {(["food", "coffee", "outdoors", "fitness", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center", backgroundColor: cat === k ? c.ink : "transparent", borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
         </View>
         <Button label="add it" disabled={name.trim().length < 2} onPress={async () => { try { await api.addPlace(name.trim(), cat); qc.invalidateQueries({ queryKey: ["localPlaces"] }); qc.invalidateQueries({ queryKey: ["places"] }); setStep(null); toast("added · thanks"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
@@ -325,7 +325,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
               {pic(pick.image_path) ? <Image source={{ uri: pic(pick.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
               <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,24,12,0.34)" }} />
               <T size={24} color="#fffdf6" style={{ position: "absolute", left: 14, top: 10, fontFamily: "Caveat_700Bold", transform: [{ rotate: "-3deg" }] }}>this week in {town.toLowerCase()}</T>
-              <View style={{ position: "absolute", right: 12, top: 12, height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.3)" }}><T size={12} weight="bold" color="#fffdf6">{pick.when_text}</T></View>
+              <View style={{ position: "absolute", right: 12, top: 12, height: 26, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.3)" }}><T size={12} weight="bold" color="#fffdf6">{pick.when_text}</T></View>
               <Row gap={10} style={{ position: "absolute", left: 14, right: 12, bottom: 12, alignItems: "flex-end" }}>
                 <View style={{ flex: 1 }}><T size={24} weight="display" color="#fffdf6" asis style={{ lineHeight: 27 }}>{pick.name}</T><T size={13} color="rgba(255,253,246,0.9)" asis lines={2}>{pick.blurb}</T></View>
                 <Pressable onPress={() => act.save(pick)} style={{ height: 38, paddingHorizontal: 16, borderRadius: 11, justifyContent: "center", backgroundColor: "#fffdf6" }}><T size={14} weight="bold" color="#4E4440">{pick.liked ? "saved" : "save"}</T></Pressable>

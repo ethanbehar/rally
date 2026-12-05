@@ -65,7 +65,7 @@ export default function Admin() {
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
   return (
-    <Screen title={isMod ? "moderator" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+    <Screen title={isMod ? "moderator" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
       {previewMod ? (
         <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="eye" size={16} color={c.ink} />
@@ -206,7 +206,7 @@ export default function Admin() {
                   {r.open ? (
                     <>
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                        {api.NEWS_CATS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: a === k }} onPress={() => setAsCat({ ...asCat, [r.id]: k })} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: "center", borderWidth: 1, borderColor: a === k ? c.ink : c.line }}><T size={12.5} weight={a === k ? "bold" : "semi"} color={a === k ? c.ink : c.muted2}>{label}</T></Pressable>)}
+                        {api.NEWS_CATS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: a === k }} onPress={() => setAsCat({ ...asCat, [r.id]: k })} style={{ height: 30, paddingHorizontal: 11, borderRadius: 9, justifyContent: "center", borderWidth: 1, borderColor: a === k ? c.ink : c.line }}><T size={12.5} weight={a === k ? "bold" : "semi"} color={a === k ? c.ink : c.muted2}>{label}</T></Pressable>)}
                       </View>
                       <Row gap={8}>
                         <Button small kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.decideNews(r.id, false); news.refetch(); toast(`declined · ${r.name} was told`); } catch (e) { toast(friendlyError(e)); } }} />

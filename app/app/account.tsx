@@ -132,7 +132,7 @@ export default function Account() {
       <View style={{ marginTop: -4 }}>
         <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 112, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ flex: 1 }} contentFit="cover" />
-          <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="camera" size={13} color="#fffdf6" /><T size={12} weight="bold" color="#fffdf6">{photoBusy === "banner" ? "saving…" : "banner"}</T>
           </View>
         </Pressable>
@@ -166,21 +166,22 @@ export default function Account() {
           )}
           <T size={12} color={c.muted2} asis>friends see {p.full_name}. everyone else sees {shortName(p.full_name)}.</T>
         </View>
-        <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you" />
+        <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
         <SuggestField label="major" saved={ok("major", d.major ?? "", p.major ?? "")} value={d.major ?? ""} onChange={(v) => { touch("major"); setD({ ...d, major: v.slice(0, 60) }); }} options={MAJORS} placeholder="start typing · e.g. business analytics" />
         <View style={{ gap: 6 }}>
-          <T size={13} weight="bold" color={c.muted2}>class year</T>
+          <Row>
+            <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>class year</T>
+            {/* graduating early or late, grad school, time off: a small button at the right of the label */}
+            {(p as any).role !== "alum" ? (
+              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingLeft: 9, paddingRight: 7, borderRadius: 9, backgroundColor: pressed ? c.press : c.soft })}>
+                <Icon name="cap" size={13} color={c.muted} />
+                <T size={12.5} weight="bold">{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
+                <Icon name="chevron" size={10} color={c.muted} />
+              </Pressable>
+            ) : null}
+          </Row>
           {/* a strip you drag through: a few years at a time, yours in the middle */}
           <YearStrip year={year} onPick={setYear} chip={chip} />
-          {/* graduating early or late, grad school, time off: the details of your class year */}
-          {(p as any).role !== "alum" ? (
-            <Pressable onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
-              <Icon name="cap" size={15} color={c.muted} />
-              <T size={13.5} weight="bold" lines={1}>graduating</T>
-              <T size={13.5} color={c.muted2} lines={1} style={{ flex: 1, textAlign: "right" }}>{(p as any).grad_student ? `grad school · ${(p as any).grad_month === 12 ? "dec" : "may"} ${p.class_year}` : (p as any).grad_status === "grad" ? "then grad school" : (p as any).grad_status === "away" ? "taking time off" : (p as any).grad_status === "graduating" ? "this semester" : `${(p as any).grad_month === 12 ? "december" : "may"} ${p.class_year ?? ""}`}</T>
-              <Icon name="chevron" size={12} color={c.muted} />
-            </Pressable>
-          ) : null}
         </View>
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>pronouns · pick any that fit</T>
@@ -194,7 +195,7 @@ export default function Account() {
         </View>
         <HometownField value={d.hometown ?? ""} onChange={(v) => setD({ ...d, hometown: v })} />
         <View style={{ gap: 4 }}>
-          <Field label="instagram" saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} />
+          <Field label="instagram" saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40}  style={{ minHeight: 42 }} />
           {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
         </View>
         <View style={{ gap: 8 }}>
@@ -271,7 +272,7 @@ export default function Account() {
 
         <View style={{ height: 1, backgroundColor: c.div }} />
         <View style={{ gap: 6 }}>
-          <Field label="personal email" saved={ok("email", mail, p.personal_email ?? "") && !mailBad} value={alt} onChangeText={(v) => { touch("email"); setAlt(v); }} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120} />
+          <Field label="personal email" saved={ok("email", mail, p.personal_email ?? "") && !mailBad} value={alt} onChangeText={(v) => { touch("email"); setAlt(v); }} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120}  style={{ minHeight: 42 }} />
           {mailBad ? <T size={12} color={c.danger}>{/\.edu$/i.test(mail) ? "use a personal email · your school one shuts off" : "that email doesn't look right yet"}</T> : null}
           <T size={12} color={c.muted2} asis>keep rally after you graduate. add a personal email before your school turns off your .edu one. only you see it.</T>
         </View>
