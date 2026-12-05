@@ -367,7 +367,8 @@ export default function Home() {
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               {b.grad ? <LinearGradient colors={b.grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
-              <Icon name={b.icon} size={17} color={b.ink} />
+              {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
+              <View><Icon name={b.icon} size={17} color={b.ink} /></View>
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
             </Pressable>
           ))}

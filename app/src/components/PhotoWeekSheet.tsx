@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { publicUrl } from "@/lib/supabase";
 import { Image, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
+import { LinearGradient } from "expo-linear-gradient";
 import { Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, uploadImage } from "@/lib/supabase";
@@ -96,32 +97,57 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
       st.refetch(); onClose(); onSent?.(pid);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  // where the week is: sending in (mon–thu), voting (fri–sun)
+  const day = new Date().getDay();
+  const stage = st.data?.voting || day === 5 || day === 6 || day === 0 ? 1 : 0;
+  const steps = [["send yours in", "by thursday"], ["everyone votes", "fri – sun"], ["winner goes up", "monday"]] as const;
+  const BH = Math.round(W * RATIO);
   return (
     <Sheet open={open} onClose={onClose}>
-      <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 31, lineHeight: 34, color: c.roseInk, transform: [{ rotate: "-2deg" }], alignSelf: "flex-start", marginTop: 2 }}>{uri ? "crop your photo" : "submit photo of the week"}</Text>
+      <Row gap={10} style={{ alignItems: "flex-end" }}>
+        <Text style={{ flex: 1, fontFamily: "Caveat_700Bold", fontSize: 31, lineHeight: 34, color: c.roseInk, transform: [{ rotate: "-2deg" }], marginTop: 2 }}>{uri ? "crop your photo" : "photo of the week"}</Text>
+        {st.data?.entered && !uri ? <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: c.blueTint, justifyContent: "center", marginBottom: 4 }}><T size={12} weight="black" color={c.blueInk}>you're in</T></View> : null}
+      </Row>
       {uri ? (
         <>
-          {Platform.OS === "web" ? <CropBox uri={uri} width={W} onChange={(r) => { rect.current = r; }} /> : <Image source={{ uri }} style={{ width: W, height: Math.round(W * RATIO), borderRadius: 18 }} />}
+          {Platform.OS === "web" ? <CropBox uri={uri} width={W} onChange={(r) => { rect.current = r; }} /> : <Image source={{ uri }} style={{ width: W, height: BH, borderRadius: 18 }} />}
           <T size={12.5} color={c.muted2} center>drag the frame to choose the banner · drag its corner to resize</T>
           <Pressable onPress={pick} style={{ alignSelf: "center", paddingVertical: 4 }}><T size={13} weight="bold" color={c.muted2}>pick a different photo</T></Pressable>
         </>
       ) : (
         <>
-          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>the best campus photo becomes rally's banner for the week. send yours in by thursday night; friday to sunday everyone picks between two at a time, and the winner goes up monday. make sure everyone in it is cool with it.</T>
-          {st.data?.entered ? <View style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.blueTint }}><T size={13} weight="bold" color={c.blueInk}>you're already in · adding another replaces it</T></View> : null}
-          <View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.line, gap: 2 }}>
-            <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 0.8, textTransform: "uppercase" }}>this week's theme</T>
-            <T size={18} weight="black">{theme || "anything on campus"}</T>
-            <T size={12.5} color={c.muted2}>taken this week · one per person</T>
-          </View>
-          <Pressable accessibilityLabel="Add a photo" onPress={pick} style={({ pressed }) => ({ height: 150, borderRadius: 18, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: pressed ? c.press : "transparent" })}>
-            <Icon name="camera" size={24} color={c.muted2} />
-            <T size={14} weight="bold" color={c.muted2}>tap to add a photo</T>
+          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>the best campus photo becomes everyone's home banner for a week.</T>
+          {/* the drop spot is the banner's own shape, so you can picture it up there */}
+          <Pressable accessibilityLabel="Add a photo" onPress={pick} style={({ pressed }) => ({ height: Math.min(BH, 210), borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 10, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <LinearGradient colors={[c.pinkTint, c.blueTint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+            <View style={{ position: "absolute", left: 8, right: 8, top: 8, bottom: 8, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line }} />
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}><Icon name="camera" size={22} color={c.ink} /></View>
+            <View style={{ alignItems: "center", gap: 1 }}>
+              <T size={15} weight="black">{st.data?.entered ? "swap in a different photo" : "add your photo"}</T>
+              <T size={12.5} color={c.muted2}>{theme ? `theme: ${theme}` : "anything on campus, taken this week"}</T>
+            </View>
           </Pressable>
+          {/* the week, in order, with where it is now */}
+          <Row gap={0} style={{ alignItems: "flex-start" }}>
+            {steps.map(([what, when], i) => (
+              <View key={what} style={{ flex: 1, gap: 6 }}>
+                <Row gap={0}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: i === stage ? c.rose : i < stage ? c.ink : c.grey1 }} />
+                  {i < 2 ? <View style={{ flex: 1, height: 2, marginHorizontal: 4, borderRadius: 1, backgroundColor: i < stage ? c.ink : c.grey1 }} /> : null}
+                </Row>
+                <View style={{ paddingRight: 6 }}>
+                  <T size={13} weight={i === stage ? "black" : "bold"} color={i === stage ? c.ink : c.muted2}>{what}</T>
+                  <T size={12} color={c.muted2}>{when}</T>
+                </View>
+              </View>
+            ))}
+          </Row>
+          <T size={12} color={c.muted2}>one photo each · a new one replaces yours · make sure everyone in it is cool with it</T>
         </>
       )}
-      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: uri ? c.ink : c.soft, opacity: pressed || busy ? 0.9 : 1 })}>
-        <T size={15} weight="bold" color={uri ? c.bg : c.faint}>{busy ? "sending…" : "submit for next week"}</T>
+      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: 25, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: uri ? "transparent" : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
+        {uri ? <LinearGradient colors={[c.pink, c.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
+        <T size={15} weight="bold" color={uri ? c.ink : c.faint}>{busy ? "sending…" : st.data?.voting ? "send it in for next week" : "send it in"}</T>
       </Pressable>
     </Sheet>
   );
