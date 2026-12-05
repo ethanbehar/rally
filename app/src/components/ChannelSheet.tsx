@@ -3,7 +3,7 @@
 // rename it, move it up or down, into another category, or delete it.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -11,6 +11,7 @@ import * as layout from "@/lib/channelLayout";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
+import { ReorderSheet } from "./ReorderSheet";
 import { Icon } from "./Icon";
 import { Avatar, Button, Field, T, useToast } from "./ui";
 
@@ -38,6 +39,9 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
   const [name, setName] = useState("");
   const [newCat, setNewCat] = useState("");
   const [sure, setSure] = useState(false);
+  const [reorder, setReorder] = useState(false);
+  // the org to reorder, kept after this sheet closes (the reorder list opens once it has)
+  const reorderOrg = useRef<string | null>(null); if (ch?.org_id) reorderOrg.current = ch.org_id;
   useEffect(() => { if (!ch) { setMode(null); setSure(false); setNewCat(""); } }, [ch]);
   const done = () => { qc.invalidateQueries({ queryKey: ["threads"] }); if (ch?.org_id) qc.invalidateQueries({ queryKey: ["org", ch.org_id] }); };
   const act = (fn: () => Promise<unknown>, msg?: string) => async () => { try { await fn(); done(); if (msg) toast(msg); } catch (e) { toast(friendlyError(e)); } };
@@ -68,8 +72,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
     ],
     ...(officer && o ? [[
       { label: "rename channel", icon: "edit", keepOpen: true, onPress: () => { setName(nm); setMode("rename"); } },
-      { label: "move up", icon: "chevron", onPress: act(() => layout.nudgeChannel(o.id, ch.id, -1)) },
-      { label: "move down", icon: "chevron", onPress: act(() => layout.nudgeChannel(o.id, ch.id, 1)) },
+      { label: "reorder channels", icon: "list", onPress: () => setReorder(true) },
       { label: "move to a category", icon: "folder", keepOpen: true, right: ch.category ?? "", onPress: () => setMode("move") },
     ] as HoldItem[], ...(nm !== "general" ? [[
       { label: sure ? "tap again to delete it for everyone" : "delete channel", icon: "trash", danger: true, keepOpen: !sure, onPress: sure ? act(async () => { await api.deleteOrgChannel(ch.id); if (onPins && router.canGoBack()) router.back(); }, "channel deleted") : () => setSure(true) },
@@ -78,6 +81,8 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
 
   const pic = o ? <Avatar name={o.name} path={o.logo_path} size={44} square bg={o.color} /> : <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={22} color={c.muted2}>#</T></View>;
   return (
+    <>
+    <ReorderSheet orgId={reorder ? reorderOrg.current : null} open={reorder} onClose={() => setReorder(false)} />
     <HoldSheet open={!!ch} onClose={onClose} pic={pic} title={(ch?.forum ? "" : "#") + nm} sub={o ? `${o.name}${ch?.officers_only ? " · officers only" : ""}` : undefined} groups={groups}>
       {mode === "rename" ? (
         <View style={{ gap: 10 }}>
@@ -102,5 +107,6 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
         </View>
       ) : null}
     </HoldSheet>
+    </>
   );
 }

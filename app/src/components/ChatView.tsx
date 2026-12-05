@@ -650,7 +650,7 @@ function Linked({ text, people = [], myId, onPerson }: { text: string; people?: 
         if (at) {
           const who = people.find((x) => x.id === at[1]);
           const me = at[1] === myId;
-          return <T key={i} size={15} weight="bold" asis color={me ? c.roseInk : c.blueInk} style={{ backgroundColor: me ? c.pink : c.blue, borderRadius: 4, paddingHorizontal: 2 }} onPress={who && !me && onPerson ? () => onPerson(who) : undefined}>@{(who?.full_name ?? "someone").split(" ")[0]}</T>;
+          return <T key={i} size={15} weight="bold" asis color={me ? c.pinkInk : c.blueInk} style={{ backgroundColor: me ? c.pink : c.blue, borderRadius: 4, paddingHorizontal: 2 }} onPress={who && !me && onPerson ? () => onPerson(who) : undefined}>@{(who?.full_name ?? "someone").split(" ")[0]}</T>;
         }
         return /^https?:\/\//.test(p)
           ? <T key={i} size={15} asis color={c.blueInk} style={{ textDecorationLine: "underline" }} onPress={() => Linking.openURL(p.replace(/[),.!?]+$/, ""))}>{p}</T>

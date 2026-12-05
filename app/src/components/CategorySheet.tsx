@@ -2,13 +2,14 @@
 // and for officers add a channel or a category, rename it, move it up or down, or remove it (its channels stay,
 // moving up to the top group).
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import * as layout from "@/lib/channelLayout";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
+import { ReorderSheet } from "./ReorderSheet";
 import { Icon } from "./Icon";
 import { Avatar, Button, Field, Row, T, useToast } from "./ui";
 
@@ -29,6 +30,8 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
   const [forum, setForum] = useState(false);
   const [locked, setLocked] = useState(false);
   const [sure, setSure] = useState(false);
+  const [reorder, setReorder] = useState(false);
+  const reorderOrg = useRef<string | null>(null); if (org) reorderOrg.current = org.id;
   useEffect(() => { if (!open) { setMode(null); setText(""); setForum(false); setLocked(false); setSure(false); } }, [open]);
   const done = () => { qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["myOrgs"] }); if (org) qc.invalidateQueries({ queryKey: ["org", org.id] }); };
   const act = (fn: () => Promise<unknown>, msg?: string) => async () => { try { await fn(); done(); if (msg) toast(msg); } catch (e) { toast(friendlyError(e)); } };
@@ -41,10 +44,9 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
     ...(officer ? [[
       { label: "add a channel here", icon: "plus", keepOpen: true, onPress: () => setMode("channel") },
       ...(top ? [{ label: "add a category", icon: "folder", keepOpen: true, onPress: () => setMode("category") } as HoldItem] : []),
+      { label: "reorder channels", icon: "list", onPress: () => setReorder(true) },
       ...(cat ? [
         { label: "rename category", icon: "edit", keepOpen: true, onPress: () => { setText(cat); setMode("rename"); } },
-        { label: "move up", icon: "chevron", onPress: act(() => layout.nudgeCategory(org.id, cat, -1)) },
-        { label: "move down", icon: "chevron", onPress: act(() => layout.nudgeCategory(org.id, cat, 1)) },
       ] as HoldItem[] : []),
     ] as HoldItem[], ...(cat ? [[
       { label: sure ? "tap again: its channels move up top" : "delete category", icon: "trash", danger: true, keepOpen: !sure, onPress: sure ? act(() => layout.removeCategory(org.id, cat), "category removed") : () => setSure(true) },
@@ -56,6 +58,8 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
     </Pressable>
   );
   return (
+    <>
+    <ReorderSheet orgId={reorder ? reorderOrg.current : null} open={reorder} onClose={() => setReorder(false)} />
     <HoldSheet open={open} onClose={onClose} title={top ? "channels" : cat ?? ""} sub={`${org?.name ?? ""} · ${channels.length} channel${channels.length === 1 ? "" : "s"}`}
       pic={org ? <Avatar name={org.name} path={org.logo_path} size={44} square bg={org.color} /> : null} groups={groups}>
       {mode === "rename" ? (
@@ -81,5 +85,6 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
         </View>
       ) : null}
     </HoldSheet>
+    </>
   );
 }

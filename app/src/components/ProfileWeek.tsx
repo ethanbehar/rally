@@ -148,7 +148,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
             <Pressable key={i} accessibilityLabel={d.toDateString()} onPress={() => setDay(d)} style={{ flex: 1, alignItems: "center", gap: 4 }}>
               <T size={10} weight="black" color={c.roseInk} style={{ height: 12, lineHeight: 12 }}>{d.getDate() === 1 ? d.toLocaleDateString("en", { month: "short" }) : ""}</T>
               <T size={11} weight="black" color={c.muted}>{d.toLocaleDateString("en", { weekday: "narrow" })}</T>
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: on ? c.ink : isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={16} weight="black" color={on ? c.bg : isToday ? c.roseInk : c.ink}>{d.getDate()}</T></View>
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: on ? c.ink : isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={16} weight="black" color={on ? c.bg : isToday ? c.pinkInk : c.ink}>{d.getDate()}</T></View>
               <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: busy ? c.rose : "transparent" }} />
             </Pressable>
           );

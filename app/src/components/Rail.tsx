@@ -8,7 +8,7 @@ import { Animated, Easing, Modal, Platform, Pressable, Share, View, useWindowDim
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, T } from "@/components/ui";
 import * as api from "@/lib/api";
-import { tap } from "@/lib/haptics";
+import { tap, thump } from "@/lib/haptics";
 import { fonts, useColors } from "@/lib/theme";
 
 const STEP = 58;
@@ -34,12 +34,12 @@ function Count({ n, dot }: { n: number; dot?: boolean }) {
 }
 
 /** One plain item (messages, class, home). */
-export function RailItem({ on, n, onPress, label, children, round }: { on: boolean; n: number; onPress: () => void; label: string; children: ReactNode; round?: boolean }) {
+export function RailItem({ on, n, onPress, onHold, label, children, round }: { on: boolean; n: number; onPress: () => void; onHold?: () => void; label: string; children: ReactNode; round?: boolean }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
   return (
     // the squish starts the instant a finger lands (touch), not when the press is recognized
-    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onTouchStart={() => to(0.86)} onTouchEnd={() => to(1, 14)} onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { tap(); onPress(); }} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onTouchStart={() => to(0.86)} onTouchEnd={() => to(1, 14)} onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { tap(); onPress(); }} onLongPress={onHold ? () => { thump(); onHold(); } : undefined} delayLongPress={320} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       <Pill on={on} dot={!!n} />
       <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
         <View style={{ width: 50, height: 50, borderRadius: round ? 25 : 14, ...RAIL_SHADOW }}>{children}</View>

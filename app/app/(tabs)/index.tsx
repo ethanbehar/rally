@@ -330,7 +330,7 @@ export default function Home() {
         {/* the little pink and blue bar that sits on the photo just above the card */}
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -20, alignItems: "center" }}>
           <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", shadowColor: "#140e0a", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
-            <View style={{ flex: 1, backgroundColor: "#f6b3bc" }} /><View style={{ flex: 1, backgroundColor: "#8fdcec" }} />
+            <View style={{ flex: 1, backgroundColor: c.rose }} /><View style={{ flex: 1, backgroundColor: "#8fdcec" }} />
           </View>
         </View>
         {me.data?.incoming ? (
