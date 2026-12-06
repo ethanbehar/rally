@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Avatar, Loading, Screen, T, useToast } from "@/components/ui";
 import { useDailyDrop } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -18,11 +19,13 @@ export default function Drop() {
   const [text, setText] = useState("");
   const post = async (body: string) => { try { await api.answerDrop(body); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
   const d = drop.data;
+  const [past, setPast] = useState(false);
+  const friendsToday = ((d?.friends ?? []).filter((f) => f.user)) as DropFriend[];
   return (
     <Screen title="daily drop">
       {!d ? <Loading /> : (
-        <View style={{ padding: 18, borderRadius: 22, backgroundColor: c.lav, gap: 12 }}>
-          <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>today</T>
+        <View style={{ padding: 18, borderRadius: 18, backgroundColor: c.butter, gap: 12 }}>
+          <T size={13} weight="display" color={c.butterInk}>today</T>
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
           {d.mine && d.kind === "pick" && d.options ? (
             // the tally: both sides with the whole campus's share, and which friends went where
@@ -91,26 +94,35 @@ export default function Drop() {
           )}
         </View>
       )}
-      {d?.mine ? (
-        <View style={{ gap: 10 }}>
-          <T size={13} weight="bold" color={c.muted2}>friends · {d.friends.length}</T>
-          {d.friends.filter((f) => f.user).map((f) => (
-            <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-              <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={36} />
-              <View style={{ flex: 1, padding: 11, borderRadius: 14, borderTopLeftRadius: 5, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={13} weight="bold" asis>{f.user.full_name}</T><T size={14.5} asis>{f.body}</T></View>
-            </Pressable>
-          ))}
-          {!d.friends.length ? <T size={14} color={c.muted2}>you're first today · answers show up here as friends post</T> : null}
+      {/* today first: what your friends said (blurred until you answer) */}
+      {d ? (
+        <View style={{ gap: 6 }}>
+          <T size={13} weight="bold" color={c.muted2} asis>{friendsToday.length ? `${answeredLine(friendsToday)}${d.mine ? "" : " · answer to read theirs"}` : "your friends today"}</T>
+          {d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : undefined} />}
+          {d.mine && friendsToday.length ? (
+            <View style={{ gap: 14, marginTop: 6 }}>
+              {friendsToday.map((f, i) => (
+                <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+                  <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={34} />
+                  <View style={{ flex: 1, padding: 11, borderRadius: 14, borderTopLeftRadius: 5, backgroundColor: [c.pinkLight, c.blue, c.sage, c.lav, c.tan][i % 5] }}><T size={13} weight="black" asis>{f.user.full_name}</T><T size={15} asis>{f.body}</T></View>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
         </View>
-      ) : d ? <T size={13.5} color={c.muted2}>answers stay hidden until you post yours</T> : null}
-      <T size={13} weight="bold" color={c.muted2} style={{ marginTop: 6 }}>this week</T>
-      {(week.data ?? []).map((w) => (
+      ) : null}
+      {/* the days before, folded away */}
+      <Pressable onPress={() => setPast(!past)} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, height: 34 }}>
+        <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>earlier this week{(week.data ?? []).length ? ` · ${(week.data ?? []).length}` : ""}</T>
+        <View style={{ transform: [{ rotate: past ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted2} /></View>
+      </Pressable>
+      {past ? (week.data ?? []).map((w) => (
         <View key={w.day} style={{ padding: 12, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 3 }}>
           <T size={11.5} weight="bold" color={c.faint}>{new Date(w.date).toLocaleDateString("en", { weekday: "long" }).toLowerCase()}{w.others ? ` · ${w.others} friend${w.others > 1 ? "s" : ""} answered` : ""}</T>
           <T size={15} weight="bold" asis>{w.prompt}</T>
           <T size={14} color={w.mine ? c.ink : c.muted2} asis>{w.mine ?? "you skipped this one"}</T>
         </View>
-      ))}
+      )) : null}
     </Screen>
   );
 }

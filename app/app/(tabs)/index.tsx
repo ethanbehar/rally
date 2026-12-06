@@ -16,6 +16,7 @@ import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwVoteCard } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally } from "@/components/FeedCards";
+import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
@@ -151,59 +152,34 @@ export default function Home() {
   const postDrop = async (body: string) => { try { await api.answerDrop(body); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
   const dropCard = drop.data ? (() => {
     const d = drop.data!;
-    const who = d.friends.filter((f) => f.user);
-    const names = who.slice(0, 2).map((f) => f.user.full_name.split(" ")[0]);
-    const said = !who.length ? "be the first of your friends to answer" : who.length === 1 ? `${names[0]} answered` : who.length === 2 ? `${names[0]} and ${names[1]} answered` : `${names[0]}, ${names[1]} and ${who.length - 2} more answered`;
+    const who = d.friends.filter((f) => f.user) as DropFriend[];
+    const me_ = me.data;
+    const mineNote: DropFriend | null = d.mine && me_ ? { user_id: me_.id, body: d.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null;
     return (
-      <View style={{ borderRadius: 20, overflow: "hidden", backgroundColor: c.lav }}>
-        <LinearGradient pointerEvents="none" colors={[c.lav, c.pinkLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} />
-        <View pointerEvents="none" style={{ position: "absolute", right: 12, top: -30, opacity: 0.5 }}><T size={120} weight="display" color="#fffdf6" style={{ lineHeight: 140 }}>"</T></View>
-        <View style={{ padding: 16, gap: 12 }}>
-          {/* the question and the label open the drop page; answering happens right here */}
-          <Pressable onPress={() => router.push("/drop")} style={{ gap: 10 }}>
-            <Row gap={8}>
-              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.7)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="chat" size={11} color={c.ink} /><T size={11.5} weight="black">daily drop</T></View>
-              <T size={11.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>new one in {hoursLeft}h</T>
-              <Icon name="chevron" size={12} color={c.muted2} />
+      // a sticky note taped to the feed, the goose peeking over the top
+      <View style={{ marginTop: 14 }}>
+        <View style={{ borderRadius: 18, backgroundColor: c.butter, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, gap: 10 }}>
+          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
+            <Row gap={6}>
+              <T size={13} weight="display" color={c.butterInk}>daily drop</T>
+              <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.6 }}>new one in {hoursLeft}h</T>
             </Row>
-            <T size={21} weight="display" asis style={{ lineHeight: 25 }}>{d.prompt}</T>
+            <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
           </Pressable>
+          <DropNotesRow friends={who} hidden={!d.mine} mine={mineNote} />
           {d.mine ? (
-            <View style={{ gap: 8 }}>
-              <Row gap={8} style={{ alignItems: "flex-start" }}>
-                <View style={{ height: 22, paddingHorizontal: 7, borderRadius: 8, backgroundColor: c.ink, justifyContent: "center" }}><T size={11} weight="black" color={c.bg}>you</T></View>
-                <T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}>{d.mine}</T>
-              </Row>
-              {who.slice(0, 3).map((f) => (
-                <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)}><Row gap={8} style={{ alignItems: "flex-start" }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /><T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}><T size={14.5} weight="bold" asis>{f.user.full_name.split(" ")[0]} </T>{f.body}</T></Row></Pressable>
-              ))}
-              <Pressable onPress={() => router.push("/drop")}><T size={12.5} weight="bold" color={c.muted2}>{!who.length ? "friends' answers land here as they come in" : who.length > 3 ? `see all ${who.length + 1} answers ›` : "see everyone's ›"}</T></Pressable>
-            </View>
+            <Pressable onPress={() => router.push("/drop")} hitSlop={6}><T size={13} weight="bold" color={c.butterInk} asis>{who.length ? `${answeredLine(who)} · see all ›` : "see the campus answers ›"}</T></Pressable>
           ) : (
             <>
-              {/* who's already answered: faces and names, with their answers blurred until you post yours */}
-              {who.length ? (
-                <View style={{ gap: 8 }}>
-                  <Row gap={8}>
-                    <View style={{ flexDirection: "row" }}>{who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 13, borderWidth: 2, borderColor: c.lav }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
-                    <T size={13} weight="bold" asis style={{ flex: 1 }}>{said}</T>
-                  </Row>
-                  {who.slice(0, 2).map((f) => (
-                    <Row key={f.user_id} gap={8}>
-                      <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} />
-                      <View style={{ flex: 1, ...(Platform.OS === "web" ? ({ filter: "blur(5px)", userSelect: "none" } as object) : { opacity: 0.15 }) }}><T size={14.5} asis lines={1}>{f.body}</T></View>
-                    </Row>
-                  ))}
-                </View>
-              ) : <T size={13} weight="bold" color={c.muted2}>{said}</T>}
+              {who.length ? <T size={13} weight="bold" color={c.butterInk} asis>{answeredLine(who)}. answer to read theirs</T> : null}
               {d.kind === "pick" && d.options ? (
-                <Row gap={8}>{d.options.map((o, i) => <Pressable key={o} onPress={() => postDrop(o)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 14, backgroundColor: i ? c.blue : c.pink, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={15} weight="black" asis center lines={2}>{o}</T></Pressable>)}</Row>
+                <Row gap={8}>{d.options.map((o, i) => <Pressable key={o} onPress={() => postDrop(o)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 14, backgroundColor: i ? c.blue : c.pinkLight, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={15} weight="black" asis center lines={2}>{o}</T></Pressable>)}</Row>
               ) : d.kind === "scale" ? (
                 <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
               ) : (
                 // type right here, in the same rounded box as on the drop page
-                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: 14, backgroundColor: c.card, paddingLeft: 14, paddingRight: 4, shadowColor: "#140e0a", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
-                  <TextInput value={dropText} onChangeText={setDropText} placeholder="answer to see your friends'" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: 14, backgroundColor: c.card, paddingLeft: 14, paddingRight: 4 }}>
+                  <TextInput value={dropText} onChangeText={setDropText} placeholder="your answer" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
                   <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: dropText.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
                   </Pressable>
@@ -212,6 +188,9 @@ export default function Home() {
             </>
           )}
         </View>
+        {/* tape, and the goose looking over the edge */}
+        <View pointerEvents="none" style={{ position: "absolute", top: -7, left: "50%", marginLeft: -38, width: 76, height: 20, borderRadius: 2, backgroundColor: "rgba(255,213,216,0.75)", transform: [{ rotate: "-3deg" }] }} />
+        <Image source={require("../../assets/goose.png")} pointerEvents="none" style={{ position: "absolute", top: -22, right: 16, width: 50 * (400 / 388), height: 50 }} contentFit="contain" />
       </View>
     );
   })() : null;
