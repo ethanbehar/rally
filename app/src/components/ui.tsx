@@ -525,9 +525,10 @@ function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
 export function stretchUp(_y: Animated.Value, _h: number) {
   return {};
 }
-export function BannerBack({ y, h, children, always }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean; pin?: boolean }) {
-  // one banner, behind the page and outside its scroll. scrolling up carries it away with the page; pulling down past
-  // the top leaves it exactly where it is while the page slides over it. nothing zooms or stretches.
+export function BannerBack({ y, h, children, pin }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean; pin?: boolean }) {
+  // one banner, behind the page and outside its scroll. pinned, it never moves: the page slides up over it. otherwise
+  // scrolling up carries it away with the page, and pulling down past the top leaves it where it is
+  if (pin) return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden" }}>{children}</View>;
   return (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
       transform: [{ translateY: y.interpolate({ inputRange: [0, 2000], outputRange: [0, -2000], extrapolateLeft: "clamp" }) }] }}>{children}</Animated.View>

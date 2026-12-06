@@ -177,13 +177,13 @@ export default function You() {
       <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{head(false)}</Animated.View>
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{head(true)}</Animated.View>
     </View>
-    {/* the same banner as your profile card, behind the page (see BannerBack's pin): it scrolls away with the page and
-        holds still when the page is pulled down */}
-    <BannerBack y={pageY} h={HEAD_H + 96} pin>
-      <Banner source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
-      <LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 0.92]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-    </BannerBack>
     <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
+      {/* the banner is part of the page, so it scrolls away with it on the browser's own scrolling, no catching up
+          frame by frame (that was what kept stopping the page's fling on iphones) */}
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: HEAD_H + 96 }}>
+        <Banner source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+      <LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.45, 0.92]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      </View>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* your balance, in the same light raised strip as the campus search bar */}
         <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>

@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn, useToast, stretchUp, BannerBack } from "@/components/ui";
 import { useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
 import { when } from "@/lib/format";
@@ -239,6 +239,10 @@ export default function Campus() {
     { title: "orgs to check out", items: (orgs.data ?? []).filter((o: any) => o.listed !== false).slice(0, 4).map(orgRow) },
   ];
   const results = (t: string): SearchSection[] => [
+    // the smaller pages: found by searching for them rather than a row of links nobody taps
+    { title: "pages", items: (([["study spots", "/study", "cap"], ["hours on campus", "#hours", "clock"], ["opportunities", "/opportunities", "star"], ["find people", "#people", "people"], ["move-out swap", "/market?kind=item", "box"], ["start an org", "/org/new", "plus"], ["campus guide", "/guide", "map"]] as const)
+      .filter(([l]) => l.includes(t.trim().toLowerCase()) || t.trim().length > 2 && l.split(" ").some((w) => w.startsWith(t.trim().toLowerCase())))
+      .map(([l, to, icon]) => ({ key: "p" + l, title: l, sub: "", icon: icon as IconName, onPress: () => (to === "#hours" ? setHoursOpen(true) : to === "#people" ? setSeg("people") : router.push(to as never)) }))) },
     { title: "interests", items: searchInterests(t).slice(0, 3).map((x) => ({ key: "i" + x, title: x, sub: "people into it, and its board", icon: "star" as const, onPress: () => router.push(`/interest/${encodeURIComponent(x)}` as never) })) },
     { title: "events", items: upcoming.filter((e: any) => has(t, e.title, e.location_name, e.org?.name)).slice(0, 6).map(evRow) },
     { title: "orgs", items: (orgs.data ?? []).filter((o: any) => has(t, o.name, o.category, o.tagline)).slice(0, 6).map(orgRow) },
@@ -489,14 +493,6 @@ export default function Campus() {
                 </View>
               ); }} /></View>
           </Row></Appear>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4, marginBottom: 8 }}>
-            <T size={12.5} weight="bold" color={c.muted2}>also</T>
-            {([["study spots", "/study"], ["hours on campus", "#hours"], ["opportunities", "/opportunities"], ["find people", "#people"], ["move-out swap", "/market?kind=item"], ["start an org", "/org/new"], ["campus guide", "/guide"]] as const).map(([l, to]) => (
-              <Pressable key={l} onPress={() => (to === "#hours" ? setHoursOpen(true) : to === "#people" ? setSeg("people") : router.push(to as never))} style={{ height: 30, paddingHorizontal: 11, borderRadius: 9, backgroundColor: c.soft, justifyContent: "center" }}>
-                <T size={12.5} weight="bold">{l}</T>
-              </Pressable>
-            ))}
-          </View>
           </View>
         </ScrollView>
         </Animated.View>
