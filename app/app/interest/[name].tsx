@@ -2,6 +2,7 @@
 // post to ("anyone want to lift mornings?"). Nothing to join: picking the interest on your profile is what puts
 // its board posts in your feed.
 import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { Avatar, Loading, Row, Screen, T, useToast } from "@/components/ui";
 import { useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { matchInterests } from "@/lib/interests";
-import { friendlyError, publicUrl } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors } from "@/lib/theme";
 
 const ago = (iso: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
@@ -29,6 +30,7 @@ export default function InterestPage() {
   const orgs = useOrgs();
   const events = useQuery({ queryKey: ["upcomingLite"], queryFn: api.upcomingLite, staleTime: 5 * 60_000 });
   const [draft, setDraft] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState<boolean | null>(null);
   const on = mine ?? page.data?.mine ?? false;
@@ -43,11 +45,12 @@ export default function InterestPage() {
     catch (e) { setMine(!next); toast(friendlyError(e)); }
   };
   const post = async () => {
-    const t = draft.trim(); if (!t) return;
+    const t = draft.trim(); if (!t && !photo) return;
+    const bad = await api.textProblem(t.split("\n")[0], t).catch(() => null); if (bad) { toast(bad); return; }
     // the first line is the headline, the rest is the post
     const [first, ...rest] = t.split("\n");
     setBusy(true);
-    try { const r = await api.postToInterest(name, first.slice(0, 120), [first.length > 120 ? first.slice(120) : "", ...rest].join("\n").trim()); setDraft(""); await posts.refetch(); toast("posted"); }
+    try { const img = photo ? await uploadImage("media", photo, "posts") : null; await api.postToInterest(name, first.slice(0, 120), [first.length > 120 ? first.slice(120) : "", ...rest].join("\n").trim(), img); setDraft(""); setPhoto(null); await posts.refetch(); toast("posted"); }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
@@ -106,10 +109,18 @@ export default function InterestPage() {
         {head("board")}
         <View style={{ padding: 12, gap: 10, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
           <TextInput value={draft} onChangeText={setDraft} multiline maxLength={1200} placeholder={`ask or post something about ${name}`} placeholderTextColor={c.muted2} style={{ minHeight: 44, fontSize: 15, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
-          <Row>
+          {photo ? (
+            <View style={{ alignSelf: "flex-start" }}>
+              <Image source={{ uri: photo }} style={{ width: 96, height: 96, borderRadius: 12 }} contentFit="cover" />
+              <Pressable accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.6)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color="#fffdf6" stroke={2.6} /></Pressable>
+            </View>
+          ) : null}
+          <Row gap={8}>
+            {/* a photo with it, like posting from home */}
+            <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
             <T size={11.5} color={c.muted2} style={{ flex: 1 }}>anyone at your school can see and reply</T>
-            <Pressable disabled={!draft.trim() || busy} onPress={post} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: 12, justifyContent: "center", backgroundColor: draft.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
-              <T size={13.5} weight="bold" color={draft.trim() ? c.bg : c.muted2}>{busy ? "posting…" : "post"}</T>
+            <Pressable disabled={(!draft.trim() && !photo) || busy} onPress={post} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: 12, justifyContent: "center", backgroundColor: draft.trim() || photo ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
+              <T size={13.5} weight="bold" color={draft.trim() || photo ? c.bg : c.muted2}>{busy ? "posting…" : "post"}</T>
             </Pressable>
           </Row>
         </View>
@@ -126,6 +137,7 @@ export default function InterestPage() {
                 </Row>
                 {p.title ? <T size={15.5} weight="bold" asis>{p.title}</T> : null}
                 {p.body ? <T size={13.5} color={c.muted2} asis lines={2}>{p.body}</T> : null}
+                {p.image_paths?.[0] ? <Image source={{ uri: publicUrl("media", p.image_paths[0])! }} style={{ height: 160, borderRadius: 12 }} contentFit="cover" /> : null}
                 <Row gap={5}><Icon name="chat" size={12} color={c.muted} /><T size={12} weight="bold" color={c.muted}>{p.replies ? `${p.replies} ${p.replies === 1 ? "reply" : "replies"}` : "reply"}</T></Row>
               </Pressable>
             ))}

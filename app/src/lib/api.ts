@@ -1536,10 +1536,10 @@ export async function interestPosts(name: string) {
   }
   return rows;
 }
-export async function postToInterest(interest: string, title: string, body: string) {
+export async function postToInterest(interest: string, title: string, body: string, image?: string | null) {
   const me_ = await uid();
   const p = check(await supabase.from("profiles").select("school_id").eq("id", me_).single()) as { school_id: string };
-  return check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, kind: "text", title: title.trim() || null, body: body.trim() || null, interest }).select("id").single()) as { id: string };
+  return check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, kind: "text", title: title.trim() || null, body: body.trim() || null, interest, image_paths: image ? [image] : [] }).select("id").single()) as { id: string };
 }
 /** Add an interest to yours, or take it off. */
 export async function toggleInterest(name: string, on: boolean) {

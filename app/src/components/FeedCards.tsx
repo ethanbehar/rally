@@ -26,7 +26,7 @@ import { maybeAskNotify } from "./NotifyPrompt";
 import { MapWindow } from "./MiniMap";
 import { placed } from "@/lib/places";
 
-function Author({ name, path, square, verified, sub, onPress, right }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
+function Author({ name, path, square, verified, sub, onPress, right, end }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
   const c = useColors();
   return (
     <Row gap={7}>
@@ -39,6 +39,7 @@ function Author({ name, path, square, verified, sub, onPress, right }: { name: s
         </Row>
         {sub ? <T size={12} weight="semi" color={c.muted2}>{sub}</T> : null}
       </View>
+      {end}
     </Row>
   );
 }
@@ -440,7 +441,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
     </Card>
   );
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }))}>
+    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }))}>
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
@@ -455,18 +456,18 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
         </View>
       ) : img ? <Cover path={img} h={180} /> : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"}
-        onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} />
+        onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))}
+        end={post.interest ? (
+          // a post from an interest's board: which one, top right, and it goes there
+          <Pressable accessibilityLabel={`Open ${post.interest}`} hitSlop={6} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 26, paddingLeft: 10, paddingRight: 7, borderRadius: 9, backgroundColor: c.soft }}>
+            <T size={12} weight="bold" color={c.muted2}>in {post.interest}</T><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} />
+          </Pressable>
+        ) : undefined} />
       {/* news says what kind, as a small tag like the interest one (no banner of its own) */}
       {isNews ? (
         <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.pinkTint, marginTop: -4 }}>
           <Icon name="megaphone" size={11} color={c.roseInk} /><T size={12} weight="bold" color={c.roseInk}>{post.news_cat ? newsCatLabel(post.news_cat) : "news"}</T>
         </View>
-      ) : null}
-      {/* a post on an interest's board says which one, and opens it */}
-      {post.interest ? (
-        <Pressable accessibilityLabel={`Open ${post.interest}`} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginTop: -4 }}>
-          <Icon name="star" size={11} color={c.muted} /><T size={12} weight="bold" color={c.muted2}>in {post.interest}</T>
-        </Pressable>
       ) : null}
       {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
