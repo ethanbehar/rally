@@ -9,7 +9,7 @@ import { Platform, Pressable, ScrollView, Share, TextInput, View } from "react-n
 import { fonts, useColors } from "@/lib/theme";
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useMe, useOrg } from "@/hooks/data";
+import { useFriends, useMe, useOrg, useOrgLive } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
@@ -41,6 +41,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const qc = useQueryClient();
   const toast = useToast();
   const [about, setAbout] = useState(false);
+  const [people, setPeople] = useState(false);
+  const friends = useFriends();
+  const liveAll = useOrgLive();
+  const live = liveAll.data?.[orgId] ?? null;
   const findBox = useRef<TextInput>(null);
   const [folded, setFolded] = useState<string[]>([]);
   const foldKey = "rally.orgFold." + orgId;
@@ -116,7 +120,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <Icon name="chevron" size={13} color={c.muted2} stroke={2.6} />
         </Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2, paddingTop: 2 }}>
-          <Pressable accessibilityLabel={`${members.length} members`} onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6, height: 26, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+          <Pressable accessibilityLabel={`${members.length} members`} onPress={() => setPeople(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6, height: 26, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
             <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={18} />
             <T size={12.5} color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T>
           </Pressable>
@@ -133,6 +137,19 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ) : null}
         </View>
       </Pressable>
+      {/* an event on now or within the hour: right here at the top, whatever's folded below */}
+      {live ? (
+        <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: live.now ? c.pinkLight : c.pinkTint, borderWidth: 1, borderColor: live.now ? c.rose : c.dimPink, opacity: pressed && !swiping ? 0.85 : 1 })}>
+          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: live.now ? c.rose : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? "#fffdf6" : c.roseInk} /></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={12} weight="black" color={c.roseInk}>{live.now ? "happening now" : `starts ${when(live.event.starts_at)}`}</T>
+            <T size={14.5} weight="bold" asis lines={1}>{live.event.title}</T>
+            {live.event.location_name || live.going ? <T size={12} color={c.muted2} asis lines={1}>{[live.event.location_name, live.going ? `${live.going} going` : null].filter(Boolean).join(" · ")}</T> : null}
+          </View>
+          <Icon name="chevron" size={12} color={c.muted2} />
+        </Pressable>
+      ) : null}
       {/* search the org's chats, invite someone, see what's coming up: one slim row, like Discord's */}
       <Row gap={6} style={{ paddingHorizontal: 4, paddingTop: 10 }}>
         <Pressable onPress={() => findBox.current?.focus()} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, backgroundColor: pressed && !swiping ? c.press : c.soft, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10 })}>
@@ -204,6 +221,29 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}
       </Pressable>}
+      <Sheet open={people} onClose={() => setPeople(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>
+        {(() => {
+          const fids = new Set((friends.data ?? []).map((f: any) => f.id));
+          const known = members.filter((m) => m.user && fids.has(m.user.id));
+          const rest = members.filter((m) => m.user && !fids.has(m.user.id) && m.user.id !== me.data?.id)
+            .sort((a, b) => (a.role === "member" ? 1 : 0) - (b.role === "member" ? 1 : 0));
+          const row = (m: any) => (
+            <Pressable key={m.user.id} onPress={() => { setPeople(false); router.push(`/u/${m.user.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 4, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={36} />
+              <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.user.full_name}</T>
+              {m.role !== "member" || m.title ? <T size={12} weight="bold" color={c.muted2} asis>{(m.title || m.role).toLowerCase()}</T> : null}
+            </Pressable>
+          );
+          return (
+            <View style={{ gap: 4 }}>
+              {known.length ? <T size={13} weight="black" color={c.muted2}>people you know · {known.length}</T> : null}
+              {known.map(row)}
+              {rest.length ? <T size={13} weight="black" color={c.muted2} style={{ marginTop: known.length ? 10 : 0 }}>{known.length ? "everyone else" : "everyone"}</T> : null}
+              {rest.map(row)}
+            </View>
+          );
+        })()}
+      </Sheet>
       <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>

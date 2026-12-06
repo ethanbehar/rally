@@ -34,18 +34,12 @@ function Count({ n, dot }: { n: number; dot?: boolean }) {
   return <View style={{ position: "absolute", right: -4, bottom: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View>;
 }
 
+/** An event on now (filled) or starting within the hour (outlined): a small calendar on the org's corner. */
 function LiveMark({ now }: { now: boolean }) {
   const c = useColors();
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!now) return;
-    const a = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 1100, useNativeDriver: native }), Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: native })]));
-    a.start(); return () => a.stop();
-  }, [now, pulse]);
   return (
-    <View accessibilityLabel={now ? "Event happening now" : "Event starting soon"} style={{ position: "absolute", right: -3, top: -3, width: 14, height: 14, alignItems: "center", justifyContent: "center" }}>
-      {now ? <Animated.View style={{ position: "absolute", width: 14, height: 14, borderRadius: 7, backgroundColor: c.rose, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2] }) }] }} /> : null}
-      <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: now ? 2 : 3, borderColor: now ? c.warm : c.rose, backgroundColor: now ? c.rose : c.warm }} />
+    <View accessibilityLabel={now ? "Event happening now" : "Event starting soon"} style={{ position: "absolute", right: -5, top: -5, width: 20, height: 20, borderRadius: 7, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.warm, backgroundColor: now ? c.rose : c.bg }}>
+      <Icon name="cal" size={10} color={now ? "#fffdf6" : c.roseInk} stroke={2.6} />
     </View>
   );
 }
@@ -156,14 +150,15 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
   useEffect(() => { Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 30, bounciness: 10 }).start(); }, [lifted, s]);
   // hold: the org lifts (you can drag it to move it); keep holding still a moment longer and its menu opens right
   // there, under your finger, without having to let go. moving after that closes the menu and carries on the drag.
-  const g = useRef({ y0: 0, timer: 0 as any, menuTimer: 0 as any, held: false, moved: false, touch: false, used: false, menu: false });
+  const g = useRef({ y0: 0, x0: 0, timer: 0 as any, menuTimer: 0 as any, held: false, moved: false, touch: false, used: false, menu: false, far: false });
   const py = (e: any) => (e.nativeEvent.touches?.[0]?.pageY ?? e.nativeEvent.changedTouches?.[0]?.pageY ?? e.nativeEvent.pageY ?? 0) as number;
+  const px = (e: any) => (e.nativeEvent.touches?.[0]?.pageX ?? e.nativeEvent.changedTouches?.[0]?.pageX ?? e.nativeEvent.pageX ?? 0) as number;
   const where = () => box.current?.measureInWindow((x, y, w, h) => onMenu({ x: x + w, y, h }));
   const reset = () => { clearTimeout(g.current.timer); clearTimeout(g.current.menuTimer); g.current.held = false; g.current.moved = false; };
   return (
     <Animated.View style={{ zIndex: lifted ? 10 : 0, transform: [{ translateY: lifted ? dragY : sh }] }}
       onTouchStart={(e) => {
-        g.current = { y0: py(e), timer: 0, menuTimer: 0, held: false, moved: false, touch: true, used: false, menu: false };
+        g.current = { y0: py(e), x0: px(e), timer: 0, menuTimer: 0, held: false, moved: false, touch: true, used: false, menu: false, far: false };
         Animated.spring(s, { toValue: 0.9, useNativeDriver: false, speed: 40, bounciness: 0 }).start();
         g.current.timer = setTimeout(() => {
           g.current.held = true; g.current.used = true; tap(); onHold();
@@ -172,6 +167,7 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
       }}
       onTouchMove={(e) => {
         const dy = py(e) - g.current.y0;
+        if (Math.abs(dy) > 10 || Math.abs(px(e) - g.current.x0) > 10) g.current.far = true;
         if (!g.current.held) { if (Math.abs(dy) > 8) { clearTimeout(g.current.timer); Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 8 }).start(); } return; }
         // held: this finger is moving the org, not the page or the card behind it
         e.stopPropagation();
@@ -183,14 +179,19 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
         if (g.current.moved) onDrag(dy);
       }}
       onTouchEnd={(e) => {
-        const { held, moved, menu } = g.current; reset();
+        const { held, moved, menu, far } = g.current; reset();
         // held: no tap follows from this finger (lifting it over the menu's backdrop would otherwise close the menu)
         if (held) { e.stopPropagation(); (e as any).preventDefault?.(); if (moved) onDrop(true); else if (!menu) where(); }
-        else Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 12 }).start();
+        else {
+          Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 12 }).start();
+          // a plain tap opens the org from here: the press shrinks the icon, and a finger lifting near its edge
+          // would land outside it and the tap would be lost
+          if (!far) { g.current.used = true; tap(); onOpen(); }
+        }
       }}
       onTouchCancel={() => { const { held } = g.current; reset(); if (held) onDrop(false); else s.setValue(1); }}>
       <Pressable ref={box} accessibilityLabel={org.name} accessibilityHint="hold for options, or hold and drag to move" accessibilityState={{ selected: on }}
-        onPress={() => { if (g.current.used) return; tap(); onOpen(); }}
+        onPress={() => { if (g.current.used || g.current.touch) return; tap(); onOpen(); }}
         // a mouse (no touch): holding the button opens the menu
         onLongPress={() => { if (!g.current.touch) where(); }}
         onHoverIn={() => { g.current.touch = false; }}
@@ -202,7 +203,7 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
             <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
           </View>
           <Count n={n} dot={dot} />
-          {/* an event on now: a solid dot at the top corner. starting within the hour: a ring */}
+          {/* an event on now, or starting within the hour: a little calendar at the top corner */}
           {live ? <LiveMark now={live === "now"} /> : null}
         </Animated.View>
       </Pressable>
