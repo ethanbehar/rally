@@ -180,7 +180,10 @@ export const waitlistPeople = async (key: string) => (check(await supabase.rpc("
 export const launchSchool = async (a: { key: string; name: string; short: string; city?: string; lat?: number | null; lng?: number | null }): Promise<string> => check(await supabase.rpc("launch_school", { k: a.key, nm: a.name, short_: a.short, city_: a.city ?? null, la: a.lat ?? null, ln: a.lng ?? null })) as string;
 export type EduHit = { key: string; name: string; domains: string[]; open: boolean };
 export const eduSearch = async (q: string) => ((await supabase.rpc("edu_search", { q })).data ?? []) as EduHit[];
-export type SchoolSetup = { name: string; city: string | null; located: boolean; banner: boolean; pay_set: boolean; acct_label: string | null; sid_label: string | null; people: number; mods: number; orgs: number; places: number; hours: number; drop_custom: number };
+export type SchoolSetup = { id: string; short_name: string; closed: boolean; sample: boolean; domains: string[]; accounts: number; name: string; city: string | null; located: boolean; banner: boolean; pay_set: boolean; acct_label: string | null; sid_label: string | null; people: number; mods: number; orgs: number; places: number; hours: number; drop_custom: number };
+export const adminSchoolEdit = async (s: string, name: string, short: string, city: string) => check(await supabase.rpc("admin_school_edit", { s, nm: name, short_: short, city_: city }));
+export const adminSchoolClose = async (s: string, closed: boolean) => check(await supabase.rpc("admin_school_close", { s, closed }));
+export const adminSchoolDelete = async (s: string) => check(await supabase.rpc("admin_school_delete", { s }));
 export const schoolSetup = async () => ((await supabase.rpc("school_setup")).data ?? null) as SchoolSetup | null;
 /** Where a school is: looked up by its name (and town), so the map and "near campus" work from day one. */
 export async function findSchoolSpot(name: string, city?: string): Promise<{ lat: number; lng: number; city: string | null } | null> {

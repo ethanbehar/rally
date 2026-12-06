@@ -48,6 +48,8 @@ export default function Admin() {
   const [wlPick, setWlPick] = useState<api.WaitlistSchool | null>(null);
   const payQ = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay });
   const [eduOpen, setEduOpen] = useState(false);
+  const [schEdit, setSchEdit] = useState<{ name: string; short: string; city: string } | null>(null);
+  const [schDel, setSchDel] = useState(false);
   const [eduQ, setEduQ] = useState("");
   const edu = useQuery({ queryKey: ["eduSearch", eduQ.trim().toLowerCase()], queryFn: () => api.eduSearch(eduQ), enabled: eduOpen && eduQ.trim().length >= 2 });
   const setup = useQuery({ queryKey: ["schoolSetup"], queryFn: api.schoolSetup, enabled: role.data === "admin" && !previewMod });
@@ -173,7 +175,8 @@ export default function Admin() {
           const done = rows.filter((r) => r[0]).length;
           return (
             <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10, marginBottom: 10 }}>
-              <Row><T size={15} weight="black" asis style={{ flex: 1 }}>setting up {d.name}</T><T size={12.5} weight="bold" color={c.muted2}>{done} of {rows.length} · {d.people} {d.people === 1 ? "person" : "people"}</T></Row>
+              <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>{d.closed ? "closed · " : "setting up "}{d.name}</T><Button small kind="outline" label="edit" onPress={() => { setSchEdit({ name: d.name, short: d.short_name, city: d.city ?? "" }); setSchDel(false); }} /></Row>
+              <T size={12.5} weight="bold" color={c.muted2} asis style={{ marginTop: -6 }}>{done} of {rows.length} done · {d.people} {d.people === 1 ? "person" : "people"} · @{(d.domains ?? []).slice(0, 2).join(", @")}{d.closed ? " · not taking sign-ups" : ""}</T>
               {rows.map(([ok, title, sub, go]) => (
                 <Pressable key={title} disabled={!go} onPress={go ?? undefined} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                   <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ok ? c.ink : "transparent", borderWidth: ok ? 0 : 2, borderColor: c.grey2, alignItems: "center", justifyContent: "center" }}>{ok ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
@@ -332,6 +335,29 @@ export default function Admin() {
             ))}
           </>
         )}
+      </Sheet>
+      <Sheet open={!!schEdit} onClose={() => setSchEdit(null)} title="edit this school" sub={setup.data?.name}>
+        <Field label="full name" value={schEdit?.name ?? ""} onChangeText={(v) => setSchEdit(schEdit && { ...schEdit, name: v })} />
+        <Field label="short name" value={schEdit?.short ?? ""} onChangeText={(v) => setSchEdit(schEdit && { ...schEdit, short: v })} maxLength={20} />
+        <Field label="town" value={schEdit?.city ?? ""} onChangeText={(v) => setSchEdit(schEdit && { ...schEdit, city: v })} />
+        <Button label="save" disabled={!schEdit || schEdit.name.trim().length < 2 || schEdit.short.trim().length < 2} onPress={async () => {
+          try { await api.adminSchoolEdit(setup.data!.id, schEdit!.name, schEdit!.short, schEdit!.city); setSchEdit(null); setup.refetch(); qc.invalidateQueries({ queryKey: ["school"] }); qc.invalidateQueries({ queryKey: ["adminSchools"] }); toast("saved"); } catch (e) { toast(friendlyError(e)); }
+        }} />
+        {setup.data && !setup.data.sample ? (
+          <View style={{ gap: 8, marginTop: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.div }}>
+            {/* closing keeps everyone's accounts and everything in them; it only stops new sign-ups */}
+            <T size={12.5} color={c.muted2}>{setup.data.closed ? "this school is closed: nobody new can sign up, and the people already in keep everything." : "closing stops new sign-ups (new people go on the waitlist). everyone already in keeps their account and everything in it. you can reopen it any time."}</T>
+            <Button kind="outline" label={setup.data.closed ? "reopen to new sign-ups" : "close to new sign-ups"} onPress={async () => {
+              try { await api.adminSchoolClose(setup.data!.id, !setup.data!.closed); setup.refetch(); toast(setup.data!.closed ? "open again" : "closed to new sign-ups"); } catch (e) { toast(friendlyError(e)); }
+            }} />
+            {setup.data.accounts === 0 ? (
+              <Button kind="outline" label={schDel ? "tap again to delete it for good" : "delete this school (nobody has joined)"} onPress={async () => {
+                if (!schDel) { setSchDel(true); return; }
+                try { await api.adminSchoolDelete(setup.data!.id); setSchEdit(null); setSchDel(false); await qc.invalidateQueries(); toast("deleted"); } catch (e) { toast(friendlyError(e)); }
+              }} />
+            ) : <T size={12} color={c.muted2}>a school with people in it can't be deleted, only closed.</T>}
+          </View>
+        ) : null}
       </Sheet>
       <Sheet open={eduOpen} onClose={() => setEduOpen(false)} title="open a school" sub="find it by name or by its email ending">
         <Field value={eduQ} onChangeText={setEduQ} placeholder="new york university · or nyu.edu" autoCapitalize="none" autoFocus />

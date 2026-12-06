@@ -48,9 +48,18 @@ function LiveMark({ now }: { now: boolean }) {
 export function RailItem({ on, n, onPress, onHold, label, children, round }: { on: boolean; n: number; onPress: () => void; onHold?: () => void; label: string; children: ReactNode; round?: boolean }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
+  // a tap can arrive as the touch ending or as the press after it; either opens it, once
+  const t = useRef({ x: 0, y: 0, at: 0, far: false, held: false, last: 0 });
+  const pt = (e: any) => { const q = e.nativeEvent.touches?.[0] ?? e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent; return { x: (q?.pageX ?? 0) as number, y: (q?.pageY ?? 0) as number }; };
+  const fire = () => { const now = Date.now(); if (now - t.current.last < 700) return; t.current.last = now; tap(); onPress(); };
   return (
     // the squish starts the instant a finger lands (touch), not when the press is recognized
-    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} onTouchStart={() => to(0.86)} onTouchEnd={() => to(1, 14)} onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { tap(); onPress(); }} onLongPress={onHold ? () => { thump(); onHold(); } : undefined} delayLongPress={320} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+    <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }}
+      onTouchStart={(e) => { const q = pt(e); t.current = { ...t.current, x: q.x, y: q.y, at: Date.now(), far: false, held: false }; to(0.86); }}
+      onTouchMove={(e) => { const q = pt(e); if (Math.abs(q.x - t.current.x) > 10 || Math.abs(q.y - t.current.y) > 10) t.current.far = true; }}
+      onTouchEnd={() => { to(1, 14); if (!t.current.far && !t.current.held && Date.now() - t.current.at < 310) fire(); }}
+      onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { if (t.current.held) return; fire(); }}
+      onLongPress={onHold ? () => { t.current.held = true; thump(); onHold(); } : undefined} delayLongPress={320} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       <Pill on={on} dot={!!n} />
       <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
         <View style={{ width: 50, height: 50, borderRadius: round ? 25 : 14, ...RAIL_SHADOW }}>{children}</View>
@@ -155,6 +164,10 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
   const px = (e: any) => (e.nativeEvent.touches?.[0]?.pageX ?? e.nativeEvent.changedTouches?.[0]?.pageX ?? e.nativeEvent.pageX ?? 0) as number;
   const where = () => box.current?.measureInWindow((x, y, w, h) => onMenu({ x: x + w, y, h }));
   const reset = () => { clearTimeout(g.current.timer); clearTimeout(g.current.menuTimer); g.current.held = false; g.current.moved = false; };
+  // a tap opens the org. it can arrive as the touch ending or as the press that follows (some phones drop one
+  // or the other when a finger wobbles), so both lead here and the second within a moment is ignored
+  const opened = useRef(0);
+  const fire = () => { const now = Date.now(); if (now - opened.current < 700) return; opened.current = now; tap(); onOpen(); };
   return (
     <Animated.View style={{ zIndex: lifted ? 10 : 0, transform: [{ translateY: lifted ? dragY : sh }] }}
       onTouchStart={(e) => {
@@ -186,12 +199,12 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
           Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 12 }).start();
           // a plain tap opens the org from here: the press shrinks the icon, and a finger lifting near its edge
           // would land outside it and the tap would be lost
-          if (!far) { g.current.used = true; tap(); onOpen(); }
+          if (!far) fire();
         }
       }}
       onTouchCancel={() => { const { held } = g.current; reset(); if (held) onDrop(false); else s.setValue(1); }}>
       <Pressable ref={box} accessibilityLabel={org.name} accessibilityHint="hold for options, or hold and drag to move" accessibilityState={{ selected: on }}
-        onPress={() => { if (g.current.used || g.current.touch) return; tap(); onOpen(); }}
+        onPress={() => { if (g.current.used) return; fire(); }}
         // a mouse (no touch): holding the button opens the menu
         onLongPress={() => { if (!g.current.touch) where(); }}
         onHoverIn={() => { g.current.touch = false; }}
@@ -219,7 +232,7 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
   const [kept, setKept] = useState(menu);
   const pressedIn = useRef(false);
   useEffect(() => {
-    if (menu) { setKept(menu); up.setValue(0); Animated.spring(up, { toValue: 1, useNativeDriver: false, speed: 22, bounciness: 7 }).start(); }
+    if (menu) { pressedIn.current = false; setKept(menu); up.setValue(0); Animated.spring(up, { toValue: 1, useNativeDriver: false, speed: 22, bounciness: 7 }).start(); }
     else Animated.timing(up, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setKept(null));
   }, [menu, up]);
   if (!kept) return null;
@@ -235,7 +248,9 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       {/* closes on a fresh tap only: lifting the finger that opened the menu lands a tap here too, which mustn't count */}
-      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPressIn={() => { pressedIn.current = true; }} onPress={() => { if (pressedIn.current) onClose(); pressedIn.current = false; }} style={{ flex: 1 }} /></Animated.View>
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPressIn={() => { pressedIn.current = true; }} onPress={() => { if (pressedIn.current) onClose(); pressedIn.current = false; }}
+        // a finger landing anywhere off the menu (the org's own icon included) and lifting closes it, whether or not the press comes through
+        onTouchStart={() => { pressedIn.current = true; }} onTouchEnd={() => { if (pressedIn.current) { pressedIn.current = false; onClose(); } }} style={{ flex: 1 }} /></Animated.View>
       <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <Pressable onPress={() => { onClose(); onOpen(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, marginBottom: 4 }}>
           <Avatar name={o.name} path={o.logo_path} id={o.id} size={26} bg={o.color} square />
