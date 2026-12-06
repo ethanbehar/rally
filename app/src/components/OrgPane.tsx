@@ -96,7 +96,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {head("events", "coming up", [{ label: "see every event", icon: "cal", onPress: () => router.push(`/org/${o.id}`) }])}
           {folded.includes("events") ? null : events.slice(0, 3).map((e) => (
             <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} delayLongPress={300} onLongPress={() => setHold({ title: e.title, sub: when(e.starts_at) + (e.location_name ? " · " + e.location_name : ""), pic: tile("cal"), groups: [
-              [{ label: "open the event", icon: "cal", onPress: () => router.push(`/event/${e.id}`) }],
+              [{ label: "open the event", icon: "open", onPress: () => router.push(`/event/${e.id}`) }],
               [{ label: "share", icon: "share", onPress: () => { Share.share({ message: `${e.title} · ${api.shareLink("e", e)}` }).catch(() => {}); } }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("e", e)) }],
             ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 20, alignItems: "center" }}><Icon name="cal" size={16} color={c.muted} /></View>

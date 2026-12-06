@@ -1013,6 +1013,13 @@ export type Reactions = {
   posts: { k: string; n: number; reactions: number; comments: number }[]; emoji: { k: string; n: number }[]; shares: { k: string; n: number; people: number }[];
   drop_kinds: { k: string; days: number; avg: number }[]; potw_themes: { k: string; entries: number; voters: number }[];
 };
+export type GroupInsights = {
+  groups: { total: number; new: number; from_chat: number; listed: number; invite_only: number; avg_size: number | null; median_size: number | null;
+    sizes: Record<"2-3" | "4-8" | "9-20" | "21+" | "just one", number>; active_week: number; quiet_2wk: number; messages: number; msgs_per_active_week: number | null;
+    joins: number; events: number; people_in_one: number; talkers_in_one_pct: number | null; top: { id: string; name: string; listed: boolean; members: number; msgs: number }[] };
+  chats: { total: number; new: number; avg_size: number | null; active_week: number; messages: number; turned_into_groups: number };
+};
+export const groupInsights = async (days: number, school: string | null) => check(await supabase.rpc("group_insights", { days, school })) as GroupInsights;
 export const contentReactions = async (days: number, school: string | null) => check(await supabase.rpc("content_reactions", { days, school })) as Reactions;
 export const contentInsights = async (days: number, school: string | null) => check(await supabase.rpc("content_insights", { days, school })) as ContentInsights;
 export const dropPromptsAdmin = async () => ((check(await supabase.rpc("drop_prompts_admin")) ?? []) as DropPrompt[]);

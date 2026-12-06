@@ -118,7 +118,7 @@ export default function InterestPage() {
           <Row gap={8}>
             {/* a photo with it, like posting from home */}
             <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
-            <T size={11.5} color={c.muted2} style={{ flex: 1 }}>anyone at your school can see and reply</T>
+            <View style={{ flex: 1 }} />
             <Pressable disabled={(!draft.trim() && !photo) || busy} onPress={post} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: 12, justifyContent: "center", backgroundColor: draft.trim() || photo ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
               <T size={13.5} weight="bold" color={draft.trim() || photo ? c.bg : c.muted2}>{busy ? "posting…" : "post"}</T>
             </Pressable>

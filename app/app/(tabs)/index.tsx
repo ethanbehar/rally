@@ -56,6 +56,7 @@ export default function Home() {
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [menuMore, setMenuMore] = useState(false);   // the hold menu's second page: mute, report, block
   const [voteOpen, setVoteOpen] = useState(false);
   const [gradDone, setGradDone] = useState(false);
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
@@ -82,6 +83,7 @@ export default function Home() {
   }).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent; owner?: { key: string; name: string; userId?: string } } | null>(null);
+  useEffect(() => { setMenuMore(false); }, [menu]);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   // things you hid stay hidden the next time you open the app
   useEffect(() => { AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {}); }, []);
@@ -571,31 +573,36 @@ export default function Home() {
       {/* hold a card for the same menu the prototype opens */}
       <Sheet open={rateMenu && !!toRate.data} onClose={() => setRateMenu(false)} title={toRate.data?.title}>
         <ActionList items={[
-          { label: "open the event", icon: "chevron", onPress: () => { setRateMenu(false); router.push(`/event/${toRate.data!.id}`); } },
+          { label: "open the event", icon: "open", onPress: () => { setRateMenu(false); router.push(`/event/${toRate.data!.id}`); } },
           { label: "add your photos to the recap", icon: "camera", onPress: () => { setRateMenu(false); router.push(`/recap/${toRate.data!.id}`); } },
           ...(toRate.data?.org ? [{ label: `see ${toRate.data.org.name}`, icon: "people" as const, onPress: () => { const o = toRate.data!.org!; setRateMenu(false); peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color }); } }] : []),
           { label: "don't ask about this one", icon: "close", onPress: () => { setRateMenu(false); rate(0); } },
         ]} />
       </Sheet>
-      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
+      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menuMore ? "more" : menu?.title}>
         {menu?.event ? (
-          <Pressable accessibilityLabel="Open" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={{ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: 18, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
             {(menu.event as any).cover_path ? <Image source={{ uri: publicUrl("media", (menu.event as any).cover_path)! }} style={{ width: 84, height: 84, borderRadius: 13 }} contentFit="cover" /> : <View style={{ width: 84, height: 84, borderRadius: 13, backgroundColor: c.pink }} />}
             <View style={{ flex: 1, gap: 2 }}>
               <T size={16} weight="black" asis lines={2}>{menu.event.title}</T>
               <T size={13} color={c.muted2} asis lines={1}>{when(menu.event.starts_at)}</T>
               {menu.event.location_name ? <T size={13} color={c.muted2} asis lines={1}>{menu.event.location_name}</T> : null}
             </View>
+            {/* the card is the way in: no separate open button */}
+            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" }}><Icon name="open" size={16} color={c.ink} stroke={2.4} /></View>
           </Pressable>
         ) : null}
-        {menu ? <ActionList items={[
-          { label: "open", icon: "arrow", onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
-          { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
-          ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
-          { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
+        {menu && menuMore ? <ActionList items={[
+          // the heavier things, kept off the first menu
           ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bellOff" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
           { label: "report", icon: "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
           ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
+        ]} /> : menu ? <ActionList items={[
+          ...(menu.event ? [] : [{ label: "open", icon: "open" as const, onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } }]),
+          { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
+          ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
+          { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
+          { label: menu.owner?.userId ? "mute, report or block" : menu.owner ? "mute or report" : "report", icon: "more", onPress: () => setMenuMore(true) },
         ]} /> : null}
       </Sheet>
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />

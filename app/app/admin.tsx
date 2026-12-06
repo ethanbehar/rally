@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { Icon, type IconName } from "@/components/Icon";
 import { UsagePanel } from "@/components/UsagePanel";
+import { GroupsPanel } from "@/components/GroupsPanel";
 import { ContentPanel } from "@/components/ContentPanel";
 import { TwoStep } from "@/components/TwoStep";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export default function Admin() {
   const [modAddr, setModAddr] = useState("");
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod">(tabIn && ["news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod"].includes(tabIn) ? (tabIn as never) : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups">(tabIn && ["groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod"].includes(tabIn) ? (tabIn as never) : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -95,7 +96,7 @@ export default function Admin() {
         const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
           { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["reports", "reports", reports.length], ["automod", "automod"], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
           { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ["potw", "photo of the week"]] },
-          { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"]] : [["usage", "usage"], ["errors", "errors"]]) as [typeof tab, string][] },
+          { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"], ["groups", "groups"]] : [["usage", "usage"], ["groups", "groups"], ["errors", "errors"]]) as [typeof tab, string][] },
           { k: "school", label: "school", icon: "cap" as IconName, tabs: (isMod ? [["tools", "tools"], ["log", "my log"]] : [["tools", "tools"], ["team", "team"], ["log", "log"], ["schools", "new schools"]]) as [typeof tab, string][] },
         ];
         const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === tab)) ?? SECTIONS[0];
@@ -147,7 +148,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "usage" ? <UsagePanel mod={isMod} onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "automod" ? <AutomodPanel /> : tab === "tools" ? (
+      ) : tab === "groups" ? <GroupsPanel /> : tab === "usage" ? <UsagePanel mod={isMod} onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "automod" ? <AutomodPanel /> : tab === "tools" ? (
         <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
             ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
