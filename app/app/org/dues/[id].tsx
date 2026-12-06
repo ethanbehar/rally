@@ -22,8 +22,8 @@ function DuesIntro() {
   const [open, setOpen] = useState(false);
   const how: { icon: IconName; title: string; body: string }[] = [
     { icon: "dollar", title: "you set the amount", body: "per semester or per year, with a due date." },
-    { icon: "people", title: "members see what they owe", body: "on your org's page and in their money tab." },
-    { icon: "check", title: "you see who's paid", body: "mark people paid as the money comes in. one list instead of a spreadsheet." },
+    { icon: "people", title: "members pay how you take it", body: "charged to their student account where your school has that on rally, venmo, or cash. they pick from your org's page." },
+    { icon: "check", title: "you see who's paid", body: "confirm venmo and cash as they come in, and download one sheet of everyone who agreed to a student-account charge." },
   ];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -39,7 +39,7 @@ function DuesIntro() {
             <Row gap={6}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#4E9A6B", alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color="#fffdf6" stroke={3} /></View><T size={13} weight="bold">paid · thanks!</T></Row>
           </View>
           <T size={32} weight="display" center>dues, without the chasing</T>
-          <T size={15} color={c.muted2} center>keep track of dues in rally. members see what they owe, and you see who's paid without a spreadsheet.</T>
+          <T size={15} color={c.muted2} center>members see what they owe and pay the way your club takes it. you see who's paid without a spreadsheet.</T>
         </LinearGradient>
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {how.map((h, i) => (
@@ -50,7 +50,7 @@ function DuesIntro() {
           ))}
           <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.soft, gap: 4 }}>
             <T size={14} weight="black">collecting the money</T>
-            <T size={13.5} color={c.muted2}>members pay your treasurer the way your club already does (venmo, cash, your union account), and you mark them paid here.</T>
+            <T size={13.5} color={c.muted2}>rally doesn't hold the money. student-account charges go through your school's office with the sheet you download; venmo and cash go straight to your club.</T>
           </View>
           <T size={12.5} color={c.muted2} center>you can change the amount or turn dues off anytime in your org's settings.</T>
         </View>

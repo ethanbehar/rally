@@ -9,7 +9,7 @@ import { useColors } from "@/lib/theme";
 // If the app changes (a new provider, ads, analytics, a new kind of data), this page has to change with it.
 // Not legal advice: have a lawyer read it before a wide launch.
 type Part = string | string[];
-const UPDATED = "December 1, 2026";
+const UPDATED = "December 6, 2026";
 
 const SECTIONS: { title: string; parts: Part[] }[] = [
   { title: "the short version", parts: [[
@@ -30,6 +30,7 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
       "what you post and do: events, posts, photos, comments, map pins, tasks, listings, reviews, photo of the week entries, RSVPs and votes, the orgs you join and your roles in them, classes and busy times you add, places you save, and your friends and groups.",
       "messages: what you send in chats with people and orgs, including photos.",
       "what you send us: emails to support, and reports you file about content or people.",
+      "your student id number, only if you choose to pay a club through your school account (the bursar at RPI). it's saved so you don't retype it. the only people who see it are the officers of a club you agreed to be charged by, on the sheet they send to the school's office. you can change it whenever you pay, and it's deleted with your account.",
       "if you aren't signed in: a question you send through \"ask a student\", with the name you type.",
     ],
     "location, only if you turn it on. Rally uses your precise location to put you on the map for the friends you choose and to show what's near you. if you allow \"Always\", this continues while the app is closed. we keep only your latest position, not a history of where you've been, and it stops being shown two hours after it was last updated. you can limit who sees you to certain groups, share for a set time, or turn it off, which hides you immediately. a pin you drop is saved with the spot where you dropped it.",
@@ -66,7 +67,7 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
       "your profile is visible to students at your school. in settings you can limit your major, hometown, interests and orgs to friends only.",
       "events, posts, pins, listings and open tasks are visible to students at your school. once a task is claimed, its details and chat are between the two people involved.",
       "chats are visible to the people in them. if someone reports a message, or a message in a group chat is flagged by automatic moderation, the people who review reports for Rally can see it.",
-      "an org's officers can see its members, who checked in to its events, dues it has marked paid, and messages sent to the org.",
+      "an org's officers can see its members, who checked in to its events, who has paid dues and tickets and how (and your student id number if you agreed to a school-account charge), and messages sent to the org.",
       "anyone you block can't see your profile or message you.",
       "a public link to an event or an org's page can be opened by anyone who has it. it shows the event and who is hosting it.",
     ],

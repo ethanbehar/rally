@@ -6,6 +6,7 @@ import { friendlyError } from "@/lib/supabase";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { PaySheet, type PayFor } from "@/components/PaySheet";
 import { Avatar, Row, Screen, Segmented, T, useToast } from "@/components/ui";
 import { useActiveTasks, useBalance, useLedger, useMe } from "@/hooks/data";
 import { ago } from "@/lib/format";
@@ -21,6 +22,7 @@ export default function Money() {
   const ledger = useLedger();
   const [filter, setFilter] = useState<Filter>("all");
   const dues = useQuery({ queryKey: ["myDues"], queryFn: api.myDues });
+  const [pay, setPay] = useState<PayFor>(null);
   const card = useQuery({ queryKey: ["savedCard"], queryFn: api.savedCard });
   const toast = useToast();
   const held = (useActiveTasks().data ?? []).filter((t) => t.poster_id === me.data?.id);
@@ -71,7 +73,7 @@ export default function Money() {
       {filter === "clubs" ? (
         <View>
           {((dues.data ?? []) as any[]).map((d, i) => (
-            <Pressable key={d.id} onPress={() => d.org && router.push(`/org/${d.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+            <Pressable key={d.id} onPress={() => setPay({ kind: "dues", ref: d.id })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
               <Avatar name={d.org?.name ?? "org"} path={d.org?.logo_path} size={42} square bg={d.org?.color} />
               <View style={{ flex: 1 }}>
                 <T size={14.5} weight="bold" asis lines={1}>{d.org?.name}</T>
@@ -79,7 +81,7 @@ export default function Money() {
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <T size={15} weight="bold">{dollars(d.amount_cents)}</T>
-                <T size={11.5} weight={d.paid ? "body" : "bold"} color={d.paid ? c.money : c.roseInk}>{d.paid ? "paid" : d.due_at ? "due " + new Date(d.due_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() : "not paid yet"}</T>
+                <T size={11.5} weight={d.paid ? "body" : "bold"} color={d.paid ? c.money : c.roseInk}>{d.paid ? "paid" : d.due_at ? "due " + new Date(d.due_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() + " · pay" : "pay"}</T>
               </View>
             </Pressable>
           ))}
@@ -103,6 +105,7 @@ export default function Money() {
         {!rows.length ? <View style={{ padding: 24, alignItems: "center", gap: 4 }}><T size={15} weight="bold">nothing here yet</T><T size={13} color={c.muted2} center>do a task and what you earn shows up here</T></View> : null}
       </View>
       )}
+      <PaySheet target={pay} onClose={() => setPay(null)} onDone={() => dues.refetch()} />
     </Screen>
   );
 }

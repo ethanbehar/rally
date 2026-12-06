@@ -774,7 +774,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: under ? "rgba(255,253,246,0.85)" : c.line }} />
-            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2}>{sub}</T> : null}</View><CloseX onPress={onClose} size={34} /></View> : null}
+            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2} asis>{sub}</T> : null}</View><CloseX onPress={onClose} size={34} /></View> : null}
           </View>
           <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}><InSheet.Provider value={true}>{children}</InSheet.Provider></View></ScrollView>
           {footer}

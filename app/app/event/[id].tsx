@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
+import { PaySheet } from "@/components/PaySheet";
 import { track } from "@/lib/track";
 import { Pressable, Share, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -36,10 +37,13 @@ export default function EventScreen() {
   const toast = useToast();
   const { id, code: scanned, comments: toComments, guest: guestRow } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string }>();
   const [signOpen, setSignOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   const invite = useQuery({ queryKey: ["guestInvite", guestRow], queryFn: () => api.guestInvite(guestRow!), enabled: !!guestRow });
   const qcEv = useQueryClient();
   const ev = useEvent(id);
   const people = useEventPeople(id);
+  const tixOn = !!(ev.data as any)?.org_id && ((ev.data as any)?.ticket_cents ?? 0) > 0;
+  const tix = useQuery({ queryKey: ["payOptions", "ticket", (ev.data as any)?.id], queryFn: () => api.payOptions("ticket", (ev.data as any).id), enabled: tixOn });
   const orgOf = (ev.data as any)?.org_id as string | undefined;
   useEffect(() => { if (id && ev.data) track("event_view", { event: id, org: orgOf ?? null }); }, [id, !!ev.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const me = useMe();
@@ -156,7 +160,13 @@ export default function EventScreen() {
         {e.directions ? <T size={13.5} asis color={c.muted2}>how to find it · {e.directions}</T> : null}
         {e.rain_location ? <T size={13.5} asis color={c.muted2}>if it rains · {e.rain_location}</T> : null}
         {e.virtual_link && mine === "going" ? <T size={14} weight="bold" onPress={() => Linking.openURL(e.virtual_link!)} style={{ textDecorationLine: "underline" }}>watch from home</T> : e.virtual_link ? <T size={13.5} color={c.muted2}>there's a link to watch from home · rsvp to get it</T> : null}
-        {(e.ticket_cents ?? 0) > 0 ? <T size={14.5} weight="bold" color={c.money}>${((e.ticket_cents ?? 0) / 100).toFixed(0)} · tickets</T> : null}
+        {(e.ticket_cents ?? 0) > 0 ? (
+          // the price, and paying the way the club takes it (student account, venmo, or cash at the door)
+          <Row gap={10} style={{ marginTop: 2 }}>
+            <T size={14.5} weight="bold" color={c.money} style={{ flex: 1 }}>${((e.ticket_cents ?? 0) / 100).toFixed((e.ticket_cents ?? 0) % 100 ? 2 : 0)} · tickets{tix.data?.charge ? ` · ${api.payStatusLabel(tix.data.charge.method, tix.data.charge.status, tix.data.acct_label ?? undefined)}` : ""}</T>
+            {e.org_id && tix.data?.methods.length ? <Pressable accessibilityRole="button" onPress={() => setPayOpen(true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 10, justifyContent: "center", backgroundColor: tix.data?.charge ? c.soft : c.ink, opacity: pressed ? 0.85 : 1 })}><T size={13.5} weight="bold" color={tix.data?.charge ? c.ink : c.bg}>{tix.data?.charge ? "details" : "pay"}</T></Pressable> : null}
+          </Row>
+        ) : null}
         {e.ticket_link ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.ticket_link!)} style={{ textDecorationLine: "underline" }}>get tickets</T> : null}
         {e.signup_form ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.signup_form!)} style={{ textDecorationLine: "underline" }}>open the sign-up form</T> : null}
         {e.highlights?.length || e.perks?.raffle ? (
@@ -392,6 +402,7 @@ export default function EventScreen() {
         ) : null}
       </Sheet>
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
+      <PaySheet target={payOpen ? { kind: "ticket", ref: e.id } : null} onClose={() => setPayOpen(false)} onDone={() => tix.refetch()} />
       <CalendarSheet event={cal ? e : null} onClose={() => setCal(false)} />
       <Sheet open={voteOpen} onClose={() => setVoteOpen(false)} title="live vote" sub="everyone at the event votes from this page · ballots are secret">
         <Field value={vq} onChangeText={setVq} placeholder="e.g. best pitch?" maxLength={120} />

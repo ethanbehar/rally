@@ -1,8 +1,9 @@
-// "set up money" for a club: what it collects, where the money goes, and dues. Three short steps.
-import { useState } from "react";
+// "set up money" for a club: what it collects, how people pay (student account, venmo, cash), and dues.
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Sheet, T, useToast } from "@/components/ui";
+import { Field, Sheet, T, useToast } from "@/components/ui";
+import { useQuery } from "@tanstack/react-query";
 import { Slide } from "@/components/compose/kit";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -10,12 +11,18 @@ import { useColors } from "@/lib/theme";
 
 const KINDS: [string, string, Parameters<typeof Icon>[0]["name"]][] = [["dues", "dues", "dollar"], ["tickets", "event tickets", "star"], ["trips", "trip payments", "map"], ["merch", "merch", "box"], ["donations", "donations", "heart"]];
 
-export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: { org: { id: string; name: string } | null; open: boolean; onClose: () => void; onDone: () => void; start?: string[] }) {
+export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: { org: { id: string; name: string; pay_methods?: api.PayMethod[]; venmo_handle?: string | null } | null; open: boolean; onClose: () => void; onDone: () => void; start?: string[] }) {
   const c = useColors();
   const toast = useToast();
   const [step, setStep] = useState(0);
   const [pick, setPick] = useState<string[]>(start);
-  const [dest, setDest] = useState<"union" | "bank" | null>(null);
+  const school = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay, staleTime: 3600_000 });
+  const acct = school.data?.acct_label;   // what the school calls its student-account office ("bursar"), if rally has it
+  const [methods, setMethods] = useState<api.PayMethod[]>([]);
+  const [venmo, setVenmo] = useState("");
+  // opened again later: start from what the club already takes
+  useEffect(() => { if (open && org?.pay_methods?.length) { setMethods(org.pay_methods); setVenmo(org.venmo_handle ?? ""); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dest = methods.length && (!methods.includes("venmo") || venmo.trim().replace(/^@/, "").length >= 3) ? "ok" : null;
   const [dues, setDues] = useState(25);
   const [per, setPer] = useState<"semester" | "year">("semester");
   const [busy, setBusy] = useState(false);
@@ -25,8 +32,8 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
     if (!org || !dest) return;
     setBusy(true);
     try {
-      await api.setOrgMoney(org.id, pick, dest, pick.includes("dues") ? dues * 100 : null, per);
-      toast("money is on · only you and the treasurer see it");
+      await api.setOrgPay(org.id, pick, methods, methods.includes("venmo") ? venmo : null, pick.includes("dues") ? dues * 100 : null, per);
+      toast("money is on · members can pay from your page");
       setStep(0); onDone();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -58,13 +65,24 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
         </>
       ) : step === 1 ? (
         <>
-          <T size={20} weight="display">where does it go?</T>
-          {([["union", "your union club account", "charges go to the union monthly · nothing to set up"], ["bank", "a club bank account", "connect it once · payouts every friday"]] as const).map(([k, label, sub]) => (
-            <Pressable key={k} accessibilityState={{ selected: dest === k }} onPress={() => setDest(k)}
-              style={{ padding: 14, borderRadius: 14, borderWidth: dest === k ? 1.5 : 1, borderColor: dest === k ? c.ink : c.line, backgroundColor: dest === k ? c.card : "transparent", gap: 2 }}>
-              <T size={14.5} weight="bold">{label}</T><T size={12} color={c.muted2}>{sub}</T>
-            </Pressable>
-          ))}
+          <T size={20} weight="display">how do people pay you?</T>
+          <T size={13} color={c.muted2} style={{ marginTop: -4 }}>pick every way you take. members choose one when they pay.</T>
+          {([
+            ...(acct ? [["account", `charged to their ${acct} account`, `they agree with their id, and you download the sheet to send to the ${acct}'s office`] as const] : []),
+            ["venmo", "venmo", "opens venmo with the amount filled in · you confirm when it lands"] as const,
+            ["cash", "cash, in person", "at the door or to the treasurer · you mark it paid"] as const,
+          ]).map(([k, label, sub]) => {
+            const on = methods.includes(k as api.PayMethod);
+            return (
+              <View key={k} style={{ borderRadius: 14, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setMethods(on ? methods.filter((x) => x !== k) : [...methods, k as api.PayMethod])} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+                  <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="bold" asis>{label}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
+                  <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+                </Pressable>
+                {on && k === "venmo" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Field value={venmo} onChangeText={setVenmo} autoCapitalize="none" maxLength={40} placeholder="your club's venmo username" /></View> : null}
+              </View>
+            );
+          })}
           <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>{btn("back", () => setStep(0))}{steps === 3 ? btn("next", () => setStep(2), true, !dest) : btn(busy ? "turning on…" : "turn on money", go, true, !dest || busy)}</View>
         </>
       ) : (
@@ -80,7 +98,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
             <Slide options={[["semester", "per semester"], ["year", "per year"]] as const} value={per} onChange={setPer} />
           </View>
           <T size={12.5} color={c.muted2}>event tickets get a price when you make them · a "sell tickets" switch shows up in the event form.</T>
-          <T size={12.5} color={c.muted2}>only you and your treasurer see money · members pay in the app and get a receipt</T>
+          <T size={12.5} color={c.muted2}>members see what they owe and pay the way you picked · officers see who's paid</T>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>{btn("back", () => setStep(1))}{btn(busy ? "turning on…" : "turn on money", go, true, busy)}</View>
         </>
       )}

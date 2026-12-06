@@ -19,6 +19,7 @@ import { useBoardNew } from "@/lib/boardSeen";
 import { Icon } from "./Icon";
 import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
+import { PaySheet, type PayFor } from "./PaySheet";
 import type { IconName } from "./Icon";
 import { markBoardSeen } from "@/lib/boardSeen";
 import { swallowRelease } from "./gestures";
@@ -40,6 +41,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const projects = useQuery({ queryKey: ["orgProjects", orgId], queryFn: () => api.orgProjects(orgId), enabled: !!mine });
   // dues I haven't been marked paid for
   const dues = useQuery({ queryKey: ["orgDues", orgId], queryFn: () => api.orgDues(orgId), enabled: !!mine });
+  const charges = useQuery({ queryKey: ["myCharges"], queryFn: api.myCharges, enabled: !!mine });
+  const [pay, setPay] = useState<PayFor>(null);
   const qc = useQueryClient();
   const toast = useToast();
   const [about, setAbout] = useState(false);
@@ -140,18 +143,20 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </View>
       </Pressable>
       {(() => {
-        const owed = (dues.data ?? []).filter((d) => !d.payments.some((p) => p.user_id === me.data?.id));
-        if (!owed.length) return null;
-        const d = owed[0];
+        // dues i haven't settled: tap to pay the way the club takes (bursar, venmo, cash), or see where mine stands
+        const mineCh = new Map((charges.data ?? []).filter((x) => x.dues_id).map((x) => [x.dues_id as string, x]));
+        const open = (dues.data ?? []).filter((d) => !d.payments.some((p) => p.user_id === me.data?.id) || (mineCh.get(d.id) && mineCh.get(d.id)!.status !== "paid" && mineCh.get(d.id)!.method !== "account"));
+        if (!open.length) return null;
+        const d = open[0], ch = mineCh.get(d.id);
         return (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: c.butter }}>
+          <Pressable accessibilityLabel={`Pay ${d.title}`} onPress={() => setPay({ kind: "dues", ref: d.id })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: c.butter, opacity: pressed && !swiping ? 0.85 : 1 })}>
             <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={16} color={c.butterInk} /></View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={12} weight="black" color={c.butterInk}>dues owed{d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
+              <T size={12} weight="black" color={c.butterInk}>{ch ? api.payStatusLabel(ch.method, ch.status) : `dues owed${d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}`}</T>
               <T size={14.5} weight="bold" asis lines={1}>${(d.amount_cents / 100).toFixed(d.amount_cents % 100 ? 2 : 0)} · {d.title}</T>
-              <T size={12} color={c.muted2}>pay your treasurer and they'll mark you paid</T>
             </View>
-          </View>
+            {ch ? <Icon name="chevron" size={12} color={c.muted2} /> : <View style={{ height: 32, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>pay</T></View>}
+          </Pressable>
         );
       })()}
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
@@ -238,6 +243,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color="#fffdf6">{boardNew}</T></View> : null}
       </Pressable>}
+      <PaySheet target={pay} onClose={() => setPay(null)} onDone={() => { dues.refetch(); charges.refetch(); }} />
       <Sheet open={people} onClose={() => setPeople(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>
         {(() => {
           const fids = new Set((friends.data ?? []).map((f: any) => f.id));

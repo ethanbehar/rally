@@ -16,7 +16,7 @@ export type Org = {
   id: string; name: string; slug: string; initials: string; tagline: string | null; about: string | null;
   category: string; kind: "club" | "greek" | "official"; logo_path: string | null; color: string;
   join_policy: "open" | "request" | "invite"; listed: boolean; status: string; created_at: string;
-  money_on?: boolean; money_collect?: string[]; money_dest?: "union" | "bank" | null; dues_cents?: number | null; dues_period?: "semester" | "year" | null;
+  money_on?: boolean; pay_methods?: PayMethod[]; venmo_handle?: string | null; money_collect?: string[]; money_dest?: "union" | "bank" | null; dues_cents?: number | null; dues_period?: "semester" | "year" | null;
 };
 export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number };
 export type EventRow = {
@@ -407,7 +407,7 @@ export async function myOrgStatus(id: string) {
   return (check(await supabase.from("org_members").select("status").eq("org_id", id).eq("user_id", await uid()).maybeSingle()) as { status: "active" | "requested" | "invited" } | null)?.status ?? null;
 }
 export const joinOrg = async (id: string, note?: string | null) => check(await supabase.rpc("join_org", { o: id, note: note?.trim() || null })) as "active" | "requested";
-export type JoinInfo = { question: string | null; chat: boolean; dues: { title: string; amount_cents: number; due_at: string | null }[]; updates: number };
+export type JoinInfo = { question: string | null; chat: boolean; dues: { title: string; amount_cents: number; due_at: string | null }[]; pay_methods?: PayMethod[]; acct_label?: string | null; updates: number };
 export const orgJoinInfo = async (id: string) => (check(await supabase.rpc("org_join_info", { o: id })) ?? null) as JoinInfo | null;
 export const setOrgJoining = async (id: string, pol: "open" | "request" | "invite", question?: string | null) => check(await supabase.rpc("set_org_joining", { o: id, pol, question: question?.trim() || null }));
 export const leaveOrg = async (id: string) => check(await supabase.rpc("leave_org", { o: id }));
@@ -696,6 +696,25 @@ export async function myDues() {
   const r = await supabase.from("org_dues").select("id, title, amount_cents, due_at, created_at, org:orgs(id, name, logo_path, color), payments:org_dues_payments(user_id, paid_at)").order("created_at", { ascending: false }).limit(40);
   return ((r.data ?? []) as any[]).map((d) => ({ ...d, paid: (d.payments ?? []).find((p: any) => p.user_id === me_)?.paid_at ?? null }));
 }
+// ---------- paying a club: school account (bursar), venmo, or cash ----------
+export type PayMethod = "account" | "venmo" | "cash";
+export type PayStatus = "agreed" | "submitted" | "claimed" | "pending" | "paid";
+export type PayOptions = { org: { id: string; name: string }; title: string; amount_cents: number; methods: PayMethod[]; venmo: string | null; acct_label: string | null; sid_label: string; sid_end: string | null; paid_by_officer: boolean; charge: { id: string; method: PayMethod; status: PayStatus; created_at: string } | null };
+export const payOptions = async (kind: "dues" | "ticket", ref: string) => check(await supabase.rpc("pay_options", { kind_: kind, ref })) as PayOptions;
+export const payStart = async (kind: "dues" | "ticket", ref: string, method: PayMethod) => check(await supabase.rpc("pay_start", { kind_: kind, ref, method_: method })) as string;
+export const payCancel = async (charge: string) => check(await supabase.rpc("pay_cancel", { c: charge }));
+export const paySettle = async (charge: string, got: boolean) => check(await supabase.rpc("pay_settle", { c: charge, got }));
+export const setStudentId = async (sid: string) => check(await supabase.rpc("set_student_id", { sid_: sid }));
+export type OrgCharge = { id: string; kind: "dues" | "ticket"; method: PayMethod; status: PayStatus; amount_cents: number; created_at: string; user_id: string; full_name: string; avatar_path: string | null; dues_id: string | null; event_id: string | null; title: string | null };
+export const orgCharges = async (orgId: string) => (check(await supabase.rpc("org_charges_list", { o: orgId })) ?? []) as OrgCharge[];
+export type SheetRow = { name: string; sid: string; email: string; amount_cents: number; for: string | null; agreed_at: string };
+export const orgAccountSheet = async (orgId: string, fresh: boolean) => (check(await supabase.rpc("org_account_sheet", { o: orgId, fresh })) ?? []) as SheetRow[];
+export type MyCharge = { id: string; kind: "dues" | "ticket"; method: PayMethod; status: PayStatus; amount_cents: number; dues_id: string | null; event_id: string | null; title: string | null; org: { id: string; name: string; logo_path: string | null; color: string | null } };
+export const myCharges = async () => (check(await supabase.rpc("my_charges")) ?? []) as MyCharge[];
+export const setOrgPay = async (orgId: string, collect: string[], methods: PayMethod[], venmo: string | null, dues?: number | null, period?: "semester" | "year") =>
+  check(await supabase.rpc("set_org_pay", { o: orgId, collect, methods, venmo, dues: dues ?? null, period: period ?? null }));
+export const schoolPay = async () => ((await supabase.rpc("school_pay")).data ?? null) as { acct_label: string | null; sid_label: string | null } | null;
+export const payStatusLabel = (m: PayMethod, s: PayStatus, acct = "bursar") => s === "paid" ? "paid" : m === "account" ? (s === "submitted" ? `on your ${acct} bill` : `going on your ${acct} bill`) : m === "venmo" ? "sent · waiting for the treasurer" : "paying in person";
 export const markDues = async (duesId: string, userId: string, paid: boolean) => check(await supabase.rpc("mark_dues", { d: duesId, uid: userId, paid }));
 export type Attendance = { event_id: string; title: string; starts_at: string; going: number; checked_in: number };
 export const orgAttendance = async (orgId: string) => check(await supabase.rpc("org_attendance", { o: orgId })) as Attendance[];

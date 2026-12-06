@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { MoneySetup } from "@/components/compose/MoneySetup";
 import { Alert, Platform, Pressable, Share, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -42,7 +43,10 @@ export default function ManageOrg() {
   const fam = useQuery({ queryKey: ["orgFamily", id], queryFn: () => api.orgFamily(id), enabled: officer });
   const [parentOpen, setParentOpen] = useState(false);
   const [find, setFind] = useState("");
-  const [jq, setJq] = useState<string | null>(null);   // the join question being edited (null: as saved)
+  const [jq, setJq] = useState<string | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
+  const charges = useQuery({ queryKey: ["orgCharges", id], queryFn: () => api.orgCharges(id), enabled: !!id });
+  const pay = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay, staleTime: 3600_000 });   // the join question being edited (null: as saved)
   const all = useOrgs();
   if (!q.data || !me.data) return <Screen title="manage"><Loading /></Screen>;
   if (!officer) return <Screen title="manage"><Empty title="officers only" sub="ask an officer to give you a role" /></Screen>;
@@ -50,6 +54,24 @@ export default function ManageOrg() {
   const pts = new Map((points.data ?? []).map((p) => [p.user_id, p.points]));
   const inOrg = new Set(members.map((m) => m.user.id));
   const invitable = (friends.data ?? []).filter((f) => !inOrg.has(f.id) && !(requests.data ?? []).some((r) => r.user_id === f.id));
+
+  const waitingPay = (charges.data ?? []).filter((x) => x.status === "claimed" || x.status === "pending");
+  const agreed = (charges.data ?? []).filter((x) => x.status === "agreed");
+  const sent = (charges.data ?? []).some((x) => x.status === "submitted");
+  // the sheet for the school's office: a csv with names, id numbers and amounts
+  const sheet = async (fresh: boolean) => {
+    try {
+      const rows = await api.orgAccountSheet(id, fresh);
+      if (!rows.length) { toast("nothing to download"); return; }
+      const esc = (x: unknown) => `"${String(x ?? "").replace(/"/g, '""')}"`;
+      const csv = [["name", pay.data?.sid_label ?? "id", "email", "amount", "for", "agreed on"].map(esc).join(","),
+        ...rows.map((r) => [r.name, r.sid, r.email, (r.amount_cents / 100).toFixed(2), r.for ?? "", new Date(r.agreed_at).toLocaleDateString("en-US")].map(esc).join(","))].join("\n");
+      const name = `${o.name.replace(/[^A-Za-z0-9]+/g, "-")}-${pay.data?.acct_label ?? "charges"}-${new Date().toISOString().slice(0, 10)}.csv`;
+      if (Platform.OS === "web") { const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast(`${name} downloaded`); }
+      else await Share.share({ message: csv, title: name });
+      charges.refetch();
+    } catch (e) { toast(friendlyError(e)); }
+  };
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["org", id] }); if (ok) toast(ok); return true; } catch (e) { toast(friendlyError(e)); return false; }
@@ -160,6 +182,44 @@ export default function ManageOrg() {
 
       {tab === "dues" ? (
         <>
+          {/* how this club takes money: student account, venmo, cash */}
+          <Card onPress={() => setPayOpen(true)}>
+            <Row>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T size={15} weight="black">ways to pay</T>
+                <T size={13} color={c.muted2} asis>{(o.pay_methods ?? []).length ? (o.pay_methods ?? []).map((m) => (m === "account" ? (pay.data?.acct_label ?? "student account") : m === "venmo" ? `venmo @${o.venmo_handle ?? ""}` : "cash")).join(" · ") : "not set yet · members can't pay from the app until you pick"}</T>
+              </View>
+              <T size={13} weight="bold" color={c.muted2}>{(o.pay_methods ?? []).length ? "change" : "set up"}</T>
+            </Row>
+          </Card>
+          {/* people who say they've paid, or will in person: confirm as the money comes in */}
+          {waitingPay.length ? (
+            <Card style={{ gap: 10 }}>
+              <T size={15} weight="black">waiting on you · {waitingPay.length}</T>
+              {waitingPay.map((ch) => (
+                <Row key={ch.id}>
+                  <Avatar name={ch.full_name} path={ch.avatar_path} id={ch.user_id} size={34} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T size={14.5} weight="bold" asis lines={1}>{ch.full_name}</T>
+                    <T size={12.5} color={c.muted2} asis lines={1}>${(ch.amount_cents / 100).toFixed(2)} · {ch.title} · {ch.method === "venmo" ? "venmo" : "cash"}</T>
+                  </View>
+                  <Row gap={6}>
+                    <Button small kind="outline" label="no" onPress={() => run(() => api.paySettle(ch.id, false)).then(() => { charges.refetch(); dues.refetch(); })} />
+                    <Button small label="got it" onPress={() => run(() => api.paySettle(ch.id, true), `${ch.full_name.split(" ")[0]} is paid`).then(() => { charges.refetch(); dues.refetch(); })} />
+                  </Row>
+                </Row>
+              ))}
+            </Card>
+          ) : null}
+          {/* everyone who agreed to be charged through the school: one sheet to send in */}
+          {(o.pay_methods ?? []).includes("account") ? (
+            <Card style={{ gap: 8 }}>
+              <T size={15} weight="black" asis>{pay.data?.acct_label ?? "student account"} sheet</T>
+              <T size={13} color={c.muted2} asis>{agreed.length ? `${agreed.length} ${agreed.length === 1 ? "person has" : "people have"} agreed to be charged ($${(agreed.reduce((a, b) => a + b.amount_cents, 0) / 100).toFixed(2)}). download the sheet with their ${pay.data?.sid_label ?? "id"}s and send it to the ${pay.data?.acct_label ?? "school"}'s office.` : "nobody new since the last sheet."}</T>
+              <Button small label={agreed.length ? `download the sheet · ${agreed.length}` : "nothing new to download"} disabled={!agreed.length} onPress={() => sheet(true)} />
+              {sent ? <Pressable onPress={() => sheet(false)} style={{ alignSelf: "center", paddingVertical: 4 }}><T size={13} weight="bold" color={c.muted2}>download the last sheet again</T></Pressable> : null}
+            </Card>
+          ) : null}
           <Button kind="soft" icon="plus" label="new dues" onPress={() => { setText(""); setNum(""); setDuesOpen(true); }} />
           {!(dues.data ?? []).length ? <Empty title="no dues yet" sub="track who has paid · collect however your org does today" /> : null}
           {(dues.data ?? []).map((d) => {
@@ -171,7 +231,7 @@ export default function ManageOrg() {
                 {openDues === d.id ? members.map((m) => (
                   <Row key={m.user.id}>
                     <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={30} />
-                    <T size={14} weight="bold" asis style={{ flex: 1 }}>{m.user.full_name}</T>
+                    <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold" asis lines={1}>{m.user.full_name}</T>{(() => { const ch = (charges.data ?? []).find((x) => x.dues_id === d.id && x.user_id === m.user.id); return ch ? <T size={11.5} color={c.muted2} asis>{ch.method === "account" ? (pay.data?.acct_label ?? "student account") + (ch.status === "submitted" ? " · on a sheet" : " · agreed") : ch.method === "venmo" ? (ch.status === "paid" ? "venmo" : "venmo · unconfirmed") : ch.status === "paid" ? "cash" : "cash · not yet"}</T> : null; })()}</View>
                     <Button small kind={paid.has(m.user.id) ? "soft" : "outline"} icon={paid.has(m.user.id) ? "check" : undefined} label={paid.has(m.user.id) ? "paid" : "mark paid"} onPress={() => run(() => api.markDues(d.id, m.user.id, !paid.has(m.user.id)))} />
                   </Row>
                 )) : null}
@@ -236,6 +296,7 @@ export default function ManageOrg() {
         <Field value={num} onChangeText={(v) => setNum(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="amount in dollars" />
         <Button label="create" disabled={text.trim().length < 2 || !(Number(num) > 0)} onPress={() => run(() => api.createDues(id, text.trim(), Math.round(Number(num) * 100)), "dues created").then((ok) => ok && setDuesOpen(false))} />
       </Sheet>
+      <MoneySetup org={{ id: o.id, name: o.name, pay_methods: o.pay_methods, venmo_handle: o.venmo_handle }} open={payOpen} start={["dues"]} onClose={() => setPayOpen(false)} onDone={() => { setPayOpen(false); qc.invalidateQueries({ queryKey: ["org", id] }); }} />
     </Screen>
   );
 }
