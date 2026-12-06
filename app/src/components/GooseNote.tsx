@@ -1,0 +1,44 @@
+// The goose for the two quick hellos in a chat: a wave (the goose rocks side to side with its wing up) and
+// "on my way" (the goose running, the same one as pull-to-refresh). The words sit under it.
+import { useEffect, useRef } from "react";
+import { Animated, Easing, View } from "react-native";
+import { Image } from "expo-image";
+import { GooseRun } from "./GooseRun";
+import { T } from "./ui";
+import { useColors } from "@/lib/theme";
+
+/** Which goose a message gets, if any: older builds sent these as plain words, so match those too. */
+export function gooseKind(body?: string | null): "wave" | "omw" | null {
+  const b = (body ?? "").trim().toLowerCase();
+  if (b === "waved at you" || b === "[[wave]]" || b === "👋") return "wave";
+  if (b === "omw now" || b === "omw" || b === "on my way" || b === "[[on my way]]") return "omw";
+  return null;
+}
+
+export function GooseNote({ kind, mine }: { kind: "wave" | "omw"; mine?: boolean }) {
+  const c = useColors();
+  const t = useRef(new Animated.Value(0)).current;
+  const still = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (kind !== "wave") return;
+    // a few waves when it arrives, then rest
+    const a = Animated.loop(Animated.sequence([Animated.timing(t, { toValue: 1, duration: 260, easing: Easing.inOut(Easing.quad), useNativeDriver: false }), Animated.timing(t, { toValue: 0, duration: 260, easing: Easing.inOut(Easing.quad), useNativeDriver: false })]), { iterations: 4 });
+    a.start(); return () => a.stop();
+  }, [kind, t]);
+  const size = 54;
+  return (
+    <View style={{ alignSelf: mine ? "flex-end" : "flex-start", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 18, backgroundColor: kind === "wave" ? c.pinkTint : c.blueTint }}>
+      {kind === "omw" ? <GooseRun pull={still} running size={size} /> : (
+        <View style={{ width: size * 1.6, height: size + 8, alignItems: "center", justifyContent: "flex-end" }}>
+          <Animated.View style={{ transform: [{ translateY: 6 }, { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ["-8deg", "8deg"] }) }, { translateY: -6 }] }}>
+            <Image source={require("../../assets/goose.png")} style={{ width: size * (400 / 388), height: size }} contentFit="contain" />
+          </Animated.View>
+          {/* the wing, raised off its side and waving */}
+          <Animated.View style={{ position: "absolute", left: size * 0.5, bottom: size * 0.2, width: 13, height: 24, borderRadius: 8, backgroundColor: "#FBF7EE", borderWidth: 2, borderColor: "#3c3230",
+            transform: [{ translateY: 10 }, { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ["-25deg", "-65deg"] }) }, { translateY: -10 }] }} />
+        </View>
+      )}
+      <T size={14} weight="display" color={kind === "wave" ? c.roseInk : c.blueInk}>{kind === "wave" ? "waved at you" : "on my way"}</T>
+    </View>
+  );
+}

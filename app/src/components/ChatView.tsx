@@ -14,6 +14,7 @@ import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase
 import { fonts, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useVisibleArea } from "@/lib/keyboard";
+import { GooseNote, gooseKind } from "@/components/GooseNote";
 import { ReportSheet } from "./ReportSheet";
 import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast, Left } from "./ui";
 
@@ -403,6 +404,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
+                  : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
                 {counts.size ? (

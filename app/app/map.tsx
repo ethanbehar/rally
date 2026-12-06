@@ -555,6 +555,20 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                 </View>
                 <T size={24} weight="display" color={c.money}>{taskPay(selectedTask as any)}</T>
               </View>
+              {/* more than one task in this building: step between them here (tapping the pin again does too) */}
+              {(() => {
+                const here = tasks.filter((t) => t.lat && t.lng && Math.abs(t.lat - selectedTask.lat) < 0.00025 && Math.abs(t.lng - selectedTask.lng) < 0.00035);
+                if (here.length < 2) return null;
+                const i = Math.max(0, here.findIndex((t) => t.id === selectedTask.id));
+                const go = (d: number) => { const n = here[(i + d + here.length) % here.length]; setTaskSel(n.id); };
+                return (
+                  <Row gap={8}>
+                    <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>{i + 1} of {here.length} tasks here</T>
+                    <Pressable accessibilityLabel="Previous task here" onPress={() => go(-1)} style={{ width: 36, height: 32, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={14} color={c.ink} /></Pressable>
+                    <Pressable accessibilityLabel="Next task here" onPress={() => go(1)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 6 }}><T size={13} weight="bold" color={c.bg}>next</T><Icon name="chevron" size={12} color={c.bg} /></Pressable>
+                  </Row>
+                );
+              })()}
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button label="open task" style={{ flex: 1 }} onPress={() => router.push(`/task/${selectedTask.id}`)} />
                 <Button label="close" kind="outline" style={{ flex: 1 }} onPress={clear} />
