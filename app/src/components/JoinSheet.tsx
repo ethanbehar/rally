@@ -58,7 +58,7 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
         {i?.chat ? <Line icon="chat" title="you're added to the group chat" sub="you can mute it any time" /> : null}
         <Line icon="bell" title="you get everything they post" sub="events, news and sign-ups, including members-only ones" />
         {(i?.dues ?? []).map((d) => (
-          <Line key={d.title} icon="dollar" title={`${money(d.amount_cents)} dues · ${d.title}`} sub={`${d.due_at ? `due ${day(d.due_at)}. ` : ""}you pay from their page once you're in`} />
+          <Line key={d.title} icon="dollar" title={`${money(d.amount_cents)} dues · ${d.title}`} sub={`${d.due_at ? `due ${day(d.due_at)}. ` : ""}you pay the treasurer once you're in, no rush to join`} />
         ))}
         {asks ? (
           <View style={{ gap: 8, marginTop: 2 }}>

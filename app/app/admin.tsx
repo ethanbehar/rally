@@ -169,7 +169,7 @@ export default function Admin() {
             </Pressable>
           ))}
         </View>
-      ) : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
@@ -383,7 +383,113 @@ function LogPanel() {
   );
 }
 
-function DropPanel() {
+/** The daily drop for this school: the next two weeks, each day with its question (filled in from the shared list),
+ *  which moderators can move around or swap for their own; students' suggestions; and the shared list itself. */
+function DropPanel({ mod }: { mod?: boolean }) {
+  const [view, setView] = useState<"queue" | "list">("queue");
+  const c = useColors();
+  return (
+    <View style={{ gap: 12 }}>
+      <Segmented options={[["queue", "next two weeks"], ["list", "shared list"]]} value={view} onChange={setView} />
+      {view === "queue" ? <DropQueuePanel /> : <DropListPanel mod={mod} />}
+      {view === "list" && mod ? <T size={12.5} color={c.muted2}>the shared list fills every school's empty days. rally's team keeps it; your own questions go in the queue.</T> : null}
+    </View>
+  );
+}
+
+function DropQueuePanel() {
+  const c = useColors();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["dropQueue"], queryFn: api.dropQueue });
+  const sug = useQuery({ queryKey: ["dropSuggestions"], queryFn: api.dropSuggestions });
+  const [edit, setEdit] = useState<{ day: string; body: string; kind: "text" | "scale" | "pick"; a: string; b: string; custom: boolean; suggestion?: string | null } | null>(null);
+  const [useFor, setUseFor] = useState<api.DropSuggestion | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (q.isLoading) return <Loading />;
+  const days = q.data ?? [];
+  const movable = days.filter((d) => !d.locked);
+  const label = (d: string) => { const x = new Date(d + "T12:00:00"); return { dow: x.toLocaleDateString("en", { weekday: "short" }).toLowerCase(), date: x.toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() }; };
+  const run = async (fn: () => Promise<unknown>, ok?: string) => { setBusy(true); try { await fn(); await q.refetch(); sug.refetch(); if (ok) toast(ok); return true; } catch (e) { toast(friendlyError(e)); return false; } finally { setBusy(false); } };
+  const move = (i: number, dir: -1 | 1) => { const j = movable.findIndex((m) => m.day === days[i].day) + dir; const other = movable[j]; if (other) run(() => api.dropQueueSwap(days[i].day, other.day)); };
+  const save = async () => {
+    if (!edit) return;
+    if (await run(() => api.dropQueueSet(edit.day, edit.body, edit.kind, edit.kind === "pick" ? [edit.a, edit.b] : null, edit.suggestion), `set for ${label(edit.day).dow} ${label(edit.day).date}`)) setEdit(null);
+  };
+  const open = (sg: api.DropSuggestion) => (sg.used_on ? null : setUseFor(sg));
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={13} color={c.muted2}>every day already has a question. move them around with the arrows, or tap one to put your own in. thursday and saturday are photo of the week.</T>
+      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        {days.map((d, i) => {
+          const l = label(d.day);
+          const photo = d.kind === "photo" || d.kind === "vote";
+          const mi = movable.findIndex((m) => m.day === d.day);
+          return (
+            <Pressable key={d.day} disabled={d.locked} onPress={() => setEdit({ day: d.day, body: d.body ?? "", kind: (d.kind as any) === "photo" || d.kind === "vote" ? "text" : (d.kind as "text" | "scale" | "pick"), a: d.options?.[0] ?? "", b: d.options?.[1] ?? "", custom: d.custom })}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingLeft: 12, paddingRight: 6, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : i === 0 ? c.butter : "transparent" })}>
+              <View style={{ width: 44, alignItems: "center" }}>
+                <T size={11.5} weight="bold" color={i === 0 ? c.butterInk : c.muted2}>{i === 0 ? "today" : l.dow}</T>
+                <T size={13} weight="black" color={photo ? c.muted2 : c.ink}>{l.date}</T>
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <T size={14.5} weight={photo ? "semi" : "bold"} color={photo ? c.muted2 : c.ink} asis lines={2}>{d.body ?? "—"}</T>
+                <Row gap={6}>
+                  {photo ? <Icon name="camera" size={11} color={c.muted2} /> : null}
+                  {d.kind === "pick" && d.options ? <T size={11.5} color={c.muted2} asis>{d.options.join(" or ")}</T> : d.kind === "scale" ? <T size={11.5} color={c.muted2}>1 to 10</T> : null}
+                  {d.custom ? <T size={11.5} weight="black" color={c.roseInk}>yours</T> : null}
+                  {i === 0 ? <T size={11.5} weight="bold" color={c.butterInk}>{d.answers} answered so far</T> : null}
+                </Row>
+              </View>
+              {d.locked ? null : (
+                <View style={{ gap: 2 }}>
+                  <Pressable accessibilityLabel="Move earlier" disabled={busy || mi <= 0} hitSlop={4} onPress={() => move(i, -1)} style={{ width: 32, height: 24, alignItems: "center", justifyContent: "center", opacity: mi <= 0 ? 0.25 : 1 }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+                  <Pressable accessibilityLabel="Move later" disabled={busy || mi >= movable.length - 1} hitSlop={4} onPress={() => move(i, 1)} style={{ width: 32, height: 24, alignItems: "center", justifyContent: "center", opacity: mi >= movable.length - 1 ? 0.25 : 1 }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+      <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>suggested by students{sug.data?.length ? ` · ${sug.data.filter((x) => !x.used_on).length}` : ""}</T>
+      {!(sug.data ?? []).length ? <T size={13} color={c.muted2}>students can suggest questions from the daily drop page. they land here.</T> : (sug.data ?? []).map((sg) => (
+        <View key={sg.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={14.5} weight="bold" asis>{sg.body}</T>
+            <T size={12} color={c.muted2} asis>{sg.by}{sg.used_on ? ` · on ${label(sg.used_on).dow} ${label(sg.used_on).date}` : ""}</T>
+          </View>
+          {sg.used_on ? null : <>
+            <Button small kind="outline" label="pass" onPress={() => run(() => api.dismissDropSuggestion(sg.id))} />
+            <Button small label="use it" onPress={() => open(sg)} />
+          </>}
+        </View>
+      ))}
+      <Sheet open={!!useFor} onClose={() => setUseFor(null)} title="which day?" sub={useFor?.body}>
+        {movable.map((d) => (
+          <Pressable key={d.day} onPress={() => { const sg = useFor!; setUseFor(null); run(() => api.dropQueueSet(d.day, sg.body, "text", null, sg.id), `set for ${label(d.day).dow} ${label(d.day).date}`); }}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 4, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+            <T size={13} weight="black" style={{ width: 80 }}>{label(d.day).dow} {label(d.day).date}</T>
+            <T size={13.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>replaces: {d.body}</T>
+          </Pressable>
+        ))}
+      </Sheet>
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `${label(edit.day).dow}, ${label(edit.day).date}` : ""}>
+        <Field value={edit?.body ?? ""} onChangeText={(t) => setEdit((e) => (e ? { ...e, body: t } : e))} placeholder="the best nap spot on campus" maxLength={120} multiline />
+        <Segmented options={[["text", "type an answer"], ["scale", "1 to 10"], ["pick", "pick one of two"]]} value={edit?.kind ?? "text"} onChange={(k) => setEdit((e) => (e ? { ...e, kind: k } : e))} />
+        {edit?.kind === "pick" ? (
+          <Row gap={8}>
+            <View style={{ flex: 1 }}><Field value={edit.a} onChangeText={(t) => setEdit((e) => (e ? { ...e, a: t } : e))} placeholder="bagels" maxLength={30} /></View>
+            <View style={{ flex: 1 }}><Field value={edit.b} onChangeText={(t) => setEdit((e) => (e ? { ...e, b: t } : e))} placeholder="bread" maxLength={30} /></View>
+          </Row>
+        ) : null}
+        <T size={12} color={c.muted2}>short, specific and a little local gets the most answers. lowercase, no question mark needed.</T>
+        <Button label={busy ? "saving…" : "save for this day"} disabled={busy || (edit?.body.trim().length ?? 0) < 3 || (edit?.kind === "pick" && (!edit.a.trim() || !edit.b.trim()))} onPress={save} />
+        {edit?.custom ? <Button kind="outline" label="go back to the shared list's question" onPress={async () => { if (await run(() => api.dropQueueReset(edit!.day), "back to the shared list")) setEdit(null); }} /> : null}
+      </Sheet>
+    </View>
+  );
+}
+
+function DropListPanel({ mod }: { mod?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const q = useQuery({ queryKey: ["dropPrompts"], queryFn: api.dropPromptsAdmin });
@@ -398,16 +504,16 @@ function DropPanel() {
   };
   return (
     <View style={{ gap: 10 }}>
-      <T size={13} color={c.muted2}>one question a day for everyone. a new day takes the question asked longest ago, so new ones come up soon. friends see each other's answers once they've answered.</T>
-      <Button icon="plus" label="add a question" onPress={() => setEdit({ id: null, body: "", kind: "text", a: "", b: "" })} />
+      <T size={13} color={c.muted2}>the questions every school's empty days are filled from. the one asked longest ago comes up next.</T>
+      {mod ? null : <Button icon="plus" label="add a question" onPress={() => setEdit({ id: null, body: "", kind: "text", a: "", b: "" })} />}
       <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((p, i) => (
-          <Pressable key={p.id} onPress={() => setEdit({ id: p.id, body: p.body, kind: p.kind ?? "text", a: p.options?.[0] ?? "", b: p.options?.[1] ?? "" })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable key={p.id} disabled={mod} onPress={() => setEdit({ id: p.id, body: p.body, kind: p.kind ?? "text", a: p.options?.[0] ?? "", b: p.options?.[1] ?? "" })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
             <View style={{ flex: 1, gap: 1 }}>
               <T size={14} weight="bold" asis>{p.body}{p.kind === "pick" && p.options ? `  (${p.options.join(" / ")})` : p.kind === "scale" ? "  (1 to 10)" : ""}</T>
               <T size={11.5} color={c.muted2}>{p.last ? `last asked ${day(p.last)}${p.times > 1 ? ` · ${p.times} times` : ""} · ${p.answers ?? 0} ${p.answers === 1 ? "answer" : "answers"}${p.times > 1 ? " on average" : ""}` : "not asked yet"}</T>
             </View>
-            <Icon name="edit" size={15} color={c.muted} />
+            {mod ? null : <Icon name="edit" size={15} color={c.muted} />}
           </Pressable>
         ))}
       </View>
@@ -437,14 +543,14 @@ function PotwPanel() {
   const weeks = [...new Set(list.map((e) => e.week))];
   return (
     <View style={{ gap: 10 }}>
-      <T size={13} color={c.muted2}>this runs itself: students send photos all week, vote friday to sunday, and the winner goes up monday. a thin week gets topped up from event albums on friday. you only step in if something's off: choose a winner yourself, or take a photo out.</T>
+      <T size={13} color={c.muted2}>this runs itself through the daily drop: thursday is the photo drop (entries thursday and friday), saturday and sunday are the vote, and the winner goes up monday. a thin week gets topped up from event albums saturday morning. you only step in if something's off.</T>
       {!list.length ? <Empty title="no photos yet" sub="this week's and last week's entries show up here" /> : weeks.sort().reverse().map((w) => {
         const rows = list.filter((e) => e.week === w);
         const top = rows.find((e) => !e.removed && e.chosen) ?? rows.find((e) => !e.removed);
         const past = !rows[0].current;
         return (
           <View key={w} style={{ gap: 8 }}>
-            <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>{past ? "last week · on the banner now" : "this week · " + (new Date().getDay() >= 5 || new Date().getDay() === 0 ? "voting" : "taking photos")}</T>
+            <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>{past ? "last week · on the banner now" : "this week · " + ([6, 0].includes(new Date().getDay()) ? "voting" : [4, 5].includes(new Date().getDay()) ? "taking photos" : "opens thursday")}</T>
             {rows.map((e) => (
               <Card key={e.id} style={e.removed ? { opacity: 0.5 } : undefined}>
                 <Row gap={12}>

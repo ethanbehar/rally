@@ -38,6 +38,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const inbox = useQuery({ queryKey: ["orgInbox", orgId], queryFn: () => api.orgInbox(orgId), enabled: officer });
   const fam = useQuery({ queryKey: ["orgFamily", orgId], queryFn: () => api.orgFamily(orgId) });
   const projects = useQuery({ queryKey: ["orgProjects", orgId], queryFn: () => api.orgProjects(orgId), enabled: !!mine });
+  // dues I haven't been marked paid for
+  const dues = useQuery({ queryKey: ["orgDues", orgId], queryFn: () => api.orgDues(orgId), enabled: !!mine });
   const qc = useQueryClient();
   const toast = useToast();
   const [about, setAbout] = useState(false);
@@ -137,6 +139,21 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ) : null}
         </View>
       </Pressable>
+      {(() => {
+        const owed = (dues.data ?? []).filter((d) => !d.payments.some((p) => p.user_id === me.data?.id));
+        if (!owed.length) return null;
+        const d = owed[0];
+        return (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: c.butter }}>
+            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={16} color={c.butterInk} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={12} weight="black" color={c.butterInk}>dues owed{d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
+              <T size={14.5} weight="bold" asis lines={1}>${(d.amount_cents / 100).toFixed(d.amount_cents % 100 ? 2 : 0)} · {d.title}</T>
+              <T size={12} color={c.muted2}>pay your treasurer and they'll mark you paid</T>
+            </View>
+          </View>
+        );
+      })()}
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
       {live ? (
         <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}

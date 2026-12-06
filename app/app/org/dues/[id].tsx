@@ -21,17 +21,16 @@ function DuesIntro() {
   const o = q.data?.org as any;
   const [open, setOpen] = useState(false);
   const how: { icon: IconName; title: string; body: string }[] = [
-    { icon: "dollar", title: "you set the amount", body: "per semester or per year. you can also collect for tickets, trips and merch." },
-    { icon: "people", title: "members pay in the app", body: "by card, from your org's page. everyone can see what they owe." },
-    { icon: "check", title: "you see who's paid", body: "a live list of who's paid and who hasn't. no spreadsheets, no venmo screenshots." },
-    { icon: "bank", title: "money goes where it should", body: "straight to your student union account, or your org's bank account. only officers and the treasurer see it." },
+    { icon: "dollar", title: "you set the amount", body: "per semester or per year, with a due date." },
+    { icon: "people", title: "members see what they owe", body: "on your org's page and in their money tab." },
+    { icon: "check", title: "you see who's paid", body: "mark people paid as the money comes in. one list instead of a spreadsheet." },
   ];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <LinearGradient colors={["#F6D9A8", "#F3C9C6", c.bg]} locations={[0, 0.6, 1]} style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 30, gap: 14 }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(255,253,246,0.7)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
-          {/* a little receipt: what a member sees when they pay */}
+          {/* a little receipt: what a member sees once they're marked paid */}
           <View style={{ alignSelf: "center", width: 230, padding: 16, borderRadius: 18, backgroundColor: "#fffdf6", gap: 6, transform: [{ rotate: "-3deg" }], shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
             <T size={11} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>DUES · SPRING</T>
             <T size={15} weight="black" asis lines={1}>{o?.name ?? "your club"}</T>
@@ -40,7 +39,7 @@ function DuesIntro() {
             <Row gap={6}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#4E9A6B", alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color="#fffdf6" stroke={3} /></View><T size={13} weight="bold">paid · thanks!</T></Row>
           </View>
           <T size={32} weight="display" center>dues, without the chasing</T>
-          <T size={15} color={c.muted2} center>collect dues right in rally. members pay in a tap, you see who's paid, and the money lands where your club keeps it.</T>
+          <T size={15} color={c.muted2} center>keep track of dues in rally. members see what they owe, and you see who's paid without a spreadsheet.</T>
         </LinearGradient>
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {how.map((h, i) => (
@@ -50,8 +49,8 @@ function DuesIntro() {
             </View>
           ))}
           <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.soft, gap: 4 }}>
-            <T size={14} weight="black">what it costs</T>
-            <T size={13.5} color={c.muted2}>card processing (about 2.9% + 30¢ a payment) comes out of each payment, the same as any card reader.</T>
+            <T size={14} weight="black">collecting the money</T>
+            <T size={13.5} color={c.muted2}>members pay your treasurer the way your club already does (venmo, cash, your union account), and you mark them paid here.</T>
           </View>
           <T size={12.5} color={c.muted2} center>you can change the amount or turn dues off anytime in your org's settings.</T>
         </View>

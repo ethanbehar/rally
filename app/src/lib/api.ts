@@ -989,6 +989,15 @@ export async function dailyDrop() {
   const rows = r.data as any[] as { user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
   return { prompt, kind, options, tally, theme, potw, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
 }
+export type DropQueueDay = { day: string; body: string | null; kind: "text" | "scale" | "pick" | "photo" | "vote"; options: string[] | null; custom: boolean; locked: boolean; answers: number };
+export const dropQueue = async () => (check(await supabase.rpc("drop_queue")) ?? []) as DropQueueDay[];
+export const dropQueueSwap = async (a: string, b: string) => check(await supabase.rpc("drop_queue_swap", { a, b }));
+export const dropQueueSet = async (d: string, b: string, k: string, o: string[] | null, suggestion?: string | null) => check(await supabase.rpc("drop_queue_set", { d, b, k, o, suggestion: suggestion ?? null }));
+export const dropQueueReset = async (d: string) => check(await supabase.rpc("drop_queue_reset", { d }));
+export const suggestDrop = async (b: string) => check(await supabase.rpc("suggest_drop", { b }));
+export type DropSuggestion = { id: string; body: string; by: string; created_at: string; used_on: string | null };
+export const dropSuggestions = async () => (check(await supabase.rpc("drop_suggestions_list")) ?? []) as DropSuggestion[];
+export const dismissDropSuggestion = async (i: string) => check(await supabase.rpc("drop_suggestion_dismiss", { i }));
 export type DropPrompt = { id: string; body: string; kind: "text" | "scale" | "pick"; options: string[] | null; last: string | null; times: number; answers: number | null };
 type Kind = { k: string; n: number; going?: number; claimed_pct?: number; avg_pay?: number };
 type Word = { w: string; n: number };
@@ -1153,8 +1162,9 @@ export async function dropWeek() {
   const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (i + 1) * 864e5));
   const r = await supabase.from("drop_answers").select("user_id, body, day").in("day", days.map((d) => fmt.format(d)));
   const rows = (r.data ?? []) as { user_id: string; body: string; day: string }[];
-  const asked = await supabase.from("drop_days").select("day, body").in("day", days.map((d) => fmt.format(d)));
+  const [asked, ours] = await Promise.all([supabase.from("drop_days").select("day, body").in("day", days.map((d) => fmt.format(d))), supabase.from("drop_school_days").select("day, body").in("day", days.map((d) => fmt.format(d)))]);
   const askedBy = new Map(((asked.data ?? []) as { day: string; body: string }[]).map((x) => [x.day, x.body]));
+  for (const x of (ours.data ?? []) as { day: string; body: string }[]) if (!/photo of the week/.test(askedBy.get(x.day) ?? "")) askedBy.set(x.day, x.body);
   return days.map((d) => {
     const day = fmt.format(d);
     const doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);

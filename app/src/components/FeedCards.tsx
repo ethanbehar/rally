@@ -286,6 +286,8 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
             <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
             <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
             {e.org?.kind === "official" ? <OfficialTag /> : null}
+            {/* when it was posted, next to who posted it */}
+            <T size={12.5} weight="semi" color={cream} style={{ opacity: 0.8 }}>· {agoLabel(e.created_at)}</T>
             <View style={{ flex: 1 }} />
             <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
           </Row>

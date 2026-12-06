@@ -22,6 +22,8 @@ export default function Drop() {
   const post = async (body: string) => { try { await api.answerDrop(body); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
   const d = drop.data;
   const [past, setPast] = useState(false);
+  const [idea, setIdea] = useState("");
+  const [ideaOpen, setIdeaOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const me = useMe();
   const pair = useQuery({ queryKey: ["potwPair"], queryFn: api.potwPair, enabled: d?.kind === "vote" });
@@ -150,6 +152,21 @@ export default function Drop() {
           <T size={14} color={w.mine ? c.ink : c.muted2} asis>{w.mine ?? (/photo of the week/.test(w.prompt) ? "photo day" : "you skipped this one")}</T>
         </View>
       )) : null}
+      {/* a question for a future day: it goes to the school's moderators */}
+      {ideaOpen ? (
+        <View style={{ gap: 8, marginTop: 8, padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <T size={14} weight="black">suggest a question</T>
+          <TextInput value={idea} onChangeText={setIdea} placeholder="the most underrated building on campus" placeholderTextColor={c.ph} maxLength={120} autoFocus style={{ minHeight: 44, borderRadius: 12, backgroundColor: c.bg, paddingHorizontal: 12, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Pressable onPress={() => { setIdeaOpen(false); setIdea(""); }} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">cancel</T></Pressable>
+            <Pressable disabled={idea.trim().length < 3} onPress={async () => { try { await api.suggestDrop(idea); setIdea(""); setIdeaOpen(false); toast("sent to your school's moderators"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 2, height: 42, borderRadius: 12, backgroundColor: idea.trim().length >= 3 ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={idea.trim().length >= 3 ? c.bg : c.muted2}>send it</T></Pressable>
+          </View>
+        </View>
+      ) : (
+        <Pressable onPress={() => setIdeaOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Icon name="plus" size={14} color={c.ink} /><T size={14} weight="bold" style={{ flex: 1 }}>got a better question? suggest one</T>
+        </Pressable>
+      )}
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={d?.theme ?? st?.theme} onSent={() => drop.refetch()} />
     </Screen>
   );
