@@ -500,10 +500,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <View style={{ flex: 1.45, flexDirection: "row", height: 62, borderRadius: 18, overflow: "hidden", backgroundColor: c.ink }}>
-                  <Pressable accessibilityLabel="I'm coming" onPress={() => say(who, "i'm coming to you", "told them you're on your way")} style={{ flex: 1.3, alignItems: "center", justifyContent: "center", gap: 3 }}><Icon name="pin" size={17} color={c.bg} /><T size={13} weight="bold" color={c.bg}>i'm coming</T></Pressable>
+                  <Pressable accessibilityLabel="On my way" onPress={() => say(who, "on my way", "told them you're on your way")} style={{ flex: 1.3, alignItems: "center", justifyContent: "center", gap: 3 }}><Icon name="pin" size={17} color={c.bg} /><T size={13} weight="bold" color={c.bg}>on my way</T></Pressable>
                   <View style={{ width: 1, backgroundColor: "rgba(255,255,255,0.18)" }} />
                   <View style={{ flex: 1 }}>
-                    <Pressable accessibilityLabel="In 30 minutes" onPress={() => say(who, "be there in 30", "told them 30 minutes")} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>in 30</T></Pressable>
+                    <Pressable accessibilityLabel="In 30 minutes" onPress={() => say(who, "there in 30", "told them 30 minutes")} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>in 30</T></Pressable>
                     <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.18)" }} />
                     <Pressable accessibilityLabel="Later" onPress={() => say(who, "i'll come by later", "told them later")} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>later</T></Pressable>
                   </View>

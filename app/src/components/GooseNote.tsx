@@ -11,8 +11,8 @@ import { useColors } from "@/lib/theme";
 export function gooseKind(body?: string | null): "wave" | "omw" | "soon" | null {
   const b = (body ?? "").trim().toLowerCase();
   if (b === "waved at you" || b === "[[wave]]" || b === "👋") return "wave";
-  if (b === "omw now" || b === "omw" || b === "on my way" || b === "[[on my way]]") return "omw";
-  if (b === "i'll be there in 30" || b === "there in 30") return "soon";
+  if (b === "omw now" || b === "omw" || b === "on my way" || b === "[[on my way]]" || b === "i'm coming to you") return "omw";
+  if (b === "i'll be there in 30" || b === "there in 30" || b === "be there in 30") return "soon";
   return null;
 }
 
