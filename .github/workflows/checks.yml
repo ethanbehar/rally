@@ -1,0 +1,50 @@
+# Checks the app on every change, so a broken screen is caught here and not by someone using it.
+#   1. the types line up            2. the small unit tests pass
+#   3. the web app builds           4. the main screens and a few flows open without crashing (app/checks/smoke.js),
+#                                      signed in as a made-up student with made-up data. it never touches the real database.
+# A red X on a commit means one of these failed; open the run to see which screen.
+name: checks
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/checks.yml"]
+  pull_request:
+    paths: ["app/**"]
+  workflow_dispatch:
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    env:
+      # the same public values the website is built with (they ship in the page, they are not secrets)
+      EXPO_PUBLIC_SUPABASE_URL: https://fvxtnzuaihvntkzqzkko.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ydGPvQjL7scFF7nfoS2OuA_77e3mOOz
+      EXPO_PUBLIC_DOMAIN: rallyu.app
+      EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_x
+      EXPO_NO_TELEMETRY: 1
+      CI: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build the web app
+        run: npm run build:web
+      - name: Get a browser
+        run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Open the main screens
+        run: node checks/smoke.js
