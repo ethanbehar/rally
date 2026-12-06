@@ -583,7 +583,7 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
       </Row>
       {loc ? (
         <Row gap={8}>
-          <Button small style={{ flex: 1 }} label="omw now" onPress={() => say("omw now", `sent · ${first} knows you're on the way`)} />
+          <Button small style={{ flex: 1 }} label="on my way" onPress={() => say("on my way", `sent · ${first} knows you're on the way`)} />
           <Button small kind="soft" style={{ flex: 1 }} label="there in 30" onPress={() => say("i'll be there in 30", `sent · ${first} knows you're coming in 30`)} />
         </Row>
       ) : null}
