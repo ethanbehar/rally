@@ -42,6 +42,7 @@ export default function ManageOrg() {
   const fam = useQuery({ queryKey: ["orgFamily", id], queryFn: () => api.orgFamily(id), enabled: officer });
   const [parentOpen, setParentOpen] = useState(false);
   const [find, setFind] = useState("");
+  const [jq, setJq] = useState<string | null>(null);   // the join question being edited (null: as saved)
   const all = useOrgs();
   if (!q.data || !me.data) return <Screen title="manage"><Loading /></Screen>;
   if (!officer) return <Screen title="manage"><Empty title="officers only" sub="ask an officer to give you a role" /></Screen>;
@@ -88,7 +89,7 @@ export default function ManageOrg() {
           {(requests.data ?? []).map((r) => (
             <Row key={r.user_id}>
               <Avatar name={r.full_name} path={r.avatar_path} size={38} />
-              <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.full_name}</T><T size={12.5} color={c.muted2}>{r.status === "invited" ? "invited" : "asked to join"}</T></View>
+              <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.full_name}</T><T size={12.5} color={c.muted2}>{r.status === "invited" ? "invited" : "asked to join"}</T>{r.note ? <T size={13.5} asis style={{ marginTop: 3 }}>"{r.note}"</T> : null}</View>
               {r.status === "requested" ? (
                 <Row gap={6}>
                   <Button small kind="outline" label="decline" onPress={() => run(() => api.reviewRequest(id, r.user_id, false))} />
@@ -116,6 +117,18 @@ export default function ManageOrg() {
               <Button small kind="outline" label={o.listed ? "make it invite-only" : "list it in the directory"} onPress={() => run(() => api.setGroupListed(id, !o.listed), o.listed ? "invite-only now" : "listed")} />
             </Card>
           ) : (
+            <>
+            <Card style={{ gap: 10, marginTop: 10 }}>
+              <T size={15} weight="black">joining</T>
+              <Segmented options={[["open", "anyone"], ["request", "you approve"], ["invite", "invite only"]]} value={o.join_policy} onChange={(k) => run(() => api.setOrgJoining(id, k, (o as any).join_question), k === "open" ? "anyone can join now" : k === "request" ? "you'll approve new members" : "invite only now")} />
+              <T size={13} color={c.muted2}>{o.join_policy === "open" ? "anyone at your school can join in a tap. people who only want your events can get updates instead." : o.join_policy === "request" ? "people ask to join and you approve them here. ask one question if you like, and their answer comes with the request." : "only people you invite can join. anyone can still get updates from your page."}</T>
+              {o.join_policy === "request" ? (
+                <Row gap={8}>
+                  <View style={{ flex: 1 }}><Field value={jq ?? (o as any).join_question ?? ""} onChangeText={setJq} maxLength={140} placeholder="a question for people asking to join" /></View>
+                  {jq !== null && jq !== ((o as any).join_question ?? "") ? <Button small label="save" onPress={() => run(() => api.setOrgJoining(id, "request", jq), "saved").then((ok) => ok && setJq(null))} /> : null}
+                </Row>
+              ) : null}
+            </Card>
             <Card style={{ gap: 8, marginTop: 10 }}>
               <T size={15} weight="black">club family</T>
               {(fam.data?.requests ?? []).map((r) => (
@@ -140,6 +153,7 @@ export default function ManageOrg() {
                 </>
               ) : null}
             </Card>
+            </>
           )}
         </>
       ) : null}

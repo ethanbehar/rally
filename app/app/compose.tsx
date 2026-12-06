@@ -527,14 +527,16 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { report({ title, body }); }, [title, body, report]);
   const moneyReady = !!hostOrg && (hostOrg.money_on || money);
-  const ready = title.trim().length >= 2;
+  // an event needs a when: without one it would show as starting the moment it was posted
+  const ready = title.trim().length >= 2 && !!when.at;
   const addHl = () => { const v = hlDraft.trim().toLowerCase(); if (v && !hl.includes(v) && hl.length < 3) setHl([...hl, v]); setHlDraft(""); setHlAdding(false); };
 
   const post = async () => {
     { const bad = await api.textProblem(title, body).catch(() => null); if (bad) { toast(bad); return; } }
     setBusy(true);
     try {
-      const start = when.at ?? new Date();
+      if (!when.at) { toast("pick when it is"); setBusy(false); return; }
+      const start = when.at;
       const cover_path = cover ? await uploadImage("media", cover, "events") : null;
       const video_path = clip ? await uploadVideo(clip.uri, "events", clip.mime) : null;
       const e = await api.createEvent({
@@ -848,7 +850,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       </Sheet>
     </>
   );
-  return <>{frame(body_, { label: later ? `schedule · ${dayLabel(later)}` : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
+  return <>{frame(body_, { label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
 }
 
 /** Three stops on a line (invite only · members · campus); the line fills up to the picked one. Tap or drag. */

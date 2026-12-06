@@ -37,9 +37,9 @@ export function FollowButton({ kind, id }: { kind: "org" | "provider"; id: strin
   const c = useColors();
   const v = useFlip([kind + "Follow", id], () => (kind === "org" ? api.orgFollow(id) : api.providerFollow(id)), (on) => (kind === "org" ? api.followOrg(id, on) : api.followProvider(id, on)));
   return (
-    <Pressable accessibilityLabel={v.mine ? "Following" : "Follow"} accessibilityState={{ selected: v.mine }} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: v.mine ? c.soft : c.ink, borderWidth: 1, borderColor: v.mine ? c.line : c.ink, opacity: pressed ? 0.8 : 1 })}>
-      {v.mine ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
-      <T size={14} weight="bold" color={v.mine ? c.ink : c.bg}>{v.mine ? "following" : "follow"}{v.count > 1 ? ` · ${v.count}` : ""}</T>
+    <Pressable accessibilityLabel={kind === "org" ? (v.mine ? "Getting updates" : "Get updates") : v.mine ? "Following" : "Follow"} accessibilityState={{ selected: v.mine }} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: kind === "org" ? c.soft : v.mine ? c.soft : c.ink, borderWidth: 1, borderColor: kind === "org" ? (v.mine ? c.line : c.soft) : v.mine ? c.line : c.ink, opacity: pressed ? 0.8 : 1 })}>
+      {kind === "org" ? <Icon name={v.mine ? "check" : "bell"} size={14} color={c.ink} stroke={v.mine ? 2.6 : undefined} /> : v.mine ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
+      <T size={14} weight="bold" color={kind === "org" || v.mine ? c.ink : c.bg}>{kind === "org" ? (v.mine ? "getting updates" : "get updates") : v.mine ? "following" : "follow"}{kind !== "org" && v.count > 1 ? ` · ${v.count}` : ""}</T>
     </Pressable>
   );
 }

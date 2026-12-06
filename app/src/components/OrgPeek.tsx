@@ -39,16 +39,8 @@ export function OrgPeekHost() {
   const mine = ((full.data?.members ?? []) as any[]).some((m) => m.user?.id === me.data?.id);
   const banner = publicUrl("media", (o?.page as api.OrgPage | undefined)?.banner_path);
   const kind = o?.kind === "greek" ? "greek" : o?.kind === "official" ? "official" : "club";
-  const join = async () => {
-    if (!o) return;
-    setBusy(true);
-    try {
-      if (mine) { toast("you're already a member"); return; }
-      const st = await api.joinOrg(o.id);
-      await qc.invalidateQueries({ queryKey: ["org", o.id] }); qc.invalidateQueries({ queryKey: ["myOrgs"] });
-      toast(st === "requested" ? "request sent" : "you're in · the chat is in social");
-    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
-  };
+  // joining is explained on the page before you commit, so here it opens the page with the join sheet up
+  const join = () => { if (!o) return; if (mine) { close(); router.push(`/org/${o.id}`); return; } close(); router.push(`/org/${o.id}?join=1`); };
   const members = ((full.data?.members ?? []) as any[]);
   const friendsIn = members.filter((m) => friendIds.has(m.user?.id)).map((m) => String(m.user.full_name).split(" ")[0]);
   const next = (full.data?.events ?? [])[0] as api.EventRow | undefined;

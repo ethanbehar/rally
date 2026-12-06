@@ -67,7 +67,7 @@ function Organize() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
           {panel("waiting to join", "people", ["manage", `/org/manage/${id}`], waiting.length ? waiting.map((r) => (
             <Row key={r.user_id}>
-              <Avatar name={r.full_name} path={r.avatar_path} size={34} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{r.full_name}</T>
+              <Avatar name={r.full_name} path={r.avatar_path} size={34} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{r.full_name}</T>{r.note ? <T size={13} asis color={c.muted2} lines={2}>"{r.note}"</T> : null}</View>
               <Button small kind="outline" label="decline" onPress={async () => { await api.reviewRequest(id, r.user_id, false).catch(() => {}); requests.refetch(); }} />
               <Button small label="approve" onPress={async () => { await api.reviewRequest(id, r.user_id, true).catch(() => {}); requests.refetch(); q.refetch(); }} />
             </Row>

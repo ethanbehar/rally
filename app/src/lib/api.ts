@@ -406,7 +406,10 @@ export async function org(id: string) {
 export async function myOrgStatus(id: string) {
   return (check(await supabase.from("org_members").select("status").eq("org_id", id).eq("user_id", await uid()).maybeSingle()) as { status: "active" | "requested" | "invited" } | null)?.status ?? null;
 }
-export const joinOrg = async (id: string) => check(await supabase.rpc("join_org", { o: id }));
+export const joinOrg = async (id: string, note?: string | null) => check(await supabase.rpc("join_org", { o: id, note: note?.trim() || null })) as "active" | "requested";
+export type JoinInfo = { question: string | null; chat: boolean; dues: { title: string; amount_cents: number; due_at: string | null }[]; updates: number };
+export const orgJoinInfo = async (id: string) => (check(await supabase.rpc("org_join_info", { o: id })) ?? null) as JoinInfo | null;
+export const setOrgJoining = async (id: string, pol: "open" | "request" | "invite", question?: string | null) => check(await supabase.rpc("set_org_joining", { o: id, pol, question: question?.trim() || null }));
 export const leaveOrg = async (id: string) => check(await supabase.rpc("leave_org", { o: id }));
 export type ListingMatch = { id: string; name: string; tagline: string | null; category: string; score: number };
 export const listingMatches = async (q: string) => (check(await supabase.rpc("listing_matches", { q })) ?? []) as ListingMatch[];
@@ -673,7 +676,7 @@ export const addToGroup = async (threadId: string, userId: string) => check(awai
 export const leaveGroup = async (threadId: string) => check(await supabase.rpc("leave_group", { t: threadId }));
 
 // ---------- org tools (officers) ----------
-export type OrgRequest = { user_id: string; full_name: string; avatar_path: string | null; status: "requested" | "invited"; joined_at: string };
+export type OrgRequest = { user_id: string; full_name: string; avatar_path: string | null; status: "requested" | "invited"; joined_at: string; note?: string | null };
 export const orgRequests = async (orgId: string) => check(await supabase.rpc("org_requests", { o: orgId })) as OrgRequest[];
 export const inviteMember = async (orgId: string, userId: string) => check(await supabase.rpc("invite_member", { o: orgId, uid: userId }));
 export const reviewRequest = async (orgId: string, userId: string, approve: boolean) => check(await supabase.rpc("review_request", { o: orgId, uid: userId, approve }));

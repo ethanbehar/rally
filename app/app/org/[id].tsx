@@ -9,6 +9,7 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
+import { JoinSheet } from "@/components/JoinSheet";
 import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -31,7 +32,9 @@ export default function OrgScreen() {
   const [claim, setClaim] = useState("");
   const [bTitle, setBTitle] = useState("");
   const [bBody, setBBody] = useState("");
-  const { id, report } = useLocalSearchParams<{ id: string; report?: string }>();
+  const { id, report, join: joinParam } = useLocalSearchParams<{ id: string; report?: string; join?: string }>();
+  const [joinOpen, setJoinOpen] = useState(joinParam === "1");
+  const [leaveAsk, setLeaveAsk] = useState(false);
   const q = useOrg(id);
   const known = useKnown(id);
   const me = useMe();
@@ -53,7 +56,7 @@ export default function OrgScreen() {
     setBusy(true);
     try {
       if (mine) { await api.leaveOrg(o.id); toast("you left " + o.name); }
-      else { const st = await api.joinOrg(o.id); toast(st === "requested" ? "request sent" : "you're in · the chat is in social"); }
+      else { setJoinOpen(true); return; }
       q.refetch(); status.refetch();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -82,16 +85,17 @@ export default function OrgScreen() {
       <Card>
         <Row>
           <Icon name="people" color={c.muted2} />
-          <T size={15} weight="black" style={{ flex: 1 }}>{members.length} members</T>
+          <T size={15} weight="black" style={{ flex: 1 }}>{members.length} member{members.length === 1 ? "" : "s"}</T>
           {friendMembers.length ? <Row gap={6}><Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={24} /><T size={13} weight="bold" asis color={c.muted2}>{friendMembers[0].user.full_name.split(" ")[0]}{friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}</T></Row> : null}
         </Row>
       </Card>
-      <Button label={mine ? "leave" : status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind={mine ? "outline" : "ink"} loading={busy} disabled={!mine && (status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited"))} onPress={join} />
+      {mine ? null : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} />}
       <Row gap={8}>
-        <FollowButton kind="org" id={o.id} />
+        {mine ? <Button small kind="soft" icon="check" label="member" style={{ flex: 1 }} onPress={() => setLeaveAsk(true)} /> : <FollowButton kind="org" id={o.id} />}
         <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
         <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {})} />
       </Row>
+      {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}
       {o.kind === "greek" && !mine ? (
         <Card>
           <T size={13} weight="black" color={c.muted2}>rush</T>
@@ -179,6 +183,13 @@ export default function OrgScreen() {
       </View>
       </View>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
+      <JoinSheet org={o as any} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
+      <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title={`leave ${o.name}?`} sub="you'll come off the member list and out of the chat">
+        <Row gap={8}>
+          <Button kind="outline" label="stay" style={{ flex: 1 }} onPress={() => setLeaveAsk(false)} />
+          <Button label="leave" style={{ flex: 1 }} loading={busy} onPress={async () => { setLeaveAsk(false); await join(); }} />
+        </Row>
+      </Sheet>
     </SheetScreen>
   );
 }
