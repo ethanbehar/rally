@@ -288,7 +288,9 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
             <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
             {e.org?.kind === "official" ? <OfficialTag /> : null}
             {/* when it was posted, next to who posted it */}
-            <T size={12.5} weight="semi" color={cream} style={{ opacity: 0.8 }}>· {agoLabel(e.created_at)}</T>
+            {/* the dot sits exactly between the name and the time: the same gap on both sides */}
+            <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: cream, opacity: 0.7, marginHorizontal: -1 }} />
+            <T size={12.5} weight="semi" color={cream} style={{ opacity: 0.8 }}>{agoLabel(e.created_at)}</T>
             <View style={{ flex: 1 }} />
             <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
           </Row>
