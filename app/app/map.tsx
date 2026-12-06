@@ -81,6 +81,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   useEffect(() => { AsyncStorage.getItem("rally.mapLayers").then((v) => v && setLayers((l) => ({ ...l, ...JSON.parse(v) }))).catch(() => {}); }, []);
   const flip = (k: Layer) => setLayers((l) => { const n = { ...l, [k]: !l[k] }; AsyncStorage.setItem("rally.mapLayers", JSON.stringify(n)).catch(() => {}); return n; });
   const [seeOpen, setSeeOpen] = useState(false);
+  // said once, the first time someone who isn't sharing opens the map; never again after it's closed
+  const [hintGone, setHintGone] = useState(() => { try { return typeof localStorage !== "undefined" && localStorage.getItem("rally.mapShareHint") === "1"; } catch { return true; } });
+  const dropHint = () => { setHintGone(true); try { localStorage.setItem("rally.mapShareHint", "1"); } catch { /* fine */ } };
+  const friendList = useQuery({ queryKey: ["friendsPlain"], queryFn: api.friends, enabled: seeOpen, staleTime: 5 * 60_000 });
   const [plus, setPlus] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const [placeName, setPlaceName] = useState("");
@@ -419,6 +423,12 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </Pressable>
         );
       }) : null}
+      {ready && !away && !hintGone && (hidden || !spot) ? (
+        <View style={{ position: "absolute", left: 14, right: 14, top: insets.top + 64, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14, paddingRight: 6, minHeight: 44, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.96)", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+          <Pressable style={{ flex: 1, paddingVertical: 8 }} onPress={() => { dropHint(); setSeeOpen(true); }}><T size={13} weight="bold" color="#3c3230">friends only see you if you turn this on</T></Pressable>
+          <Pressable accessibilityLabel="Dismiss" hitSlop={8} onPress={dropHint} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color="#3c3230" stroke={2.4} /></Pressable>
+        </View>
+      ) : null}
       {ready && away ? (
         <Pressable accessibilityLabel="Back to campus" onPress={backHome} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: 12, paddingRight: 12, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
           <Icon name="back" size={13} color="#4E4440" />
@@ -647,7 +657,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         ))}
         <Button kind="soft" label="see everything as a list" onPress={() => { setLayerOpen(false); clear(); setListAll(true); snap(true); }} />
       </Sheet>
-      <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="you pick how much. you can change it anytime and nobody's told.">
+      <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="all your friends, or only close friends you pick. nobody has to ask first, and you can change it anytime without anyone being told.">
         {([
           { key: "friends", icon: "pin" as const, title: "everywhere", sub: "your real spot while rally is open. best for friends you'd share with anyway.", on: !hidden && me.data?.location_mode !== "groups", go: () => share("friends", null) },
           { key: "hour", icon: "clock" as const, title: "just for a bit", sub: "friends see you for an hour, then you go back to ghost.", on: !hidden && until > Date.now(), go: () => share("friends", 1) },
@@ -672,6 +682,27 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </View>
           <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: c.ink, justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
         </View>
+        {/* who can see you right now, and which of them share back: so you decide if you mind one-way */}
+        {!hidden ? (() => {
+          const inGroups = new Set((groups.data ?? []).filter((g) => g.active).flatMap((g) => (g.members ?? []).map((m) => m.user_id)));
+          const viewers = (friendList.data ?? []).filter((f) => me.data?.location_mode !== "groups" || inGroups.has(f.id));
+          const back = new Set(((locs.data ?? []) as any[]).map((l) => l.user_id));
+          return viewers.length ? (
+            <View style={{ gap: 6 }}>
+              <Row><T size={14} weight="bold" style={{ flex: 1 }}>who can see you</T><T size={12.5} color={c.muted2}>{viewers.filter((v) => back.has(v.id)).length} of {viewers.length} share back</T></Row>
+              <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
+                {viewers.map((v) => (
+                  <Row key={v.id} gap={10} style={{ minHeight: 44 }}>
+                    <Avatar name={v.full_name} path={v.avatar_path} id={v.id} size={30} />
+                    <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{v.full_name}</T>
+                    {back.has(v.id) ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 7, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>shares with you</T></View> : null}
+                  </Row>
+                ))}
+              </ScrollView>
+              {me.data?.location_mode !== "groups" ? <T size={12} color={c.muted2}>to leave someone out, switch to close friends and pick who's in.</T> : <Pressable onPress={() => { setSeeOpen(false); router.push("/location-groups"); }}><T size={12.5} weight="bold" color={c.roseInk}>change who's in your close friends</T></Pressable>}
+            </View>
+          ) : null;
+        })() : null}
         <T size={12.5} color={c.muted2}>only people you've added as friends ever see this. blocked people never do.</T>
       </Sheet>
       <Sheet open={plus} onClose={() => setPlus(false)} title="add to the map">
