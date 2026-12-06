@@ -453,18 +453,15 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
             ))}
           </View>
         </View>
-      ) : img || isNews ? (
-        <Cover path={img} h={img ? 180 : 70}>
-          {isNews ? (
-            <Row gap={6} style={{ position: "absolute", left: 12, top: 12 }}>
-              <View style={{ width: 4, height: 18, borderRadius: 2, backgroundColor: "#f4a9b6" }} />
-              <T size={16} weight="black" color={img ? "#fffdf6" : c.roseInk} style={{ textShadowColor: img ? "rgba(30,22,18,0.55)" : "transparent", textShadowRadius: 8 }}>{post.news_cat ? newsCatLabel(post.news_cat) : "news"}</T>
-            </Row>
-          ) : null}
-        </Cover>
-      ) : null}
+      ) : img ? <Cover path={img} h={180} /> : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"}
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} />
+      {/* news says what kind, as a small tag like the interest one (no banner of its own) */}
+      {isNews ? (
+        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.pinkTint, marginTop: -4 }}>
+          <Icon name="megaphone" size={11} color={c.roseInk} /><T size={12} weight="bold" color={c.roseInk}>{post.news_cat ? newsCatLabel(post.news_cat) : "news"}</T>
+        </View>
+      ) : null}
       {/* a post on an interest's board says which one, and opens it */}
       {post.interest ? (
         <Pressable accessibilityLabel={`Open ${post.interest}`} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginTop: -4 }}>
@@ -480,7 +477,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
       <Row gap={8}>
         {isNewOrg ? null : <Upvote postId={post.id} />}
         {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
-        <View style={{ flex: 1 }} />
+        {isNewOrg ? null : <View style={{ flex: 1 }} />}
         <T size={12} color={c.muted}>{agoLabel(post.created_at)}</T>
       </Row>
     </Card>

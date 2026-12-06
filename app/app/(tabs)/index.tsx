@@ -262,13 +262,15 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" } | { type: "rate" };
+  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" } | { type: "rate" } | { type: "clubsQuiet" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
   const clubIds = new Set([...((myOrgs.data ?? []) as any[]).map((m) => m.org?.id ?? m.org_id), ...(follows.data ?? [])].filter(Boolean));
   const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event as any).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
-  const rows: RowItem[] = sort === "clubs" ? (items as api.FeedItem[]).filter(fromMyClubs) : [...items];
+  // my orgs with nothing new: say so in one line, then carry on with the rest of campus rather than an empty page
+  const mine_ = sort === "clubs" ? (items as api.FeedItem[]).filter(fromMyClubs) : [];
+  const rows: RowItem[] = sort === "clubs" ? (mine_.length || !items.length ? mine_ : [{ type: "clubsQuiet" } as RowItem, ...items]) : [...items];
   if (sort === "you" && rateCard) rows.unshift({ type: "rate" });
   if (sort === "you" && todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
@@ -456,7 +458,18 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
-            {item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
+            {item.type === "clubsQuiet" ? (
+              <View style={{ paddingVertical: 6, gap: 10 }}>
+                <Row gap={10}>
+                  <View style={{ flex: 1 }}>
+                    <T size={15} weight="black">{clubIds.size ? "nothing new from your orgs" : "you're not in any orgs yet"}</T>
+                    <T size={12.5} color={c.muted2}>{clubIds.size ? "here's what's on around campus meanwhile" : "join or follow a few and their events land here"}</T>
+                  </View>
+                  {clubIds.size ? null : <Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable>}
+                </Row>
+                <View style={{ height: 1, backgroundColor: c.div }} />
+              </View>
+            ) : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
              item.type === "potw" ? <PotwVoteCard pair={pair.data as { id: string; image_path: string }[]} onDone={() => pair.refetch()} /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "caught" ? (

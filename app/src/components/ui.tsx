@@ -776,9 +776,10 @@ export function ActionList({ items }: { items: { label: string; icon?: IconName;
   return (
     <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
       {items.map((it, i) => (
-        <Pressable key={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-          <T size={15} weight="bold" color={it.danger ? c.danger : c.ink}>{it.label}</T>
-          {it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.muted2} /> : null}
+        // icon on the left like every other list in the app; nothing on the right, since these act rather than open a page
+        <Pressable key={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+          {it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.ink} /> : null}
+          <T size={15} weight="bold" color={it.danger ? c.danger : c.ink} style={{ flex: 1 }}>{it.label}</T>
         </Pressable>
       ))}
     </View>
