@@ -30,7 +30,7 @@ export const useEvent = (id: string) => { const qc = useQueryClient(); return us
 export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });
 export const useOrgs = () => useQuery({ queryKey: ["orgs"], queryFn: api.orgs });
 export const useMyOrgs = () => useQuery({ queryKey: ["myOrgs"], queryFn: api.myOrgs });
-export const useOrg = (id: string) => useQuery({ queryKey: ["org", id], queryFn: () => api.org(id) });
+export const useOrg = (id: string) => useQuery({ queryKey: ["org", id], queryFn: () => api.org(id), enabled: !!id });
 export const useFriends = () => useQuery({ queryKey: ["friends"], queryFn: api.friends });
 export const useSuggestions = () => useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
 export const useFriendLinks = () => useQuery({ queryKey: ["friendLinks"], queryFn: api.friendLinks, staleTime: 30_000 });
