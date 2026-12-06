@@ -148,36 +148,73 @@ export default function Home() {
   // the daily drop: one question for everyone, today. a soft lavender card with the question in big type; answer it
   // and friends' answers appear as little speech lines under it
   const hoursLeft = 24 - new Date().getHours();
-  const dropCard = drop.data ? (
-  <Bounce scale={0.99} onPress={() => router.push("/drop")} style={{ borderRadius: 20, overflow: "hidden", backgroundColor: c.lav }}>
-    <LinearGradient pointerEvents="none" colors={[c.lav, c.pinkLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} />
-    <View pointerEvents="none" style={{ position: "absolute", right: 12, top: -30, opacity: 0.5 }}><T size={120} weight="display" color="#fffdf6" style={{ lineHeight: 140 }}>"</T></View>
-    <View style={{ padding: 16, gap: 10 }}>
-      <Row gap={8}>
-        <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.7)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="chat" size={11} color={c.ink} /><T size={11.5} weight="black">daily drop</T></View>
-        <T size={11.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>new one in {hoursLeft}h</T>
-      </Row>
-      <T size={21} weight="display" asis style={{ lineHeight: 25 }}>{drop.data.prompt}</T>
-      {drop.data.mine ? (
-        <View style={{ gap: 7 }}>
-          <Row gap={8} style={{ alignItems: "flex-start" }}>
-            <View style={{ height: 22, paddingHorizontal: 7, borderRadius: 8, backgroundColor: c.ink, justifyContent: "center" }}><T size={11} weight="black" color={c.bg}>you</T></View>
-            <T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}>{drop.data.mine}</T>
-          </Row>
-          {drop.data.friends.slice(0, 3).map((f) => (
-            <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)}><Row gap={8} style={{ alignItems: "flex-start" }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /><T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}><T size={14.5} weight="black" asis>{firstName(f.user.full_name)}</T>  {f.body}</T></Row></Pressable>
-          ))}
-          <T size={12.5} weight="bold" color={c.muted2}>{!drop.data.friends.length ? "friends' answers land here as they come in" : drop.data.friends.length > 3 ? `see all ${drop.data.friends.length + 1} answers ›` : "see everyone's ›"}</T>
+  const postDrop = async (body: string) => { try { await api.answerDrop(body); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
+  const dropCard = drop.data ? (() => {
+    const d = drop.data!;
+    const who = d.friends.filter((f) => f.user);
+    const names = who.slice(0, 2).map((f) => f.user.full_name.split(" ")[0]);
+    const said = !who.length ? "be the first of your friends to answer" : who.length === 1 ? `${names[0]} answered` : who.length === 2 ? `${names[0]} and ${names[1]} answered` : `${names[0]}, ${names[1]} and ${who.length - 2} more answered`;
+    return (
+      <View style={{ borderRadius: 20, overflow: "hidden", backgroundColor: c.lav }}>
+        <LinearGradient pointerEvents="none" colors={[c.lav, c.pinkLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} />
+        <View pointerEvents="none" style={{ position: "absolute", right: 12, top: -30, opacity: 0.5 }}><T size={120} weight="display" color="#fffdf6" style={{ lineHeight: 140 }}>"</T></View>
+        <View style={{ padding: 16, gap: 12 }}>
+          {/* the question and the label open the drop page; answering happens right here */}
+          <Pressable onPress={() => router.push("/drop")} style={{ gap: 10 }}>
+            <Row gap={8}>
+              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.7)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="chat" size={11} color={c.ink} /><T size={11.5} weight="black">daily drop</T></View>
+              <T size={11.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>new one in {hoursLeft}h</T>
+              <Icon name="chevron" size={12} color={c.muted2} />
+            </Row>
+            <T size={21} weight="display" asis style={{ lineHeight: 25 }}>{d.prompt}</T>
+          </Pressable>
+          {d.mine ? (
+            <View style={{ gap: 8 }}>
+              <Row gap={8} style={{ alignItems: "flex-start" }}>
+                <View style={{ height: 22, paddingHorizontal: 7, borderRadius: 8, backgroundColor: c.ink, justifyContent: "center" }}><T size={11} weight="black" color={c.bg}>you</T></View>
+                <T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}>{d.mine}</T>
+              </Row>
+              {who.slice(0, 3).map((f) => (
+                <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)}><Row gap={8} style={{ alignItems: "flex-start" }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /><T size={14.5} asis style={{ flex: 1, paddingTop: 1 }}><T size={14.5} weight="bold" asis>{f.user.full_name.split(" ")[0]} </T>{f.body}</T></Row></Pressable>
+              ))}
+              <Pressable onPress={() => router.push("/drop")}><T size={12.5} weight="bold" color={c.muted2}>{!who.length ? "friends' answers land here as they come in" : who.length > 3 ? `see all ${who.length + 1} answers ›` : "see everyone's ›"}</T></Pressable>
+            </View>
+          ) : (
+            <>
+              {/* who's already answered: faces and names, with their answers blurred until you post yours */}
+              {who.length ? (
+                <View style={{ gap: 8 }}>
+                  <Row gap={8}>
+                    <View style={{ flexDirection: "row" }}>{who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 13, borderWidth: 2, borderColor: c.lav }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
+                    <T size={13} weight="bold" asis style={{ flex: 1 }}>{said}</T>
+                  </Row>
+                  {who.slice(0, 2).map((f) => (
+                    <Row key={f.user_id} gap={8}>
+                      <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} />
+                      <View style={{ flex: 1, ...(Platform.OS === "web" ? ({ filter: "blur(5px)", userSelect: "none" } as object) : { opacity: 0.15 }) }}><T size={14.5} asis lines={1}>{f.body}</T></View>
+                    </Row>
+                  ))}
+                </View>
+              ) : <T size={13} weight="bold" color={c.muted2}>{said}</T>}
+              {d.kind === "pick" && d.options ? (
+                <Row gap={8}>{d.options.map((o, i) => <Pressable key={o} onPress={() => postDrop(o)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 14, backgroundColor: i ? c.blue : c.pink, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={15} weight="black" asis center lines={2}>{o}</T></Pressable>)}</Row>
+              ) : d.kind === "scale" ? (
+                <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
+              ) : (
+                // type right here, in the same rounded box as on the drop page
+                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: 14, backgroundColor: c.card, paddingLeft: 14, paddingRight: 4, shadowColor: "#140e0a", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+                  <TextInput value={dropText} onChangeText={setDropText} placeholder="answer to see your friends'" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+                  <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: dropText.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
+                    <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
+                  </Pressable>
+                </View>
+              )}
+            </>
+          )}
         </View>
-      ) : (
-        <View style={{ flexDirection: "row", alignItems: "center", height: 48, borderRadius: 24, backgroundColor: c.card, paddingLeft: 16, paddingRight: 4, shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }}>
-          <TextInput value={dropText} onChangeText={setDropText} placeholder="answer to see your friends'" placeholderTextColor={c.ph} maxLength={200} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-          <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={async () => { try { await api.answerDrop(dropText.trim()); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: dropText.trim() ? c.ink : c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="send" size={16} color={dropText.trim() ? c.bg : c.muted} /></Pressable>
-        </View>
-      )}
-    </View>
-  </Bounce>
-) : null;
+      </View>
+    );
+  })() : null;
   // after something you went to: one tap, no stars. it goes to the host as totals and steers what the feed shows you
   const toRate = useQuery({ queryKey: ["eventToRate"], queryFn: api.eventToRate, staleTime: 10 * 60_000 });
   // liked it: the card turns into a quick note to the host, posted as a comment on the event where others can agree
