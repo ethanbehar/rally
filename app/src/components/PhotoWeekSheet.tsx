@@ -100,14 +100,22 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
   // where the week is: sending in (mon–thu), voting (fri–sun)
   const day = new Date().getDay();
   const stage = st.data?.voting || day === 5 || day === 6 || day === 0 ? 1 : 0;
-  const steps = [["send yours in", "by thursday"], ["everyone votes", "fri – sun"], ["winner goes up", "monday"]] as const;
   const BH = Math.round(W * RATIO);
   return (
     <Sheet open={open} onClose={onClose}>
-      <Row gap={10} style={{ alignItems: "flex-end" }}>
-        <Text style={{ flex: 1, fontFamily: "Caveat_700Bold", fontSize: 31, lineHeight: 34, color: c.roseInk, transform: [{ rotate: "-2deg" }], marginTop: 2 }}>{uri ? "crop your photo" : "photo of the week"}</Text>
-        {st.data?.entered && !uri ? <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c.blueTint, justifyContent: "center", marginBottom: 4 }}><T size={12} weight="black" color={c.blueInk}>you're in</T></View> : null}
-      </Row>
+      {/* the title, and where the week is up to: one clear line instead of a timeline */}
+      <View style={{ gap: 6 }}>
+        <Row gap={10}>
+          <T size={22} weight="display" style={{ flex: 1 }}>{uri ? "crop your photo" : "photo of the week"}</T>
+          {!uri ? (
+            <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: st.data?.entered ? c.blueTint : c.soft }}>
+              {st.data?.entered ? <Icon name="check" size={11} color={c.blueInk} stroke={2.8} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.rose }} />}
+              <T size={12} weight="bold" color={st.data?.entered ? c.blueInk : c.ink}>{st.data?.entered ? "you're in" : stage ? "voting now" : "open till thursday"}</T>
+            </View>
+          ) : null}
+        </Row>
+        {!uri && theme ? <T size={14.5} weight="bold" color={c.roseInk} asis>this week: {theme}</T> : null}
+      </View>
       {uri ? (
         <>
           {Platform.OS === "web" ? <CropBox uri={uri} width={W} onChange={(r) => { rect.current = r; }} /> : <Image source={{ uri }} style={{ width: W, height: BH, borderRadius: 18 }} />}
@@ -116,7 +124,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
         </>
       ) : (
         <>
-          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>the best campus photo becomes everyone's home banner for a week.</T>
+          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>send yours by thursday. everyone votes friday to sunday, and the winner is everyone's home banner all next week.</T>
           {/* the drop spot is the banner's own shape, so you can picture it up there */}
           <Pressable accessibilityLabel="Add a photo" onPress={pick} style={({ pressed }) => ({ height: Math.min(BH, 210), borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 10, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <LinearGradient colors={[c.pinkTint, c.blueTint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
@@ -124,28 +132,13 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}><Icon name="camera" size={22} color={c.ink} /></View>
             <View style={{ alignItems: "center", gap: 1 }}>
               <T size={15} weight="black">{st.data?.entered ? "swap in a different photo" : "add your photo"}</T>
-              <T size={12.5} color={c.muted2}>{theme ? `theme: ${theme}` : "anything on campus, taken this week"}</T>
+              <T size={12.5} color={c.muted2}>{theme ? "anything that fits the theme, taken this week" : "anything on campus, taken this week"}</T>
             </View>
           </Pressable>
-          {/* the week, in order, with where it is now */}
-          <Row gap={0} style={{ alignItems: "flex-start" }}>
-            {steps.map(([what, when], i) => (
-              <View key={what} style={{ flex: 1, gap: 6 }}>
-                <Row gap={0}>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: i === stage ? c.rose : i < stage ? c.ink : c.grey1 }} />
-                  {i < 2 ? <View style={{ flex: 1, height: 2, marginHorizontal: 4, borderRadius: 1, backgroundColor: i < stage ? c.ink : c.grey1 }} /> : null}
-                </Row>
-                <View style={{ paddingRight: 6 }}>
-                  <T size={13} weight={i === stage ? "black" : "bold"} color={i === stage ? c.ink : c.muted2}>{what}</T>
-                  <T size={12} color={c.muted2}>{when}</T>
-                </View>
-              </View>
-            ))}
-          </Row>
           <T size={12} color={c.muted2}>one photo each · a new one replaces yours · make sure everyone in it is cool with it</T>
         </>
       )}
-      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: 25, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: uri ? "transparent" : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
+      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: uri ? "transparent" : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
         {uri ? <LinearGradient colors={[c.pink, c.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
         <T size={15} weight="bold" color={uri ? c.ink : c.faint}>{busy ? "sending…" : st.data?.voting ? "send it in for next week" : "send it in"}</T>
       </Pressable>

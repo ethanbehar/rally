@@ -240,7 +240,7 @@ export default function You() {
               ))}
               {restOrgs.length && !allOrgs ? (
                 <Pressable onPress={() => setAllOrgs(true)} style={{ flexDirection: "row", alignItems: "center", minHeight: 54, paddingHorizontal: 12, borderTopWidth: shownOrgs.length ? 1 : 0, borderTopColor: c.div }}>
-                  <Row gap={0}>{restOrgs.slice(0, 4).map((m: any) => <View key={m.org.id} style={{ marginRight: -8, borderRadius: 11, borderWidth: 2, borderColor: c.card, opacity: 0.6 }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={28} square bg={m.org.color} /></View>)}</Row>
+                  <Row gap={0}>{restOrgs.slice(0, 4).map((m: any) => <View key={m.org.id} style={{ marginRight: -8, borderRadius: Math.round(28 * 0.28) + 2, borderWidth: 2, borderColor: c.card, opacity: 0.6 }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={28} square bg={m.org.color} /></View>)}</Row>
                   <Row gap={6} style={{ flex: 1, marginLeft: 20 }}><T size={14} weight="bold" color={c.muted}>+{restOrgs.length} more</T>{orgsHidden ? <Icon name="eyeoff" size={14} color={c.muted} /> : null}</Row>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.muted} /></View>
                 </Pressable>

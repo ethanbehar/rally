@@ -400,7 +400,7 @@ export default function Campus() {
                     {o ? <View style={{ position: "absolute", right: 8, bottom: 8, paddingHorizontal: 7, height: 19, borderRadius: 5, backgroundColor: "rgba(20,14,10,0.42)", justifyContent: "center" }}><T size={11} weight="bold" color={cream} style={{ lineHeight: 13 }}>{o.category}</T></View> : null}
                   </View>
                   <View style={{ paddingHorizontal: 10, marginTop: -26, gap: 3 }}>
-                    {o ? <View style={{ alignSelf: "flex-start", borderRadius: 13, borderWidth: 3, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={42} square bg={o.color} /></View> : null}
+                    {o ? <View style={{ alignSelf: "flex-start", borderRadius: Math.round(42 * 0.28) + 3, borderWidth: 3, borderColor: c.card, backgroundColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={42} square bg={o.color} /></View> : null}
                     <T size={14.5} weight="black" asis lines={1}>{o?.name ?? "no orgs yet"}</T>
                     {o?.tagline ? <T size={12} color={c.muted2} asis lines={2}>{o.tagline}</T> : null}
                   </View>

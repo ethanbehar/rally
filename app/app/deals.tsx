@@ -10,7 +10,9 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
-const BLANK = { business: "", title: "", detail: "", redeem: "show your student id", where: "", category: "food" as api.DealCat };
+// showing a student id is a given for a student deal: only something else (a code, the app) is worth a line
+const plainId = (r?: string | null) => !r || /^\s*(show )?(your )?(student )?id\s*$/i.test(r) || /student id/i.test(r) && r.length < 26;
+const BLANK = { business: "", title: "", detail: "", redeem: "", where: "", category: "food" as api.DealCat };
 
 /** Student deals from local spots: the top few as big coupons, then everything in a grid (the prototype's deals page). */
 export default function Deals() {
@@ -67,7 +69,7 @@ export default function Deals() {
                 <View style={{ gap: 9, padding: 14 }}>
                   {d.detail ? <T size={14} asis lines={2} style={{ lineHeight: 19 }}>{d.detail}</T> : null}
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                    {[usedLine(d), d.redeem, d.location_name].filter(Boolean).map((x) => <View key={x as string} style={{ height: 24, paddingHorizontal: 8, borderRadius: 6, backgroundColor: c.grey3, justifyContent: "center" }}><T size={12} weight="bold" asis>{x}</T></View>)}
+                    {[usedLine(d), plainId(d.redeem) ? null : d.redeem, d.location_name].filter(Boolean).map((x) => <View key={x as string} style={{ height: 24, paddingHorizontal: 8, borderRadius: 6, backgroundColor: c.grey3, justifyContent: "center" }}><T size={12} weight="bold" asis>{x}</T></View>)}
                   </View>
                   <Row gap={8}>
                     <Pressable onPress={() => setCard(true)} style={{ flex: 1, height: 42, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>show my card</T></Pressable>
@@ -97,7 +99,7 @@ export default function Deals() {
                   {d.location_name ? <T size={11} color={c.muted2} asis lines={1} style={{ flexShrink: 1, marginLeft: 6 }}>{d.location_name}</T> : null}
                 </Row>
                 <T size={22} weight="display" color={c.roseInk} asis style={{ lineHeight: 24, letterSpacing: -0.4 }}>{d.title}</T>
-                <View><T size={13.5} weight="bold" asis lines={1}>{d.business}</T><T size={11.5} color={c.muted2} asis lines={1}>{d.redeem}</T></View>
+                <View><T size={13.5} weight="bold" asis lines={1}>{d.business}</T><T size={11.5} color={c.muted2} asis lines={1}>{plainId(d.redeem) ? d.location_name ?? "" : d.redeem}</T></View>
               </Pressable>
             ))}
           </View>
@@ -109,7 +111,7 @@ export default function Deals() {
             {sel.detail ? <T size={14.5} asis style={{ lineHeight: 20 }}>{sel.detail}</T> : null}
             <View style={{ padding: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.butterInk, gap: 2 }}>
               <T size={10.5} weight="black" color={c.butterInk} style={{ letterSpacing: 1 }}>to redeem</T>
-              <T size={15} weight="black">{sel.redeem}</T>
+              <T size={15} weight="black">{plainId(sel.redeem) ? "show your student id at the counter" : sel.redeem}</T>
               <T size={12.5} color={c.muted2} asis>{[sel.location_name, usedLine(sel), sel.ends_at ? "ends " + new Date(sel.ends_at).toLocaleDateString("en", { month: "short", day: "numeric" }) : null].filter(Boolean).join(" · ")}</T>
             </View>
             <Button label="show my student card" onPress={() => { setSel(null); setCard(true); }} />
@@ -137,7 +139,7 @@ export default function Deals() {
           {api.DEAL_CATS.map((k) => <Pressable key={k} onPress={() => setF({ ...f, category: k })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: f.category === k ? c.ink : c.soft, justifyContent: "center" }}><T size={13} weight="bold" color={f.category === k ? c.bg : c.ink}>{k}</T></Pressable>)}
         </View>
         <Field label="details" value={f.detail} onChangeText={(v) => setF({ ...f, detail: v })} placeholder="optional" maxLength={200} />
-        <Field label="how to redeem" value={f.redeem} onChangeText={(v) => setF({ ...f, redeem: v })} maxLength={80} />
+        <Field label="how to redeem · only if it's more than a student id" placeholder="like a code: RALLY10" value={f.redeem} onChangeText={(v) => setF({ ...f, redeem: v })} maxLength={80} />
         <Field label="where" value={f.where} onChangeText={(v) => setF({ ...f, where: v })} placeholder="optional" maxLength={60} />
         <Button label="add deal" loading={busy} disabled={f.business.trim().length < 2 || f.title.trim().length < 2} onPress={add} />
       </Sheet>

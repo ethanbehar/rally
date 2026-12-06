@@ -109,7 +109,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
         <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, borderTopRightRadius: 18, overflow: "hidden", backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>
-        <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 15, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /></View>
+        <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: Math.round(44 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /></View>
         {/* the name (opens about the org) and the members line (opens who's in it) each light up under a finger */}
         <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", marginTop: 4, marginHorizontal: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{o.name}</T>

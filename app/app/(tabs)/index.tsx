@@ -375,7 +375,7 @@ export default function Home() {
           <View style={{ flexDirection: "row", padding: 2, borderRadius: 16, backgroundColor: c.soft }}>
             {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
-                style={{ height: 28, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
+                style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
                 <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
               </Pressable>
             ))}
@@ -451,7 +451,8 @@ export default function Home() {
           </View>
         }
         ListHeaderComponent={header}
-        ListEmptyComponent={town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or follow posts an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any clubs yet</T><T size={13.5} color={c.muted2} center>join or follow a few and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}
+        // the empty page is solid all the way down: the banner photo behind the list must not show through
+        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or follow posts an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any clubs yet</T><T size={13.5} color={c.muted2} center>join or follow a few and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>

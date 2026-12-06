@@ -223,7 +223,7 @@ function Chips<T2 extends string>({ list, value, onChange }: { list: [T2, string
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
       {([["all", "all"], ...list] as [T2 | "all", string][]).map(([k, l]) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: value === k ? K.ink : "transparent", borderWidth: 1, borderColor: value === k ? K.ink : K.line }}>
+        <Pressable key={k} onPress={() => onChange(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: value === k ? K.ink : "transparent", borderWidth: 1, borderColor: value === k ? K.ink : K.line }}>
           <T size={13} weight="bold" color={value === k ? K.bg : K.ink}>{l}</T>
         </Pressable>
       ))}
