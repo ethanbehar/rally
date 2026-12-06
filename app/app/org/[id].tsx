@@ -120,7 +120,7 @@ export default function OrgScreen() {
         </Card>
       ) : null}
       {mine ? <Button kind="outline" icon="poll" label="elections" onPress={() => router.push(`/org/elections/${o.id}`)} /> : null}
-      {mine ? <Button kind="outline" icon="bell" label={orgMuted ? "notifications off · turn back on" : "mute this org's chats"} onPress={async () => {
+      {mine ? <Button kind="outline" icon={orgMuted ? "bell" : "bellOff"} label={orgMuted ? "notifications off · turn back on" : "mute this org's chats"} onPress={async () => {
         try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
       }} /> : null}
       {mine && o.kind === "greek" ? <Button kind="outline" icon="cal" label="house calendar" onPress={() => router.push(`/org/house/${o.id}`)} /> : null}

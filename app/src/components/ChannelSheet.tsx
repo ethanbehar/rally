@@ -63,7 +63,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
       ch.unread
         ? { label: "mark as read", icon: "eye", onPress: act(() => api.markRead(ch.id)) }
         : { label: "mark unread", icon: "eye", onPress: act(() => api.markUnread(ch.id)) },
-      { label: muted.data ? "unmute channel" : "mute channel", icon: "bell", onPress: async () => { try { await api.setChatMuted(ch.id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on" : "muted · mentions still reach you"); } catch (e) { toast(friendlyError(e)); } } },
+      { label: muted.data ? "unmute channel" : "mute channel", icon: muted.data ? "bell" : "bellOff", onPress: async () => { try { await api.setChatMuted(ch.id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on" : "muted · mentions still reach you"); } catch (e) { toast(friendlyError(e)); } } },
     ],
     [
       { label: "pinned messages", icon: "pin", onPress: () => go("pins") },

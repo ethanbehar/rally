@@ -532,11 +532,11 @@ export default function Home() {
           </Pressable>
         ) : null}
         {menu ? <ActionList items={[
-          { label: "open", icon: "chevron", onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
+          { label: "open", icon: "arrow", onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
-          { label: "not interested", icon: "eye", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
-          ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bell" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
+          { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
+          ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bellOff" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
           { label: "report", icon: "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
           ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
         ]} /> : null}
