@@ -69,7 +69,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
       ) : step === 1 ? (
         <>
           <T size={20} weight="display">how do people pay you?</T>
-          <T size={13} color={c.muted2} style={{ marginTop: -4 }}>pick every way you take. members choose one when they pay.{ways.includes("venmo") ? "" : " your school doesn't allow venmo and similar apps for clubs, so it isn't offered here."}</T>
+          <T size={13} color={c.muted2} style={{ marginTop: -4 }}>pick every way you take. members choose one when they pay.{ways.includes("venmo") ? "" : " your school doesn't allow venmo and similar apps for orgs, so it isn't offered here."}</T>
           {([
             ...(acct ? [["account", `charged to their ${acct} account`, `they agree with their id, and you download the sheet to send to the ${acct}'s office`] as const] : []),
             ["link", "on your school's site", "the university store, engage, or your chapter's billing page · members pay there, you confirm"] as const,
@@ -83,7 +83,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
                   <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="bold" asis>{label}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
                   <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
                 </Pressable>
-                {on && k === "venmo" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Field value={venmo} onChangeText={setVenmo} autoCapitalize="none" maxLength={40} placeholder="your club's venmo username" /></View> : null}
+                {on && k === "venmo" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Field value={venmo} onChangeText={setVenmo} autoCapitalize="none" maxLength={40} placeholder="your org's venmo username" /></View> : null}
                 {on && k === "link" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}><Field value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" maxLength={300} placeholder="paste the link where members pay" /><Field value={linkLabel} onChangeText={setLinkLabel} autoCapitalize="none" maxLength={40} placeholder="what it's called · e.g. nyu engage" /></View> : null}
               </View>
             );

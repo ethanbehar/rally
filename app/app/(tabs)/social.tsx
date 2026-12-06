@@ -294,7 +294,7 @@ export default function Social() {
       const markAll = async () => { try { await Promise.all(unreadK.map((t) => api.markRead(t.id))); threads.refetch(); toast("all caught up"); } catch (e) { toast(friendlyError(e)); } };
       return (
         <HoldSheet open={!!k} onClose={() => setSpaceHold(null)} title={title} pic={pic} sub={`${inK.length} channel${inK.length === 1 ? "" : "s"}`} groups={[
-          [{ label: "open it here", icon: "chat", onPress: () => setSpace(k) }, { label: "full page", icon: "layers", onPress: () => router.push((k === "@class" ? "/class" : k === "@inc" ? "/class?incoming=1" : "/home-space") as never) }],
+          [{ label: "open it here", icon: "chat", onPress: () => setSpace(k) }, { label: "full page", icon: "open", onPress: () => router.push((k === "@class" ? "/class" : k === "@inc" ? "/class?incoming=1" : "/home-space") as never) }],
           unreadK.length ? [{ label: "mark all as read", icon: "eye", onPress: markAll }] : [],
           k === "@home" ? [{ label: "moved? change where you live", icon: "home", onPress: () => router.push("/home-space") }]
             : k === "@inc" ? [{ label: "step out as a guide", icon: "close", danger: true, onPress: async () => { try { await api.leaveGuide(); inc.refetch(); if (space === "@inc") setSpace(null); toast("you've stepped out · thanks for helping"); } catch (e) { toast(friendlyError(e)); } } }]
@@ -656,7 +656,7 @@ export default function Social() {
                 : { label: "mark unread", icon: "eye" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
               { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
               { label: "notification settings", icon: "gear" as const, onPress: () => { setMenuFor(null); router.push("/settings"); } },
-              { label: "copy link", icon: "share" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },
+              { label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },
             ]} />
             <T size={13} weight="black" color={c.muted2}>folder</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

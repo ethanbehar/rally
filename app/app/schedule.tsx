@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -30,7 +30,8 @@ export default function Schedule() {
   const [days, setDays] = useState<number[]>([]);
   const [start, setStart] = useState(10 * 60);
   const [len, setLen] = useState(80);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["classBlocks"] });
+  const chats = useQuery({ queryKey: ["classChats"], queryFn: api.classChats });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["classBlocks"] }); qc.invalidateQueries({ queryKey: ["classChats"] }); };
   const add = async () => {
     try {
       await api.addClassBlock({ title: title.trim(), location: where.trim() || null, days: [...days].sort(), start_min: start, end_min: Math.min(1440, start + len), busy: busyKind });
@@ -52,6 +53,26 @@ export default function Schedule() {
           </Row>
         </Card>
       ))}
+      {/* a chat for each class, made of the students who added it. nobody official is in it */}
+      {(chats.data ?? []).length ? (
+        <Card style={{ gap: 10 }}>
+          <View style={{ gap: 2 }}>
+            <T size={15} weight="black">class chats</T>
+            <T size={12.5} color={c.muted2}>students only, matched by class name. no professors, nothing official.</T>
+          </View>
+          {(chats.data ?? []).map((k) => (
+            <Row key={k.key} gap={10}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={14.5} weight="bold" asis lines={1}>{k.title}</T>
+                <T size={12.5} color={c.muted2}>{k.joined ? `${k.members} in the chat` : k.classmates ? `${k.classmates} ${k.classmates === 1 ? "other student has" : "other students have"} this class` : "you're the first with this class"}</T>
+              </View>
+              <Button small kind={k.joined ? "soft" : "ink"} label={k.joined ? "open" : k.thread_id ? "join" : "start it"} onPress={async () => {
+                try { const t = k.joined && k.thread_id ? k.thread_id : await api.classChatJoin(k.title); chats.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); }
+              }} />
+            </Row>
+          ))}
+        </Card>
+      ) : null}
       {(q.data ?? []).length ? <Button icon="share" label="share when i'm free" onPress={() => setFreeOpen(true)} /> : null}
       <Sheet open={freeOpen} onClose={() => setFreeOpen(false)} title="share your openings" sub="sends the gaps between your classes and busy times, 8am to 10pm">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

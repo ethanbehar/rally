@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { BulkInviteCard } from "@/components/BulkInvite";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { Alert, Platform, Pressable, Share, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
@@ -20,7 +21,7 @@ export default function ManageOrg() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id, tab: tabIn } = useLocalSearchParams<{ id: string; tab?: string }>();
+  const { id, tab: tabIn, handoff: handoffParam } = useLocalSearchParams<{ id: string; tab?: string; handoff?: string }>();
   const q = useOrg(id);
   const me = useMe();
   const friends = useFriends();
@@ -57,6 +58,8 @@ export default function ManageOrg() {
   const inOrg = new Set(members.map((m) => m.user.id));
   const invitable = (friends.data ?? []).filter((f) => !inOrg.has(f.id) && !(requests.data ?? []).some((r) => r.user_id === f.id));
 
+  // april and may, or straight from the reminder: an owner in their last year is asked who takes over
+  const handoff = mine?.role === "owner" && (handoffParam === "1" || ((me.data as any)?.class_year === new Date().getFullYear() && [3, 4].includes(new Date().getMonth())));
   const waitingPay = (charges.data ?? []).filter((x) => x.status === "claimed" || x.status === "pending");
   const agreed = (charges.data ?? []).filter((x) => x.status === "agreed");
   const sent = (charges.data ?? []).some((x) => x.status === "submitted");
@@ -109,6 +112,20 @@ export default function ManageOrg() {
 
       {tab === "people" ? (
         <>
+          {/* the fastest way to fill a club: the email list officers already have */}
+          <BulkInviteCard org={{ id: o.id, name: o.name }} compact={members.length > 8} />
+          {/* the owner is graduating: pass it on before the logins leave with them */}
+          {handoff ? (
+            <Card style={{ gap: 8, borderColor: c.roseInk }}>
+              <T size={15} weight="black">who runs {o.name} next year?</T>
+              <T size={13} color={c.muted2}>you graduate this year. three things to pass on so the club keeps going:</T>
+              <T size={13.5} asis>1. make the next president an officer, then tap them and choose "hand the org over to them"{"\n"}2. write what they need to know in the handoff binder{"\n"}3. check "ways to pay" and "who gets money alerts" on the dues tab</T>
+              <Row gap={8}>
+                <Button small kind="soft" label="handoff binder" style={{ flex: 1 }} onPress={() => router.push(`/org/notes/${o.id}`)} />
+                <Button small kind="soft" label="dues setup" style={{ flex: 1 }} onPress={() => setTab("dues")} />
+              </Row>
+            </Card>
+          ) : null}
           {(requests.data ?? []).length ? <T size={13} weight="black" color={c.muted2}>waiting</T> : null}
           {(requests.data ?? []).map((r) => (
             <Row key={r.user_id}>
@@ -137,7 +154,7 @@ export default function ManageOrg() {
           {(o as any).student_group ? (
             <Card style={{ gap: 8, marginTop: 10 }}>
               <T size={15} weight="black">group</T>
-              <T size={13} color={c.muted2}>{o.listed ? "anyone at your school can find this group and ask to join." : "invite-only. it doesn't show up in the clubs list."}</T>
+              <T size={13} color={c.muted2}>{o.listed ? "anyone at your school can find this group and ask to join." : "invite-only. it doesn't show up in the orgs list."}</T>
               <Button small kind="outline" label={o.listed ? "make it invite-only" : "list it in the directory"} onPress={() => run(() => api.setGroupListed(id, !o.listed), o.listed ? "invite-only now" : "listed")} />
             </Card>
           ) : (
@@ -154,7 +171,7 @@ export default function ManageOrg() {
               ) : null}
             </Card>
             <Card style={{ gap: 8, marginTop: 10 }}>
-              <T size={15} weight="black">club family</T>
+              <T size={15} weight="black">org family</T>
               {(fam.data?.requests ?? []).map((r) => (
                 <Row key={r.id}>
                   <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{r.name}</T><T size={12.5} color={c.muted2}>wants to be a committee of {o.name}</T></View>
@@ -172,8 +189,8 @@ export default function ManageOrg() {
                 </>
               ) : !(fam.data?.committees.length) ? (
                 <>
-                  <T size={13} color={c.muted2}>part of a bigger club, like a committee of UPAC? ask to join it. their officers approve it.</T>
-                  <Button small kind="soft" label="join a parent club" onPress={() => { setFind(""); setParentOpen(true); }} />
+                  <T size={13} color={c.muted2}>part of a bigger org, like a committee of UPAC? ask to join it. their officers approve it.</T>
+                  <Button small kind="soft" label="join a parent org" onPress={() => { setFind(""); setParentOpen(true); }} />
                 </>
               ) : null}
             </Card>
@@ -303,8 +320,8 @@ export default function ManageOrg() {
         <Field value={text} onChangeText={setText} placeholder="what for" maxLength={80} />
         <Button label="save" disabled={!Number(num) || !text.trim()} onPress={() => run(() => api.givePoints(id, picked!.user.id, Number(num), text.trim()), "points saved").then((ok) => { if (ok) { setPointsOpen(false); setPicked(null); } })} />
       </Sheet>
-      <Sheet open={parentOpen} onClose={() => setParentOpen(false)} title="join a parent club" sub={`${o.name} becomes one of its committees`}>
-        <Field value={find} onChangeText={setFind} placeholder="search clubs" autoFocus />
+      <Sheet open={parentOpen} onClose={() => setParentOpen(false)} title="join a parent org" sub={`${o.name} becomes one of its committees`}>
+        <Field value={find} onChangeText={setFind} placeholder="search orgs" autoFocus />
         {(all.data ?? []).filter((x) => x.id !== id && !(x as any).student_group && !(x as any).parent_id && find.trim().length > 1 && x.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 8).map((x) => (
           <Pressable key={x.id} onPress={() => run(() => api.requestParent(id, x.id), `asked ${x.name}`).then((ok) => { if (ok) setParentOpen(false); })} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
             <Avatar name={x.name} path={x.logo_path} id={x.id} size={32} square bg={x.color} /><T size={15} weight="bold" asis style={{ flex: 1 }} lines={1}>{x.name}</T><T size={13} weight="black" color={c.blueInk}>ask</T>

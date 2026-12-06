@@ -469,6 +469,12 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
             <View style={{ width: 10, height: 8, marginTop: -6, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderBottomLeftRadius: 5, borderColor: c.grey2 }} />
             <T size={12} weight="bold" color={c.muted2} asis>in {post.interest}</T>
           </Pressable>
+        ) : post.tag && api.postTagLabel(post.tag) ? (
+          // what kind of post it is, in the same spot
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginLeft: 2 }}>
+            <View style={{ width: 10, height: 8, marginTop: -6, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderBottomLeftRadius: 5, borderColor: c.grey2 }} />
+            <T size={12} weight="bold" color={c.muted2}>{api.postTagLabel(post.tag)}</T>
+          </View>
         ) : undefined} />
       {/* news says what kind, as a small tag like the interest one (no banner of its own) */}
       {isNews ? (

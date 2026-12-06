@@ -20,7 +20,7 @@ const WALL: { img: string; alt: string; x: number; y: number; w: number; r: numb
 const SCREENS: { img: string; title: string; body: string; note: string }[] = [
   { img: "home", title: "see what's on tonight", body: "every event at your school in one feed, with which of your friends saved it. save one and you get the host's updates if the room changes.", note: "free food gets its own tag" },
   { img: "map", title: "find your friends", body: "friends who choose to share show up on the map, and you can tell them you're coming in one tap. sharing stays off until you turn it on, and you pick who sees you.", note: "off until you say so" },
-  { img: "org", title: "your clubs, minus the five group chats", body: "join and follow clubs, get the announcements that matter, and sign up for trips. officers get sign-ups with waitlists, dues and attendance in the same place.", note: "ski club runs its whole season here" },
+  { img: "org", title: "your clubs, minus the five group chats", body: "join clubs or just get their updates, get the announcements that matter, and sign up for trips. officers get sign-ups with waitlists, dues and attendance in the same place.", note: "ski club runs its whole season here" },
   { img: "tasks", title: "earn money between classes", body: "need a hand moving a couch or grabbing your order? post it. want some cash? pick up a task nearby and get paid. the money's held until the poster says it's done.", note: "pickups, moving, tutoring" },
   { img: "deals", title: "deals around town", body: "student discounts at places near campus. show your Rally card at the counter.", note: "15% off bagels counts" },
 ];

@@ -135,9 +135,8 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
           <T size={12} color={c.muted2}>one photo each · a new one replaces yours · make sure everyone in it is cool with it</T>
         </>
       )}
-      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: uri ? "transparent" : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
-        {uri ? <LinearGradient colors={[c.pink, c.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
-        <T size={15} weight="bold" color={uri ? c.ink : c.faint}>{busy ? "sending…" : st.data?.entered ? "swap it in" : "send it in"}</T>
+      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: uri ? c.ink : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
+        <T size={15} weight="bold" color={uri ? c.bg : c.faint}>{busy ? "sending…" : st.data?.entered ? "swap it in" : "send it in"}</T>
       </Pressable>
     </Sheet>
   );
@@ -190,40 +189,6 @@ export function PotwPair({ pair, onDone, height = 150 }: { pair: api.PotwPairIte
         </View>
       </Row>
       <Row gap={12} style={{ paddingVertical: 2 }}>{tile(a, b, -1.6, "A")}{tile(b, a, 1.4, "B")}</Row>
-    </View>
-  );
-}
-
-/** Friday to Sunday, in the feed: two entries side by side, tap the one that should be next week's banner. A few
- *  pairs each and you're done; nobody has to scroll through every entry. */
-export function PotwVoteCard({ pair, onDone }: { pair: { id: string; image_path: string }[]; onDone: () => void }) {
-  const c = useColors();
-  const toast = useToast();
-  const [picked, setPicked] = useState<string | null>(null);
-  const [a, b] = pair;
-  useEffect(() => { setPicked(null); }, [a?.id, b?.id]);
-  if (!a || !b) return null;
-  const choose = async (w: string, l: string) => {
-    if (picked) return;
-    setPicked(w);
-    try { await api.potwPick(w, l); } catch (e) { toast(friendlyError(e)); }
-    setTimeout(onDone, 650);
-  };
-  const flag = async (id: string) => { try { await api.potwFlag(id); toast("thanks · we'll take a look"); onDone(); } catch (e) { toast(friendlyError(e)); } };
-  const tile = (me: { id: string; image_path: string }, other: { id: string; image_path: string }) => (
-    <Pressable accessibilityLabel="Pick this photo" onPress={() => choose(me.id, other.id)} onLongPress={() => flag(me.id)} style={{ flex: 1, height: 150, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft, opacity: picked && picked !== me.id ? 0.35 : 1, borderWidth: picked === me.id ? 3 : 0, borderColor: c.rose }}>
-      <Image source={{ uri: publicUrl("media", me.image_path)! }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-      {picked === me.id ? <View style={{ position: "absolute", right: 8, top: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={14} color={fx.cream} stroke={2.8} /></View> : null}
-    </Pressable>
-  );
-  return (
-    <View style={{ padding: 12, gap: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: "Caveat_700Bold", fontSize: 24, lineHeight: 26, color: c.roseInk }}>photo of the week</Text>
-        <T size={12.5} color={c.muted2} style={{ flex: 1 }}>tap the one you'd put on the banner</T>
-      </View>
-      <Row gap={8}>{tile(a, b)}{tile(b, a)}</Row>
-      <T size={11.5} color={c.muted}>voting closes sunday night · hold a photo to report it</T>
     </View>
   );
 }

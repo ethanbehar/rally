@@ -75,9 +75,9 @@ export default function Swap() {
           <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>every may people move out and toss perfectly good stuff. around move-out and move-in, rally turns into a free and cheap swap for everything in your dorm.</T>
           <Row gap={8} style={{ marginTop: 2 }}>
             {s.live
-              ? <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={14.5} weight="bold">browse the swap</T></Pressable>
-              : <Pressable accessibilityState={{ selected: remind }} onPress={toggle} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: remind ? c.ink : c.pink, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-                  <View><Icon name={remind ? "check" : "bell"} size={15} color={remind ? c.bg : c.ink} /></View><T size={14.5} weight="bold" color={remind ? c.bg : c.ink}>{remind ? "we'll remind you" : "remind me"}</T>
+              ? <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={14.5} weight="bold" color={c.bg}>browse the swap</T></Pressable>
+              : <Pressable accessibilityState={{ selected: remind }} onPress={toggle} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: remind ? c.soft : c.ink, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+                  <View><Icon name={remind ? "check" : "bell"} size={15} color={remind ? c.ink : c.bg} /></View><T size={14.5} weight="bold" color={remind ? c.ink : c.bg}>{remind ? "we'll remind you" : "remind me"}</T>
                 </Pressable>}
             <Pressable onPress={() => router.push("/market?add=1")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center" })}><T size={14.5} weight="bold">{s.live ? "list your stuff" : "pre-list your stuff"}</T></Pressable>
           </Row>

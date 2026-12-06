@@ -299,7 +299,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
       {header}
       <PassportStrip />
       <Board />
-      <View style={[SEARCH_BOX, { marginHorizontal: 16 }]}>
+      <View style={[SEARCH_BOX, { marginHorizontal: 16, backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={TOWN_INK} />
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search places" value={find} onChangeText={setFind} placeholder="search places and things to do" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}

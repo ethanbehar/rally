@@ -33,7 +33,7 @@ import { registerForPush } from "@/lib/push";
 import { friendlyError, publicUrl, supabase, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
-type Kind = "task" | "event" | "pin";
+type Kind = "task" | "event" | "pin" | "post";
 type Draft = { id: string; kind: Kind; title: string; body: string; at: number };
 const DRAFTS = "rally.drafts";
 const loadDrafts = async (): Promise<Draft[]> => { try { const v = await AsyncStorage.getItem(DRAFTS); return v ? JSON.parse(v) : []; } catch { return []; } };
@@ -72,7 +72,7 @@ export default function Compose() {
   const [sized, setSized] = useState(false);
   useEffect(() => { if (H > 200) setSized(true); }, [H]);
   const drag = useDragDown(leave);
-  const TABS: [Kind, string, "dollar" | "star" | "pin"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"]];
+  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"], ["post", "post", "chat"]];
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === kind), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);
   const inTabs = useRef(false);
@@ -131,7 +131,7 @@ export default function Compose() {
                   const on = kind === k;
                   return (
                     <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setKind(k); setShowDrafts(false); }} style={{ flex: 1, minHeight: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4 }}>
-                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : c.pink) : "transparent" }}><Icon name={icon} size={14} color={fx.ink} /></View>
+                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
                       <T size={12} weight={on ? "black" : "semi"} style={{ opacity: on ? 1 : 0.7 }}>{label}</T>
                     </Pressable>
                   );
@@ -141,7 +141,7 @@ export default function Compose() {
             <CloseX onPress={leave} />
           </View>
         </View>
-        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
+        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
       </Animated.View>
     </View>
   );
@@ -702,9 +702,9 @@ function EventForm({ frame, report, restore }: FormProps) {
         ) : null}
         <View style={{ gap: 10, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
           <T size={14} weight="semi">who sees it</T>
-          <VisLine idx={visIdx} labels={["invite only", "members", "campus"]} onPick={(i) => { const k = (["invite", "org", "campus"] as const)[i]; if (k === "org" && !host) { toast("post as a club to limit it to members"); return; } setSees(k); }} />
+          <VisLine idx={visIdx} labels={["invite only", "members", "campus"]} onPick={(i) => { const k = (["invite", "org", "campus"] as const)[i]; if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} />
           {sees === "campus" ? <T size={12} weight="semi" color={c.muted} center>reaches followers first, then everyone as it picks up</T> : null}
-          {sees === "org" ? <T size={12} weight="semi" color={c.muted} center>only {hostOrg?.name ?? "your club"}'s members see it</T> : null}
+          {sees === "org" ? <T size={12} weight="semi" color={c.muted} center>only {hostOrg?.name ?? "your org"}'s members see it</T> : null}
           {sees === "invite" ? (
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 2 }}><T size={14} weight="semi">who's invited</T><T size={12} weight="bold" color={c.roseInk}>{inv.length || invMembers ? `${inv.length + (invMembers ? 1 : 0)} picked` : "nobody yet"}</T></View>
@@ -757,7 +757,7 @@ function EventForm({ frame, report, restore }: FormProps) {
             </View>
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="bold" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
             <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: c.div, marginHorizontal: -2 }}>
-              <View style={{ flex: 1 }}><T size={14} weight="semi">more options</T><T size={12} color={c.muted} lines={1}>more dates, perks, co-hosts</T></View>
+              <View style={{ flex: 1 }}><T size={14} weight="semi">more options</T><T size={12} color={c.muted} lines={1}>repeats, perks, co-hosts</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
           </View>
@@ -771,9 +771,25 @@ function EventForm({ frame, report, restore }: FormProps) {
                   {closeOn ? <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><DatePick value={closeAt} onChange={setCloseAt} onClose={() => {}} /></View> : null}
                 </>
               ) : null}
-              <LineRow label="more than one date" sub="trips, weekly series" right={<Toggle on={series} onPress={() => { setSeries(!series); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }} label="More than one date" />} />
+              <LineRow label="repeats, or more than one date" sub="a weekly meeting, a trip with several days" right={<Toggle on={series} onPress={() => { setSeries(!series); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }} label="More than one date" />} />
               {series ? (
                 <View style={{ gap: 6, paddingHorizontal: 16, paddingBottom: 12 }}>
+                  {/* the weekly meeting in one tap: the same day and time, every week */}
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingBottom: 4 }}>
+                    <T size={12.5} weight="bold" color={c.muted2}>every week for</T>
+                    {([[4, "4 weeks"], [8, "8 weeks"], [12, "12 weeks"], [0, "the semester"]] as const).map(([n, label]) => (
+                      <Pressable key={label} accessibilityRole="button" onPress={() => {
+                        const first = when.at ?? new Date();
+                        // the semester: up to mid december or early may, whichever comes next
+                        const y = first.getFullYear(), ends = [new Date(y, 4, 8), new Date(y, 11, 14), new Date(y + 1, 4, 8)].find((d) => d.getTime() > first.getTime() + 7 * 864e5)!;
+                        const count = n || Math.min(16, Math.floor((ends.getTime() - first.getTime()) / (7 * 864e5)));
+                        setDates(Array.from({ length: count }, (_, k) => ({ at: new Date(first.getTime() + (k + 1) * 7 * 864e5), t: title.trim() || "weekly meeting" })));
+                        toast(`added ${count} weekly dates · edit or remove any of them`);
+                      }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
+                        <T size={12.5} weight="bold">{label}</T>
+                      </Pressable>
+                    ))}
+                  </View>
                   {dates.map((d, i) => (
                     <View key={i}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderBottomWidth: 1, borderBottomColor: c.div }}>
@@ -830,7 +846,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               ) : null; })}
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.div }}>
                 <Icon name="search" size={15} color={c.muted} />
-                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search for a co-host" value={coQ} onChangeText={setCoQ} placeholder="search clubs and orgs" placeholderTextColor={c.ph} style={{ flex: 1, height: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search for a co-host" value={coQ} onChangeText={setCoQ} placeholder="search orgs" placeholderTextColor={c.ph} style={{ flex: 1, height: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
               </View>
               {coRes.map((o) => (
                 <Pressable key={o.id} onPress={() => { if (co.length >= 4) { toast("up to 4 co-hosts per event"); return; } setCo([...co, o.id]); setCoQ(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.div }}>
@@ -892,6 +908,73 @@ function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]; onPic
 }
 
 // ---------- pin ----------
+/** A plain post to campus, with a type that says what it's for. The type also decides where else it shows:
+ *  an opportunity is listed on the opportunities page too. */
+function PostForm({ frame, report, restore }: FormProps) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [tag, setTag] = useState<api.PostTag>("ask");
+  const [title, setTitle] = useState(restore?.kind === "post" ? restore.title : "");
+  const [body, setBody] = useState(restore?.kind === "post" ? restore.body : "");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { report({ title, body }); }, [title, body, report]);
+  const hint = api.POST_TAGS.find((t) => t.key === tag)!.hint;
+  const post = async () => {
+    if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
+    setBusy(true);
+    try {
+      const path = photo ? await uploadImage("media", photo, "posts") : null;
+      await api.postToCampus(tag, title, body, path);
+      qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
+      report({ title: "", body: "" });
+      toast(tag === "opportunity" ? "posted · it's on opportunities too" : "posted");
+      close();
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  const PH: Record<api.PostTag, string> = { ask: "what do you want to know?", looking: "who or what are you looking for?", headsup: "what should people know?", opportunity: "what's the opportunity?" };
+  const body_ = (
+    <>
+      <HostMenu fixed />
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {api.POST_TAGS.map((t) => {
+            const on = tag === t.key;
+            return (
+              <Pressable key={t.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setTag(t.key)}
+                style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
+                <T size={13.5} weight="bold" color={on ? c.bg : c.ink}>{t.label}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+        <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 2 }}>{hint}</T>
+      </View>
+      <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Headline" value={title} onChangeText={(v) => setTitle(v.slice(0, 100))} placeholder={PH[tag]} placeholderTextColor={c.ph}
+          style={{ minHeight: 50, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
+        <Hair />
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Details" value={body} onChangeText={(v) => setBody(v.slice(0, 1000))} placeholder="add details (optional)" placeholderTextColor={c.ph} multiline
+          style={{ minHeight: 96, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }} />
+        {photo ? (
+          <View style={{ alignSelf: "flex-start", marginLeft: 16, marginTop: 2, marginBottom: 10 }}>
+            <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md }} />
+            <Pressable accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
+          </View>
+        ) : null}
+        <Hair />
+        <Pressable accessibilityRole="button" onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 16 }}>
+          <Icon name="camera" size={16} color={c.muted2} />
+          <T size={14} weight="semi" color={c.muted2}>{photo ? "change the photo" : "add a photo"}</T>
+        </Pressable>
+      </View>
+      <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>everyone at your school can see it and reply. to find people for something at a time and place, post an event instead.</T>
+    </>
+  );
+  return <>{frame(body_, { label: "post", ready: title.trim().length >= 3, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
+}
+
 function PinForm({ frame, report, restore }: FormProps) {
   const c = useColors();
   const toast = useToast();

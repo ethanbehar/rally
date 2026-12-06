@@ -17,11 +17,12 @@ export function BringRallySheet({ open, onClose }: { open: boolean; onClose: () 
         <T size={15} weight="bold" color={c.pinkInk} asis>{refs.data ? api.inviteLink(refs.data.code).replace("https://", "") : "…"}</T>
         {refs.data && (refs.data.joined || refs.data.waiting) ? <T size={12.5} color={c.pinkInk}>{[refs.data.joined ? `${refs.data.joined} joined` : "", refs.data.waiting ? `${refs.data.waiting} waiting at their school` : ""].filter(Boolean).join(" · ")} through your link</T> : null}
       </View>
-      <Button label="share to bring rally there faster" icon="send" disabled={!refs.data} onPress={async () => {
+      <Button label="share to bring rally there faster" icon="share" disabled={!refs.data} onPress={async () => {
         const url = api.inviteLink(refs.data!.code);
         const msg = `get rally, the campus app for events, clubs and friends. if it's not at your school yet, this puts you on the list: ${url}`;
         try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied"); } else await Share.share({ message: msg }); } catch { /* closed */ }
       }} />
+      <Button kind="soft" label="be your school's rep" onPress={() => { onClose(); router.push("/rep" as never); }} />
       <Button kind="soft" label="look around other schools" onPress={() => { onClose(); router.push("/visit"); }} />
       <Button kind="soft" label="see every campus on rally" onPress={() => { onClose(); router.push("/schools"); }} />
     </Sheet>

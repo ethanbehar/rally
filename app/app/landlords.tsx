@@ -34,7 +34,7 @@ export default function Landlords() {
   return (
     <Screen title="landlords">
       <T size={14} color={c.muted2}>who you rent from matters as much as the place. these are reviews from students at your school.</T>
-      <View style={SEARCH_BOX}>
+      <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search landlords or addresses" value={q} onChangeText={setQ} placeholder="search landlords or buildings" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}

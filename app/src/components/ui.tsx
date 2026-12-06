@@ -455,6 +455,9 @@ export function SectionHead({ title, action, onAction }: { title: string; action
 
 // ---------- buttons ----------
 type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "outline" | "blue" | "danger"; icon?: IconName; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
+/** The button rule: one dark ("ink") button per screen at most, for the one main thing to do there. A second choice is
+ *  "soft", a quiet third is "outline", and anything that removes or ends something is "danger". The round + is the
+ *  only rose button. */
 export function Button({ label, onPress, kind = "ink", icon, loading, disabled, style, small }: BtnProps) {
   const c = useColors();
   // the prototype's filled secondary button is the warm gray, not a pastel
@@ -483,7 +486,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
 export function CloseX({ onPress, label = "Close", size = 36 }: { onPress?: () => void; label?: string; size?: number }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : "#EFE6DA" })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : c.soft })}>
       <Icon name="close" size={Math.round(size / 3)} color={c.ink} stroke={2.8} />
     </Pressable>
   );

@@ -17,12 +17,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally } from "@/components/FeedCards";
 import { TodayStrip } from "@/components/TodayStrip";
+import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { ago, firstName, when, shortName } from "@/lib/format";
+import { ago, firstName, when, shortName, swapSoon } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
 import { setScope, useScope } from "@/lib/scope";
 import { SpaceMenu } from "@/components/SpaceMenu";
@@ -282,6 +283,8 @@ export default function Home() {
   ) : null;
   // what you went to, small (it's a look back, not a new event to go to), then one tap. hold it for more
   const [rateMenu, setRateMenu] = useState(false);
+  const dealCheck = useDealCheck();
+  const alert = useQuery({ queryKey: ["adminAlert"], queryFn: api.adminAlert, enabled: !!isAdmin.data, refetchInterval: 5 * 60_000 });
   const rateCard = noteCard ?? (toRate.data ? (() => {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
@@ -427,7 +430,7 @@ export default function Home() {
           </View>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
-          {town ? null : ([
+          {town || !swapSoon() ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.ink, grad: null, ring: null as string | null, wave: true, go: () => router.push("/swap") },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
@@ -445,6 +448,17 @@ export default function Home() {
           ))}
         </Row>
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
+        {/* admins only: many people are hitting errors right now */}
+        {alert.data ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/admin?tab=errors" as never)} style={{ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.roseInk }}>
+            <Icon name="flag" size={16} color={c.roseInk} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={14} weight="black" color={c.roseInk}>{alert.data.title}</T>
+              {alert.data.body ? <T size={12.5} color={c.muted2} asis lines={1}>{alert.data.body}</T> : null}
+            </View>
+            <Pressable accessibilityLabel="Dismiss" hitSlop={10} onPress={async () => { const id = alert.data!.id; qc.setQueryData(["adminAlert"], null); try { await api.clearAdminAlert(id); } catch { /* shows again */ } }}><Icon name="close" size={13} color={c.roseInk} /></Pressable>
+          </Pressable>
+        ) : null}
         <TodayStrip>
           {(() => {
           const p = me.data as any;
@@ -485,6 +499,7 @@ export default function Home() {
           }} />
         ))}
           {town ? null : rateCard}
+          {!town && dealCheck.data ? <DealCheckCard deal={dealCheck.data} onDone={() => qc.setQueryData(["dealToCheck"], null)} /> : null}
         </TodayStrip>
         <View style={{ height: 2 }} />
       </HeroSheet>
@@ -521,7 +536,7 @@ export default function Home() {
         }
         ListHeaderComponent={header}
         // the empty page is solid all the way down: the banner photo behind the list must not show through
-        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any clubs yet</T><T size={13.5} color={c.muted2} center>join a few, or get updates from them, and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
+        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any orgs yet</T><T size={13.5} color={c.muted2} center>join a few, or get updates from them, and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>

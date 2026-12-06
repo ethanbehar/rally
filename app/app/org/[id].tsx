@@ -10,7 +10,7 @@ import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
 import { JoinSheet } from "@/components/JoinSheet";
-import { Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -37,6 +37,7 @@ export default function OrgScreen() {
   const [joinOpen, setJoinOpen] = useState(false);
   const cameToJoin = useRef(joinParam === "1");
   const [leaveAsk, setLeaveAsk] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const q = useOrg(id);
   const known = useKnown(id);
   const me = useMe();
@@ -113,8 +114,18 @@ export default function OrgScreen() {
         {mine ? <Button small kind="soft" icon="check" label="member" style={{ flex: 1 }} onPress={() => setLeaveAsk(true)} /> : <FollowButton kind="org" id={o.id} />}
         <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
         <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {})} />
+        {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? c.line : c.soft, alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.ink} /></Pressable> : null}
       </Row>
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}
+      {/* what's coming up is why people open this page: it comes first */}
+      <T size={13} weight="black" color={c.muted2}>coming up</T>
+      {events.map((e) => (
+        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.card }}>
+          <View style={{ flex: 1 }}><T size={15} weight="black" asis>{e.title}</T><T size={12.5} color={c.muted2} asis>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
+          <Icon name="chevron" size={14} color={c.muted} />
+        </Pressable>
+      ))}
+      {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
       {o.kind === "greek" && !mine ? (
         <Card>
           <T size={13} weight="black" color={c.muted2}>rush</T>
@@ -142,14 +153,6 @@ export default function OrgScreen() {
           )}
         </Card>
       ) : null}
-      {mine ? <Button kind="outline" icon="poll" label="elections" onPress={() => router.push(`/org/elections/${o.id}`)} /> : null}
-      {mine ? <Button kind="outline" icon={orgMuted ? "bell" : "bellOff"} label={orgMuted ? "notifications off · turn back on" : "mute this org's chats"} onPress={async () => {
-        try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
-      }} /> : null}
-      {mine && o.kind === "greek" ? <Button kind="outline" icon="cal" label="house calendar" onPress={() => router.push(`/org/house/${o.id}`)} /> : null}
-      {mine && mine.role !== "member" ? <Button kind="outline" icon="edit" label="page, inbox and announcements" onPress={() => router.push(`/org/tools/${o.id}`)} /> : null}
-      {mine ? <Button kind="outline" icon="box" label={mine.role === "member" ? "meeting notes" : "notes & handoff binder"} onPress={() => router.push(`/org/notes/${o.id}`)} /> : null}
-      {mine && mine.role !== "member" ? <Row><Button kind="soft" icon="tool" label="manage" style={{ flex: 1 }} onPress={() => router.push(`/org/manage/${o.id}`)} /><Button kind="soft" icon="poll" label="dashboard" style={{ flex: 1 }} onPress={() => router.push(`/organize/${o.id}`)} /></Row> : null}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
@@ -165,14 +168,6 @@ export default function OrgScreen() {
           <Row gap={8}><View style={{ flex: 1 }}><Field value={claim} onChangeText={setClaim} placeholder="claim code" autoCapitalize="none" maxLength={20} /></View><Button label="claim" disabled={claim.trim().length < 4} onPress={async () => { try { await api.claimOrg(o.id, claim); setClaim(""); toast("it's yours · set up the page next"); router.push(`/org/tools/${o.id}`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
         </View>
       ) : null}
-      <T size={13} weight="black" color={c.muted2}>coming up</T>
-      {events.map((e) => (
-        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.card }}>
-          <View style={{ flex: 1 }}><T size={15} weight="black" asis>{e.title}</T><T size={12.5} color={c.muted2} asis>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
-          <Icon name="chevron" size={14} color={c.muted} />
-        </Pressable>
-      ))}
-      {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>board</T>{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
       {(board.data ?? []).map((bp: any) => (
         <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
@@ -202,6 +197,22 @@ export default function OrgScreen() {
       </View>
       </View>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
+      {/* everything a member can do here that isn't the main thing, behind the three dots */}
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={o.name}>
+        <ActionList items={[
+          ...(mine && mine.role !== "member" ? [
+            { label: "manage", icon: "tool" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
+            { label: "dashboard", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/organize/${o.id}`); } },
+            { label: "page, inbox and announcements", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/org/tools/${o.id}`); } },
+          ] : []),
+          { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },
+          { label: mine?.role === "member" ? "meeting notes" : "notes & handoff binder", icon: "box" as const, onPress: () => { setMoreOpen(false); router.push(`/org/notes/${o.id}`); } },
+          ...(o.kind === "greek" ? [{ label: "house calendar", icon: "cal" as const, onPress: () => { setMoreOpen(false); router.push(`/org/house/${o.id}`); } }] : []),
+          { label: orgMuted ? "turn chat notifications back on" : "mute this org's chats", icon: (orgMuted ? "bell" : "bellOff") as "bell" | "bellOff", onPress: async () => {
+            try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
+          } },
+        ]} />
+      </Sheet>
       <JoinSheet org={o as any} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
       <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title={`leave ${o.name}?`} sub="you'll come off the member list and out of the chat">
         <Row gap={8}>

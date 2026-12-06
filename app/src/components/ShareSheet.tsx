@@ -62,7 +62,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   };
   return (
     <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title} max="72%">
-      <View style={SEARCH_BOX}>
+      <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false}
           style={{ flex: 1, minWidth: 0, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />

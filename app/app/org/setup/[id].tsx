@@ -1,4 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { BulkInviteSheet } from "@/components/BulkInvite";
 import { Pressable, Share, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Button, Loading, Screen, T } from "@/components/ui";
@@ -12,13 +14,15 @@ export default function OrgSetup() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useOrg(id);
   const me = useMe();
+  const [bulk, setBulk] = useState(false);
   const o = q.data?.org as (api.Org & { page?: api.OrgPage }) | undefined;
   if (!o) return <Screen title=""><Loading /></Screen>;
   const members = (q.data?.members ?? []).length;
   const events = ((q.data as any)?.events ?? []).length;
   const steps: { key: string; icon: IconName; title: string; sub: string; done: boolean; go: () => void }[] = [
     { key: "page", icon: "edit", title: "make your page yours", sub: "a banner, a line about what you do, your instagram", done: !!o.page?.banner_path || !!o.about, go: () => router.push(`/org/tools/${o.id}?tab=page` as never) },
-    { key: "invite", icon: "addfriend", title: "invite your members", sub: "send the link to your group chat. they join in one tap", done: members > 1, go: () => Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}) },
+    { key: "invite", icon: "addfriend", title: "bring your members in", sub: "paste your email list and everyone is invited in one step", done: members > 1, go: () => setBulk(true) },
+    { key: "link", icon: "share", title: "drop the link in your group chat", sub: "for anyone not on your list. they join in one tap", done: members > 3, go: () => Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}) },
     { key: "event", icon: "cal", title: "post your first event", sub: "even a casual meetup. it shows on the campus feed", done: events > 0, go: () => router.push(`/compose?kind=event&org=${o.id}` as never) },
     { key: "dues", icon: "dollar", title: "set up dues", sub: "collect dues and ticket money in the app, no venmo chasing", done: !!o.money_on, go: () => router.push(`/org/dues/${o.id}` as never) },
   ];
@@ -42,6 +46,7 @@ export default function OrgSetup() {
           </Pressable>
         ))}
       </View>
+      <BulkInviteSheet org={{ id: o.id, name: o.name }} open={bulk} onClose={() => { setBulk(false); q.refetch(); }} />
       <Button kind="outline" label="go to your org" onPress={() => router.replace(`/org/${o.id}`)} />
     </Screen>
   );

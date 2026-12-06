@@ -4,7 +4,7 @@ import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
-import { ago } from "@/lib/format";
+import { ago, orgWord } from "@/lib/format";
 import { Platform, Pressable, ScrollView, Share, TextInput, View } from "react-native";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import React, { useEffect, useRef, useState } from "react";
@@ -74,7 +74,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     [{ label: "mark the whole org as read", icon: "eye", onPress: async () => {
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
-    [{ label: "about the org", icon: "layers", onPress: () => setAbout(true) }, { label: "club page", icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
+    [{ label: `about the ${orgWord(o as any)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o as any)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
     ...(mine && mine.role !== "owner" ? [[{ label: "leave the org", icon: "close", danger: true, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } } as HoldItem]] : []),
   ] });
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
@@ -109,7 +109,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ))}
         </>
       ) : null}
-      <AlbumsFolder orgId={o.id} extra={(page.gallery ?? []).length} onHold={() => setHold({ title: "photo albums", sub: o.name, pic: tile("camera"), groups: [[{ label: "open the albums", icon: "camera", onPress: () => router.push(`/org/albums/${o.id}` as never) }]] })} />
+      <AlbumsFolder orgId={o.id} extra={(page.gallery ?? []).length} onHold={() => setHold({ title: "photo albums", sub: o.name, pic: tile("camera"), groups: [[{ label: "open the albums", icon: "open", onPress: () => router.push(`/org/albums/${o.id}` as never) }]] })} />
       <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
     </View>
   );
@@ -281,7 +281,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {mine?.title || officer ? <T size={13} color={c.muted2}>you're {mine?.title ?? mine?.role} here</T> : null}
         </View>
         <Row gap={8}>
-          {([["club page", "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
+          {([[`${orgWord(o as any)} page`, "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
             ["invite", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); }],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
             ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (

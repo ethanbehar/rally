@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, Share, View, useWindowDimensions } from "react-native";
+import { Alert, Image, Linking, Pressable, ScrollView, Share, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useDeals, useIsAdmin, useMe } from "@/hooks/data";
+import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
+import { SuggestRow } from "@/components/SuggestSheet";
 import { QR } from "@/components/QR";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -20,6 +22,7 @@ export default function Deals() {
   const toast = useToast();
   const qc = useQueryClient();
   const q = useDeals();
+  const check = useDealCheck();
   const admin = useIsAdmin();
   const me = useMe();
   const { width } = useWindowDimensions();
@@ -72,7 +75,7 @@ export default function Deals() {
                     {[usedLine(d), plainId(d.redeem) ? null : d.redeem, d.location_name].filter(Boolean).map((x) => <View key={x as string} style={{ height: 24, paddingHorizontal: 8, borderRadius: 6, backgroundColor: c.grey3, justifyContent: "center" }}><T size={12} weight="bold" asis>{x}</T></View>)}
                   </View>
                   <Row gap={8}>
-                    <Pressable onPress={() => setCard(true)} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>show my card</T></Pressable>
+                    <Pressable onPress={() => { api.dealTap(d.id).catch(() => {}); setCard(true); }} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>show my card</T></Pressable>
                     <Pressable accessibilityLabel="I used this" onPress={() => used(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={16} color={c.ink} /></Pressable>
                     <Pressable accessibilityLabel="Share this deal" onPress={() => share(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={15} color={c.ink} /></Pressable>
                   </Row>
@@ -80,6 +83,7 @@ export default function Deals() {
               </Pressable>
             ))}
           </ScrollView>
+          {check.data ? <DealCheckCard deal={check.data} onDone={() => { qc.setQueryData(["dealToCheck"], null); refresh(); }} /> : null}
           <T size={15} weight="black" style={{ paddingTop: 14, borderTopWidth: 1, borderTopColor: c.div }}>all deals</T>
           {cats.length > 2 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
@@ -105,6 +109,7 @@ export default function Deals() {
           </View>
         </>
       )}
+      <SuggestRow label="know a student discount we're missing? suggest it" start="deal" />
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel?.title} sub={sel ? `at ${sel.business}` : undefined}>
         {sel ? (
           <>
@@ -114,11 +119,16 @@ export default function Deals() {
               <T size={15} weight="black">{plainId(sel.redeem) ? "show your student id at the counter" : sel.redeem}</T>
               <T size={12.5} color={c.muted2} asis>{[sel.location_name, usedLine(sel), sel.ends_at ? "ends " + new Date(sel.ends_at).toLocaleDateString("en", { month: "short", day: "numeric" }) : null].filter(Boolean).join(" · ")}</T>
             </View>
-            <Button label="show my student card" onPress={() => { setSel(null); setCard(true); }} />
+            <Button label="show my student card" onPress={() => { api.dealTap(sel.id).catch(() => {}); setSel(null); setCard(true); }} />
             <Row gap={8}>
               <View style={{ flex: 1 }}><Button kind="soft" icon="check" label="i used it" onPress={() => used(sel)} /></View>
               <View style={{ flex: 1 }}><Button kind="soft" icon="share" label="share" onPress={() => share(sel)} /></View>
             </Row>
+            {/* how sure we are it's still on, and a way to say it isn't */}
+            <View style={{ gap: 2 }}>
+              <T size={12.5} color={c.muted2} asis>{(sel as any).standing ? "the place's own student discount, not one arranged with rally. " : ""}last checked {new Date((sel as any).checked_at ?? sel.created_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}{(sel as any).source_url ? " · " : ""}{(sel as any).source_url ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => Linking.openURL((sel as any).source_url)} style={{ textDecorationLine: "underline" }}>where it's from</T> : null}</T>
+              <T size={12.5} weight="bold" color={c.roseInk} onPress={async () => { const d = sel; setSel(null); try { await api.dealAnswer(d.id, false); toast("thanks · we'll check on it"); } catch (e) { toast(friendlyError(e)); } }} style={{ paddingVertical: 4 }}>not active any more? tell us</T>
+            </View>
             {admin.data ? <Button kind="outline" icon="trash" label="remove this deal" onPress={() => remove(sel)} /> : null}
           </>
         ) : null}

@@ -113,7 +113,7 @@ export default function Join() {
             <View style={[card, { backgroundColor: c.pink, borderColor: c.pink }]}>
               <T size={17} weight="display" color={c.pinkInk}>share to bring rally here faster</T>
               <T size={14} color={c.pinkInk}>the schools with the longest lists open first. a group chat or two goes a long way.</T>
-              <Button label="share your link" icon="send" onPress={share} />
+              <Button label="share your link" icon="share" onPress={share} />
               <T size={12.5} color={c.pinkInk} asis>{link.replace("https://", "")}{st.brought ? ` · ${st.brought} joined through you` : ""}</T>
             </View>
             <Pressable onPress={() => setRepOpen(true)} disabled={repDone} style={({ pressed }) => [card, { flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.8 : 1 }]}>

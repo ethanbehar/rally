@@ -6,6 +6,7 @@ import { View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
+import { orgWord } from "@/lib/format";
 import { Button, Field, Row, Sheet, T, useToast } from "./ui";
 import { Icon } from "./Icon";
 
@@ -52,7 +53,7 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
   );
 
   return (
-    <Sheet open={open} onClose={onClose} title={asks ? `ask to join ${org.name}` : `join ${org.name}`} sub="joining makes you a member">
+    <Sheet open={open} onClose={onClose} title={asks ? `ask to join ${org.name}` : `join ${org.name}`} sub={`joining makes you a member of this ${orgWord(org as any)}`}>
       <View style={{ gap: 14, paddingTop: 4 }}>
         <Line icon="people" title="you're on the member list" sub="members and officers can see you're in" />
         {i?.chat ? <Line icon="chat" title="you're added to the group chat" sub="you can mute it any time" /> : null}

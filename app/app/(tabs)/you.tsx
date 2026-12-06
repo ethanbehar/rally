@@ -144,11 +144,10 @@ export default function You() {
 
   const HEAD_H = Math.max(insets.top - 12, 6) + 4 + 46 + 10;
   const clearBg = c.bg.startsWith("#2") ? "rgba(33,26,22,0)" : "rgba(250,246,238,0)";
-  const frost = pageY.interpolate({ inputRange: [10, 70], outputRange: [0, 1], extrapolate: "clamp" });
   const head = (ink: boolean) => {
     const col = ink ? c.ink : fx.cream;
     const glow = ink ? undefined : { textShadowColor: "rgba(60,40,30,0.4)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
-    const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: ink ? c.soft : "rgba(255,253,246,0.78)", alignItems: "center", justifyContent: "center" } as const;
+    const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: ink ? c.soft : c.glassBtn, alignItems: "center", justifyContent: "center" } as const;
     return (
       <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.75 : 1 })}>
@@ -177,17 +176,13 @@ export default function You() {
     {/* you are the title of this page: your photo and name sit where "rally" does on home, over your banner. the
         row has no bar of its own: it is drawn twice (cream over the banner, ink once the page has scrolled under it and
         a soft backdrop has faded in) and cross-faded. only the cream one takes touches. */}
-    <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }}>
-      {/* scrolled: frosted glass behind the header, like the buttons on event photos, with a hairline and the
-          faintest shadow under it */}
-      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: frost,
-        // the same see-through grey glass as the save button on event photos, with its light edge along the bottom
-        backgroundColor: "rgba(78,68,64,0.26)", borderBottomWidth: 1, borderBottomColor: "rgba(255,253,246,0.34)",
-        shadowColor: fx.shadow, shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
-        ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }} />
-      <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{head(false)}</Animated.View>
-      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{head(true)}</Animated.View>
-    </View>
+    {/* no bar: your name sits on the photo with a soft shadow, and the row leaves with the photo as the page slides
+        up over it, so nothing floats over your things */}
+    <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3,
+      opacity: pageY.interpolate({ inputRange: [30, 110], outputRange: [1, 0], extrapolate: "clamp" }),
+      transform: [{ translateY: pageY.interpolate({ inputRange: [0, 140], outputRange: [0, -140], extrapolate: "clamp" }) }] }}>
+      {head(false)}
+    </Animated.View>
     {/* the banner holds still behind the page, like campus: the page slides up over it, pulling down never shows
         a gap above it, and nothing moves it frame by frame while you scroll (that stopped flings on iphones) */}
     <BannerBack y={pageY} h={HEAD_H + 128} pin>
@@ -198,7 +193,7 @@ export default function You() {
     <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* your balance, in the same light raised strip as the campus search bar */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.82)", shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
           <Icon name="dollar" size={18} color={c.muted2} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={7} style={{ alignItems: "baseline" }}>

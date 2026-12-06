@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
@@ -17,6 +18,7 @@ import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 export default function Opportunities() {
   const c = useColors();
   const toast = useToast();
+  const tagged = useQuery({ queryKey: ["taggedPosts", "opportunity"], queryFn: () => api.taggedPosts("opportunity") });
   const qc = useQueryClient();
   const me = useMe();
   const admin = useIsAdmin();
@@ -55,7 +57,16 @@ export default function Opportunities() {
         <Button label="send it in" disabled={idea.trim().length < 4} onPress={async () => { try { await api.requestCommunity("opportunity: " + idea.trim()); setIdea(""); setSuggest(false); toast("thanks · we'll take a look"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {canPost ? <Button kind="soft" icon="plus" label="post an opportunity" onPress={() => { setF({ ...f, who: officerOrgs[0]?.name ?? "", org: admin.data ? null : officerOrgs[0]?.id ?? null }); setAdd(true); }} /> : null}
-      {q.isLoading ? <Loading /> : !list.length ? <Empty title={filter === "saved" ? "nothing saved yet" : "nothing posted yet"} sub={filter === "saved" ? undefined : "campus jobs, research and volunteering will show up here"} /> : list.map((o) => (
+      {/* posts students tagged "opportunity" from the + button */}
+      {filter === "all" && (tagged.data ?? []).length ? (tagged.data ?? []).map((p) => (
+        <Card key={p.id} onPress={() => router.push(`/post/${p.id}`)}>
+          <T size={11.5} weight="black" color={c.roseInk}>from a student</T>
+          <T size={17} weight="display" asis>{p.title}</T>
+          {p.body ? <T size={13.5} color={c.muted2} asis lines={2}>{p.body}</T> : null}
+          <T size={12} color={c.faint} asis>{p.author?.full_name ?? "someone"}</T>
+        </Card>
+      )) : null}
+      {q.isLoading ? <Loading /> : !list.length && !(filter === "all" && (tagged.data ?? []).length) ? <Empty title={filter === "saved" ? "nothing saved yet" : "nothing posted yet"} sub={filter === "saved" ? undefined : "campus jobs, research and volunteering will show up here"} /> : list.map((o) => (
         <Card key={o.id} onPress={() => setOpen(open === o.id ? null : o.id)}>
           <Row style={{ alignItems: "flex-start" }}>
             <View style={{ flex: 1, gap: 2 }}>

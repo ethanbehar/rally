@@ -33,13 +33,13 @@ function DuesIntro() {
           {/* a little receipt: what a member sees once they're marked paid */}
           <View style={{ alignSelf: "center", width: 230, padding: 16, borderRadius: 18, backgroundColor: fx.cream, gap: 6, transform: [{ rotate: "-3deg" }], shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
             <T size={11} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>DUES · SPRING</T>
-            <T size={15} weight="black" asis lines={1}>{o?.name ?? "your club"}</T>
+            <T size={15} weight="black" asis lines={1}>{o?.name ?? "your org"}</T>
             <T size={34} weight="display" color={c.money}>$25</T>
             <View style={{ height: 1, backgroundColor: c.div, marginVertical: 2 }} />
             <Row gap={6}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: fx.green, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={fx.cream} stroke={3} /></View><T size={13} weight="bold">paid · thanks!</T></Row>
           </View>
           <T size={32} weight="display" center>dues, without the chasing</T>
-          <T size={15} color={c.muted2} center>members see what they owe and pay the way your club takes it. you see who's paid without a spreadsheet.</T>
+          <T size={15} color={c.muted2} center>members see what they owe and pay the way your org takes it. you see who's paid without a spreadsheet.</T>
         </LinearGradient>
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {how.map((h, i) => (
@@ -50,7 +50,7 @@ function DuesIntro() {
           ))}
           <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 4 }}>
             <T size={14} weight="black">collecting the money</T>
-            <T size={13.5} color={c.muted2}>rally doesn't hold the money. student-account charges go through your school's office with the sheet you download; venmo and cash go straight to your club.</T>
+            <T size={13.5} color={c.muted2}>rally doesn't hold the money. student-account charges go through your school's office with the sheet you download; venmo and cash go straight to your org.</T>
           </View>
           <T size={12.5} color={c.muted2} center>you can change the amount or turn dues off anytime in your org's settings.</T>
         </View>

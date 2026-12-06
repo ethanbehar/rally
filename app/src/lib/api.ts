@@ -594,8 +594,6 @@ async function fn<T>(name: string, body: unknown): Promise<T> {
 }
 export const holdTaskFromBalance = async (taskId: string) => check(await supabase.rpc("hold_task_from_balance", { t: taskId }));
 export const inviteToEvent = async (eventId: string, people: string[]) => check(await supabase.rpc("invite_to_event", { e: eventId, people })) as number;
-export const setOrgMoney = async (orgId: string, collect: string[], dest: "union" | "bank", dues?: number | null, period?: "semester" | "year") =>
-  check(await supabase.rpc("set_org_money", { o: orgId, collect, dest, dues: dues ?? null, period: period ?? null }));
 export type SavedCard = { id: string; brand: string; last4: string; wallet: string | null };
 /** Holds a task's pay. With `method` (a saved card) it tries to hold it there and then, with no card form: `held` says it worked. */
 export const holdTaskPayment = (taskId: string, method?: string) => fn<{ held?: boolean; client_secret: string; customer: string; ephemeral_key: string; customer_session?: string | null }>("payments", { action: "hold", task_id: taskId, ...(method ? { method } : {}) });
@@ -1658,3 +1656,36 @@ export async function textProblem(title?: string | null, body?: string | null): 
   const why = (r.data ?? null) as string | null;
   return why === "swearing" ? "keep the title clean · people browse these" : why === "slur" ? "that word isn't allowed on rally" : why ? "that reads as aimed at someone · rally doesn't allow that" : null;
 }
+
+// ---------- launch features ----------
+export type PostTag = "ask" | "looking" | "headsup" | "opportunity";
+export const POST_TAGS: { key: PostTag; label: string; hint: string }[] = [
+  { key: "ask", label: "ask", hint: "a question for campus" },
+  { key: "looking", label: "looking for", hint: "a teammate, a ride, a sublet, a fourth for trivia" },
+  { key: "headsup", label: "heads up", hint: "something people should know" },
+  { key: "opportunity", label: "opportunity", hint: "a job, research spot or something to apply to · also shows on opportunities" },
+];
+export const postTagLabel = (t?: string | null) => POST_TAGS.find((x) => x.key === t)?.label ?? null;
+export async function postToCampus(tag: PostTag, title: string, body: string, image?: string | null) {
+  const me_ = await uid();
+  const p = check(await supabase.from("profiles").select("school_id").eq("id", me_).single()) as { school_id: string };
+  track("post_created", { tag, photo: !!image });
+  return check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, kind: "text", tag, title: title.trim() || null, body: body.trim() || null, image_paths: image ? [image] : [] }).select("id").single()) as { id: string };
+}
+export const taggedPosts = async (tag: PostTag) => (check(await supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card})`).eq("tag", tag).is("deleted_at", null).order("created_at", { ascending: false }).limit(40)) ?? []) as any[];
+export type PageCounts = { study: number; opportunities: number; services: number; sublets: number; items: number; deals: number; greek: number; alumni: number };
+export const pageCounts = async () => ((await supabase.rpc("page_counts")).data ?? null) as PageCounts | null;
+export const suggestCampus = async (kind: "place" | "deal" | "deal_ended" | "idea" | "other", body: string, ref?: string | null) => check(await supabase.rpc("suggest_campus", { kind_: kind, body_: body, ref_: ref ?? null }));
+export type CampusSuggestion = { id: string; kind: string; body: string; ref: string | null; by: string | null; created_at: string };
+export const campusSuggestions = async () => (check(await supabase.rpc("campus_suggestions_list")) ?? []) as CampusSuggestion[];
+export const closeCampusSuggestion = async (s: string, done: boolean) => check(await supabase.rpc("campus_suggestion_close", { s, done }));
+export const dealTap = async (d: string) => { await supabase.rpc("deal_tap", { d }); };
+export const dealToCheck = async () => ((await supabase.rpc("deal_to_check")).data ?? null) as { id: string; business: string; title: string } | null;
+export const dealAnswer = async (d: string, worked: boolean | null) => check(await supabase.rpc("deal_answer", { d, worked_: worked }));
+export const adminAlert = async () => ((await supabase.rpc("admin_alert")).data ?? null) as { id: string; title: string; body: string | null; created_at: string } | null;
+export const clearAdminAlert = async (a: string) => check(await supabase.rpc("admin_alert_clear", { a }));
+export const orgInviteEmails = async (o: string, emails: string[]) => check(await supabase.rpc("org_invite_emails", { o, emails })) as { invited: number; waiting: number; already: number; skipped: number };
+export const orgEmailInvites = async (o: string) => (check(await supabase.rpc("org_email_invites_list", { o })) ?? []) as { email: string; joined: boolean; created_at: string }[];
+export type ClassChat = { title: string; key: string; classmates: number; thread_id: string | null; joined: boolean; members: number };
+export const classChats = async () => ((await supabase.rpc("class_chats")).data ?? []) as ClassChat[];
+export const classChatJoin = async (title: string) => check(await supabase.rpc("class_chat_join", { title_: title })) as string;

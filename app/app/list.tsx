@@ -8,12 +8,12 @@ import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
 import { WentHost, coverOf, useAskPhoto } from "@/components/Activities";
-import { Check, GetSprints } from "@/components/Bucket";
+import { Check } from "@/components/Bucket";
 import { Icon } from "@/components/Icon";
 import { Loading, Row, Screen, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors, rad } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 export default function ListScreen() {
   return <WentHost><List /></WentHost>;
@@ -72,7 +72,7 @@ function List() {
           <Check on={crossed} size={20} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <T size={15} weight="semi" asis lines={2} style={crossed ? { textDecorationLine: "line-through" } : undefined}>{it.label}</T>
+          <T size={15} weight="semi" asis lines={2} color={own ? fx.ink : undefined} style={crossed ? { textDecorationLine: "line-through" } : undefined}>{it.label}</T>
           {own ? (
             <Row gap={8}>
               <T size={12} weight="bold" color="#6b5428">your idea</T>
@@ -142,7 +142,6 @@ function List() {
             </>
           ) : null}
           <Pressable onPress={() => router.push("/passport")}><T size={13} weight="bold" color={TOWN_INK}>everything you've done is on your passport ›</T></Pressable>
-          <GetSprints />
         </>
       )}
 

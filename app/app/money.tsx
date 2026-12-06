@@ -52,11 +52,6 @@ export default function Money() {
           <T size={13} weight="bold" color={c.danger} onPress={async () => { try { await api.forgetCard(card.data!.id); await card.refetch(); toast("card removed"); } catch (e) { toast(friendlyError(e)); } }}>remove</T>
         </View>
       ) : null}
-      <Pressable onPress={() => router.push("/services")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
-        <View style={{ width: 38, height: 38, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="box" size={17} color={c.ink} /></View>
-        <View style={{ flex: 1 }}><T size={14.5} weight="bold">offer a service</T><T size={12} color={c.muted2}>tutoring, photos, haircuts · people book a time and pay you here</T></View>
-        <Icon name="chevron" size={14} color={c.muted} />
-      </Pressable>
       {held.length ? (
         <View style={{ gap: 8 }}>
           <T size={13} weight="bold" color={c.muted2}>held on your card · not charged yet</T>
@@ -85,7 +80,7 @@ export default function Money() {
               </View>
             </Pressable>
           ))}
-          {!dues.data?.length ? <View style={{ padding: 24, alignItems: "center", gap: 4 }}><T size={15} weight="bold">no club dues</T><T size={13} color={c.muted2} center>dues from your orgs show up here</T></View> : null}
+          {!dues.data?.length ? <View style={{ padding: 24, alignItems: "center", gap: 4 }}><T size={15} weight="bold">no org dues</T><T size={13} color={c.muted2} center>dues from your orgs show up here</T></View> : null}
         </View>
       ) : (
       <View>

@@ -32,7 +32,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
   const METHODS: Record<api.PayMethod, { icon: IconName; title: string; sub: string }> = {
     account: { icon: "cap", title: `charge my ${acct} account`, sub: `it goes on your ${acct} bill. nothing to pay today` },
     venmo: { icon: "phone", title: `venmo @${o?.venmo ?? ""}`, sub: "opens venmo with the amount filled in" },
-    link: { icon: "external", title: `pay on ${o?.link_label || "the school's site"}`, sub: "opens the page your club set up · come back and say you paid" },
+    link: { icon: "external", title: `pay on ${o?.link_label || "the school's site"}`, sub: "opens the page your org set up · come back and say you paid" },
     cash: { icon: "dollar", title: "cash, in person", sub: target?.kind === "ticket" ? "pay at the door or to an officer" : "hand it to the treasurer" },
   };
 
@@ -47,7 +47,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
             <Row gap={8}><Icon name={o.charge.status === "paid" || o.charge.method === "account" ? "check" : "clock"} size={16} color={c.ink} stroke={2.4} /><T size={15.5} weight="black">{api.payStatusLabel(o.charge.method, o.charge.status, acct)}</T></Row>
             <T size={13} color={c.muted2}>
               {o.charge.status === "paid" ? "an officer confirmed it. you're all set."
-                : o.charge.method === "account" ? (o.charge.status === "submitted" ? `the club sent it to the ${acct}'s office. it shows up on your bill.` : `the club's officers send these to the ${acct}'s office together. you're counted as paid.`)
+                : o.charge.method === "account" ? (o.charge.status === "submitted" ? `the org sent it to the ${acct}'s office. it shows up on your bill.` : `the org's officers send these to the ${acct}'s office together. you're counted as paid.`)
                 : o.charge.method === "venmo" ? "the treasurer checks venmo and confirms it here. you'll get a note when they do."
                 : o.charge.method === "link" ? "the treasurer checks the payment came through and confirms it here. you'll get a note when they do."
                 : "an officer marks it once you've handed it over."}
@@ -58,7 +58,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
           {o.charge.status === "paid" || o.charge.status === "submitted" ? null : <Pressable disabled={busy} onPress={() => run(() => api.payCancel(o.charge!.id))} style={{ alignSelf: "center", paddingVertical: 6 }}><T size={13.5} weight="bold" color={c.muted2}>pay a different way</T></Pressable>}
         </View>
       ) : !o.methods.length ? (
-        <T size={14} color={c.muted2}>this club hasn't said how it takes payments yet. ask an officer.</T>
+        <T size={14} color={c.muted2}>this org hasn't said how it takes payments yet. ask an officer.</T>
       ) : (
         <View style={{ gap: 10 }}>
           {o.methods.map((m) => {
@@ -78,7 +78,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
                       <>
                         <T size={13} weight="bold" color={c.muted2} asis>your {o.sid_label}</T>
                         <Field value={sid} onChangeText={setSid} keyboardType="number-pad" maxLength={20} placeholder={o.sid_label === "RIN" ? "661234567" : ""} />
-                        <T size={12} color={c.muted2} asis>saved to your account so you only type it once. only the officers of a club you agree to be charged by see it, on the sheet they send to the {acct}'s office.</T>
+                        <T size={12} color={c.muted2} asis>saved to your account so you only type it once. only the officers of an org you agree to be charged by see it, on the sheet they send to the {acct}'s office.</T>
                       </>
                     )}
                     <Button label={busy ? "one sec…" : `charge ${money(o.amount_cents)} to my ${acct} account`} disabled={busy || (!(o.sid_end && !editSid) && sid.trim().length < 3)} onPress={async () => {

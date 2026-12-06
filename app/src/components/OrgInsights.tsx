@@ -38,7 +38,7 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
       </Row>
 
       {ideas.length ? (
-        <Panel title="ways to grow" sub="from how your club is doing right now">
+        <Panel title="ways to grow" sub="from how your org is doing right now">
           {ideas.map((x) => (
             <View key={x.title} style={{ flexDirection: "row", gap: 10 }}>
               <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={x.icon} size={16} color={c.pinkInk} /></View>

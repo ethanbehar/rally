@@ -1,6 +1,7 @@
 // Tapping a search bar opens this: a full page with your recent searches and some suggestions while it's empty,
 // and grouped results as you type. Each page (campus, social) brings its own suggestions and results.
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { SuggestRow } from "./SuggestSheet";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
@@ -123,6 +124,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                     <Icon name="search" size={26} color={c.muted2} />
                     <T size={15} weight="bold" center asis>nothing matches “{term}”</T>
                     <T size={13} color={c.muted2} center>try a shorter word, or a name</T>
+                    <SuggestRow label="should it be here? suggest it" prefill={term} />
                   </View>
                 )
               ) : (

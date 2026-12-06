@@ -2,6 +2,9 @@ import Svg, { Path, Circle } from "react-native-svg";
 
 import { fx } from "@/lib/theme";
 // Stroke icons as single path strings (same set as the prototype).
+// One icon per action, everywhere: open → "open" (the arrow up and to the right) · share outside rally → "share" ·
+// send to a friend inside rally → "send" · copy a link → "link" · copy text → "copy" · report → "flag" ·
+// mute → "bellOff" · more → "more" · add a person → "addfriend".
 export const I = {
   back: "M15 18l-6-6 6-6",
   chevron: "M9 6l6 6-6 6",

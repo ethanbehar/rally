@@ -37,7 +37,7 @@ export default function Friends() {
   const maybe = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name) && !sent[u.id]).slice(0, 8);
   return (
     <Screen title="friends">
-      <View style={SEARCH_BOX}>
+      <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       </View>

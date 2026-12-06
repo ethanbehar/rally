@@ -19,7 +19,7 @@ export function maybeAskNotify() {
 // each row switches a few kinds of notification on or off together
 const ROWS: { key: string; title: string; sub: string; kinds: string[]; on: boolean }[] = [
   { key: "messages", title: "messages", sub: "dms and friend requests", kinds: ["message", "friend"], on: true },
-  { key: "clubs", title: "your clubs", sub: "announcements and required stuff", kinds: ["org_invite", "election", "rush", "org_announce"], on: true },
+  { key: "clubs", title: "your orgs", sub: "announcements and required stuff", kinds: ["org_invite", "election", "rush", "org_announce"], on: true },
   { key: "food", title: "free food", sub: "when it shows up near you", kinds: ["free_food"], on: true },
   { key: "events", title: "events & tasks", sub: "friends going, or paid tasks nearby", kinds: ["event_update", "comment", "task", "guest"], on: false },
 ];

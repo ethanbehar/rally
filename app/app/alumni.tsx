@@ -35,7 +35,7 @@ export default function Alumni() {
   const years = [...new Set(rows.map((u) => u.class_year))];
   return (
     <Screen title={`${(school.data?.short_name ?? "").toLowerCase()} alumni`}>
-      <View style={SEARCH_BOX}>
+      <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} value={find} onChangeText={setFind} placeholder="search by name, major or year" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       </View>

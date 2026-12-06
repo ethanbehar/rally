@@ -35,3 +35,6 @@ verify_jwt = false   # called by the database's own timer; checks its own secret
 
 [functions.calendar]
 verify_jwt = false   # calendar apps fetch it with no sign-in; the private token in the address is the key
+
+[functions.mailer]
+verify_jwt = false   # called by the database with its own secret

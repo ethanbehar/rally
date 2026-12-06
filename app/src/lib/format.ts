@@ -54,3 +54,19 @@ export function agoLabel(iso: string, now = new Date()): string {
   const a = ago(iso, now);
   return a === "now" ? "just now" : /^\d+[mhd]$/.test(a) ? a + " ago" : a;
 }
+
+/** What to call an org by its type: "org" is the umbrella, the type picks the everyday word. */
+export function orgWord(o?: { kind?: string | null; category?: string | null } | null): "club" | "chapter" | "office" | "group" | "org" {
+  if (!o) return "org";
+  if (o.kind === "greek") return "chapter";
+  if (o.kind === "official") return "office";
+  if (o.kind === "club") return o.category === "interest" || o.category === "social" ? "group" : "club";
+  return "org";
+}
+
+/** Move-out swap is seasonal: it shows from six weeks before move-out (mid april) and move-in (mid august) until each ends. */
+export function swapSoon(now = new Date()): boolean {
+  const y = now.getFullYear(), t = now.getTime(), D = 864e5;
+  const wins: [number, number][] = [[new Date(y, 3, 20).getTime(), new Date(y, 4, 15, 23, 59).getTime()], [new Date(y, 7, 15).getTime(), new Date(y, 8, 10, 23, 59).getTime()]];
+  return wins.some(([a, b]) => t >= a - 42 * D && t <= b);
+}
