@@ -2,8 +2,9 @@ import qrcode from "qrcode-generator";
 import { useMemo } from "react";
 import Svg, { Rect } from "react-native-svg";
 
+import { fx } from "@/lib/theme";
 /** A scannable code for a link, drawn in the app's ink on paper. */
-export function QR({ value, size = 220, ink = "#4E4440", paper = "#fffdf6" }: { value: string; size?: number; ink?: string; paper?: string }) {
+export function QR({ value, size = 220, ink = fx.ink, paper = fx.cream }: { value: string; size?: number; ink?: string; paper?: string }) {
   const cells = useMemo(() => {
     const q = qrcode(0, "M"); q.addData(value); q.make();
     const n = q.getModuleCount();

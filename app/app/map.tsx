@@ -25,7 +25,7 @@ import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { clock } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 const pageY = (e: any) => e.nativeEvent?.touches?.[0]?.pageY ?? e.nativeEvent?.pageY ?? 0;
 const short = (d: string) => new Date(d).toLocaleTimeString("en", { hour: "numeric", minute: new Date(d).getMinutes() ? "2-digit" : undefined }).toLowerCase();
@@ -247,9 +247,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     map.current?.animateToRegion?.({ latitude: lat, longitude: lng, latitudeDelta: d * 0.74, longitudeDelta: d }, 400);
   };
   const bubble = (n: number, inner: React.ReactNode) => (
-    <View style={{ alignItems: "center", justifyContent: "center", minWidth: 50, height: 50, paddingHorizontal: 8, borderRadius: 25, backgroundColor: "rgba(255,253,246,0.96)", borderWidth: 2, borderColor: "rgba(78,68,64,0.12)", shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+    <View style={{ alignItems: "center", justifyContent: "center", minWidth: 50, height: 50, paddingHorizontal: 8, borderRadius: 25, backgroundColor: "rgba(255,253,246,0.96)", borderWidth: 2, borderColor: "rgba(78,68,64,0.12)", shadowColor: fx.shadowDeep, shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
       {inner}
-      <View style={{ position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 8, backgroundColor: "#4E4440", borderWidth: 2, borderColor: "#fffdf6", alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{n}</T></View>
+      <View style={{ position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: rad.sm, backgroundColor: fx.ink, borderWidth: 2, borderColor: fx.cream, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{n}</T></View>
     </View>
   );
   const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
@@ -291,17 +291,17 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const glossy = Platform.OS === "web";
   const detail = !q.trim() && !!(who || ev || selectedTask || pinSel);
   const round = { width: 46, height: 46, borderRadius: 23, alignItems: "center" as const, justifyContent: "center" as const, ...glass };
-  const label = (text: string) => <T size={12} weight="bold" color="#fffdf6" asis lines={1} style={{ marginTop: 3, textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{text}</T>;
-  const tile = { height: 62, borderRadius: 18, alignItems: "center" as const, justifyContent: "center" as const, gap: 3, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
+  const label = (text: string) => <T size={12} weight="bold" color={fx.cream} asis lines={1} style={{ marginTop: 3, textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{text}</T>;
+  const tile = { height: 62, borderRadius: rad.lg, alignItems: "center" as const, justifyContent: "center" as const, gap: 3, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#3f4a5c" }}>
+    <View style={{ flex: 1, backgroundColor: fx.slate }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
       <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
         {bunch((layers.friends ? shown : []).filter((l) => !mixed || who?.user_id === l.user_id), (l) => l, (l) => who?.user_id === l.user_id).map((grp) => {
           if (grp.length > 1) return (
             <Marker key={"fg" + grp[0].user_id} coordinate={mid(grp)} zIndex={2} onPress={() => zoomInto(grp)}>
-              {bubble(grp.length, <View style={{ flexDirection: "row" }}>{grp.slice(0, 2).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -12 : 0, borderRadius: 16, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user_id} size={30} /></View>)}</View>)}
+              {bubble(grp.length, <View style={{ flexDirection: "row" }}>{grp.slice(0, 2).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -12 : 0, borderRadius: rad.lg, borderWidth: 2, borderColor: fx.cream }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user_id} size={30} /></View>)}</View>)}
             </Marker>
           );
           const l = grp[0];
@@ -309,11 +309,11 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           return (
             <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)} zIndex={focus ? 50 : 1}>
               <View style={{ alignItems: "center" }}>
-                <View style={[{ borderRadius: 28, borderWidth: focus ? 2.5 : 0, borderColor: c.rose, shadowColor: "#140e0a", shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={44} /></View>
+                <View style={[{ borderRadius: 28, borderWidth: focus ? 2.5 : 0, borderColor: c.rose, shadowColor: fx.shadowDeep, shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={44} /></View>
                 {open ? label(firstName(l.user?.full_name)) : null}
                 {open && focus ? (
                   <View style={[{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }, Platform.OS === "web" ? ({ animationName: "rl-fadein", animationDuration: "220ms" } as object) : null]}>
-                    <Row gap={4}>{l.heading ? <Icon name="walk" size={11} color="#4E4440" stroke={2.4} /> : null}<T size={11} weight="bold" color="#4E4440" asis>{whereText(l)}{l.heading ? "" : ` · ${stayed(l)}`}</T></Row>
+                    <Row gap={4}>{l.heading ? <Icon name="walk" size={11} color={fx.ink} stroke={2.4} /> : null}<T size={11} weight="bold" color={fx.ink} asis>{whereText(l)}{l.heading ? "" : ` · ${stayed(l)}`}</T></Row>
                   </View>
                 ) : null}
               </View>
@@ -324,7 +324,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {spot ? (
           <Marker key="me" coordinate={{ latitude: spot.lat, longitude: spot.lng }} onPress={() => fly(spot.lat, spot.lng)}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ borderRadius: 30, borderWidth: 1.5, borderColor: "rgba(127,211,230,0.9)", padding: 3, backgroundColor: "rgba(127,211,230,0.22)", shadowColor: "#140e0a", shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} id={me.data?.id} size={40} /></View>
+              <View style={{ borderRadius: 30, borderWidth: 1.5, borderColor: "rgba(127,211,230,0.9)", padding: 3, backgroundColor: "rgba(127,211,230,0.22)", shadowColor: fx.shadowDeep, shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={me.data?.full_name ?? "you"} path={me.data?.avatar_path} id={me.data?.id} size={40} /></View>
               <View style={{ marginTop: -7, paddingHorizontal: 7, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "#7fd3e6" }}><T size={10} weight="black" color="#1f3a44">you</T></View>
               {open ? <View style={{ marginTop: 3, paddingHorizontal: 8, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,58,68,0.72)" }}><T size={10.5} weight="bold" color="#e7f7fb" asis>{whereText({ heading: null, place_name: nearName(spot.lat, spot.lng), lat: spot.lat, lng: spot.lng })}</T></View> : null}
             </View>
@@ -332,13 +332,13 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         ) : null}
         {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng && (!mixed || (ev as any)?.id === e.id)), (e) => e, (e) => (ev as any)?.id === e.id).map((grp) => grp.length > 1 ? (
           <Marker key={"eg" + grp[0].id} coordinate={mid(grp)} zIndex={3} onPress={() => zoomInto(grp)}>
-            {bubble(grp.length, <Icon name="cal" size={20} color="#4E4440" />)}
+            {bubble(grp.length, <Icon name="cal" size={20} color={fx.ink} />)}
           </Marker>
         ) : grp.map((e) => (
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : nearEv === e.id ? 50 : 4}>
             <View style={{ alignItems: "center", transform: [{ scale: nearEv === e.id ? 1.12 : 1 }] }}>
-              <View style={{ borderRadius: 14, borderWidth: nearEv === e.id ? 2.5 : 0, borderColor: c.rose, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
-              <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
+              <View style={{ borderRadius: 14, borderWidth: nearEv === e.id ? 2.5 : 0, borderColor: c.rose, shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
+              <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></View>
             </View>
           </Marker>
         )))}
@@ -353,7 +353,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           return bunch(groups, (g) => g[0], (g) => g.some((t) => t.id === taskSel)).map((gs) => {
             if (gs.length > 1) { const all = gs.flat(); return (
               <Marker key={"tg" + all[0].id} coordinate={mid(all)} zIndex={5} onPress={() => zoomInto(all)}>
-                {bubble(all.length, <T size={20} weight="black" color="#8A5A12" style={{ fontFamily: fonts.displayBold } as object}>$</T>)}
+                {bubble(all.length, <T size={20} weight="black" color={fx.butterInk} style={{ fontFamily: fonts.displayBold } as object}>$</T>)}
               </Marker>
             ); }
             const g = gs[0];
@@ -378,9 +378,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             <Marker key={"m" + grp[0].k + grp[0].id} coordinate={mid(grp)} zIndex={6} onPress={() => grp.length > 1 ? zoomInto(grp) : fly(grp[0].lat, grp[0].lng)}>
               {bubble(grp.length, (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                  {fr.length ? <View style={{ flexDirection: "row" }}>{fr.slice(0, 2).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: 13, borderWidth: 2, borderColor: "#fffdf6" }}><Avatar name={g.f?.user?.full_name ?? "?"} path={g.f?.user?.avatar_path} id={g.id} size={24} /></View>)}</View> : null}
-                  {evN ? <Icon name="cal" size={15} color="#4E4440" /> : null}
-                  {tkN ? <T size={15} weight="black" color="#8A5A12" style={{ fontFamily: fonts.displayBold } as object}>$</T> : null}
+                  {fr.length ? <View style={{ flexDirection: "row" }}>{fr.slice(0, 2).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: fx.cream }}><Avatar name={g.f?.user?.full_name ?? "?"} path={g.f?.user?.avatar_path} id={g.id} size={24} /></View>)}</View> : null}
+                  {evN ? <Icon name="cal" size={15} color={fx.ink} /> : null}
+                  {tkN ? <T size={15} weight="black" color={fx.butterInk} style={{ fontFamily: fonts.displayBold } as object}>$</T> : null}
                 </View>
               ))}
             </Marker>
@@ -390,7 +390,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           const st = PIN_STOPS.find((s) => s.key === (p.kind === "lost" || p.kind === "found" ? "lf" : p.kind))!;
           return (
             <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onPress={() => { clear(); setPinSel(p.id); snap(true); }} zIndex={pinSel === p.id ? 60 : 3}>
-              <View style={{ width: 36, height: 36, borderRadius: 18, shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={18} color="#4E4440" /></View>
+              <View style={{ width: 36, height: 36, borderRadius: 18, shadowColor: fx.shadowDeep, shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, backgroundColor: c[st.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={st.icon} size={18} color={fx.ink} /></View>
             </Marker>
           );
         })}
@@ -401,18 +401,18 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
       <Animated.View pointerEvents={open ? "box-none" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: reveal ?? 1 }}>
       {/* top controls, floating on the map like the prototype. the back button can be dragged right to bring the chats back */}
       <Animated.View {...backPan.panHandlers} style={{ position: "absolute", left: 14, top: insets.top + 12, transform: [{ translateX: backX }], opacity: backX.interpolate({ inputRange: [0, 160, 240], outputRange: [1, 1, 0.5], extrapolate: "clamp" }) }}>
-        <Pressable accessibilityLabel="Back" onPress={close} style={round}><Icon name="back" size={18} color="#3c3230" /></Pressable>
+        <Pressable accessibilityLabel="Back" onPress={close} style={round}><Icon name="back" size={18} color={fx.inkDark} /></Pressable>
       </Animated.View>
-      <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color="#3c3230" /></Pressable>
+      <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color={fx.inkDark} /></Pressable>
       <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>
-        <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#9A565C" : "#3c3230"} /></Pressable>
+        <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#9A565C" : fx.inkDark} /></Pressable>
         <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.3)" }} />
-        <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color="#3c3230" /></Pressable>
+        <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={fx.inkDark} /></Pressable>
       </View>
 
       {/* while the map itself is still drawing */}
       {!ready && open ? (
-        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#3f4a5c", alignItems: "center", justifyContent: "center", gap: 10, paddingBottom: 120 }}>
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: fx.slate, alignItems: "center", justifyContent: "center", gap: 10, paddingBottom: 120 }}>
           <GooseBoat size={84} />
           <T size={14} weight="bold" color="#e9edf5">finding everyone…</T>
         </View>
@@ -437,28 +437,28 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               <View style={{ position: "absolute", width: 44, height: 44, alignItems: "flex-end", justifyContent: "center", transform: [{ rotate: `${deg}deg` }] }}>
                 <View style={{ width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 7, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "rgba(255,253,246,0.95)", marginRight: -4 }} />
               </View>
-              <View style={{ borderRadius: 18, opacity: 0.9, shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={34} /></View>
+              <View style={{ borderRadius: 18, opacity: 0.9, shadowColor: fx.shadowDeep, shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={34} /></View>
             </View>
             <View style={{ marginTop: 1, paddingHorizontal: 6, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,26,24,0.6)" }}>
-              <T size={10} weight="bold" color="#fffdf6">{mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi</T>
+              <T size={10} weight="bold" color={fx.cream}>{mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi</T>
             </View>
           </Pressable>
         );
       }) : null}
       {ready && !away && !hintGone && (hidden || !spot) ? (
-        <View style={{ position: "absolute", left: 14, right: 14, top: insets.top + 64, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14, paddingRight: 6, minHeight: 44, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.96)", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
-          <Pressable style={{ flex: 1, paddingVertical: 8 }} onPress={() => { dropHint(); setSeeOpen(true); }}><T size={13} weight="bold" color="#3c3230">friends only see you if you turn this on</T></Pressable>
-          <Pressable accessibilityLabel="Dismiss" hitSlop={8} onPress={dropHint} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color="#3c3230" stroke={2.4} /></Pressable>
+        <View style={{ position: "absolute", left: 14, right: 14, top: insets.top + 64, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14, paddingRight: 6, minHeight: 44, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.96)", shadowColor: fx.black, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+          <Pressable style={{ flex: 1, paddingVertical: 8 }} onPress={() => { dropHint(); setSeeOpen(true); }}><T size={13} weight="bold" color={fx.inkDark}>friends only see you if you turn this on</T></Pressable>
+          <Pressable accessibilityLabel="Dismiss" hitSlop={8} onPress={dropHint} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={fx.inkDark} stroke={2.4} /></Pressable>
         </View>
       ) : null}
       {ready && away ? (
-        <Pressable accessibilityLabel="Back to campus" onPress={backHome} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: 12, paddingRight: 12, borderRadius: 17, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
-          <Icon name="back" size={13} color="#4E4440" />
-          <T size={12.5} weight="bold" color="#4E4440">back to campus</T>
+        <Pressable accessibilityLabel="Back to campus" onPress={backHome} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: 12, paddingRight: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: fx.black, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+          <Icon name="back" size={13} color={fx.ink} />
+          <T size={12.5} weight="bold" color={fx.ink}>back to campus</T>
         </Pressable>
       ) : null}
       {/* the sheet */}
-      <Animated.View style={{ position: "absolute", left: 8, right: 8, bottom: GAP, height: h, borderTopLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopLeftRadius, 30] }), borderTopRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopRightRadius, 30] }), borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomLeftRadius, 30] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomRightRadius, 30] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
+      <Animated.View style={{ position: "absolute", left: 8, right: 8, bottom: GAP, height: h, borderTopLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopLeftRadius, 30] }), borderTopRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopRightRadius, 30] }), borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomLeftRadius, 30] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomRightRadius, 30] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: fx.black, shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
         {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
         <LinearGradient pointerEvents="none" colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 46 }} />
         <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 8] }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><Animated.View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)", opacity: tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }} /></Animated.View>
@@ -475,7 +475,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         {/* the search sits right on the glossy card, no box of its own */}
         <View style={{ flex: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 8 }}>
           <Icon name="search" size={18} color={c.muted2} />
-          <TextInput value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={() => rec.remember(q)} onBlur={() => rec.remember(q)} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} onFocus={() => snap(true)} placeholder="search people, events, tasks" placeholderTextColor={c.ph} autoCapitalize="none" onSubmitEditing={() => rec.remember(q)} onBlur={() => rec.remember(q)} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable>
             : null}
         </View>
@@ -501,13 +501,13 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 40 + FOOT, gap: 12 }}>
           {!q.trim() && rec.recent.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-              {rec.recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 8, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
+              {rec.recent.map((r) => <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
               <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={rec.clear} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
             </View>
           ) : null}
           {q.trim() ? (
             found.length ? found.map((f) => (
-              <Pressable key={f.key} onPress={() => { rec.remember(q); setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card })}>
+              <Pressable key={f.key} onPress={() => { rec.remember(q); setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card })}>
                 <T size={15} weight="bold" asis lines={1}>{f.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{f.sub}</T>
               </Pressable>
             )) : <T size={14} color={c.muted2}>nothing on the map matches that</T>
@@ -521,7 +521,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                 </Pressable>
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <View style={{ flex: 1.45, flexDirection: "row", height: 62, borderRadius: 18, overflow: "hidden", backgroundColor: c.ink }}>
+                <View style={{ flex: 1.45, flexDirection: "row", height: 62, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.ink }}>
                   <Pressable accessibilityLabel="On my way" onPress={() => say(who, "on my way", "told them you're on your way")} style={{ flex: 1.3, alignItems: "center", justifyContent: "center", gap: 3 }}><Icon name="pin" size={17} color={c.bg} /><T size={13} weight="bold" color={c.bg}>on my way</T></Pressable>
                   <View style={{ width: 1, backgroundColor: "rgba(255,255,255,0.18)" }} />
                   <View style={{ flex: 1 }}>
@@ -548,9 +548,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             </>
           ) : ev ? (
             <>
-              <View style={{ height: 210, borderRadius: 22, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end" }}>
+              <View style={{ height: 210, borderRadius: rad.xl, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end" }}>
                 {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
-                <Pressable accessibilityLabel="Share" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={{ position: "absolute", left: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="share" size={17} color="#4E4440" /></Pressable>
+                <Pressable accessibilityLabel="Share" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={{ position: "absolute", left: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="share" size={17} color={fx.ink} /></Pressable>
               </View>
               <Pressable onPress={() => router.push(`/event/${ev.id}`)} style={{ alignItems: "center", marginTop: -4 }}>
                 <T size={23} weight="display" asis center>{ev.title}</T>
@@ -586,8 +586,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                 return (
                   <Row gap={8}>
                     <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>{i + 1} of {here.length} tasks here</T>
-                    <Pressable accessibilityLabel="Previous task here" onPress={() => go(-1)} style={{ width: 36, height: 32, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={14} color={c.ink} /></Pressable>
-                    <Pressable accessibilityLabel="Next task here" onPress={() => go(1)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 6 }}><T size={13} weight="bold" color={c.bg}>next</T><Icon name="chevron" size={12} color={c.bg} /></Pressable>
+                    <Pressable accessibilityLabel="Previous task here" onPress={() => go(-1)} style={{ width: 36, height: 32, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={14} color={c.ink} /></Pressable>
+                    <Pressable accessibilityLabel="Next task here" onPress={() => go(1)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 6 }}><T size={13} weight="bold" color={c.bg}>next</T><Icon name="chevron" size={12} color={c.bg} /></Pressable>
                   </Row>
                 );
               })()}
@@ -609,10 +609,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               <Pressable onPress={() => setListAll(false)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="back" size={13} color={c.muted2} /><T size={14} color={c.muted2}>everything nearby</T></Pressable>
               <T size={19} weight="display">{today.length} thing{today.length === 1 ? "" : "s"} happening today</T>
               {today.map((e) => (
-                <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 20, backgroundColor: pressed ? c.warm : c.card })}>
-                  <View style={{ width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+                <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.xl, backgroundColor: pressed ? c.warm : c.card })}>
+                  <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                   <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={2}>{short(e.starts_at)} · {e.location_name ?? "on campus"}{e.org?.name ? " · " + e.org.name : ""}</T></View>
-                  <Pressable accessibilityLabel="I'm going" onPress={async () => { setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); toast("you're going"); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
+                  <Pressable accessibilityLabel="I'm going" onPress={async () => { setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); toast("you're going"); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
                 </Pressable>
               ))}
               {!today.length ? <T size={14} color={c.muted2}>nothing on the calendar today yet</T> : null}
@@ -627,7 +627,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                 <T size={13} weight="bold" color={c.muted2}>{shown.length} out</T>
               </View>
               {groupMenu ? (
-                <View style={{ borderRadius: 18, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
+                <View style={{ borderRadius: 18, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
                   {[{ id: null as string | null, name: "all friends" }, ...((groups.data ?? []) as any[])].map((g) => (
                     <Pressable key={g.id ?? "all"} onPress={() => { setGroup(g.id); setGroupMenu(false); }} style={{ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16 }}>
                       <T size={15.5} weight={group === g.id ? "bold" : "regular"} asis style={{ flex: 1 }}>{g.name}</T>
@@ -660,18 +660,18 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
               <Pressable onPress={() => { setListAll(true); snap(true); }}><T size={19} weight="display">happening near you</T></Pressable>
               <ScrollView horizontal scrollEnabled={!vdrag} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
                 {today.slice(0, 6).map((e) => (
-                  <Pressable key={e.id} onPress={() => openEvent(e)} style={{ width: 150, height: 150, borderRadius: 20, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end", padding: 10 }}>
+                  <Pressable key={e.id} onPress={() => openEvent(e)} style={{ width: 150, height: 150, borderRadius: rad.xl, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end", padding: 10 }}>
                     {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
                     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.22)" }} />
-                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
-                    <T size={15} weight="bold" color="#fffdf6" asis lines={2}>{e.title}</T>
+                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></View>
+                    <T size={15} weight="bold" color={fx.cream} asis lines={2}>{e.title}</T>
                   </Pressable>
                 ))}
                 {tasks.slice(0, 4).map((t) => (
-                  <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={{ width: 150, height: 150, borderRadius: 20, overflow: "hidden", backgroundColor: "#d9bd92", justifyContent: "flex-end", padding: 10 }}>
-                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color="#fffdf6">{taskPay(t as any)}</T></View>
-                    <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: 8, justifyContent: "center", backgroundColor: "#fffdf6" }}><T size={11} weight="bold" color="#6B4A1A">paid task</T></View>
-                    <T size={15} weight="bold" color="#fffdf6" asis lines={3}>{t.title}</T>
+                  <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={{ width: 150, height: 150, borderRadius: rad.xl, overflow: "hidden", backgroundColor: "#d9bd92", justifyContent: "flex-end", padding: 10 }}>
+                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color={fx.cream}>{taskPay(t as any)}</T></View>
+                    <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, justifyContent: "center", backgroundColor: fx.cream }}><T size={11} weight="bold" color="#6B4A1A">paid task</T></View>
+                    <T size={15} weight="bold" color={fx.cream} asis lines={3}>{t.title}</T>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -685,10 +685,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
 
       <Sheet open={layerOpen} onClose={() => setLayerOpen(false)} title="on the map" sub="pick what shows up. your friends still see you either way.">
         {([["friends", "friends", "people", "where your friends are right now"], ["events", "events", "cal", "what's on today"], ["tasks", "tasks", "dollar", "paid help wanted nearby"], ["pins", "pins", "pin", "lost and found, free stuff, notes"]] as const).map(([k, name, icon, sub]) => (
-          <Pressable key={k} accessibilityRole="switch" accessibilityState={{ checked: layers[k] }} onPress={() => flip(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
+          <Pressable key={k} accessibilityRole="switch" accessibilityState={{ checked: layers[k] }} onPress={() => flip(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+            <View style={{ width: 36, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
             <View style={{ flex: 1 }}><T size={15} weight="bold">{name}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
-            <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: layers[k] ? c.ink : c.line, alignItems: layers[k] ? "flex-end" : "flex-start" }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#fffdf6" }} /></View>
+            <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: layers[k] ? c.ink : c.line, alignItems: layers[k] ? "flex-end" : "flex-start" }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: fx.cream }} /></View>
           </Pressable>
         ))}
         <Button kind="soft" label="see everything as a list" onPress={() => { setLayerOpen(false); clear(); setListAll(true); snap(true); }} />
@@ -709,8 +709,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           );
           return evs.map((w) => (
             <Pressable key={w.key ?? w.id} onPress={async () => { const who_ = inviteFor; setInviteFor(null); try { const th = await api.startDm(who_.user_id); await api.shareEvent(th, w.id); toast(`sent to ${(who_.user?.full_name ?? "them").split(" ")[0]}`); } catch (e) { toast(friendlyError(e)); } }}
-              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-              <View style={{ width: 44, height: 44, borderRadius: 11, overflow: "hidden", backgroundColor: c.blueTint, alignItems: "center", justifyContent: "center" }}>
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+              <View style={{ width: 44, height: 44, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.blueTint, alignItems: "center", justifyContent: "center" }}>
                 {publicUrl("media", w.cover) ? <Image source={{ uri: publicUrl("media", w.cover)! }} style={{ width: 44, height: 44 }} contentFit="cover" /> : <Icon name="cal" size={18} color={c.blueInk} />}
               </View>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{w.title}</T><T size={12} color={c.muted2} asis lines={1}>{new Date(w.at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · {clock(new Date(w.at))}{w.where ? " · " + w.where : ""}</T></View>
@@ -725,24 +725,24 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           { key: "hour", icon: "clock" as const, title: "just for a bit", sub: "friends see you for an hour, then you go back to ghost.", on: !hidden && until > Date.now(), go: () => share("friends", 1) },
           { key: "off", icon: "eye" as const, title: "ghost", sub: "nobody sees you. friends see “location off”.", on: hidden, go: () => share("off", null) },
         ]).map((o) => (
-          <Pressable key={o.key} accessibilityState={{ selected: o.on }} onPress={o.go} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: o.on ? 1.5 : 1, borderColor: o.on ? c.ink : c.div }}>
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={o.icon} size={18} color={c.ink} /></View>
+          <Pressable key={o.key} accessibilityState={{ selected: o.on }} onPress={o.go} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: o.on ? 1.5 : 1, borderColor: o.on ? c.ink : c.div }}>
+            <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={o.icon} size={18} color={c.ink} /></View>
             <View style={{ flex: 1 }}><T size={15.5} weight="bold">{o.title}</T><T size={12.5} color={c.muted2}>{o.sub}</T></View>
             {o.on ? <Icon name="check" size={17} color={c.ink} stroke={2.6} /> : null}
           </Pressable>
         ))}
         <T size={14} weight="bold">who sees it</T>
-        <View style={{ flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: c.soft }}>
+        <View style={{ flexDirection: "row", padding: 4, borderRadius: rad.lg, backgroundColor: c.soft }}>
           {([["friends", "all friends"], ["groups", "close friends"]] as const).map(([k, name]) => {
             const on = (me.data?.location_mode === "groups") === (k === "groups") && !hidden;
-            return <Pressable key={k} accessibilityState={{ selected: on }} onPress={() => (k === "groups" && !(groups.data ?? []).length ? (setSeeOpen(false), router.push("/location-groups")) : share(k, null))} style={{ flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : "transparent" }}><T size={14.5} weight="bold" color={on ? c.ink : c.muted2}>{name}</T></Pressable>;
+            return <Pressable key={k} accessibilityState={{ selected: on }} onPress={() => (k === "groups" && !(groups.data ?? []).length ? (setSeeOpen(false), router.push("/location-groups")) : share(k, null))} style={{ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : "transparent" }}><T size={14.5} weight="bold" color={on ? c.ink : c.muted2}>{name}</T></Pressable>;
           })}
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
-            <TextInput accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          <View style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
+            <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           </View>
-          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: c.ink, justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
+          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: rad.md, backgroundColor: c.ink, justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
         </View>
         {/* who can see you right now, and which of them share back: so you decide if you mind one-way */}
         {!hidden ? (() => {
@@ -757,7 +757,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                   <Row key={v.id} gap={10} style={{ minHeight: 44 }}>
                     <Avatar name={v.full_name} path={v.avatar_path} id={v.id} size={30} />
                     <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{v.full_name}</T>
-                    {back.has(v.id) ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 7, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>shares with you</T></View> : null}
+                    {back.has(v.id) ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>shares with you</T></View> : null}
                   </Row>
                 ))}
               </ScrollView>
@@ -779,8 +779,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
         <Button kind="outline" label="new friend group" onPress={() => { setPlus(false); router.push("/location-groups"); }} />
       </Sheet>
       <Sheet open={placeOpen} onClose={() => setPlaceOpen(false)} title="save this spot" sub="a shortcut to where you are right now · only you see it">
-        <View style={{ height: 48, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
-          <TextInput value={placeName} onChangeText={setPlaceName} placeholder="name it · e.g. my dorm" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <View style={{ height: 48, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
+          <TextInput maxFontSizeMultiplier={1.3} value={placeName} onChangeText={setPlaceName} placeholder="name it · e.g. my dorm" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         </View>
         <Button label="save" disabled={!placeName.trim()} onPress={async () => { try { await api.savePlace(placeName, spot!.lat, spot!.lng); setPlaceOpen(false); places.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>

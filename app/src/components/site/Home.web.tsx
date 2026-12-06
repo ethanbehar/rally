@@ -7,6 +7,7 @@ import * as api from "@/lib/api";
 import { Footer, Go, Nav } from "./SiteChrome.web";
 import { SITE_CSS } from "./siteStyle";
 
+import { fx } from "@/lib/theme";
 // where each flyer sits on the wall (percent of the wall), how far it's turned, and its tape colour
 const WALL: { img: string; alt: string; x: number; y: number; w: number; r: number; tape: "" | "blue" | "butter"; z?: number }[] = [
   { img: "ski", alt: "Flyer: night skiing at Jiminy, Friday 5 pm, bus from the Union", x: 0, y: 3, w: 31, r: -6, tape: "" },
@@ -32,7 +33,7 @@ const PRINTS: { img: string; cap: string; r: number }[] = [
 ];
 
 const Arrow = ({ d, style }: { d: string; style?: React.CSSProperties }) => (
-  <svg viewBox="0 0 120 80" aria-hidden style={{ position: "absolute", overflow: "visible", ...style }}><path d={d} fill="none" stroke="#4E4440" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg viewBox="0 0 120 80" aria-hidden style={{ position: "absolute", overflow: "visible", ...style }}><path d={d} fill="none" stroke={fx.ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
 const CSS = `
@@ -217,7 +218,7 @@ export default function SiteHome() {
             <li key={s.short}><b>{s.short}</b><span>{s.name}</span><em>{s.people >= 25 ? `${s.people.toLocaleString()} students` : "open"}</em></li>
           ))}
           {(d?.waiting ?? []).slice(0, 5).map((w) => (
-            <li key={w.key} className="wait"><b>{w.name.replace(/^(the )?university of /i, "").split(/\s+/)[0]}</b><span>{w.name}</span><em style={{ color: "#9C3D52" }}>{w.count} waiting</em></li>
+            <li key={w.key} className="wait"><b>{w.name.replace(/^(the )?university of /i, "").split(/\s+/)[0]}</b><span>{w.name}</span><em style={{ color: fx.pinkInk }}>{w.count} waiting</em></li>
           ))}
           {!d ? <li><span>loading campuses</span></li> : null}
         </ul>

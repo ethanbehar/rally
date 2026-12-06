@@ -16,7 +16,7 @@ import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 export default function OrgScreen() {
   const c = useColors();
@@ -86,8 +86,8 @@ export default function OrgScreen() {
       <View style={{ height: 150, overflow: "hidden" }}><OrgBanner org={o as any} banner={pg.banner_path} /></View>
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color="#FFFBF2" /></Pressable>
-          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color="#FFFBF2" /></Pressable>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
+          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
         </Row>
     }>
       <View style={{ height: 150 }} />
@@ -153,12 +153,12 @@ export default function OrgScreen() {
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
-      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => Linking.openURL(pg.video_url!).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
+      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => Linking.openURL(pg.video_url!).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
       {pg.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={pg.instagram} height={36} /></View> : null}
-      {pg.links?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pg.links.map((l) => <Pressable key={l.url} onPress={() => Linking.openURL(l.url).catch(() => {})} style={{ height: 36, paddingHorizontal: 13, borderRadius: 11, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold" asis>{l.label}</T></Pressable>)}</View> : null}
-      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g) => <Image key={g} source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: 16, backgroundColor: c.soft }} contentFit="cover" />)}</ScrollView> : null}
+      {pg.links?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pg.links.map((l) => <Pressable key={l.url} onPress={() => Linking.openURL(l.url).catch(() => {})} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold" asis>{l.label}</T></Pressable>)}</View> : null}
+      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g) => <Image key={g} source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, backgroundColor: c.soft }} contentFit="cover" />)}</ScrollView> : null}
       {!officers.length ? (
-        <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.soft, gap: 8 }}>
+        <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 8 }}>
           <T size={15} weight="black">do you run this org?</T>
           <T size={13} color={c.muted2}>the union listed it but nobody has claimed it yet. enter the code they gave you to take it over.</T>
           {admin.data ? <Button small kind="outline" label="admin · set this as the claim code" disabled={claim.trim().length < 4} onPress={async () => { try { await api.setOrgClaimCode(o.id, claim); toast(`code set · give "${claim.trim()}" to the person who runs it`); setClaim(""); } catch (e) { toast(friendlyError(e)); } }} /> : null}
@@ -167,7 +167,7 @@ export default function OrgScreen() {
       ) : null}
       <T size={13} weight="black" color={c.muted2}>coming up</T>
       {events.map((e) => (
-        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
+        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.card }}>
           <View style={{ flex: 1 }}><T size={15} weight="black" asis>{e.title}</T><T size={12.5} color={c.muted2} asis>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
           <Icon name="chevron" size={14} color={c.muted} />
         </Pressable>
@@ -175,7 +175,7 @@ export default function OrgScreen() {
       {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>board</T>{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
       {(board.data ?? []).map((bp: any) => (
-        <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
+        <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
           {bp.title ? <T size={15} weight="black" asis>{bp.title}</T> : null}
           {bp.body ? <T size={14} asis lines={3}>{bp.body}</T> : null}
           <T size={11.5} color={c.faint} asis>{bp.author?.full_name?.split(" ")[0] ?? "officer"} · {when(bp.created_at)}</T>

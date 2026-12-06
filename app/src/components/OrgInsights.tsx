@@ -8,7 +8,7 @@ import { Avatar, Loading, Row, T } from "@/components/ui";
 import { Bars, Columns, Meter, Panel, Split, Stat } from "@/components/Viz";
 import * as api from "@/lib/api";
 import { publicUrl } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const DAY = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
@@ -41,11 +41,11 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
         <Panel title="ways to grow" sub="from how your club is doing right now">
           {ideas.map((x) => (
             <View key={x.title} style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={x.icon} size={16} color={c.pinkInk} /></View>
+              <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={x.icon} size={16} color={c.pinkInk} /></View>
               <View style={{ flex: 1, gap: 3 }}>
                 <T size={14} weight="black" asis>{x.title}</T>
                 <T size={12.5} color={c.muted2}>{x.body}</T>
-                {x.act ? <Pressable onPress={x.act.go} style={{ alignSelf: "flex-start", marginTop: 3, height: 30, paddingHorizontal: 11, borderRadius: 9, borderWidth: 1.5, borderColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold">{x.act.label}</T></Pressable> : null}
+                {x.act ? <Pressable onPress={x.act.go} style={{ alignSelf: "flex-start", marginTop: 3, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold">{x.act.label}</T></Pressable> : null}
               </View>
             </View>
           ))}
@@ -61,13 +61,13 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
         {past.length ? past.slice(0, 8).map((e) => (
           <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ gap: 5 }}>
             <Row gap={10}>
-              <View style={{ width: 36, height: 36, borderRadius: 9, overflow: "hidden", backgroundColor: c.soft }}>{e.cover ? <Image source={{ uri: publicUrl("media", e.cover)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+              <View style={{ width: 36, height: 36, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}>{e.cover ? <Image source={{ uri: publicUrl("media", e.cover)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
               <View style={{ flex: 1 }}><T size={13.5} weight="bold" asis lines={1}>{e.title}</T><T size={11.5} color={c.muted2}>{new Date(e.at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}{e.new ? ` · ${e.new} non-members came` : ""}</T></View>
               <T size={13} weight="black">{e.came}<T size={12} color={c.muted2}>/{e.going}</T></T>
             </Row>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden", marginLeft: 46 }}>
               <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "100%", backgroundColor: "#E9D8D3" }} />
-              <View style={{ width: `${e.going ? Math.min(100, (e.came / e.going) * 100) : 0}%`, height: 8, borderRadius: 4, backgroundColor: "#C98E8E" }} />
+              <View style={{ width: `${e.going ? Math.min(100, (e.came / e.going) * 100) : 0}%`, height: 8, borderRadius: 4, backgroundColor: fx.roseDusk }} />
             </View>
           </Pressable>
         )) : <T size={13} color={c.muted2}>once you've had an event, you'll see turnout here</T>}
@@ -75,7 +75,7 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
 
       {d.by_day.some((x) => x.n) ? (
         <Panel title="what works" sub="average turnout by day and time">
-          <Bars rows={[1, 2, 3, 4, 5, 6, 0].map((dw) => { const x = d.by_day.find((y) => y.d === dw); return { label: DAY[dw], value: x?.avg ?? 0, note: x?.n ? `${x.n} events` : undefined, color: bestDay?.d === dw ? "#C98E8E" : "#D9CBC4" }; })} />
+          <Bars rows={[1, 2, 3, 4, 5, 6, 0].map((dw) => { const x = d.by_day.find((y) => y.d === dw); return { label: DAY[dw], value: x?.avg ?? 0, note: x?.n ? `${x.n} events` : undefined, color: bestDay?.d === dw ? fx.roseDusk : "#D9CBC4" }; })} />
           {d.by_time.length > 1 ? <Bars rows={["morning", "afternoon", "evening", "late"].map((k) => ({ label: k, value: d.by_time.find((t) => t.k === k)?.avg ?? 0, color: bestTime?.k === k ? "#7FA7B2" : "#CBD9DC" }))} /> : null}
         </Panel>
       ) : null}

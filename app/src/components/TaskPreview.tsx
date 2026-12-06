@@ -12,7 +12,7 @@ import { firstName, when } from "@/lib/format";
 import { placed } from "@/lib/places";
 import { friendlyError } from "@/lib/supabase";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 let opener: ((t: any) => void) | null = null;
 export const openTaskPreview = (t: any) => (opener ? opener(t) : router.push(`/task/${t.id}`));
@@ -39,11 +39,11 @@ export function TaskPreviewHost() {
     <Sheet open onClose={close}>
       {/* the map, with the task's spot on it */}
       {!spot && !t.location_name && !t.from_name ? (
-        <View style={{ height: 44, borderRadius: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.blue }}>
+        <View style={{ height: 44, borderRadius: rad.md, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.blue }}>
           <Icon name="globe" size={14} color={c.ink} /><T size={13} weight="bold">from anywhere</T><T size={12.5} color={c.muted2}>· no need to meet up</T>
         </View>
       ) : (
-      <Pressable accessibilityLabel="See this task on the map" onPress={() => { close(); router.push(`/map?task=${t.id}`); }} style={{ height: 150, borderRadius: 16, overflow: "hidden" }}>
+      <Pressable accessibilityLabel="See this task on the map" onPress={() => { close(); router.push(`/map?task=${t.id}`); }} style={{ height: 150, borderRadius: rad.lg, overflow: "hidden" }}>
         <MapWindow place={t.location_name ?? t.from_name ?? t.title} kind={t.kind} label={t.kind === "pickup" ? t.from_name : t.location_name} to={t.kind === "pickup" ? t.to_name : null} at={spot} strip={150} price={taskPay(t)} who={{ name, path: t.poster?.avatar_path ?? null }} />
       </Pressable>
       )}
@@ -66,13 +66,13 @@ export function TaskPreviewHost() {
       </View>
       {t.details ? <T size={14.5} asis>{String(t.details).replace(/==|\*\*/g, "")}</T> : null}
       {mine ? (
-        <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 48, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
+        <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 48, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
       ) : (
         <Row gap={8}>
-          <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: 14, backgroundColor: pressed ? "#3a302c" : c.ink, alignItems: "center", justifyContent: "center" })}>
+          <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : c.ink, alignItems: "center", justifyContent: "center" })}>
             <T size={15.5} weight="bold" color={c.bg}>{reward ? "claim" : `claim · ${taskPay(t)}`}</T>
           </Pressable>
-          <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name="ask" size={16} color={c.ink} /><T size={14.5} weight="bold" asis>ask {firstName(name)}</T>
           </Pressable>
         </Row>

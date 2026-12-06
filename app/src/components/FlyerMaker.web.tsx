@@ -4,7 +4,7 @@ import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Modal } from "react-native";
 import { ALL_LOOKS, GR, PAL, PHS, PRESETS, SEARCH_WORDS, THEMES, themeFor, type FlyBg, type FlyPreset } from "@/lib/flyerData";
-import { useColors } from "@/lib/theme";
+import { useColors, fx } from "@/lib/theme";
 
 export type FlyerCtx = { title: string; when: string; place: string; free: string; host: string; details?: string; dates?: { d: string; t: string }[]; link?: string };
 type Box = { id: string; kind: "text" | "img"; text?: string; src?: string; x: number; y: number; size?: number; w?: number; align?: "left" | "center" | "right"; color?: string; color2?: string; font?: "clean" | "hand" | "serif"; rad?: string; logo?: boolean };
@@ -19,14 +19,14 @@ type CP = { t: "pal" | "box" | "field" | "ink" | "acc"; n: 1 | 2; k?: string };
 
 const FAMS = { clean: "Outfit, Figtree, sans-serif", hand: "Caveat, cursive", serif: "Georgia, 'Times New Roman', serif" } as const;
 const WEIGHT = { clean: 800, hand: 700, serif: 700 } as const;
-const SWS = ["#4e4440", "#1d1a16", "#fffdf6", "#c8878b", "#e2354f", "#e8602c", "#f2c230", "#9cbf8f", "#0d6b58", "#3fb6c6", "#4a4fe0", "#7a2a91", "#f06ca5", "#b9a3e3"];
+const SWS = [fx.ink, "#1d1a16", fx.cream, fx.rose, "#e2354f", "#e8602c", "#f2c230", "#9cbf8f", "#0d6b58", "#3fb6c6", "#4a4fe0", "#7a2a91", "#f06ca5", "#b9a3e3"];
 const FREE = ["nothing", "snacks", "free food", "food trucks", "free drinks", "free swag", "free entry"];
 const FX: [string, string][] = [["doodles", "doodles"], ["grain", "paper grain"], ["scribble", "scribble"], ["wave", "rally wave"], ["sparkles", "sparkles"], ["dots", "dots"], ["tape", "tape"], ["duck", "duck"], ["snow", "snow"]];
 const isHex = (c?: string | null) => /^#[0-9a-f]{6}$/i.test(c || "");
 const lum = (hx: string) => { const r = parseInt(hx.slice(1, 3), 16), g = parseInt(hx.slice(3, 5), 16), b = parseInt(hx.slice(5, 7), 16); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 const h2l = (hx: string): [number, number, number] => { const r = parseInt(hx.slice(1, 3), 16) / 255, g = parseInt(hx.slice(3, 5), 16) / 255, b = parseInt(hx.slice(5, 7), 16) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sa = 0; const l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [Math.round(h), Math.round(sa * 100), Math.round(l * 100)]; };
 const l2h = (h: number, sa: number, l: number) => { sa /= 100; l /= 100; const k = (n: number) => (n + h / 30) % 12; const a = sa * Math.min(l, 1 - l); const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return "#" + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join(""); };
-const swatch = (b: FlyBg) => b.photo ? `url(${b.photo}) center / cover no-repeat` : b.grad ? `linear-gradient(160deg, ${b.grad.join(", ")})` : b.mesh ? b.mesh[1].map(([x, y, c]) => `radial-gradient(circle at ${x * 100}% ${y * 100}%, ${c} 0, transparent 60%)`).join(", ") + ", " + b.mesh[0] : (b.fill ?? "#ffd5d8");
+const swatch = (b: FlyBg) => b.photo ? `url(${b.photo}) center / cover no-repeat` : b.grad ? `linear-gradient(160deg, ${b.grad.join(", ")})` : b.mesh ? b.mesh[1].map(([x, y, c]) => `radial-gradient(circle at ${x * 100}% ${y * 100}%, ${c} 0, transparent 60%)`).join(", ") + ", " + b.mesh[0] : (b.fill ?? fx.pink);
 
 // ---------- the renderer ----------
 let loading: Promise<void> | null = null;
@@ -46,7 +46,7 @@ function loadRenderer(): Promise<void> {
 const imgs: Record<string, HTMLImageElement> = {};
 function bgsFor(l: Look): FlyBg[] {
   const avg = (lum(isHex(l.c1) ? l.c1 : "#ffb199") + lum(isHex(l.c2) ? l.c2 : "#9b6ad1")) / 2;
-  const custom: FlyBg = { k: "custom", name: "your own", ink: avg > 0.6 ? "#4E4440" : "#fffdf6", accent: avg > 0.6 ? "#c8878b" : "#FFF0C4", ...(l.ctype === "glow" ? { mesh: [l.c1, [[0.5, 0.45, l.c2]]] } : l.ctype === "blend" ? { mesh: [l.c1, [[0.15, 0.2, l.c2], [0.85, 0.85, l.c2]]] } : { grad: [l.c1, l.c2] }) } as FlyBg;
+  const custom: FlyBg = { k: "custom", name: "your own", ink: avg > 0.6 ? fx.ink : fx.cream, accent: avg > 0.6 ? fx.rose : fx.butter, ...(l.ctype === "glow" ? { mesh: [l.c1, [[0.5, 0.45, l.c2]]] } : l.ctype === "blend" ? { mesh: [l.c1, [[0.15, 0.2, l.c2], [0.85, 0.85, l.c2]]] } : { grad: [l.c1, l.c2] }) } as FlyBg;
   return [...GR, ...PHS, custom];
 }
 function paramsFor(l: Look, ctx: FlyerCtx, boxes: Box[]) {
@@ -91,8 +91,8 @@ function withQR(url: string, link: string): Promise<string> {
       g.drawImage(im, 0, 0);
       const q = qrcode(0, "M"); q.addData(link); q.make();
       const n = q.getModuleCount(), size = 190, u = size / (n + 4), x0 = cv.width - size - 48, y0 = cv.height - size - 48;
-      g.fillStyle = "#fffdf6"; g.beginPath(); (g as any).roundRect ? (g as any).roundRect(x0 - 10, y0 - 10, size + 20, size + 20, 18) : g.rect(x0 - 10, y0 - 10, size + 20, size + 20); g.fill();
-      g.fillStyle = "#4E4440";
+      g.fillStyle = fx.cream; g.beginPath(); (g as any).roundRect ? (g as any).roundRect(x0 - 10, y0 - 10, size + 20, size + 20, 18) : g.rect(x0 - 10, y0 - 10, size + 20, size + 20); g.fill();
+      g.fillStyle = fx.ink;
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + (x + 2) * u, y0 + (y + 2) * u, u + 0.5, u + 0.5);
       res(cv.toDataURL("image/png"));
     };
@@ -215,7 +215,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
   const addBox = (b: Box) => { setBoxes((B) => [...B, b]); setSel(b.id); setField(null); if (b.kind !== "img") focusText(b.id, true); };
   const nid = () => "b" + Date.now().toString(36);
   const bgNow = bgsFor(look).find((b) => b.k === look.bg);
-  const inkNow = look.inkO || bgNow?.ink || "#4E4440";
+  const inkNow = look.inkO || bgNow?.ink || fx.ink;
   const boxDown = (b: Box) => (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const el = e.currentTarget; const on = b.id === sel; const isImg = b.kind === "img"; const al = b.align ?? "center";
@@ -264,10 +264,10 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
     if (t === "field") { if (!field) return; const key = n === 2 ? "fcol2" : "fcol"; const next = { ...look[key] }; if (v) next[field] = v; else delete next[field]; set({ [key]: next } as Partial<Look>); return; }
     set(t === "ink" ? { inkO: v } : { accO: v });
   };
-  const cpCur = cp ? (isHex(getC(cp.t, cp.n, cp.k)) ? getC(cp.t, cp.n, cp.k).toLowerCase() : cp.t === "acc" ? "#c8878b" : "#4e4440") : "#4e4440";
+  const cpCur = cp ? (isHex(getC(cp.t, cp.n, cp.k)) ? getC(cp.t, cp.n, cp.k).toLowerCase() : cp.t === "acc" ? fx.rose : fx.ink) : fx.ink;
   const [hh, ss, ll] = h2l(cpCur);
   const cpG2 = cp && (cp.t === "box" || cp.t === "field") ? getC(cp.t, 2) : "";
-  const second = (c1: string) => { const [a, b, d] = h2l(isHex(c1) ? c1 : "#4e4440"); return l2h((a + 60) % 360, Math.max(50, b), Math.min(70, Math.max(40, d))); };
+  const second = (c1: string) => { const [a, b, d] = h2l(isHex(c1) ? c1 : fx.ink); return l2h((a + 60) % 360, Math.max(50, b), Math.min(70, Math.max(40, d))); };
 
   // ---------- finishing ----------
   const pick = (p: FlyPreset) => { set({ preset: p.id, tpl: p.tpl, bg: p.bg, fx: p.fx, font: p.font }); setBrowse(false); setQ(""); };
@@ -303,7 +303,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
   );
   const circ = (t: "ink" | "acc", label: string) => (
     <button onClick={() => setCp({ t, n: 1 })} style={{ border: 0, background: "transparent", display: "flex", alignItems: "center", gap: 8, padding: 0, cursor: "pointer" }}>
-      <span style={dot(isHex(getC(t, 1)) ? getC(t, 1) : t === "ink" ? (bgNow?.ink ?? "#4e4440") : (bgNow?.accent ?? "#c8878b"), false)} /><span style={{ fontFamily: bold, fontSize: 14.5, color: c.ink }}>{label}</span>
+      <span style={dot(isHex(getC(t, 1)) ? getC(t, 1) : t === "ink" ? (bgNow?.ink ?? fx.ink) : (bgNow?.accent ?? fx.rose), false)} /><span style={{ fontFamily: bold, fontSize: 14.5, color: c.ink }}>{label}</span>
     </button>
   );
   const curLook = ALL_LOOKS.find((p) => p.id === look.preset);
@@ -320,8 +320,8 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
         <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "4px 16px calc(env(safe-area-inset-bottom, 0px) + 28px)", display: "flex", flexDirection: "column", gap: 12 } as CSSProperties}>
           <div ref={stage} data-flystage="1" onPointerDown={stageDown} style={{ flex: "none", alignSelf: "center", width: "100%", maxWidth: 380, aspectRatio: "4 / 5", position: "relative", borderRadius: 18, overflow: "hidden", background: c.soft, boxShadow: "0 10px 30px rgba(40,20,10,0.16)" }}>
             {img ? <img src={img} alt="Flyer preview" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", pointerEvents: "none" }} /> : null}
-            <span data-flyguide="v" aria-hidden style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: "#c8878b", opacity: 0, pointerEvents: "none" }} />
-            <span data-flyguide="h" aria-hidden style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 1, background: "#c8878b", opacity: 0, pointerEvents: "none" }} />
+            <span data-flyguide="v" aria-hidden style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: fx.rose, opacity: 0, pointerEvents: "none" }} />
+            <span data-flyguide="h" aria-hidden style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 1, background: fx.rose, opacity: 0, pointerEvents: "none" }} />
             {hits.map((h) => (
               <button key={h.k} aria-label={`Edit ${(FL[h.k] ?? ["text"])[0]}`} onClick={() => { setSel(null); setField(h.k); setTimeout(() => { const el = document.getElementById("fly-field") as HTMLInputElement | null; el?.focus(); el?.select(); }, 60); }}
                 style={{ position: "absolute", left: h.l + "%", top: h.t + "%", width: h.w + "%", height: h.h + "%", border: 0, outline: field === h.k ? "2px dashed #c8878b" : "0", outlineOffset: 1, borderRadius: 6, background: "transparent", cursor: "pointer", padding: 0 }} />
@@ -474,7 +474,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
                 <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <button onClick={() => { putC(cp.t, 2, ""); setCp({ t: cp.t, n: 1 }); }} style={chip(!cpG2)}>solid</button>
                   <button onClick={() => { if (!cpG2) putC(cp.t, 2, second(getC(cp.t, 1))); setCp({ t: cp.t, n: 2 }); }} style={chip(!!cpG2)}>gradient</button>
-                  {cpG2 ? <><span style={{ flex: 1 }} /><button aria-label="First color" onClick={() => setCp({ t: cp.t, n: 1 })} style={dot(isHex(getC(cp.t, 1)) ? getC(cp.t, 1) : "#4e4440", cp.n === 1, 30)} /><button aria-label="Second color" onClick={() => setCp({ t: cp.t, n: 2 })} style={dot(cpG2, cp.n === 2, 30)} /></> : null}
+                  {cpG2 ? <><span style={{ flex: 1 }} /><button aria-label="First color" onClick={() => setCp({ t: cp.t, n: 1 })} style={dot(isHex(getC(cp.t, 1)) ? getC(cp.t, 1) : fx.ink, cp.n === 1, 30)} /><button aria-label="Second color" onClick={() => setCp({ t: cp.t, n: 2 })} style={dot(cpG2, cp.n === 2, 30)} /></> : null}
                 </span>
               ) : null}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{SWS.map((s) => <button key={s} aria-label={s} onClick={() => putC(cp.t, cp.n, s, cp.k)} style={dot(s, s === cpCur, 32)} />)}</div>

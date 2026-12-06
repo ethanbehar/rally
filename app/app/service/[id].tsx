@@ -11,7 +11,7 @@ import { useMe, useService } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { price } from "../services";
 
 /** The next 7 days, as [label, date] pairs, for picking when to add an opening. */
@@ -61,12 +61,12 @@ export default function ServiceScreen() {
       <Pressable onPress={() => router.push(`/u/${s.provider_id}`)}>
         <Row><Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={32} /><T size={15} weight="bold" asis>{s.provider?.full_name}</T>{s.provider?.verified ? <VerifiedBadge /> : null}</Row>
       </Pressable>
-      <T size={14} weight="black" color={c.money}>{price(s.price_cents)} · {s.duration_min} min{s.location_name ? " · " : ""}<T size={14} color={c.muted2} asis>{s.location_name ?? ""}</T></T>
-      {(sx.tags ?? []).length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(sx.tags as string[]).map((t) => <View key={t} style={{ paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{t}</T></View>)}</View> : null}
-      {(sx.photo_paths ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{(sx.photo_paths as string[]).map((ph) => <Pressable key={ph} accessibilityLabel={mine ? "Remove photo" : "Photo"} onLongPress={() => mine && run(() => api.updateServiceDetails(s.id, { photo_paths: (sx.photo_paths as string[]).filter((x) => x !== ph) }), "photo removed")}><Image source={{ uri: publicUrl("media", ph)! }} style={{ width: 140, height: 140, borderRadius: 16, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}</ScrollView> : null}
+      <T size={14} weight="black" color={c.money}>{price(s.price_cents)}{s.duration_min ? ` · ${s.duration_min} min` : ""}{s.location_name ? " · " : ""}<T size={14} color={c.muted2} asis>{s.location_name ?? ""}</T></T>
+      {(sx.tags ?? []).length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(sx.tags as string[]).map((t) => <View key={t} style={{ paddingHorizontal: 10, height: 26, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{t}</T></View>)}</View> : null}
+      {(sx.photo_paths ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{(sx.photo_paths as string[]).map((ph) => <Pressable key={ph} accessibilityLabel={mine ? "Remove photo" : "Photo"} onLongPress={() => mine && run(() => api.updateServiceDetails(s.id, { photo_paths: (sx.photo_paths as string[]).filter((x) => x !== ph) }), "photo removed")}><Image source={{ uri: publicUrl("media", ph)! }} style={{ width: 140, height: 140, borderRadius: rad.lg, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {sx.link ? <Button small kind="soft" label="see more of their work" onPress={() => Linking.openURL(sx.link).catch(() => {})} /> : null}
       {mine ? (
-        <View style={{ gap: 8, padding: 12, borderRadius: 16, backgroundColor: c.soft }}>
+        <View style={{ gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.soft }}>
           <T size={13} weight="black" color={c.muted2}>your page</T>
           <Field value={tagText} onChangeText={setTagText} maxLength={90} autoCapitalize="none" placeholder="tags, separated by commas · e.g. calc, physics" />
           <Field value={linkText} onChangeText={setLinkText} maxLength={200} autoCapitalize="none" placeholder="a link to your work · optional" />
@@ -93,7 +93,7 @@ export default function ServiceScreen() {
       {!open.length ? <T size={14} color={c.muted2}>{mine ? "add times people can book" : "no openings right now · message them to ask"}</T> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {open.map((x) => (
-          <Pressable key={x.id} accessibilityRole="button" onPress={() => (mine ? Alert.alert("remove this time?", when(x.starts_at), [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeSlot(x.id)) }]) : setSlot(x))} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
+          <Pressable key={x.id} accessibilityRole="button" onPress={() => (mine ? Alert.alert("remove this time?", when(x.starts_at), [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeSlot(x.id)) }]) : setSlot(x))} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
             <T size={14} weight="bold" asis>{when(x.starts_at)}</T>
           </Pressable>
         ))}
@@ -127,7 +127,7 @@ export default function ServiceScreen() {
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="add times" sub="tap an hour to open it · tap again on the page to remove">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {days.map(([label], i) => (
-            <Pressable key={label} onPress={() => setDay(i)} style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 18, justifyContent: "center", backgroundColor: day === i ? c.ink : c.soft }}>
+            <Pressable key={label} onPress={() => setDay(i)} style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: rad.lg, justifyContent: "center", backgroundColor: day === i ? c.ink : c.soft }}>
               <T size={13} weight="black" color={day === i ? c.bg : c.ink}>{label}</T>
             </Pressable>
           ))}
@@ -137,7 +137,7 @@ export default function ServiceScreen() {
             const d = new Date(days[day][1]); d.setHours(h);
             const past = d.getTime() < now, on = taken.has(d.getTime());
             return (
-              <Pressable key={h} disabled={past || on} onPress={() => run(() => api.addSlot(s.id, d.toISOString()))} style={{ width: 72, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.blue : c.card, opacity: past ? 0.35 : 1 }}>
+              <Pressable key={h} disabled={past || on} onPress={() => run(() => api.addSlot(s.id, d.toISOString()))} style={{ width: 72, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.blue : c.card, opacity: past ? 0.35 : 1 }}>
                 <T size={14} weight={on ? "black" : "bold"}>{hourLabel(h)}</T>
               </Pressable>
             );

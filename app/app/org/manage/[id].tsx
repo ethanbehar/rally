@@ -10,7 +10,7 @@ import { useFriends, useMe, useOrg, useOrgs, useOrgAttendance, useOrgDues, useOr
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 type Tab = "people" | "dues" | "attendance" | "rush";
 type Member = { role: "member" | "officer" | "owner"; title: string | null; user: { id: string; full_name: string; avatar_path: string | null } };
@@ -51,7 +51,7 @@ export default function ManageOrg() {
   const pay = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay, staleTime: 3600_000 });   // the join question being edited (null: as saved)
   const all = useOrgs();
   if (!q.data || !me.data) return <Screen title="manage"><Loading /></Screen>;
-  if (!officer) return <Screen title="manage"><Empty title="officers only" sub="ask an officer to give you a role" /></Screen>;
+  if (!officer) return <Screen title="manage"><Empty quiet title="officers only" sub="ask an officer to give you a role" /></Screen>;
   const o = q.data.org;
   const pts = new Map((points.data ?? []).map((p) => [p.user_id, p.points]));
   const inOrg = new Set(members.map((m) => m.user.id));
@@ -86,7 +86,7 @@ export default function ManageOrg() {
       {tab === "rush" ? (
         <>
           <T size={13} color={c.muted2}>people who said they're interested · only officers see this list</T>
-          {!(rush.data ?? []).length ? <Empty title="nobody yet" sub="students sign up from your chapter's page" /> : (rush.data ?? []).map((r) => (
+          {!(rush.data ?? []).length ? <Empty quiet title="nobody yet" sub="students sign up from your chapter's page" /> : (rush.data ?? []).map((r) => (
             <Card key={r.user_id}>
               <Pressable onPress={() => router.push(`/u/${r.user_id}`)}>
                 <Row>
@@ -206,7 +206,7 @@ export default function ManageOrg() {
                   const on = (moneyOff.data ?? []).includes(m.user.id);
                   return (
                     <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? (moneyOff.data ?? []).filter((x) => x !== m.user.id) : [...(moneyOff.data ?? []), m.user.id]; run(() => api.setMoneyOfficers(id, next)).then(() => moneyOff.refetch()); }}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: 10, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
                       <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={24} />
                       <T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.user.full_name.split(" ")[0]}</T>
                       {on ? <Icon name="check" size={12} color={c.bg} stroke={2.8} /> : null}
@@ -245,7 +245,7 @@ export default function ManageOrg() {
             </Card>
           ) : null}
           <Button kind="soft" icon="plus" label="new dues" onPress={() => { setText(""); setNum(""); setDuesOpen(true); }} />
-          {!(dues.data ?? []).length ? <Empty title="no dues yet" sub="track who has paid · collect however your org does today" /> : null}
+          {!(dues.data ?? []).length ? <Empty quiet title="no dues yet" sub="track who has paid · collect however your org does today" /> : null}
           {(dues.data ?? []).map((d) => {
             const paid = new Set(d.payments.map((p) => p.user_id));
             return (
@@ -270,7 +270,7 @@ export default function ManageOrg() {
 
       {tab === "attendance" ? (
         <>
-          {!(attendance.data ?? []).length ? <Empty title="no events yet" sub="open check-in from an event's page to take attendance" /> : null}
+          {!(attendance.data ?? []).length ? <Empty quiet title="no events yet" sub="open check-in from an event's page to take attendance" /> : null}
           {(attendance.data ?? []).map((a) => (
             <Card key={a.event_id} onPress={() => router.push(`/event/${a.event_id}`)}>
               <T size={15} weight="black" asis>{a.title}</T>

@@ -7,7 +7,7 @@ import { Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, use
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** Officer elections: run for a position, vote once in secret, see the count when it closes. */
 export default function Elections() {
@@ -44,7 +44,7 @@ export default function Elections() {
               const n = e.results?.[x.user_id] ?? 0;
               const won = !e.open && top > 0 && n === top;
               return (
-                <Pressable key={x.user_id} disabled={!e.open} accessibilityRole="button" accessibilityLabel={`Vote for ${x.user.full_name}`} onPress={() => run(() => api.castBallot(e.id, x.user_id))} style={{ borderRadius: 14, borderWidth: 1.5, borderColor: picked || won ? c.ink : c.line, overflow: "hidden" }}>
+                <Pressable key={x.user_id} disabled={!e.open} accessibilityRole="button" accessibilityLabel={`Vote for ${x.user.full_name}`} onPress={() => run(() => api.castBallot(e.id, x.user_id))} style={{ borderRadius: rad.md, borderWidth: 1.5, borderColor: picked || won ? c.ink : c.line, overflow: "hidden" }}>
                   {e.results ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${total ? (n / total) * 100 : 0}%`, backgroundColor: won ? c.blue : c.soft }} /> : null}
                   <Row style={{ padding: 10 }}>
                     <Pressable onPress={() => router.push(`/u/${x.user_id}`)}><Avatar name={x.user.full_name} path={x.user.avatar_path} id={x.user.id} size={38} /></Pressable>

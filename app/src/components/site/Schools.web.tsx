@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { SiteShell, Go } from "./SiteChrome.web";
 import * as api from "@/lib/api";
 
+import { fx } from "@/lib/theme";
 const since = (d: string) => new Date(d).toLocaleDateString("en", { month: "long", year: "numeric" }).toLowerCase();
 const shortOf = (n: string) => n.replace(/^(the )?university of /i, "").replace(/ (university|college|institute of technology)$/i, "");
 
@@ -31,7 +32,7 @@ export default function Schools() {
           {d?.waiting.length ? (
             <>
               <h2 style={{ fontSize: 34, margin: "64px 0 16px" }}>coming next</h2>
-              <p style={{ color: "#5b4f4a", maxWidth: "52ch", marginBottom: 18 }}>these schools have students on the list. rally opens a school when enough students ask and one of them helps launch it.</p>
+              <p style={{ color: fx.inkMid, maxWidth: "52ch", marginBottom: 18 }}>these schools have students on the list. rally opens a school when enough students ask and one of them helps launch it.</p>
               <ul className="slist">
                 {d.waiting.map((w) => (
                   <li key={w.key} className="w">
@@ -44,10 +45,10 @@ export default function Schools() {
             </>
           ) : null}
           <h2 style={{ fontSize: 34, margin: "64px 0 12px" }}>not on the list?</h2>
-          <p style={{ color: "#5b4f4a", maxWidth: "52ch" }}>start your school's list with your school email. the longest lists open first.</p>
+          <p style={{ color: fx.inkMid, maxWidth: "52ch" }}>start your school's list with your school email. the longest lists open first.</p>
           <form style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }} onSubmit={(e) => { e.preventDefault(); router.push(`/join${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}` as never); }}>
             <input type="email" aria-label="Your school email" placeholder="your school email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email"
-              style={{ flex: "1 1 240px", height: 48, borderRadius: 14, border: "2px solid #4E4440", padding: "0 16px", font: "inherit", fontSize: 16, background: "#fffdf6", color: "#4E4440" }} />
+              style={{ flex: "1 1 240px", height: 48, borderRadius: 14, border: "2px solid #4E4440", padding: "0 16px", font: "inherit", fontSize: 16, background: fx.cream, color: fx.ink }} />
             <button className="btn" type="submit">bring it to my school</button>
           </form>
         </div>

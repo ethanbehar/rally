@@ -4,7 +4,7 @@
 import { View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 type F = { name: string; views: number; people: number; before: number };
 const COLS: { tab: string; label: string; icon: IconName; under: [string, string, IconName][] }[] = [
@@ -26,7 +26,7 @@ export function AppMap({ features, people }: { features: F[]; people: number }) 
   const card = (name: string, label: string, icon: IconName) => {
     const p = pct(name);
     return (
-      <View key={name} accessibilityLabel={`${label}: ${p}% of people, ${by[name]?.views ?? 0} views`} style={{ paddingVertical: 7, paddingHorizontal: 7, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
+      <View key={name} accessibilityLabel={`${label}: ${p}% of people, ${by[name]?.views ?? 0} views`} style={{ paddingVertical: 7, paddingHorizontal: 7, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Icon name={icon} size={11} color={c.muted2} /><T size={10.5} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{label}</T></View>
         <T size={15} weight="black" style={{ lineHeight: 17 }}>{p}%</T>
         {bar(p)}
@@ -42,7 +42,7 @@ export function AppMap({ features, people }: { features: F[]; people: number }) 
           {COLS.map((col) => <View key={col.tab} style={{ flex: 1, gap: 5 }}>{col.under.map(([n, l, i]) => card(n, l, i))}</View>)}
         </View>
         {/* the tab bar, as the app draws it: a floating cream pill, icon over label */}
-        <View style={{ flexDirection: "row", padding: 5, borderRadius: 26, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
+        <View style={{ flexDirection: "row", padding: 5, borderRadius: 26, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
           {COLS.map((col) => {
             const p = pct(col.tab);
             return (

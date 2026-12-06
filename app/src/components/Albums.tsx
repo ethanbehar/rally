@@ -8,7 +8,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import * as api from "@/lib/api";
 import { addPhotosTo } from "@/lib/addPhotos";
 import { friendlyError, publicUrl } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Row, T, useToast } from "./ui";
 
@@ -38,15 +38,15 @@ export function AlbumsFolder({ orgId, extra = 0, onHold }: { orgId: string; extr
   const photos = albums.flatMap((a) => a.photos);
   if (!albums.length && !extra) return null;
   return (
-    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
       {/* a small stack of the newest albums, like a folder of photos */}
       <View style={{ width: 54, height: 50 }}>
         {albums.slice(0, 3).reverse().map((a, i, arr) => (
-          <View key={a.event_id} style={{ position: "absolute", left: (arr.length - 1 - i) * 5, top: (arr.length - 1 - i) * -2 + 4, transform: [{ rotate: `${(arr.length - 1 - i) * 5 - 4}deg` }], borderRadius: 10, borderWidth: 2, borderColor: c.card }}>
+          <View key={a.event_id} style={{ position: "absolute", left: (arr.length - 1 - i) * 5, top: (arr.length - 1 - i) * -2 + 4, transform: [{ rotate: `${(arr.length - 1 - i) * 5 - 4}deg` }], borderRadius: rad.sm, borderWidth: 2, borderColor: c.card }}>
             <AlbumCover photos={a.photos.slice(0, 1)} size={42} radius={8} />
           </View>
         ))}
-        {!albums.length ? <View style={{ width: 46, height: 46, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={18} color={c.muted2} /></View> : null}
+        {!albums.length ? <View style={{ width: 46, height: 46, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={18} color={c.muted2} /></View> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={15.5} weight="bold">photo albums</T>
@@ -73,7 +73,7 @@ export function EventPhotos({ eventId, canAdd }: { eventId: string; canAdd: bool
   };
   if (!photos.length && !canAdd) return null;
   return (
-    <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+    <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
       <Pressable onPress={() => photos.length && router.push(`/recap/${eventId}`)} disabled={!photos.length}>
         <Row gap={8}>
           <Icon name="camera" size={17} color={c.ink} />
@@ -84,12 +84,12 @@ export function EventPhotos({ eventId, canAdd }: { eventId: string; canAdd: bool
       {photos.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {photos.slice(0, 12).map((p, i) => (
-            <Pressable key={p.path + i} onPress={() => router.push(`/recap/${eventId}?at=${i}` as never)}><Image source={img(p.path)} style={{ width: 86, height: 108, borderRadius: 12, backgroundColor: c.soft }} contentFit="cover" /></Pressable>
+            <Pressable key={p.path + i} onPress={() => router.push(`/recap/${eventId}?at=${i}` as never)}><Image source={img(p.path)} style={{ width: 86, height: 108, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" /></Pressable>
           ))}
         </ScrollView>
       ) : <T size={13} color={c.muted2}>be the first to add yours · they go in the album for everyone who went</T>}
       {canAdd ? (
-        <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 40, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : c.soft, opacity: busy ? 0.6 : 1 })}>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : c.soft, opacity: busy ? 0.6 : 1 })}>
           <Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={14} weight="bold">{busy ? "adding…" : "add your photos"}</T>
         </Pressable>
       ) : null}

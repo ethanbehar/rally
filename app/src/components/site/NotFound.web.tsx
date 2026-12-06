@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { Go, Nav, Footer } from "./SiteChrome.web";
 import { SITE_CSS } from "./siteStyle";
 
+import { fx } from "@/lib/theme";
 type Flyer = { id: string; img: string; to: string; label: string; x: number; y: number; r: number; tape: "" | "blue" | "butter" };
 const START: Flyer[] = [
   { id: "a", img: "ski", to: "/features", label: "what rally does", x: 4, y: 6, r: -6, tape: "" },
@@ -143,7 +144,7 @@ export default function NotFoundSite() {
             {honks >= FOUND_AT ? (
               <div className="found" role="status">
                 <span className="tape butter" />
-                <span className="hand" style={{ fontSize: 22, color: "#7a6d66" }}>the goose found a page</span>
+                <span className="hand" style={{ fontSize: 22, color: fx.inkFaint }}>the goose found a page</span>
                 <b>{find[1]}</b>
                 <Go to={find[0]} className="btn">go there</Go>
               </div>

@@ -7,7 +7,7 @@ import { ScrollView, View } from "react-native";
 import { Loading, T } from "@/components/ui";
 import { GetRally } from "@/components/GetRally";
 import { supabase } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** An event's vote for share links: the question and the choices. Voting happens in Rally. */
 export default function PublicVote() {
@@ -25,7 +25,7 @@ export default function PublicVote() {
         <T size={14} weight="bold" color={c.roseInk} asis>{v.event} · {v.school}</T>
         <T size={30} weight="display" asis>{v.question}</T>
         <View style={{ gap: 8 }}>
-          {(v.options as string[]).map((o, i) => <View key={i} style={{ padding: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={16} weight="bold" asis>{o}</T></View>)}
+          {(v.options as string[]).map((o, i) => <View key={i} style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={16} weight="bold" asis>{o}</T></View>)}
         </View>
         <T size={13.5} color={c.muted2}>{v.open ? `voting is open · ${v.votes} ${v.votes === 1 ? "vote" : "votes"} so far` : `voting closed · ${v.votes} ${v.votes === 1 ? "vote" : "votes"}`}</T>
         <GetRally open={`/vote/${v.event_id}`} label="get rally to vote" />

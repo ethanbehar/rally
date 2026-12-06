@@ -9,7 +9,7 @@ import { useClassSpace, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Your class year's space: the class chat, who's in your year, and a board with slow mode. */
 export default function ClassSpace() {
@@ -37,13 +37,13 @@ export default function ClassSpace() {
   };
   const vote = async (p: any) => { try { await api.voteSpacePost(p.id, !p.mine); posts.refetch(); } catch (e) { toast(friendlyError(e)); } };
   if (mates.isLoading) return <Screen title="your class"><Loading /></Screen>;
-  if (!yr) return <Screen title="your class"><Empty title="add your class year" sub="set it in settings and your year's space opens up" /><Button label="open settings" onPress={() => router.push("/settings?edit=1")} /></Screen>;
+  if (!yr) return <Screen title="your class"><Empty title="add your class year" sub="set it in settings and your year's space opens up" action="open settings" onAction={() => router.push("/account" as never)} /><Button label="open settings" onPress={() => router.push("/settings?edit=1")} /></Screen>;
   return (
     <Screen title={`class of '${String(yr).slice(2)}`}>
       <StoryStrip />
       <Row gap={8}>
-        {cls.data ? <Pressable accessibilityLabel="Class chat" onPress={() => router.push(`/chat/${cls.data}`)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.blue, gap: 2 })}><Icon name="chat" size={18} color={c.ink} /><T size={15} weight="black">class chat</T><T size={12.5} color={c.blueInk}>everyone in your year</T></Pressable> : null}
-        <Pressable accessibilityLabel="People in your class" onPress={() => setPeople(true)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.pink, gap: 2 })}><Icon name="people" size={18} color={c.ink} /><T size={15} weight="black">{(mates.data?.people ?? []).length} people</T><T size={12.5} color={c.pinkInk}>on rally in your year</T></Pressable>
+        {cls.data ? <Pressable accessibilityLabel="Class chat" onPress={() => router.push(`/chat/${cls.data}`)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.blue, gap: 2 })}><Icon name="chat" size={18} color={c.ink} /><T size={15} weight="black">class chat</T><T size={12.5} color={c.blueInk}>everyone in your year</T></Pressable> : null}
+        <Pressable accessibilityLabel="People in your class" onPress={() => setPeople(true)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.pink, gap: 2 })}><Icon name="people" size={18} color={c.ink} /><T size={15} weight="black">{(mates.data?.people ?? []).length} people</T><T size={12.5} color={c.pinkInk}>on rally in your year</T></Pressable>
       </Row>
       {/* threads: one conversation per topic, each with its own replies */}
       {threadsId.data ? (
@@ -53,7 +53,7 @@ export default function ClassSpace() {
             <Pressable accessibilityLabel="New thread" hitSlop={8} onPress={() => router.push(`/chat/${threadsId.data}?new=1` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /><T size={13.5} weight="bold">new</T></Pressable>
           </Row>
           {(threadList.data ?? []).slice(0, 4).map((p) => (
-            <Pressable key={p.id} onPress={() => router.push(`/chat/${threadsId.data}?post=${p.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable key={p.id} onPress={() => router.push(`/chat/${threadsId.data}?post=${p.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10, paddingHorizontal: 6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
               <View style={{ marginTop: 2 }}><Icon name="chat" size={17} color={c.muted} /></View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={15.5} weight="bold" asis lines={1}>{p.title}</T>
@@ -66,12 +66,12 @@ export default function ClassSpace() {
         </View>
       ) : null}
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>class board</T><View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="clock" size={12} color={c.muted2} /><T size={12} color={c.muted2}>slow mode · one post a minute</T></View></Row>
-      <Row gap={6} style={{ minHeight: 50, padding: 4, borderRadius: 14, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
-        <TextInput value={draft} onChangeText={setDraft} placeholder="ask your class something" placeholderTextColor={c.ph} maxLength={600} multiline style={{ flex: 1, minHeight: 42, paddingHorizontal: 10, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-        <Pressable accessibilityLabel="Post" disabled={!draft.trim() || busy} onPress={send} style={{ width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><Icon name="send" size={17} color={draft.trim() ? c.bg : c.muted} /></Pressable>
+      <Row gap={6} style={{ minHeight: 50, padding: 4, borderRadius: rad.md, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
+        <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} placeholder="ask your class something" placeholderTextColor={c.ph} maxLength={600} multiline style={{ flex: 1, minHeight: 42, paddingHorizontal: 10, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <Pressable accessibilityLabel="Post" disabled={!draft.trim() || busy} onPress={send} style={{ width: 42, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><Icon name="send" size={17} color={draft.trim() ? c.bg : c.muted} /></Pressable>
       </Row>
       {posts.isLoading ? <Loading /> : !(posts.data ?? []).length ? <Empty title="nothing on the board yet" sub="housing questions, class picks, who's going to what" /> : (posts.data ?? []).map((p) => (
-        <View key={p.id} style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: 18, backgroundColor: p.pinned ? c.warm : c.card, borderWidth: 1, borderColor: c.div }}>
+        <View key={p.id} style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: rad.lg, backgroundColor: p.pinned ? c.warm : c.card, borderWidth: 1, borderColor: c.div }}>
           <Pressable accessibilityLabel="Upvote" accessibilityState={{ selected: p.mine }} hitSlop={6} onPress={() => vote(p)} style={{ alignItems: "center", width: 34, gap: 1 }}>
             <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={15} color={p.mine ? c.roseInk : c.muted} stroke={2.8} /></View>
             <T size={13} weight="bold" color={p.mine ? c.roseInk : c.muted2}>{p.up}</T>
@@ -120,13 +120,13 @@ function IncomingClass({ data, loading, guide, onLeave }: { data: api.IncomingSp
     <Screen title={`class of ${yy}`}>
       <T size={14} color={c.muted2} style={{ marginTop: -8 }}>{data.admitted} admitted so far{data.guides ? ` · ${data.guides} guides` : ""}</T>
       <StoryStrip />
-      <View style={{ padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
+      <View style={{ padding: 14, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
         <T size={15} weight="black" style={{ marginBottom: 6 }}>channels</T>
         {data.channels.map((ch, i) => {
           const meta = CHANNEL[ch.name] ?? CHANNEL.general;
           return (
             <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={meta.icon} size={17} color={c.ink} /></View>
+              <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={meta.icon} size={17} color={c.ink} /></View>
               <T size={15.5} weight="black" asis style={{ flex: 1 }}>#{ch.name}<T size={13} color={c.muted2}>  ·  {meta.sub}</T></T>
               {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
             </Pressable>

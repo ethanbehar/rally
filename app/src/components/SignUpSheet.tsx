@@ -5,7 +5,7 @@ import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { maybeAskNotify } from "./NotifyPrompt";
 import { Avatar, Button, Field, Row, Sheet, T, useToast } from "./ui";
@@ -53,7 +53,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
     try { await api.addGuest(e.id, name, id); await refresh(); toast(id ? `asked ${name.split(" ")[0]} to confirm` : `${name} added`); } catch (er) { toast(friendlyError(er)); }
   };
   const info = (
-    <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12 }}>
+    <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12 }}>
       {e.what_to_bring ? <Row gap={10} style={{ alignItems: "flex-start", paddingVertical: 11 }}><Icon name="box" size={16} color={c.ink} /><View style={{ flex: 1 }}><T size={14} weight="bold">what to bring</T><T size={13} color={c.muted2} asis>{e.what_to_bring}</T></View></Row> : null}
       <Row gap={10} style={{ alignItems: "flex-start", paddingVertical: 11, borderTopWidth: e.what_to_bring ? 1 : 0, borderColor: c.div }}><Icon name="chat" size={16} color={c.ink} /><View style={{ flex: 1 }}><T size={14} weight="bold">reminders</T><T size={13} color={c.muted2} asis>day-before and morning-of, plus anything {host} posts</T></View></Row>
     </View>
@@ -64,7 +64,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
     <View style={{ gap: 8 }}>
       <Row><T size={14} weight="bold" style={{ flex: 1 }}>bringing anyone?</T><T size={12.5} weight="bold" color={c.roseInk}>up to {max} {max === 1 ? "guest" : "guests"}</T></Row>
       {guestRows.map((g) => (
-        <Row key={g.key} gap={10} style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+        <Row key={g.key} gap={10} style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
           <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{g.name}</T><T size={12} color={c.muted2}>{g.tag}</T></View>
           <Pressable accessibilityLabel={`Remove ${g.name}`} hitSlop={8} onPress={g.rm}><Icon name="close" size={14} color={c.muted2} /></Pressable>
         </Row>
@@ -73,14 +73,14 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
         <View style={{ gap: 6 }}>
           <Field value={gq} onChangeText={setGq} placeholder="their name" autoFocus />
           {(found.data ?? []).map((p) => (
-            <Pressable key={p.id} onPress={() => pick(p.full_name, p.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 12, backgroundColor: pressed ? c.press : c.card })}>
+            <Pressable key={p.id} onPress={() => pick(p.full_name, p.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
               <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={34} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T><T size={12} color={c.muted2}>on rally</T>
             </Pressable>
           ))}
           {gq.trim().length >= 2 ? <Button small kind="soft" label={`add "${gq.trim()}" by name`} onPress={() => pick(gq.trim())} /> : <T size={12.5} color={c.muted2}>type a name. if they're on rally they'll be asked to confirm; if not, their name is enough.</T>}
         </View>
       ) : count < max ? (
-        <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">+ bring a guest</T></Pressable>
+        <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">+ bring a guest</T></Pressable>
       ) : null}
     </View>
   ) : null;
@@ -88,7 +88,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
     <Sheet open={open} onClose={onClose} title={e.title} sub={`${when(e.starts_at)}${e.location_name ? " · " + e.location_name : ""} · ${host}`}>
       {mine.isLoading ? <T size={14} color={c.muted2}>one sec…</T> : signed ? (
         <>
-          <View style={{ alignItems: "center", gap: 6, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 16, backgroundColor: "rgba(111,155,170,0.16)" }}>
+          <View style={{ alignItems: "center", gap: 6, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.lg, backgroundColor: "rgba(111,155,170,0.16)" }}>
             <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: c.ink, marginBottom: 4 }}><Icon name="check" size={20} color={c.bg} stroke={2.8} /></View>
             <T size={18} weight="bold">you're signed up</T>
             <T size={13.5} color={c.muted2} center asis>it's in your plans{mine.data?.signup?.can_message ? ` · ${host} can message you with updates` : ""}</T>
@@ -111,7 +111,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
             </Pressable>
           ))}
           {guestBlock}
-          <View style={{ padding: 12, borderRadius: 14, backgroundColor: "rgba(111,155,170,0.14)", gap: 6 }}>
+          <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: "rgba(111,155,170,0.14)", gap: 6 }}>
             <Row gap={6}><Icon name="eye" size={14} color={c.money} /><T size={13} weight="bold" color={c.money} asis>what {host} will see</T></Row>
             {([["name", me.data?.full_name], ["email", (me.data as any)?.school_email], ["class", me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)}` : null]] as [string, string | null | undefined][]).filter(([, v]) => v).map(([k, v]) => (
               <Row key={k}><T size={13} weight="bold" color={c.muted2} style={{ width: 70 }}>{k}</T><T size={13.5} weight="semi" asis style={{ flex: 1 }}>{v}</T></Row>

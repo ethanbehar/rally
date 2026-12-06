@@ -21,7 +21,7 @@ import { SessionProvider, useSession } from "@/hooks/session";
 import { Offline } from "@/components/Offline";
 import { syncSiteScroll } from "@/lib/siteScroll";
 import { listenForTaps } from "@/lib/push";
-import { useColors, useIsDark } from "@/lib/theme";
+import { useColors, useIsDark, rad, fx } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcTime: 24 * 3600_000, retry: 1, refetchOnWindowFocus: false } } });
@@ -145,14 +145,14 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     void flush();
   }, [error]);
   const fresh = () => { clearCache(); if (Platform.OS === "web" && typeof location !== "undefined") location.replace("/"); else void retry(); };
-  const btn = { height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 } as const;
+  const btn = { height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 } as const;
   return (
-    <View style={{ flex: 1, backgroundColor: "#faf6ee", alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
-      <Text style={{ fontSize: 22, fontWeight: "800", color: "#4E4440" }}>something broke</Text>
-      <Text style={{ fontSize: 15, color: "#7a6d66", textAlign: "center", maxWidth: 320 }}>we've been told. starting fresh usually fixes it.</Text>
-      <Pressable onPress={fresh} style={[btn, { backgroundColor: "#4E4440", marginTop: 8, alignSelf: "stretch", maxWidth: 320 }]}><Text style={{ color: "#faf6ee", fontSize: 16, fontWeight: "700" }}>start fresh</Text></Pressable>
-      <Pressable onPress={() => void retry()} style={[btn, { alignSelf: "stretch", maxWidth: 320 }]}><Text style={{ color: "#4E4440", fontSize: 15, fontWeight: "700" }}>try again</Text></Pressable>
-      <Text selectable style={{ fontSize: 11, color: "#a8968a", textAlign: "center", maxWidth: 340, marginTop: 10 }}>{String(error?.message ?? error).slice(0, 160)}</Text>
+    <View style={{ flex: 1, backgroundColor: fx.paper, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
+      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 22, fontWeight: "800", color: fx.ink }}>something broke</Text>
+      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15, color: fx.inkFaint, textAlign: "center", maxWidth: 320 }}>we've been told. starting fresh usually fixes it.</Text>
+      <Pressable onPress={fresh} style={[btn, { backgroundColor: fx.ink, marginTop: 8, alignSelf: "stretch", maxWidth: 320 }]}><Text maxFontSizeMultiplier={1.3} style={{ color: fx.paper, fontSize: 16, fontWeight: "700" }}>start fresh</Text></Pressable>
+      <Pressable onPress={() => void retry()} style={[btn, { alignSelf: "stretch", maxWidth: 320 }]}><Text maxFontSizeMultiplier={1.3} style={{ color: fx.ink, fontSize: 15, fontWeight: "700" }}>try again</Text></Pressable>
+      <Text maxFontSizeMultiplier={1.3} selectable style={{ fontSize: 11, color: "#a8968a", textAlign: "center", maxWidth: 340, marginTop: 10 }}>{String(error?.message ?? error).slice(0, 160)}</Text>
     </View>
   );
 }

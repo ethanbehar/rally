@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 // RPI's buildings the way students say them: short name, full name, other words people search by
 const PLACES: [string, string, string][] = [
@@ -41,10 +41,10 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 }}>
         <Icon name={online ? "eye" : "pin"} size={16} color={c.muted2} />
         {online ? (
-          <TextInput accessibilityLabel="Meeting link" value={link ?? ""} onChangeText={onLink} placeholder="paste the zoom link" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} maxLength={200}
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Meeting link" value={link ?? ""} onChangeText={onLink} placeholder="paste the zoom link" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} maxLength={200}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
         ) : (
-          <TextInput accessibilityLabel="Where" value={value.place} onChangeText={(t) => onChange({ ...value, place: t.slice(0, 48) })} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where" value={value.place} onChangeText={(t) => onChange({ ...value, place: t.slice(0, 48) })} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
             placeholder="where? · e.g. Union 121, DCC 308" placeholderTextColor={c.ph} autoCorrect={false}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
         )}
@@ -52,9 +52,9 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
       </View>
       {sugs.length ? (
         <View style={{ height: 0, zIndex: 30 }}>
-          <View accessibilityRole="list" style={{ position: "absolute", top: -6, left: 22, right: 0, padding: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#4E4440", shadowOpacity: 0.16, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
+          <View accessibilityRole="list" style={{ position: "absolute", top: -6, left: 22, right: 0, padding: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
             {sugs.map(([name, full]) => (
-              <Pressable key={name} onPress={() => { onChange({ ...value, place: name + " " }); setFocus(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: pressed ? c.soft : "transparent" })}>
+              <Pressable key={name} onPress={() => { onChange({ ...value, place: name + " " }); setFocus(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent" })}>
                 <Icon name="home" size={14} color={c.muted2} />
                 <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis>{name}</T><T size={12} color={c.muted} asis lines={1}>{full.toLowerCase()}</T></View>
               </Pressable>
@@ -65,13 +65,13 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
       {!online && has && dirOpen ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, marginTop: -6, marginBottom: 6 }}>
           <Icon name="send" size={14} color={c.muted2} />
-          <TextInput accessibilityLabel="How to find it" value={value.dir} onChangeText={(t) => onChange({ ...value, dir: t.slice(0, 50) })} autoFocus placeholder="how to find it · e.g. side door, 3rd floor" placeholderTextColor={c.ph}
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="How to find it" value={value.dir} onChangeText={(t) => onChange({ ...value, dir: t.slice(0, 50) })} autoFocus placeholder="how to find it · e.g. side door, 3rd floor" placeholderTextColor={c.ph}
             style={{ flex: 1, minWidth: 0, minHeight: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
           <Pressable accessibilityLabel="Remove directions" onPress={() => { onChange({ ...value, dir: "" }); setDirOpen(false); }} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable>
         </View>
       ) : null}
       {!online && has && !dirOpen ? (
-        <Pressable onPress={() => setDirOpen(true)} style={{ alignSelf: "flex-start", height: 32, marginTop: -8, marginBottom: 8, marginLeft: 27, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}>
+        <Pressable onPress={() => setDirOpen(true)} style={{ alignSelf: "flex-start", height: 32, marginTop: -8, marginBottom: 8, marginLeft: 27, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}>
           <T size={12} weight="bold" color={c.muted2}>+ how to find it</T>
         </Pressable>
       ) : null}

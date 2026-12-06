@@ -9,8 +9,9 @@ import { useIsAdmin, useMe, useWrapped } from "@/hooks/data";
 import { firstName } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
 
-const CREAM = "#FFFBF2";
-const WASH: [string, string, string][] = [["#93BFB0", "#AFAFA3", "#D2A2A6"], ["#8E9AB8", "#8FA89A", "#B9A083"], ["#C79A8F", "#A9A58F", "#9CB7A6"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#D2A2A6", "#B9A083", "#8FB0B5"]];
+import { rad, fx } from "@/lib/theme";
+const CREAM = fx.creamWarm;
+const WASH: [string, string, string][] = [[fx.washSea, "#AFAFA3", fx.washRose], [fx.washSlate, fx.washSage, fx.washTan], [fx.washClay, fx.washStone, fx.washMint], [fx.washLav, fx.washMist, fx.washOlive], [fx.washRose, fx.washTan, fx.washTeal]];
 
 /** A look back at your year: one big number per page, tap to move through them. */
 export default function Wrapped() {
@@ -20,7 +21,7 @@ export default function Wrapped() {
   // not open to everyone yet: admins can look at it while it's being finished
   const admin = useIsAdmin();
   if (admin.data === false) return <Redirect href="/" />;
-  if (q.isLoading || !me.data) return <View style={{ flex: 1, backgroundColor: "#93BFB0" }}><SafeAreaView><Loading /></SafeAreaView></View>;
+  if (q.isLoading || !me.data) return <View style={{ flex: 1, backgroundColor: fx.washSea }}><SafeAreaView><Loading /></SafeAreaView></View>;
   const w = q.data;
   const pages: { big: string; line: string; sub?: string }[] = w ? [
     { big: String(w.year), line: `${firstName(me.data.full_name)}, here's your year on rally`, sub: "tap to go through it" },
@@ -52,8 +53,8 @@ export default function Wrapped() {
         </Pressable>
         {last && w ? (
           <View style={{ padding: 20 }}>
-            <Pressable accessibilityRole="button" onPress={() => Share.share({ message: summary }).catch(() => {})} style={{ height: 52, borderRadius: 16, backgroundColor: CREAM, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              <Icon name="share" size={18} color="#4E4440" /><T size={16} weight="black" color="#4E4440">share</T>
+            <Pressable accessibilityRole="button" onPress={() => Share.share({ message: summary }).catch(() => {})} style={{ height: 52, borderRadius: rad.lg, backgroundColor: CREAM, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <Icon name="share" size={18} color={fx.ink} /><T size={16} weight="black" color={fx.ink}>share</T>
             </Pressable>
           </View>
         ) : null}

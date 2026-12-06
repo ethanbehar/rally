@@ -12,7 +12,8 @@ import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context"
 import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
-import { ease, fonts, heroGradient, pastelFor, shadow, useColors } from "@/lib/theme";
+import { quoteFor } from "@/lib/quotes";
+import { ease, fonts, heroGradient, pastelFor, shadow, useColors, rad, fx, snap } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
@@ -36,7 +37,7 @@ const underMove = (scroll: Animated.Value, _pull: Animated.Value) => ({
   ],
 }) as object;
 /** The one search bar look, the same as the campus and map ones: a light raised strip with a soft shadow. */
-export const SEARCH_BOX = { height: 44, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(web ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
+export const SEARCH_BOX = { height: 44, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(web ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
 /** How far a floating popup sits off the bottom: a small gap, a little more on phones with a home bar (but not the whole bar's height, which leaves it stranded). */
 // 8pt at the sides. at the bottom a touch more on a phone with a home bar: against a deeply rounded screen corner an
 // equal gap reads as tighter than it is.
@@ -63,10 +64,10 @@ export function T({ children, size = 15, weight = "body", color, asis, style, li
   const c = useColors();
   const family = weight === "display" ? fonts.display : weight === "black" ? fonts.bodyBlack : weight === "bold" ? fonts.bodyBold : weight === "semi" ? fonts.bodySemi : weight === "regular" ? fonts.bodyRegular : fonts.body;
   return (
-    <Text
+    <Text maxFontSizeMultiplier={1.3}
       onPress={onPress}
       numberOfLines={lines}
-      style={[{ fontFamily: family, fontSize: size, color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign: center ? "center" : undefined, lineHeight: Math.round(size * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : 0 }, style]}
+      style={[{ fontFamily: family, fontSize: snap(size), color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign: center ? "center" : undefined, lineHeight: Math.round(snap(size) * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : 0 }, style]}
     >
       {children}
     </Text>
@@ -74,7 +75,7 @@ export function T({ children, size = 15, weight = "body", color, asis, style, li
 }
 /** Inline name inside lowercase text. */
 export const Name = ({ children, bold = true }: { children: ReactNode; bold?: boolean }) => (
-  <Text style={{ textTransform: "none", fontFamily: bold ? fonts.bodyBold : fonts.body }}>{children}</Text>
+  <Text maxFontSizeMultiplier={1.3} style={{ textTransform: "none", fontFamily: bold ? fonts.bodyBold : fonts.body }}>{children}</Text>
 );
 
 // ---------- layout ----------
@@ -112,7 +113,7 @@ function SideFrameReal({ children, canClose = true }: { children: ReactNode; can
   return (
     <SideCtx.Provider value={ctx.current}>
       <Overlay onClose={close}>
-        <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}
+        <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}
           {/* pulled left it gives a little: page colour runs on past the right edge so nothing behind shows */}
           <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "100%", width: 80, backgroundColor: c.bg }} />
         </Animated.View>
@@ -274,7 +275,7 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
       {/* the page a swipe left opens (a chat), coming in from the right edge under your finger */}
       {/* out of sight (and see-through) until a swipe pulls it in, so switching tabs never slides it across the screen */}
       {peek && peeking ? (
-        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "100%", zIndex: 50, transform: [{ translateX: sw.ghost }], opacity: sw.ghost.interpolate({ inputRange: [Dimensions.get("window").width - 2, Dimensions.get("window").width - 1], outputRange: [1, 0], extrapolate: "clamp" }), shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } }}>{peek}</Animated.View>
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "100%", zIndex: 50, transform: [{ translateX: sw.ghost }], opacity: sw.ghost.interpolate({ inputRange: [Dimensions.get("window").width - 2, Dimensions.get("window").width - 1], outputRange: [1, 0], extrapolate: "clamp" }), shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } }}>{peek}</Animated.View>
       ) : null}
     </Animated.View>
   );
@@ -294,7 +295,7 @@ function TabGhost({ page, side }: { page: (typeof TAB_PAGES)[number]; side: "lef
         {page.photo ? <Image source={BANNERS[page.photo]} style={fill} contentFit="cover" /> : null}
         <LinearGradient colors={["rgba(30,20,15,0.4)", "rgba(30,20,15,0.1)"]} style={fill} />
       </View>
-      <View style={{ marginTop: -24, flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg }} />
+      <View style={{ marginTop: -24, flex: 1, borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg }} />
     </View>
   );
 }
@@ -333,7 +334,7 @@ export function Badge({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
   return (
     <Pop style={style}>
       {/* how many people are waiting on you: chats with friends, and anyone who @mentioned you */}
-      <View accessibilityLabel={`${n} unread`} style={{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fffdf6" style={{ lineHeight: 12 }}>{n > 9 ? "9+" : n}</T></View>
+      <View accessibilityLabel={`${n} unread`} style={{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.roseDeep, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.cream} style={{ lineHeight: 12 }}>{n > 9 ? "9+" : n}</T></View>
     </Pop>
   );
 }
@@ -370,7 +371,7 @@ export function PressRow({ children, onPress, onLongPress, style, label }: { chi
 export function Chip({ label, on, onPress, icon, asis }: { label: string; on?: boolean; onPress?: () => void; icon?: IconName; asis?: boolean }) {
   const c = useColors();
   return (
-    <Bounce onPress={onPress} scale={0.96} style={{ height: 34, paddingHorizontal: 14, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.ink : c.soft }}>
+    <Bounce onPress={onPress} scale={0.96} style={{ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.ink : c.soft }}>
       {icon ? <Icon name={icon} size={14} color={on ? c.bg : c.ink} /> : null}
       <T size={13} weight="bold" asis={asis} color={on ? c.bg : c.ink}>{label}</T>
     </Bounce>
@@ -411,7 +412,7 @@ export function Skeleton({ height = 120, radius = 16, style }: { height?: number
 
 export function Card({ children, style, onPress, onLongPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void }) {
   const c = useColors();
-  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
+  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
   return onPress ? <Bounce onPress={onPress} onLongPress={onLongPress} style={s} scale={0.99}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
@@ -425,8 +426,8 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: {
     <Pressable accessibilityRole="switch" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: value, disabled: !!disabled }} disabled={disabled} hitSlop={8}
       onPress={() => { tap(); onValueChange?.(!value); }} style={{ opacity: disabled ? 0.45 : 1 }}>
       <Animated.View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, borderWidth: 1.5, borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.ink] }), backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.soft, c.ink] }) }}>
-        <Animated.View style={{ width: 21, height: 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.muted, "#fffdf6"] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }}>
-          <Animated.View style={{ opacity: x }}><Icon name="check" size={11} color="#4E4440" stroke={3.2} /></Animated.View>
+        <Animated.View style={{ width: 21, height: 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.muted, fx.cream] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }}>
+          <Animated.View style={{ opacity: x }}><Icon name="check" size={11} color={fx.ink} stroke={3.2} /></Animated.View>
         </Animated.View>
       </Animated.View>
     </Pressable>
@@ -604,8 +605,8 @@ export function HeroTitle({ title, sub, right }: { title: string; sub?: string; 
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Logo height={42} />
       <View style={{ flex: 1 }}>
-        <T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
-        {sub ? <T size={13} weight="semi" color="#fffdf6" style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>{sub}</T> : null}
+        <T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
+        {sub ? <T size={13} weight="semi" color={fx.cream} style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>{sub}</T> : null}
       </View>
       {right}
     </View>
@@ -614,7 +615,7 @@ export function HeroTitle({ title, sub, right }: { title: string; sub?: string; 
 /** The cream sheet that rides up over the hero. */
 export function HeroSheet({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
-  return <View style={[{ marginTop: -28, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, paddingTop: 12, gap: 8, shadowColor: "#140e0a", shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -8 } }, style]}>{children}</View>;
+  return <View style={[{ marginTop: -28, borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg, paddingTop: 12, gap: 8, shadowColor: fx.shadowDeep, shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -8 } }, style]}>{children}</View>;
 }
 
 // ---------- inputs ----------
@@ -633,11 +634,11 @@ export function Field(props: TextInputProps & { label?: string; /** a tick insid
     <View style={{ gap: 6 }}>
       {props.label ? <T size={13} weight="bold" color={c.muted2}>{props.label}</T> : null}
       <View>
-        <TextInput
+        <TextInput maxFontSizeMultiplier={1.3}
           placeholderTextColor={c.ph}
           {...rest}
           // a box that grows: the first line sits in the middle of the box, the same as a one-line field
-          style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
+          style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
         />
         {saved ? <SavedTick top={props.multiline ? 15 : 16} /> : null}
       </View>
@@ -673,7 +674,7 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { na
   void bg;
   return (
     <View style={{ width: size, height: size, borderRadius: r, backgroundColor: pastelFor(id || name, c), borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: c.ink, letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: c.ink, letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
     </View>
   );
 }
@@ -685,7 +686,7 @@ export function SpaceAvatar({ label, icon, size = 50, faded, seed }: { label?: s
   return (
     <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: faded ? c.card : pastelFor(seed ?? label ?? icon ?? "space", c), borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", opacity: faded ? 0.85 : 1, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color={faded ? c.muted : c.ink} /> : (
-        <Text style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), color: c.ink, letterSpacing: 0.2 }}>{label}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), color: c.ink, letterSpacing: 0.2 }}>{label}</Text>
       )}
     </View>
   );
@@ -769,7 +770,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
-        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: max, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
+        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
           {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, drag.y)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>
@@ -789,7 +790,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
 export function ActionList({ items }: { items: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[] }) {
   const c = useColors();
   return (
-    <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+    <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
       {items.map((it, i) => (
         // icon on the left like every other list in the app; nothing on the right, since these act rather than open a page
         <Pressable key={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
@@ -819,7 +820,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <ToastLayer>
       <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, maxWidth: "88%", ...shadow.toast }}>
+        <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: rad.xl, maxWidth: "88%", ...shadow.toast }}>
           <T size={13} weight="bold" color={c.bg} center lines={3}>{msg}</T>
         </View>
       </Animated.View>
@@ -836,7 +837,7 @@ export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }
   const inSheet = useContext(InSheet);
   if (inSheet) return <View accessibilityLabel="Loading" style={{ gap: 10, paddingVertical: 6 }}>{bar("70%", 13)}{bar("92%")}{bar("54%")}</View>;
   const post = (photo: boolean, k: number) => (
-    <View key={"p" + k} style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+    <View key={"p" + k} style={{ borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
       {photo ? <Skeleton height={170} radius={0} /> : null}
       <View style={{ padding: 14, gap: 11 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Skeleton height={34} radius={17} style={{ width: 34 }} />{bar(120, 12)}</View>
@@ -859,7 +860,16 @@ export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }
   if (kind === "posts") return <View style={{ padding: 12, gap: 12 }}>{boat}{post(true, 0)}{post(false, 1)}</View>;
   return <View style={{ padding: 12, gap: 12 }}>{boat}{post(false, 0)}<View>{[0, 1, 2].map(row)}</View></View>;
 }
-export function Empty({ title, sub }: { title: string; sub?: string }) {
+/** An empty page: the goose, what's missing, what to do about it, and a line from the goose. */
+export function Empty({ title, sub, action, onAction, icon, quiet }: { title: string; sub?: string; action?: string; onAction?: () => void; icon?: IconName; /** no goose or quote: for a small gap inside a page */ quiet?: boolean }) {
   const c = useColors();
-  return <View style={{ padding: 28, alignItems: "center", gap: 4 }}><T size={16} weight="bold" center>{title}</T>{sub ? <T size={13} color={c.muted2} center>{sub}</T> : null}</View>;
+  return (
+    <View style={{ padding: 28, alignItems: "center", gap: 4 }}>
+      {quiet ? null : <Image source={require("../../assets/goose.png")} style={{ height: 46, width: 46 * (400 / 388), marginBottom: 6 }} contentFit="contain" />}
+      <T size={16} weight="bold" center>{title}</T>
+      {sub ? <T size={13} color={c.muted2} center>{sub}</T> : null}
+      {action && onAction ? <View style={{ marginTop: 10 }}><Button small label={action} icon={icon} onPress={onAction} /></View> : null}
+      {quiet ? null : <T size={12.5} color={c.faint} center style={{ marginTop: 12 }}>“{quoteFor(title)}”</T>}
+    </View>
+  );
 }

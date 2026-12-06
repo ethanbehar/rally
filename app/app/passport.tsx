@@ -6,7 +6,7 @@ import { TextInput } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui";
 import { friendlyError } from "@/lib/supabase";
-import { fonts } from "@/lib/theme";
+import { fonts, rad } from "@/lib/theme";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Board, TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
@@ -41,7 +41,7 @@ function Passport() {
     <Screen title={mine ? "your passport" : "their passport"}>
       <Row gap={10}>
         {[[pp.semester, "this semester"], [pp.total, "all time"], [pp.of ? `${Math.round((pp.total / pp.of) * 100)}%` : "0%", "of the list"]].map(([n, l]) => (
-          <View key={String(l)} style={{ flex: 1, padding: 12, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <View key={String(l)} style={{ flex: 1, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <T size={26} weight="display">{String(n)}</T>
             <T size={12} color={c.muted2}>{String(l)}</T>
           </View>
@@ -51,7 +51,7 @@ function Passport() {
       {tab === "board" && mine ? <Board full /> : pp.been.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {pp.been.map((b, k) => (
-            <View key={b.id} style={{ width: "48%", flexGrow: 1, borderRadius: 18, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <View key={b.id} style={{ width: "48%", flexGrow: 1, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
               <View style={{ height: 120, backgroundColor: TOWN_FILL }}>
                 {pic(b.photo ?? b.place_image) ? <Image source={{ uri: pic(b.photo ?? b.place_image)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
                 <View style={{ position: "absolute", right: 8, top: 8, width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: TOWN, backgroundColor: "rgba(255,253,246,0.9)", alignItems: "center", justifyContent: "center", transform: [{ rotate: `${(k % 3) * 7 - 7}deg` }] }}>

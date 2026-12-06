@@ -14,7 +14,7 @@ import { stopSharing } from "@/lib/location";
 import { shortName } from "@/lib/names";
 import { openOutside } from "@/lib/outside";
 import { friendlyError } from "@/lib/supabase";
-import { setThemePref, useColors, useThemePref } from "@/lib/theme";
+import { setThemePref, useColors, useThemePref, rad, fx } from "@/lib/theme";
 
 // six switches that between them cover every notification rally sends
 const NOTIFY: [string, string, string][] = [
@@ -38,7 +38,7 @@ function Group({ label, rows }: { label?: string; rows: (RowT | null | false | u
   return (
     <View style={{ gap: 6 }}>
       {label ? <T size={12.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 4 }}>{label}</T> : null}
-      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((r, i) => (
           <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
             {r.plain ? null : <Icon name={r.icon ?? "chevron"} size={18} color={r.danger ? c.danger : c.ink} />}
@@ -112,20 +112,20 @@ export default function Settings() {
     <Screen title="settings">
       {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
       {role.data ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: 18, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: rad.lg, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
           <Icon name="shield" size={20} color={c.bg} />
           <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, orgs, photo of the week and numbers for your school"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />
         </Pressable>
       ) : null}
       {role.data === "admin" && !needsCode ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: 16, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the moderator view</T>
         </Pressable>
       ) : null}
       {role.data === "admin" ? <Group rows={[{ icon: "star", title: "your year on rally", sub: "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}
 
-      <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+      <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
         <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={48} />
         <View style={{ flex: 1 }}><T size={16.5} weight="black" asis lines={1}>{p.full_name}</T><T size={12.5} color={c.muted2}>photo, name, bio, where you live, the verified check</T></View>
         <Icon name="chevron" size={13} color={c.muted} />
@@ -201,7 +201,7 @@ export default function Settings() {
       </Sheet>
 
       <Sheet open={open === "privacy"} onClose={close} title="privacy" max="88%">
-        <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 4 }}>
+        <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 4 }}>
           <T size={13} weight="bold">always visible to students at your school</T>
           <T size={12.5} color={c.muted2} asis>your photo, class year and the verified check. your name shows as {shortName(p.full_name)} to people who aren't your friends, and in full to friends.</T>
         </View>
@@ -209,7 +209,7 @@ export default function Settings() {
         {([["major", "major"], ["hometown", "where you're from"], ["interests", "interests"], ["orgs", "orgs you're in"]] as const).map(([k, label]) =>
           toggle(label, null, !priv[k], (v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")))}
         {toggle("open to meeting people", "puts you in a list others can browse and say hi from", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}
-        <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 4 }}>
+        <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 4 }}>
           <T size={13} weight="bold">who can message you</T>
           <T size={12.5} color={c.muted2}>friends, people in your orgs and anyone you share a task with reach you straight away. anyone else lands in requests: they get three messages, and you only see them if you open it.</T>
         </View>
@@ -259,7 +259,7 @@ export default function Settings() {
       </Sheet>
 
       <Sheet open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">
-        {role.data ? <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a moderator"}. another admin has to take that off your account before it can be deleted.</T></View> : (
+        {role.data ? <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a moderator"}. another admin has to take that off your account before it can be deleted.</T></View> : (
           <>
             <T size={13.5} color={c.muted2}>money still in your balance is lost, so cash out first. want a copy of your things? download your data before you go.</T>
             <Field label={`type "${DELETE_WORDS}" to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} placeholder={DELETE_WORDS} />

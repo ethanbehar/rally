@@ -5,7 +5,7 @@ import { GooseRun } from "./GooseRun";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Dimensions, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "@/lib/theme";
+import { useColors, fx } from "@/lib/theme";
 
 const web = Platform.OS === "web";
 // on the web a touch event keeps its position on the first touch, not on the event itself
@@ -70,7 +70,7 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
       {/* the goose gets ready as you pull, and runs while the new stuff loads */}
       <GooseRun pull={y} running={label === "getting new stuff…"} />
       {/* cream handwriting straight on the photo, no pill behind it */}
-      <Text style={{ marginTop: 1, fontFamily: "Caveat_700Bold", fontSize: 20, lineHeight: 22, color: "#fffdf6", textShadowColor: "rgba(40,28,20,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={{ marginTop: 1, fontFamily: "Caveat_700Bold", fontSize: 20, lineHeight: 22, color: fx.cream, textShadowColor: "rgba(40,28,20,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>{label}</Text>
     </Animated.View>
   );
   // `shift` moves the list itself: by hand where the browser won't bounce, and only to hold it open where it does
@@ -211,11 +211,11 @@ export function StopSlider<K extends string>({ stops, value, onChange }: { stops
         {stops.map(([k, label]) => (
           <View key={k} style={{ flex: 1, alignItems: "center", gap: 8 }}>
             <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c.ink, marginVertical: 2 }} />
-            <Text style={{ fontFamily: k === value ? "Figtree_700Bold" : "Figtree_600SemiBold", fontSize: 12, color: k === value ? c.ink : c.muted2, textTransform: "lowercase" }}>{label}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: k === value ? "Figtree_700Bold" : "Figtree_600SemiBold", fontSize: 12, color: k === value ? c.ink : c.muted2, textTransform: "lowercase" }}>{label}</Text>
           </View>
         ))}
       </View>
-      {w ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: seg / 2 - 12, width: 24, height: 24, borderRadius: 12, backgroundColor: c.card, borderWidth: 6, borderColor: c.ink, shadowColor: "#28140a", shadowOpacity: 0.2, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: Animated.multiply(x, seg) }] }} /> : null}
+      {w ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: seg / 2 - 12, width: 24, height: 24, borderRadius: 12, backgroundColor: c.card, borderWidth: 6, borderColor: c.ink, shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: Animated.multiply(x, seg) }] }} /> : null}
     </View>
   );
 }

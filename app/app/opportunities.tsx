@@ -7,7 +7,7 @@ import { Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, 
 import { useIsAdmin, useMe, useMyOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 type Filter = "all" | "saved" | api.Opportunity["kind"];
 
@@ -84,7 +84,7 @@ export default function Opportunities() {
         {officerOrgs.length ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {[...(admin.data ? [{ id: null, name: "not an org" }] : []), ...officerOrgs].map((o: any) => (
-              <Pressable key={o.id ?? "none"} onPress={() => setF({ ...f, org: o.id, who: o.id ? o.name : f.who })} style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: 19, justifyContent: "center", backgroundColor: f.org === o.id ? c.ink : c.soft }}><T size={13} weight="bold" asis color={f.org === o.id ? c.bg : c.ink}>{o.name}</T></Pressable>
+              <Pressable key={o.id ?? "none"} onPress={() => setF({ ...f, org: o.id, who: o.id ? o.name : f.who })} style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: rad.xl, justifyContent: "center", backgroundColor: f.org === o.id ? c.ink : c.soft }}><T size={13} weight="bold" asis color={f.org === o.id ? c.bg : c.ink}>{o.name}</T></Pressable>
             ))}
           </View>
         ) : null}

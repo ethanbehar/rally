@@ -6,7 +6,7 @@ import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T
 import { useMe, useServices } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 export const price = (cents: number) => (cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}` : "free");
 
@@ -39,12 +39,12 @@ export default function Services() {
       {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : list.map((s) => {
         const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;
         return (
-          <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: c.card }}>
+          <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.card }}>
             <Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={44} />
             <View style={{ flex: 1 }}>
               <T size={15} weight="black" asis lines={1}>{s.title}</T>
               <Row gap={4}><T size={12.5} color={c.muted2} asis lines={1}>{s.provider?.id === me.data?.id ? "yours" : s.provider?.full_name}</T>{s.provider?.verified ? <VerifiedBadge size={12} /> : null}</Row>
-              <T size={12.5} color={c.muted2}>{s.duration_min} min · {openSlots ? `${openSlots} ${openSlots === 1 ? "opening" : "openings"}` : "no openings right now"}</T>
+              <T size={12.5} color={c.muted2}>{s.duration_min ? `${s.duration_min} min · ` : ""}{openSlots ? `${openSlots} ${openSlots === 1 ? "opening" : "openings"}` : "no openings right now"}</T>
             </View>
             <T size={15} weight="black" color={c.money}>{price(s.price_cents)}</T>
           </Pressable>

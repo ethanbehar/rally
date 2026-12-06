@@ -6,7 +6,7 @@ import { Button, Loading, Row, Screen, T } from "@/components/ui";
 import { CalendarSheet, type CalEvent } from "@/components/CalendarSheet";
 import { useOrg } from "@/hooks/data";
 import { when } from "@/lib/format";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** House tools: the chapter's month at a glance, with every event the house has on the calendar. */
 export default function House() {
@@ -29,8 +29,8 @@ export default function House() {
     <Screen title="house calendar">
       <Row>
         <T size={19} weight="display" style={{ flex: 1 }}>{month.toLocaleDateString("en", { month: "long", year: "numeric" }).toLowerCase()}</T>
-        <Pressable accessibilityLabel="Previous month" hitSlop={8} onPress={() => step(-1)} style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Next month" hitSlop={8} onPress={() => step(1)} style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Previous month" hitSlop={8} onPress={() => step(-1)} style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Next month" hitSlop={8} onPress={() => step(1)} style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
       </Row>
       <View style={{ flexDirection: "row" }}>{["m", "t", "w", "t", "f", "s", "s"].map((d, i) => <T key={i} size={11.5} weight="bold" color={c.muted2} style={{ width: `${100 / 7}%`, textAlign: "center" }}>{d}</T>)}</View>
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
@@ -47,7 +47,7 @@ export default function House() {
       </View>
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{day ? `${month.toLocaleDateString("en", { month: "short" }).toLowerCase()} ${day}` : "this month"} · {shown.length}</T>{day ? <Pressable hitSlop={8} onPress={() => setDay(null)}><T size={13} weight="bold" color={c.muted2}>clear</T></Pressable> : null}</Row>
       {shown.map((e) => (
-        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
           <View style={{ flex: 1 }}><T size={15} weight="black" asis lines={1}>{e.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
           <Pressable accessibilityLabel="Add to calendar" hitSlop={10} onPress={() => setCal(e)}><Icon name="cal" size={18} color={c.muted2} /></Pressable>
         </Pressable>

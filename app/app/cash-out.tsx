@@ -48,8 +48,8 @@ export default function CashOut() {
     <Screen title="cash out">
       <T size={13} color={c.muted2}>{dollars(balance)} available</T>
       <Row gap={4} style={{ alignSelf: "center" }}>
-        <T size={40} weight="display">$</T>
-        <TextInput value={amt} onChangeText={(v) => setAmt(v.replace(/[^0-9.]/g, "").slice(0, 7))} keyboardType="decimal-pad" style={{ fontSize: 40, fontFamily: fonts.display, color: over ? c.roseInk : c.ink, minWidth: 80 }} />
+        <T size={36} weight="display">$</T>
+        <TextInput maxFontSizeMultiplier={1.3} value={amt} onChangeText={(v) => setAmt(v.replace(/[^0-9.]/g, "").slice(0, 7))} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={c.grey2} accessibilityLabel="Amount" style={{ fontSize: 36, fontFamily: fonts.display, color: over ? c.roseInk : c.ink, width: Math.max(44, (amt.length || 1) * 23 + 6), padding: 0 }} />
       </Row>
       <T size={13} center color={over || (cents > 0 && cents < 500) ? c.roseInk : c.muted2}>{over ? "that's more than you have" : cents > 0 && cents < 500 ? "the minimum is $5" : fee ? `you get ${dollars(cents - fee)} · ${dollars(fee)} fee` : "no fee"}</T>
       <Segmented options={[["standard", "1–2 days · free"], ["instant", "instant · 1.5%"]]} value={mode} onChange={setMode} />
@@ -59,7 +59,7 @@ export default function CashOut() {
       <Card style={{ gap: 0, padding: 0 }}>
         {((ledger.data ?? []) as any[]).filter((l) => l.kind !== "task_charge").map((l, i) => (
           <Row key={l.id} style={{ minHeight: 52, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.note ?? l.kind}</T><T size={12} color={c.muted2}>{ago(l.created_at)}</T></View>
+            <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.note ?? ({ task_payout: "paid for a task", cash_out: "cashed out", booking_payout: "paid for a booking", refund: "refund", tip: "tip", fee: "fee" } as Record<string, string>)[l.kind] ?? String(l.kind).replace(/_/g, " ")}</T><T size={12} color={c.muted2}>{ago(l.created_at)}</T></View>
             <T size={14} weight="black" color={l.amount_cents > 0 ? c.money : c.muted2}>{l.amount_cents > 0 ? "+" : "-"}{dollars(Math.abs(l.amount_cents))}</T>
           </Row>
         ))}

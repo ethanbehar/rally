@@ -18,7 +18,7 @@ import { Avatar, Button, Field, GroupAvatar, IconButton, Loading, Row, Sheet, T,
 import { useFriendLocations, useFriends, useMe, useThread, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 import { taskPay } from "@/lib/taskFlow";
 
 export default function Chat() {
@@ -76,8 +76,8 @@ export default function Chat() {
   const dm = t.kind === "dm" ? others[0] : null;
   // a chat that began with "ask" on a task keeps that task at the top for both of you
   const aboutCard = about.data ? (
-    <Pressable accessibilityLabel="Open the task" onPress={() => router.push(`/task/${about.data!.id}`)} style={({ pressed }) => ({ margin: 12, marginBottom: 0, padding: 12, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-      <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(about.data as any).startsWith("$") ? "dollar" : "heart"} size={17} color="#6B4A1A" /></View>
+    <Pressable accessibilityLabel="Open the task" onPress={() => router.push(`/task/${about.data!.id}`)} style={({ pressed }) => ({ margin: 12, marginBottom: 0, padding: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+      <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(about.data as any).startsWith("$") ? "dollar" : "heart"} size={17} color="#6B4A1A" /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={11.5} weight="bold" color={c.muted2}>{about.data.poster_id === me.data?.id ? "asking about your task" : "you asked about this task"}{about.data.status !== "open" ? " · no longer open" : ""}</T>
         <T size={14.5} weight="bold" asis lines={1}>{about.data.title}</T>
@@ -102,7 +102,7 @@ export default function Chat() {
   const outNow = ((locs.data ?? []) as any[]).filter((l) => people.some((p) => p.id === l.user_id));
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
-  const tile = { flex: 1, height: 64, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 5 } as const;
+  const tile = { flex: 1, height: 64, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 5 } as const;
   const Frame = peek ? PeekFrame : Overlay;
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
@@ -110,14 +110,14 @@ export default function Chat() {
   return (
     <Frame onClose={() => (router.canGoBack() ? router.back() : router.replace("/social"))}>
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
-      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
+      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
       <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 56, borderBottomWidth: 1, borderBottomColor: c.div }}>
-        <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+        <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name="back" size={21} color={c.ink} stroke={2.2} />
-          {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", marginLeft: -2 }}><T size={11} weight="black" color="#fffdf6" style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}
+          {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center", marginLeft: -2 }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, details`} onPress={openInfo} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 4, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}, details`} onPress={openInfo} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 4, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={4}>
@@ -130,12 +130,12 @@ export default function Chat() {
           </View>
         </Pressable>
         {t.org_id && boardNew ? (
-          <Pressable accessibilityLabel={`${boardNew} new on the board`} onPress={() => router.push(`/board/${t.org_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: c.rose, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-            <Icon name="save" size={12} color="#fffdf6" solid /><T size={13} weight="black" color="#fffdf6">{boardNew} new</T>
+          <Pressable accessibilityLabel={`${boardNew} new on the board`} onPress={() => router.push(`/board/${t.org_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.rose, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <Icon name="save" size={12} color={fx.cream} solid /><T size={13} weight="black" color={fx.cream}>{boardNew} new</T>
           </Pressable>
         ) : null}
-        <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
       {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
@@ -147,7 +147,7 @@ export default function Chat() {
             {/* like discord's "wave to say hi": one tap, and the goose waves for you */}
             {dm ? (
               <Pressable accessibilityLabel={`Wave at ${dm.full_name}`} onPress={async () => { try { await api.sendMessage(t.id, "waved at you"); qc.invalidateQueries({ queryKey: ["messages", t.id] }); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } }}
-                style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, paddingLeft: 6, paddingRight: 14, height: 48, borderRadius: 14, backgroundColor: pressed ? c.press : c.pinkTint })}>
+                style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, paddingLeft: 6, paddingRight: 14, height: 48, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.pinkTint })}>
                 <Image source={require("../../assets/goose.png")} style={{ width: 38, height: 37 }} contentFit="contain" />
                 <T size={14.5} weight="bold" color={c.roseInk}>wave to say hi</T>
               </Pressable>
@@ -156,7 +156,7 @@ export default function Chat() {
         }
         top={<>{aboutCard}{dm && (t as api.ThreadRow).request ? (
           // a request to you: nothing is shared back until you answer. replying accepts it too.
-          <View style={{ margin: 12, padding: 12, gap: 9, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <View style={{ margin: 12, padding: 12, gap: 9, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <T size={14} weight="bold" asis>{dm.full_name.split(" ")[0]} isn't someone you know yet</T>
             <T size={12.5} color={c.muted2}>accept to chat (replying does the same), or delete it and they won't be told.</T>
             <Row gap={8}>
@@ -166,7 +166,7 @@ export default function Chat() {
             </Row>
           </View>
         ) : dm && (t as api.ThreadRow).pending ? (
-          <View style={{ margin: 12, padding: 12, borderRadius: 14, backgroundColor: c.soft }}>
+          <View style={{ margin: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
             <T size={13} weight="bold" asis>this goes to {dm.full_name.split(" ")[0]} as a message request</T>
             <T size={12.5} color={c.muted2}>you can send up to 3 messages until they accept.</T>
           </View>
@@ -193,32 +193,32 @@ export default function Chat() {
           <Pressable onPress={() => { setMenu(false); setShared(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="camera" size={19} color={c.ink} /><T size={12.5} weight="bold">shared</T></Pressable>
         </Row>
         {/* a real little map of where everyone here is (who shares it with you), then what's been shared */}
-        <Pressable onPress={() => { setMenu(false); router.push("/map"); }} style={{ height: 170, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+        <Pressable onPress={() => { setMenu(false); router.push("/map"); }} style={{ height: 170, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.map }}>
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
             <MapView style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false}
               initialRegion={{ latitude: outNow.length ? outNow.reduce((a: number, l: any) => a + l.lat, 0) / outNow.length : 42.7302, longitude: outNow.length ? outNow.reduce((a: number, l: any) => a + l.lng, 0) / outNow.length : -73.6788, latitudeDelta: 0.014, longitudeDelta: 0.014 }}>
               {outNow.map((l: any) => (
                 <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }}>
-                  <View style={{ borderRadius: 18, borderWidth: 2.5, borderColor: "#fffdf6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={30} /></View>
+                  <View style={{ borderRadius: rad.lg, borderWidth: 2.5, borderColor: fx.cream }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={30} /></View>
                 </Marker>
               ))}
             </MapView>
           </View>
           <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", justifyContent: "space-between", backgroundColor: "rgba(30,22,18,0.55)" }}>
-            <T size={13.5} weight="bold" color="#fffdf6" asis lines={1} style={{ flex: 1 }}>{outNow.length ? `out now · ${outNow.map((l: any) => (l.user?.full_name ?? "").split(" ")[0]).slice(0, 3).join(", ")}` : "nobody here is out right now"}</T>
-            <T size={13} weight="bold" color="#fffdf6">open map ›</T>
+            <T size={13.5} weight="bold" color={fx.cream} asis lines={1} style={{ flex: 1 }}>{outNow.length ? `out now · ${outNow.map((l: any) => (l.user?.full_name ?? "").split(" ")[0]).slice(0, 3).join(", ")}` : "nobody here is out right now"}</T>
+            <T size={13} weight="bold" color={fx.cream}>open map ›</T>
           </View>
         </Pressable>
         <T size={13} weight="black" color={c.muted2}>events shared here</T>
         <SharedEvents threadId={t.id} onOpen={() => setMenu(false)} />
         {group ? (
-          <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name="plus" size={18} color={c.ink} />
             <View style={{ flex: 1 }}><T size={14.5} weight="bold">add channels & a board</T><T size={12} color={c.muted2}>turn this chat into a group · everyone comes with it</T></View>
             <Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
         ) : null}
-        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+        <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {people.map((p, i) => (
             <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
               <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : (t as any).created_by === p.id ? <T size={12} color={c.muted2}>started it</T> : null}
@@ -226,7 +226,7 @@ export default function Chat() {
             </Pressable>
           ))}
         </View>
-        {group ? <Pressable onPress={() => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }])} style={{ height: 46, borderRadius: 14, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.danger}>leave group</T></Pressable> : null}
+        {group ? <Pressable onPress={() => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }])} style={{ height: 46, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.danger}>leave group</T></Pressable> : null}
       </Sheet>
       <Sheet open={shared} onClose={() => setShared(false)} title="shared in this chat">
         <SharedPhotos threadId={t.id} />

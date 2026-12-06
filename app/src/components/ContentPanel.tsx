@@ -8,7 +8,7 @@ import { Pressable, View } from "react-native";
 import { Empty, Loading, Row, Segmented, T } from "@/components/ui";
 import { Bars, Columns, Panel, Section, Stat, StatGrid, Sub } from "@/components/Viz";
 import * as api from "@/lib/api";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const short = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 
@@ -17,7 +17,7 @@ function Words({ words }: { words: { w: string; n: number }[] }) {
   if (!words.length) return <T size={12.5} color={c.muted2}>not enough yet</T>;
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-      {words.map((w) => <View key={w.w} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{w.w}</T><T size={11.5} color={c.muted2}>{w.n}</T></View>)}
+      {words.map((w) => <View key={w.w} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{w.w}</T><T size={11.5} color={c.muted2}>{w.n}</T></View>)}
     </View>
   );
 }
@@ -50,7 +50,7 @@ export function ContentPanel({ school, onTab }: { school?: string | null; onTab?
   return (
     <View style={{ gap: 10 }}>
       <Segmented options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} value={days} onChange={setDays} />
-      {q.isLoading ? <Loading /> : !d ? <Empty title="no numbers yet" sub="they show up as people post and answer" /> : (() => {
+      {q.isLoading ? <Loading /> : !d ? <Empty quiet title="no numbers yet" sub="they show up as people post and answer" /> : (() => {
         const dropDays = [...d.drops.days].reverse();
         const avgDrop = dropDays.length ? Math.round((dropDays.reduce((a, x) => a + x.answers, 0) / dropDays.length) * 10) / 10 : null;
         const potw = d.potw;
@@ -173,7 +173,7 @@ export function ContentSummary({ school, onOpen }: { school?: string | null; onO
           <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{r![1]}</T>
         </Row>
       ))}
-      <Pressable onPress={onOpen} style={({ pressed }) => ({ height: 40, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center" })}><T size={13.5} weight="bold">see all of it</T></Pressable>
+      <Pressable onPress={onOpen} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center" })}><T size={13.5} weight="bold">see all of it</T></Pressable>
     </Panel>
   );
 }

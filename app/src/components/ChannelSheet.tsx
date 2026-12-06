@@ -9,7 +9,7 @@ import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import * as layout from "@/lib/channelLayout";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
 import { ReorderSheet } from "./ReorderSheet";
 import { Icon } from "./Icon";
@@ -79,7 +79,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
     ] as HoldItem[]] : [])] : []),
   ];
 
-  const pic = o ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /> : <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={22} color={c.muted2}>#</T></View>;
+  const pic = o ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /> : <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={22} color={c.muted2}>#</T></View>;
   return (
     <>
     <ReorderSheet orgId={reorder ? reorderOrg.current : null} open={reorder} onClose={() => setReorder(false)} />
@@ -95,7 +95,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
             const here = (ch?.category ?? null) === k;
             return (
               <Pressable key={k ?? "-"} disabled={here} onPress={async () => { onClose(); try { await layout.moveChannel(o.id, ch!.id, k); done(); toast(k ? `moved to ${k}` : "moved to the top"); } catch (e) { toast(friendlyError(e)); } }}
-                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, opacity: here ? 0.5 : 1 })}>
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, opacity: here ? 0.5 : 1 })}>
                 <Icon name="folder" size={16} color={c.muted2} />
                 <T size={15.5} weight="semi" asis style={{ flex: 1 }}>{k ?? "top (no category)"}</T>
                 {here ? <T size={12.5} color={c.muted2}>here now</T> : null}

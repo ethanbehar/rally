@@ -10,7 +10,7 @@ import { useMe } from "@/hooks/data";
 import { ago, when } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { taskPay } from "@/lib/taskFlow";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 type Tab = "tasks" | "events" | "posts";
 
@@ -39,7 +39,7 @@ export default function History() {
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? (
         <Empty title={tab === "tasks" ? "no tasks yet" : tab === "events" ? "no events yet" : "no posts yet"} sub={tab === "tasks" ? "tasks you post or do show up here" : tab === "events" ? "events you save or go to show up here" : "what you post stays here after it leaves the feed"} />
       ) : (
-        <View style={{ borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {tab === "tasks" ? (tasks.data ?? []).map((t, i) => { const [tag, ink] = taskTag(t); return row(t.id, t.title, `${t.poster_id === id ? "you posted" : "you did"} · ${taskPay(t)} · ${ago(t.created_at)}`, tag, ink, () => router.push(`/task/${t.id}`), !i); })
             : tab === "events" ? (events.data ?? []).map((r, i) => { const past = new Date(r.event.starts_at).getTime() < now; return row(r.event.id, r.event.title, `${when(r.event.starts_at)}${r.event.location_name ? " · " + r.event.location_name : ""}`, r.checked_in_at ? "checked in" : past ? (r.status === "going" ? "went" : "saved") : r.status === "going" ? "going" : "saved", r.checked_in_at || (past && r.status === "going") ? c.money : c.muted2, () => router.push(`/event/${r.event.id}`), !i); })
             : (posts.data ?? []).map((p, i) => row(p.id, p.title ?? (p.body ?? "").slice(0, 60) ?? "post", `${p.kind === "recap" ? "recap" : "post"} · ${ago(p.created_at)}`, now - new Date(p.created_at).getTime() > 7 * 86400e3 ? "off the feed" : "in the feed", c.muted2, () => router.push(`/post/${p.id}`), !i))}

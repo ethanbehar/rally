@@ -1,7 +1,7 @@
 import { Linking, Pressable } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** "@rpi.outing", "instagram.com/rpi.outing/" or a full link → "rpi.outing". Null if it doesn't look like a handle. */
 export function igHandle(input: string | null | undefined): string | null {
@@ -20,7 +20,7 @@ export function IgChip({ handle, height = 24 }: { handle?: string | null; height
   if (!h) return null;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`Instagram, ${h}`} onPress={() => Linking.openURL(`https://instagram.com/${h}`).catch(() => {})}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height, paddingHorizontal: 9, borderRadius: 8, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.soft : "transparent" })}>
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height, paddingHorizontal: 9, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.soft : "transparent" })}>
       <Icon name="camera" size={12} color={c.muted2} />
       <T size={12.5} weight="bold" asis>@{h}</T>
     </Pressable>

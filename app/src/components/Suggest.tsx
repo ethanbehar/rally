@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { T } from "@/components/ui";
 import { areaFor, searchTowns, type Town } from "@/lib/hometown";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 export const MAJORS = [
   "aeronautical engineering", "applied physics", "architecture", "biochemistry and biophysics", "biology", "biomedical engineering",
@@ -38,8 +38,8 @@ export function SuggestField({ label, value, onChange, options, placeholder, hin
   return (
     <Box label={label} hint={hint}>
       <View>
-      <TextInput value={value} onChangeText={onChange} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder={placeholder} placeholderTextColor={c.ph}
-        style={{ minHeight: 42, paddingHorizontal: 12, paddingRight: saved ? 38 : 12, borderRadius: 12, borderWidth: 1, borderColor: focus ? c.ink : c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+      <TextInput maxFontSizeMultiplier={1.3} value={value} onChangeText={onChange} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder={placeholder} placeholderTextColor={c.ph}
+        style={{ minHeight: 42, paddingHorizontal: 12, paddingRight: saved ? 38 : 12, borderRadius: rad.md, borderWidth: 1, borderColor: focus ? c.ink : c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {saved ? <SavedTick top={14} /> : null}
       </View>
 
@@ -51,7 +51,7 @@ export function SuggestField({ label, value, onChange, options, placeholder, hin
 function List({ rows, onPick }: { rows: { key: string; title: string; right?: string }[]; onPick: (r: { key: string; title: string; right?: string }) => void }) {
   const c = useColors();
   return (
-    <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+    <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
       {rows.map((r, i) => (
         <Pressable key={r.key} onPress={() => onPick(r)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
           <T size={14.5} weight="semi" asis lines={1} style={{ flex: 1 }}>{r.title}</T>
@@ -69,7 +69,7 @@ export function ChipPick({ label, value, onChange, options }: { label: string; v
     <Box label={label}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {options.map((o) => (
-          <Pressable key={o} onPress={() => onChange(value === o ? "" : o)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", borderWidth: 1.5, borderColor: value === o ? c.ink : c.line, backgroundColor: value === o ? c.ink : c.card }}>
+          <Pressable key={o} onPress={() => onChange(value === o ? "" : o)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: value === o ? c.ink : c.line, backgroundColor: value === o ? c.ink : c.card }}>
             <T size={13} weight="bold" color={value === o ? c.bg : c.ink}>{o}</T>
           </Pressable>
         ))}
@@ -92,15 +92,15 @@ export function HometownField({ value, onChange }: { value: string; onChange: (v
   return (
     <Box label="from" hint="we show the area, not your exact town">
       {value && !q ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 42, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
           <T size={12.5} color={c.muted2}>shows as</T>
-          <View style={{ paddingHorizontal: 9, height: 26, borderRadius: 8, backgroundColor: c.soft, justifyContent: "center" }}><T size={13.5} weight="bold" asis>from {value}</T></View>
+          <View style={{ paddingHorizontal: 9, height: 26, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={13.5} weight="bold" asis>from {value}</T></View>
           <View style={{ flex: 1 }} />
           <T size={13} weight="bold" color={c.muted2} onPress={() => onChange("")}>change</T>
         </View>
       ) : (
-        <TextInput value={q} onChangeText={(v) => setQ(v.slice(0, 40))} placeholder="search your hometown" placeholderTextColor={c.ph} autoCorrect={false}
-          style={{ minHeight: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={(v) => setQ(v.slice(0, 40))} placeholder="search your hometown" placeholderTextColor={c.ph} autoCorrect={false}
+          style={{ minHeight: 42, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       )}
       {q && rows.length ? <List rows={rows.map((t) => ({ key: `${t.name}${t.state}${t.cc}${t.lat}`, title: [t.name, t.cc === "us" ? t.state : t.country].filter(Boolean).join(", "), right: areaFor(t) }))}
         onPick={(r) => { onChange(r.right ?? ""); setQ(""); setRows([]); }} /> : null}

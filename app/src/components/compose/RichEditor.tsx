@@ -8,7 +8,7 @@ export function RichEditor({ value, onChange, placeholder, id, minHeight = 46 }:
   const c = useColors();
   boxes.set(id, { get: () => value, set: onChange });
   return (
-    <TextInput accessibilityLabel="Details" value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.ph} multiline maxLength={1000}
+    <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Details" value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.ph} multiline maxLength={1000}
       style={{ minHeight, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 0, fontSize: 16, lineHeight: 23, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }} />
   );
 }

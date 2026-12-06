@@ -8,12 +8,12 @@ import { useMe, useStories } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { fonts } from "@/lib/theme";
+import { fonts, rad, fx } from "@/lib/theme";
 import { useSwipe } from "./gestures";
 import { Icon } from "./Icon";
 import { Avatar, T, useToast } from "./ui";
 
-const CREAM = "#FFFBF2";
+const CREAM = fx.creamWarm;
 
 /** The row of story bubbles in the social header: yours first (tap to add), then friends with
  *  something up in the last 24 hours. Tapping opens a full-screen viewer; tap right/left to move. */
@@ -58,7 +58,7 @@ export function StoryStrip() {
     <Pressable key={key} accessibilityLabel={label} onPress={onPress} style={{ alignItems: "center", gap: 3, width: 56 }}>
       <View style={{ borderRadius: 26, borderWidth: 2.5, borderColor: ring ? CREAM : "rgba(255,251,242,0.35)", padding: 1.5 }}>
         <Avatar name={name} path={path} size={42} />
-        {plus ? <View style={{ position: "absolute", right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#4E4440", borderWidth: 2, borderColor: CREAM, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={10} color={CREAM} stroke={3} /></View> : null}
+        {plus ? <View style={{ position: "absolute", right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: fx.ink, borderWidth: 2, borderColor: CREAM, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={10} color={CREAM} stroke={3} /></View> : null}
       </View>
       <T size={11} weight="bold" color={CREAM} asis lines={1}>{label}</T>
     </Pressable>
@@ -72,7 +72,7 @@ export function StoryStrip() {
       </ScrollView>
 
       <Modal visible={!!cur} animationType="fade" onRequestClose={() => setAt(null)}>
-        <View style={{ flex: 1, backgroundColor: "#1c1410" }}>
+        <View style={{ flex: 1, backgroundColor: fx.night }}>
           {cur ? <Image source={{ uri: publicUrl("media", cur.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="contain" /> : null}
           <View {...storySwipe} style={{ flex: 1, flexDirection: "row" }}>
             <Pressable accessibilityLabel="Previous" style={{ flex: 1 }} onPress={() => step(-1)} />
@@ -98,12 +98,12 @@ export function StoryStrip() {
       </Modal>
 
       <Modal visible={!!draft} animationType="slide" onRequestClose={() => setDraft(null)}>
-        <View style={{ flex: 1, backgroundColor: "#1c1410" }}>
+        <View style={{ flex: 1, backgroundColor: fx.night }}>
           {draft ? <Image source={{ uri: draft }} style={{ flex: 1 }} contentFit="contain" /> : null}
           <View style={{ position: "absolute", top: insets.top + 8, left: 12 }}><Pressable accessibilityLabel="Discard" hitSlop={10} onPress={() => setDraft(null)}><Icon name="close" size={24} color={CREAM} /></Pressable></View>
           <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 16, flexDirection: "row", gap: 8, alignItems: "center" }}>
-            <TextInput value={caption} onChangeText={setCaption} placeholder="say something · optional" placeholderTextColor="rgba(255,251,242,0.7)" maxLength={120} style={{ flex: 1, height: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: "rgba(255,251,242,0.18)", color: CREAM, fontSize: 16, fontFamily: fonts.body }} />
-            <Pressable accessibilityRole="button" disabled={busy} onPress={post} style={{ height: 48, paddingHorizontal: 18, borderRadius: 14, backgroundColor: CREAM, justifyContent: "center", opacity: busy ? 0.6 : 1 }}><T size={15} weight="black" color="#4E4440">{busy ? "posting" : "share"}</T></Pressable>
+            <TextInput maxFontSizeMultiplier={1.3} value={caption} onChangeText={setCaption} placeholder="say something · optional" placeholderTextColor="rgba(255,251,242,0.7)" maxLength={120} style={{ flex: 1, height: 48, borderRadius: rad.md, paddingHorizontal: 14, backgroundColor: "rgba(255,251,242,0.18)", color: CREAM, fontSize: 16, fontFamily: fonts.body }} />
+            <Pressable accessibilityRole="button" disabled={busy} onPress={post} style={{ height: 48, paddingHorizontal: 18, borderRadius: rad.md, backgroundColor: CREAM, justifyContent: "center", opacity: busy ? 0.6 : 1 }}><T size={15} weight="black" color={fx.ink}>{busy ? "posting" : "share"}</T></Pressable>
           </View>
         </View>
       </Modal>

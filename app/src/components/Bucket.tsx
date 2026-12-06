@@ -9,7 +9,7 @@ import { Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { openOutside } from "@/lib/outside";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 // the list borrows Sprints' look (our to-do app): quiet white cards, a square gold check, and a way to get the full app
 const GOLD = "#C4A25E";
@@ -17,7 +17,7 @@ const openSprints = () => openOutside("/sprints/");
 export function Check({ on, size = 19 }: { on: boolean; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: 5, borderWidth: on ? 0 : 1.5, borderColor: "rgba(55,53,47,0.45)", backgroundColor: on ? GOLD : "transparent", alignItems: "center", justifyContent: "center" }}>
-      {on ? <Icon name="check" size={size * 0.6} color="#fff" stroke={3} /> : null}
+      {on ? <Icon name="check" size={size * 0.6} color={fx.white} stroke={3} /> : null}
     </View>
   );
 }
@@ -30,7 +30,7 @@ export function GetSprints({ compact }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="About Sprints, our to-do app" onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: compact ? 10 : 12, borderRadius: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Pressable accessibilityRole="button" accessibilityLabel="About Sprints, our to-do app" onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: compact ? 10 : 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
         <Runner size={compact ? 15 : 18} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={compact ? 13.5 : 14.5} weight="bold">we made the simplest to-do list</T>
@@ -56,8 +56,8 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Sheet open={open} onClose={onClose} footer={
       <View style={{ marginHorizontal: 14, gap: 8 }}>
-        <Pressable accessibilityRole="link" onPress={() => { onClose(); openSprints(); }} style={({ pressed }) => ({ height: 50, borderRadius: 12, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-          <T size={16} weight="bold" color="#fff">open sprints</T>
+        <Pressable accessibilityRole="link" onPress={() => { onClose(); openSprints(); }} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <T size={16} weight="bold" color={fx.white}>open sprints</T>
         </Pressable>
         <T size={12} color={c.muted2} center>{ios ? "then tap share, then add to home screen, so it opens in one tap" : "add it to your home screen so it opens in one tap"}</T>
       </View>
@@ -70,10 +70,10 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
         </View>
       </Row>
       <T size={17} weight="semi">we set out to make the best, simplest to-do list. you open it, you're on your week, you start typing.</T>
-      <View style={{ padding: 12, borderRadius: 12, backgroundColor: "#F7F6F3", gap: 7 }}>
+      <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: "#F7F6F3", gap: 7 }}>
         <T size={12.5} weight="bold" color={GOLD}>today's top 3</T>
         {SAMPLE.map(([label, on]) => (
-          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 38, paddingHorizontal: 10, borderRadius: 7, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(15,15,15,0.06)" }}>
+          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 38, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: fx.white, borderWidth: 1, borderColor: "rgba(15,15,15,0.06)" }}>
             <Check on={on} size={16} />
             <T size={14} color="#37352F" style={on ? { textDecorationLine: "line-through", opacity: 0.5 } : undefined}>{label}</T>
           </View>
@@ -115,11 +115,11 @@ export function BucketList() {
   );
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingLeft: 10, paddingRight: 6, borderRadius: 8, backgroundColor: c.soft }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingLeft: 10, paddingRight: 6, borderRadius: rad.sm, backgroundColor: c.soft }}>
         <View style={{ width: 19, height: 19, borderRadius: 5, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.muted2} stroke={2.4} /></View>
-        <TextInput accessibilityLabel="Add to your bucket list" value={text} onChangeText={(v) => setText(v.slice(0, 60))} onSubmitEditing={() => add(text)} placeholder="add your own · e.g. go skydiving" placeholderTextColor={c.ph} returnKeyType="done"
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Add to your bucket list" value={text} onChangeText={(v) => setText(v.slice(0, 60))} onSubmitEditing={() => add(text)} placeholder="add your own · e.g. go skydiving" placeholderTextColor={c.ph} returnKeyType="done"
           style={{ flex: 1, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
-        {text.trim().length > 1 ? <Pressable onPress={() => add(text)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 8, backgroundColor: GOLD, justifyContent: "center" }}><T size={13} weight="bold" color="#fff">add</T></Pressable> : null}
+        {text.trim().length > 1 ? <Pressable onPress={() => add(text)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: GOLD, justifyContent: "center" }}><T size={13} weight="bold" color={fx.white}>add</T></Pressable> : null}
       </View>
       {todo.map(row)}
       {!todo.length && !done.length ? <T size={13.5} color={c.muted2} style={{ paddingHorizontal: 4 }}>nothing on it yet · add your own or grab an idea below</T> : null}
@@ -128,7 +128,7 @@ export function BucketList() {
           <T size={15} weight="display">ideas from around here</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ideas.data.map((i) => (
-              <Pressable key={i.label} onPress={() => add(i.label, i.place_id)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+              <Pressable key={i.label} onPress={() => add(i.label, i.place_id)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
                 <T size={13} weight="bold" asis>{i.label}</T><T size={12} weight="bold" color={TOWN_INK}>+</T>
               </Pressable>
             ))}
@@ -157,7 +157,7 @@ export function BucketCard({ userId, own, boxed }: { userId: string; own?: boole
   if (!own && !done.length) return null;
   const shown = own ? [...todo.slice(0, 3), ...done.slice(0, 3)] : done.slice(0, 6);
   return (
-    <View style={[{ gap: 8 }, boxed ? { padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } : null]}>
+    <View style={[{ gap: 8 }, boxed ? { padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } : null]}>
       <Row style={{ justifyContent: "space-between" }}>
         <T size={13} weight="black">{own ? "your list" : "crossed off"}{list.length ? ` · ${done.length} done` : ""}</T>
         {own ? <Pressable hitSlop={10} onPress={() => router.push("/list")}><T size={12} weight="bold" color={c.muted2}>{list.length ? "see all" : "start one"}</T></Pressable> : null}

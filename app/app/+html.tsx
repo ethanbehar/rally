@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset } from "expo-router/html";
 import type { PropsWithChildren } from "react";
 
+import { fx } from "@/lib/theme";
 // Small touches the prototype has everywhere: no grey tap flash, things dim a little under the finger,
 // round-ended icon strokes, no focus rings on fields, no scrollbars on touch screens.
 const CSS = [
@@ -84,7 +85,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta property="og:type" content="website" />
         <meta property="og:locale" content="en_US" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="theme-color" content="#faf6ee" />
+        <meta name="theme-color" content={fx.paper} />
         <ScrollViewStyleReset />
         <link rel="preload" href="/fonts/Outfit_700Bold.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
         <style dangerouslySetInnerHTML={{ __html: BOOT_CSS }} />
@@ -98,12 +99,12 @@ export default function Root({ children }: PropsWithChildren) {
             the app has put back what they were last looking at (see restoreCache). Public pages are left alone. */}
         {/* the whole opening is drawn by the page itself, in CSS, so it starts the instant the page arrives and runs
             smoothly while the app loads underneath (it used to wait for the app, then stutter as the app started) */}
-        <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: "#faf6ee", display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, paddingBottom: 40, boxSizing: "border-box", transition: "opacity .3s ease-out" }}>
+        <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: fx.paper, display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, paddingBottom: 40, boxSizing: "border-box", transition: "opacity .3s ease-out" }}>
           <img src="/goose.png" alt="" width={120} height={116} />
-          <div className="rlb-name" style={{ fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 46, lineHeight: "48px", letterSpacing: -1, color: "#4E4440" }}>rally</div>
+          <div className="rlb-name" style={{ fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 46, lineHeight: "48px", letterSpacing: -1, color: fx.ink }}>rally</div>
           <div className="rlb-name" style={{ width: 300, height: 40, overflow: "hidden" }}>
             <div className="rlb-roll">
-              {["events", "clubs", "side tasks", "campus"].map((w, i) => <div key={w} style={{ height: 40, lineHeight: "40px", textAlign: "center", fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 28, color: i % 2 ? "#c8878b" : "#6699a4" }}>{w}</div>)}
+              {["events", "clubs", "side tasks", "campus"].map((w, i) => <div key={w} style={{ height: 40, lineHeight: "40px", textAlign: "center", fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 28, color: i % 2 ? fx.rose : "#6699a4" }}>{w}</div>)}
             </div>
           </div>
           <div className="rlb-tag" style={{ marginTop: -6, fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: "20px", color: "#8A6450" }}>all in one place</div>

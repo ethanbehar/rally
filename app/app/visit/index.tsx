@@ -6,7 +6,7 @@ import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Loading, T } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Not a student yet: pick a school and look around without an account. */
 export default function PickSchool() {
@@ -22,13 +22,13 @@ export default function PickSchool() {
         <T size={16} weight="black" onPress={() => router.push("/welcome")}>rally</T>
         <T size={34} weight="display">{add ? "add a school" : "pick a school"}</T>
         <T size={15} color={c.muted2}>visiting, admitted, or still deciding? see what students are doing this week and ask them anything. no account needed.</T>
-        <View style={{ height: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.soft }}>
+        <View style={{ height: 48, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.soft }}>
           <Icon name="search" size={17} color={c.muted2} />
-          <TextInput accessibilityLabel="Search schools" value={q} onChangeText={setQ} placeholder="search schools" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search schools" value={q} onChangeText={setQ} placeholder="search schools" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         </View>
         {schools.isLoading ? <Loading /> : list.map((s) => (
-          <Pressable key={s.short_name} onPress={() => (add ? router.replace(`/visit/${s.short_name.toLowerCase()}`) : router.push(`/visit/${s.short_name.toLowerCase()}`))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={21} color={c.ink} /></View>
+          <Pressable key={s.short_name} onPress={() => (add ? router.replace(`/visit/${s.short_name.toLowerCase()}`) : router.push(`/visit/${s.short_name.toLowerCase()}`))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+            <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={21} color={c.ink} /></View>
             <View style={{ flex: 1 }}><T size={16} weight="black" asis>{s.short_name}</T><T size={13} color={c.muted2} asis lines={1}>{s.name}{s.city ? " · " + s.city : ""}</T></View>
             <Icon name="chevron" size={15} color={c.muted} />
           </Pressable>

@@ -3,7 +3,7 @@ import { Platform, Pressable, Share, TextInput, View } from "react-native";
 import { useFriends, useMe, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, SEARCH_BOX, Sheet, T, useToast } from "./ui";
 
@@ -64,13 +64,13 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
     <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title} max="72%">
       <View style={SEARCH_BOX}>
         <Icon name="search" size={18} color={c.muted2} />
-        <TextInput accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false}
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false}
           style={{ flex: 1, minWidth: 0, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
         {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={13} color={c.muted2} /></Pressable> : null}
       </View>
       {!find && rows.length ? <T size={12.5} weight="bold" color={c.muted2}>recent</T> : null}
       {rows.length ? (
-        <View style={{ borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {rows.map((r, i) => {
             const on = !!picked[r.key];
             return (
@@ -85,11 +85,11 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
         </View>
       ) : <T size={14} color={c.muted2} center style={{ paddingVertical: 14 }}>{find ? "no friend or group chat by that name" : "add friends to send things inside rally"}</T>}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent", flex: n ? undefined : 1 })}>
+        <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent", flex: n ? undefined : 1 })}>
           <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "share" : "share"}</T>
         </Pressable>
         {n ? (
-          <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: pressed ? "#3a302c" : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy ? 0.6 : 1 })}>
+          <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? fx.inkDeep : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy ? 0.6 : 1 })}>
             <Icon name="send" size={13} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{busy ? "sending…" : `send${n > 1 ? ` to ${n}` : ""}`}</T>
           </Pressable>
         ) : null}

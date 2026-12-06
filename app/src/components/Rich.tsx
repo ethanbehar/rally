@@ -1,6 +1,6 @@
 import { Icon } from "@/components/Icon";
 import { Pressable, View } from "react-native";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { T } from "./ui";
 
 /** Shows details written with the composer's tools: **bold**, ==highlight==, and lines starting with "- " as bullets. */
@@ -26,7 +26,7 @@ export function RichBar({ value, onChange }: { value: string; onChange: (v: stri
     const nl = value && !value.endsWith("\n") ? "\n" : "";
     onChange(kind === "bold" ? value + (value && !/\s$/.test(value) ? " " : "") + "**bold text**" : kind === "mark" ? value + (value && !/\s$/.test(value) ? " " : "") + "==key detail==" : value + nl + "- ");
   };
-  const btn = { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: c.line, alignItems: "center" as const, justifyContent: "center" as const };
+  const btn = { width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center" as const, justifyContent: "center" as const };
   return (
     <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingBottom: 10 }}>
       <Pressable accessibilityLabel="Bold" onPress={() => add("bold")} style={btn}><T size={14} weight="black" asis>B</T></Pressable>

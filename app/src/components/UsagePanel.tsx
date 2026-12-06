@@ -7,7 +7,7 @@ import { ActionList, Empty, Loading, Row, Segmented, Sheet, T } from "@/componen
 import { Bars, DayBars, FunnelChart, Grid, Heat, LineChart, Section, Shares, Split, Stat, StatGrid } from "@/components/Viz";
 import { ContentSummary } from "@/components/ContentPanel";
 import * as api from "@/lib/api";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const FEATURE_ICON: Record<string, IconName> = {
   "home feed": "home", "chats & friends": "chat", campus: "compass", map: "map", profiles: "smile", events: "cal", orgs: "people", "tasks & money": "dollar",
@@ -68,7 +68,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
       <Row gap={8}>
         <View style={{ flex: 1 }}><Segmented options={[["1", "today"], ["7", "7d"], ["30", "30d"], ["90", "90d"]]} value={days} onChange={setDays} /></View>
         {!mod && d?.schools && d.schools.length > 1 ? (
-          <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 11, backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
             <T size={13} weight="bold" asis>{school ? d.schools.find((x) => x.id === school)?.name ?? "school" : "all schools"}</T>
             <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
           </Pressable>
@@ -77,7 +77,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
       <Sheet open={pickSchool} onClose={() => setPickSchool(false)} title="whose numbers">
         <ActionList items={[{ label: "all schools", icon: school ? undefined : "check", onPress: () => { setSchool(null); setPickSchool(false); } }, ...(d?.schools ?? []).map((x) => ({ label: x.name, icon: (school === x.id ? "check" : undefined) as IconName | undefined, onPress: () => { setSchool(x.id); setPickSchool(false); } }))] as never} />
       </Sheet>
-      {q.isLoading ? <Loading /> : !d ? <Empty title="no numbers yet" sub="they show up as people use rally" /> : (() => {
+      {q.isLoading ? <Loading /> : !d ? <Empty quiet title="no numbers yet" sub="they show up as people use rally" /> : (() => {
         // a habit: on an average day, what share of this period's people opened rally
         const avgDay = d.daily.length ? d.daily.reduce((a, x) => a + x.people, 0) / d.daily.length : 0;
         const habit = d.people && days !== "1" ? Math.round((avgDay / d.people) * 100) : null;
@@ -97,7 +97,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
           <Section title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {[null, ...R.schools].map((sc) => { const on = (sc?.id ?? null) === gSchool; return (
-                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 9, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
                   <T size={12.5} weight="bold" asis color={on ? c.bg : c.ink}>{sc?.short ?? "all schools"}</T>
                 </Pressable>
               ); })}
@@ -167,7 +167,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             ) },
             { key: "page", label: "page by page", node: (
               <View style={{ gap: 10 }}>
-                <Pressable onPress={() => setPickPage(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
+                <Pressable onPress={() => setPickPage(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
                   <T size={13.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{page ?? "pick a page"}</T>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
                 </Pressable>
@@ -226,7 +226,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             ) }] : []),
             ...(d.searches.length ? [{ key: "search", label: "searches", node: (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {d.searches.map((q2) => <View key={q2.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{q2.q}</T><T size={11.5} color={c.muted2}>{q2.count}</T></View>)}
+                {d.searches.map((q2) => <View key={q2.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{q2.q}</T><T size={11.5} color={c.muted2}>{q2.count}</T></View>)}
               </View>
             ) }] : []),
           ]} />
@@ -239,7 +239,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
               if (!h) return hold.isLoading ? <Loading /> : <T size={13} color={c.muted2}>nothing yet</T>;
               return (
                 <View style={{ gap: 10 }}>
-                  <Pressable onPress={() => setPickHold(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
+                  <Pressable onPress={() => setPickHold(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
                     <T size={14} weight="bold" style={{ flex: 1 }}>{h.k}</T>
                     <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
                   </Pressable>

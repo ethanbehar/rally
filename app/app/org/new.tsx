@@ -8,7 +8,7 @@ import { Avatar, Button, Field, Row, Screen, Segmented, T, useToast } from "@/co
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const CATS: [string, string][] = [["interest", "hobbies & fun"], ["pro", "professional"], ["culture", "culture & faith"], ["arts", "arts & media"], ["tech", "tech & making"], ["sports", "sports & rec"], ["service", "service"], ["greek", "greek life"], ["gov", "events & gov"]];
 
@@ -87,20 +87,20 @@ export default function NewOrg() {
         <View style={{ flex: 1 }}><Field value={name} onChangeText={setName} placeholder="org name" maxLength={60} /></View>
       </Row>
       {claim ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.soft }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
           <Icon name="check" size={16} color={c.ink} stroke={2.6} />
           <View style={{ flex: 1 }}><T size={14} weight="bold">taking over the union's page for</T><T size={14} asis>{claim.name}</T></View>
           <T size={13} weight="bold" color={c.muted2} onPress={() => setClaim(null)}>undo</T>
         </View>
       ) : offer.length ? (
-        <View style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, borderStyle: "dashed" }}>
+        <View style={{ gap: 8, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, borderStyle: "dashed" }}>
           <T size={14} weight="bold">is this your club?</T>
           <T size={12.5} color={c.muted2}>it's already on the union's list. claim it so its page, link and history come with you instead of starting over.</T>
           {offer.map((m) => (
             <Row key={m.id} gap={8}>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.name}</T>{m.tagline ? <T size={12} color={c.muted2} asis lines={1}>{m.tagline}</T> : null}</View>
               <Pressable onPress={() => setNotMine((x) => [...x, m.id])} style={{ height: 32, paddingHorizontal: 10, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.muted2}>no</T></Pressable>
-              <Pressable onPress={() => { setClaim(m); if (m.category && CATS.some(([k]) => k === m.category)) setCat(m.category); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: 9, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>yes, it's mine</T></Pressable>
+              <Pressable onPress={() => { setClaim(m); if (m.category && CATS.some(([k]) => k === m.category)) setCat(m.category); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>yes, it's mine</T></Pressable>
             </Row>
           ))}
         </View>
@@ -110,7 +110,7 @@ export default function NewOrg() {
       <T size={13} weight="bold" color={c.muted2}>what kind</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {CATS.map(([k, l]) => (
-          <Pressable key={k} onPress={() => setCat(k)} style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", borderWidth: 1, borderColor: cat === k ? c.ink : c.line, backgroundColor: cat === k ? c.ink : c.card }}>
+          <Pressable key={k} onPress={() => setCat(k)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: cat === k ? c.ink : c.line, backgroundColor: cat === k ? c.ink : c.card }}>
             <T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{l}</T>
           </Pressable>
         ))}

@@ -7,7 +7,7 @@ import { Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import * as layout from "@/lib/channelLayout";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
 import { ReorderSheet } from "./ReorderSheet";
 import { Icon } from "./Icon";
@@ -53,7 +53,7 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
     ] as HoldItem[]] : [])] : []),
   ];
   const kind = (v: boolean, label: string, sub: string) => (
-    <Pressable onPress={() => setForum(v)} style={({ pressed }) => ({ flex: 1, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: forum === v ? c.ink : c.line, backgroundColor: pressed ? c.press : c.card, gap: 2 })}>
+    <Pressable onPress={() => setForum(v)} style={({ pressed }) => ({ flex: 1, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: forum === v ? c.ink : c.line, backgroundColor: pressed ? c.press : c.card, gap: 2 })}>
       <T size={14.5} weight="bold">{label}</T><T size={12} color={c.muted2}>{sub}</T>
     </Pressable>
   );

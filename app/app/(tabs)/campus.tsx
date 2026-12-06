@@ -29,7 +29,7 @@ import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
 import { MapPane } from "../map";
-import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
+import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
 
 type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
@@ -149,10 +149,10 @@ export default function Campus() {
     : [];
   const hot = hotFor(listSeg);
   const openAt = (key: Exclude<Seg, "home">, i: number) => { setHotStart(i); setSeg(key); };
-  const WASH: [string, string, string][] = [["#8E9AB8", "#8FA89A", "#B9A083"], ["#9CB7A6", "#A9A58F", "#C79A8F"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#B79A8E", "#A3A79B", "#8FB0B5"]];
+  const WASH: [string, string, string][] = [[fx.washSlate, fx.washSage, fx.washTan], [fx.washMint, fx.washStone, fx.washClay], [fx.washLav, fx.washMist, fx.washOlive], ["#B79A8E", "#A3A79B", fx.washTeal]];
 
   const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
-  const cream = "#fffdf6";
+  const cream = fx.cream;
   /** The strip across the top of every tile: name, how many, and a chevron. */
   const tileHead = (title: string, count: number, light: boolean, fresh?: number) => (
     <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
@@ -163,7 +163,7 @@ export default function Campus() {
       <T size={13} weight="bold" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>›</T>
     </Row>
   );
-  const TILE = { height: 246, borderRadius: 10, overflow: "hidden" } as const;
+  const TILE = { height: 246, borderRadius: rad.sm, overflow: "hidden" } as const;
   // a soft shadow under the strip's words so they read on any photo sliding under them
   const SH = { textShadowColor: "rgba(20,14,10,0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
   const go = (key: Exclude<Seg, "home"> | "services") => (key === "services" ? router.push("/services") : setSeg(key));
@@ -176,7 +176,7 @@ export default function Campus() {
           <T size={14} weight="black" color={cream} style={SH}>{title}</T>
           {count ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.85)" style={SH}>{count}</T> : null}
           <View style={{ flex: 1 }} />
-          {list.length > 1 ? <Row gap={2}><Icon name="expand" size={10} color="#F3C9C6" stroke={2.8} /><T size={12} weight="black" color="#F3C9C6" style={SH}>{Math.min(i, list.length - 1) + 1}</T></Row> : null}
+          {list.length > 1 ? <Row gap={2}><Icon name="expand" size={10} color={fx.blush} stroke={2.8} /><T size={12} weight="black" color={fx.blush} style={SH}>{Math.min(i, list.length - 1) + 1}</T></Row> : null}
           <T size={13} weight="bold" color="rgba(255,253,246,0.85)">›</T>
         </Row>
       )} wash={WASH} onOpen={(i) => (key === "places" ? setSeg("places") : openAt(key, i))} />
@@ -201,9 +201,9 @@ export default function Campus() {
     <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
       <T size={14} weight="black" color={light ? cream : c.ink} style={light ? SH : undefined}>{title}</T>
       {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2} style={light ? SH : undefined}>{count}</T> : null}
-      {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: "#C98E8E", justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
+      {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: fx.roseDusk, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
       <View style={{ flex: 1 }} />
-      {Math.min(n, 6) > 1 ? <Row gap={2}><Icon name="expand" size={10} color={light ? "#F3C9C6" : c.roseInk} stroke={2.8} /><T size={12} weight="black" color={light ? "#F3C9C6" : c.roseInk}>{Math.min(i, Math.min(n, 6) - 1) + 1}</T></Row> : null}
+      {Math.min(n, 6) > 1 ? <Row gap={2}><Icon name="expand" size={10} color={light ? fx.blush : c.roseInk} stroke={2.8} /><T size={12} weight="black" color={light ? fx.blush : c.roseInk}>{Math.min(i, Math.min(n, 6) - 1) + 1}</T></Row> : null}
       <T size={13} weight="bold" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>›</T>
     </Row>
   );
@@ -218,12 +218,12 @@ export default function Campus() {
 
   const searchBar = (
     <View style={{ gap: 8 }}>
-    <View style={{ height: 48, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
+    <View style={{ height: 48, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
       <Icon name="search" size={18} color={c.muted2} />
       <Pressable accessibilityRole="search" accessibilityLabel="Search campus" onPress={() => setFinding(true)} style={{ flex: 1, height: 48, justifyContent: "center" }}>
         <T size={16} color={c.ph} lines={1}>search events, orgs, places</T>
       </Pressable>
-      <Pressable accessibilityLabel={hoursAlert() ? "Hours on campus, hours may change soon" : "Hours on campus"} onPress={() => setHoursOpen(true)} hitSlop={6}><Icon name="clock" size={18} color={c.ink} />{hoursAlert() ? <View style={{ position: "absolute", top: -2, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: "#D9A441", borderWidth: 1.5, borderColor: cream }} /> : null}</Pressable>
+      <Pressable accessibilityLabel={hoursAlert() ? "Hours on campus, hours may change soon" : "Hours on campus"} onPress={() => setHoursOpen(true)} hitSlop={6}><Icon name="clock" size={18} color={c.ink} />{hoursAlert() ? <View style={{ position: "absolute", top: -2, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: fx.gold, borderWidth: 1.5, borderColor: cream }} /> : null}</Pressable>
       <Pressable accessibilityLabel="Open the map" onPress={() => (MAP_ON_CAMPUS ? drop.lower() : router.push("/map"))} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
     </View>
     </View>
@@ -269,12 +269,12 @@ export default function Campus() {
             <Row gap={6}><Icon name="star" size={14} color={c.roseInk} /><T size={15} weight="black">trending this week</T></Row>
             <ScrollView ref={hotRef} key={listSeg} horizontal showsHorizontalScrollIndicator={false} snapToInterval={hotW + 10} decelerationRate="fast" onLayout={() => { if (hotStart) setTimeout(() => hotRef.current?.scrollTo({ x: hotStart * (hotW + 10), animated: false }), 0); }} contentOffset={{ x: hotStart * (hotW + 10), y: 0 }} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
               {hot.map((h) => (
-                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => h.go && router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: 16, overflow: "hidden", backgroundColor: c.map }}>
+                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => h.go && router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.map }}>
                   <LinearGradient colors={WASH[h.wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
                   {h.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
                   <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.7)"]} locations={[0, 0.45, 1]} style={FILL} />
-                  <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: 7, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
-                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: 7, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color="#4E4440">{h.tag}</T></View> : null}
+                  <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
+                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color={fx.ink}>{h.tag}</T></View> : null}
                   <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
                     <T size={22} weight="display" color={cream} asis lines={2}>{h.title}</T>
                     {h.sub ? <T size={13} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
@@ -326,7 +326,7 @@ export default function Campus() {
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
         </BannerBack>
         )}
-        <Animated.View {...(MAP_ON_CAMPUS ? drop.touch : {})} style={MAP_ON_CAMPUS ? { position: "absolute", left: 0, right: 0, top: CARD_TOP, bottom: 0, transform: [{ translateY: drop.y }], borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.bg, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } } : { flex: 1 }}>
+        <Animated.View {...(MAP_ON_CAMPUS ? drop.touch : {})} style={MAP_ON_CAMPUS ? { position: "absolute", left: 0, right: 0, top: CARD_TOP, bottom: 0, transform: [{ translateY: drop.y }], borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } } : { flex: 1 }}>
         {MAP_ON_CAMPUS ? <View pointerEvents="none" style={{ alignItems: "center", paddingTop: 8, paddingBottom: 2 }}><View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.22)" }} /></View> : null}
         <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); if (MAP_ON_CAMPUS) drop.onScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
           <View style={MAP_ON_CAMPUS ? { paddingTop: 6, paddingHorizontal: 14 } : { paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
@@ -357,21 +357,21 @@ export default function Campus() {
             <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg="#FFE6A6" label="Deals" onOpen={() => router.push("/deals")}
               head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
               page={(i) => { const d = (deals.data ?? [])[i]; return (
-                <View style={{ flex: 1, margin: 5, marginTop: 34, borderRadius: 7, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.28)", paddingHorizontal: 9, paddingVertical: 10 }}>
+                <View style={{ flex: 1, margin: 5, marginTop: 34, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.28)", paddingHorizontal: 9, paddingVertical: 10 }}>
                   {d ? (
                     <>
                       <View style={{ flex: 1, justifyContent: "center", gap: 3 }}>
-                        <T size={10.5} weight="black" color="#4E4440" style={{ letterSpacing: 1, opacity: 0.6, textTransform: "uppercase" }}>student deal</T>
-                        <T size={27} weight="display" color="#4E4440" asis lines={2} style={{ letterSpacing: -0.4 }}>{d.title}</T>
-                        <T size={13} weight="bold" color="#4E4440" asis lines={1}>at {d.business}</T>
+                        <T size={10.5} weight="black" color={fx.ink} style={{ letterSpacing: 1, opacity: 0.6 }}>student deal</T>
+                        <T size={27} weight="display" color={fx.ink} asis lines={2} style={{ letterSpacing: -0.4 }}>{d.title}</T>
+                        <T size={13} weight="bold" color={fx.ink} asis lines={1}>at {d.business}</T>
                       </View>
                       <View style={{ borderTopWidth: 2, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.3)", paddingTop: 10, gap: 1 }}>
                         {/* the ticket's two bites where it tears */}
                         <View style={{ position: "absolute", top: -9, left: -23, width: 16, height: 16, borderRadius: 8, backgroundColor: c.bg }} />
                         <View style={{ position: "absolute", top: -9, right: -23, width: 16, height: 16, borderRadius: 8, backgroundColor: c.bg }} />
                         {/* a student id is a given; the stub says something else worth knowing: a code if there is one, else where */}
-                        <T size={10.5} weight="black" color="#4E4440" style={{ letterSpacing: 0.8, opacity: 0.55, textTransform: "uppercase" }}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? "to redeem" : "where"}</T>
-                        <T size={12.5} weight="bold" color="#4E4440" asis lines={1}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : d.location_name ?? "in store"}</T>
+                        <T size={10.5} weight="black" color={fx.ink} style={{ letterSpacing: 0.8, opacity: 0.55 }}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? "to redeem" : "where"}</T>
+                        <T size={12.5} weight="bold" color={fx.ink} asis lines={1}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : d.location_name ?? "in store"}</T>
                       </View>
                     </>
                   ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
@@ -414,9 +414,9 @@ export default function Campus() {
                     <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
                     {/* the price and the landlord's rating, pinned on the photo */}
                     <Row gap={5} style={{ position: "absolute", left: 7, right: 7, bottom: 7 }}>
-                      <View style={{ paddingHorizontal: 8, height: 24, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.95)", justifyContent: "center" }}><T size={13} weight="black" color={c.ink}>{dollars(sb.price_cents)}/mo</T></View>
+                      <View style={{ paddingHorizontal: 8, height: 24, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.95)", justifyContent: "center" }}><T size={13} weight="black" color={c.ink}>{dollars(sb.price_cents)}/mo</T></View>
                       <View style={{ flex: 1 }} />
-                      {(() => { const l = (lords.data ?? []).find((x) => x.id === sb.landlord_id); const st = l?.reviews ?? []; return st.length ? <View style={{ paddingHorizontal: 7, height: 22, borderRadius: 7, backgroundColor: "rgba(20,14,10,0.6)", flexDirection: "row", alignItems: "center", gap: 3 }}><T size={11} weight="bold" color={cream}>landlord</T><Icon name="star" size={10} color={cream} fill={cream} /><T size={11} weight="bold" color={cream}>{(st.reduce((t, x) => t + x.stars, 0) / st.length).toFixed(1)}</T></View> : null; })()}
+                      {(() => { const l = (lords.data ?? []).find((x) => x.id === sb.landlord_id); const st = l?.reviews ?? []; return st.length ? <View style={{ paddingHorizontal: 7, height: 22, borderRadius: rad.sm, backgroundColor: "rgba(20,14,10,0.6)", flexDirection: "row", alignItems: "center", gap: 3 }}><T size={11} weight="bold" color={cream}>landlord</T><Icon name="star" size={10} color={cream} fill={cream} /><T size={11} weight="bold" color={cream}>{(st.reduce((t, x) => t + x.stars, 0) / st.length).toFixed(1)}</T></View> : null; })()}
                     </Row>
                   </View>
                   <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 9, paddingBottom: 12, gap: 3 }}>
@@ -443,7 +443,7 @@ export default function Campus() {
                         <Avatar name={sv.provider?.full_name ?? "?"} path={sv.provider?.avatar_path} id={sv.provider?.id} size={50} />
                         <View style={{ flex: 1 }}>
                           <T size={14.5} weight="black" asis lines={1}>{short(sv.provider?.full_name)}</T>
-                          {avg ? <Row gap={3}><Icon name="star" size={11} color="#D9A441" fill="#D9A441" /><T size={12} weight="bold" color={c.muted2}>{avg.toFixed(1)}</T></Row> : <T size={12} color={c.muted2}>{sv.category}</T>}
+                          {avg ? <Row gap={3}><Icon name="star" size={11} color={fx.gold} fill={fx.gold} /><T size={12} weight="bold" color={c.muted2}>{avg.toFixed(1)}</T></Row> : <T size={12} color={c.muted2}>{sv.category}</T>}
                         </View>
                       </Row>
                       <T size={13.5} weight="bold" asis lines={2} style={{ lineHeight: 18 }}>{sv.title}</T>
@@ -462,7 +462,7 @@ export default function Campus() {
           </Row></Appear>
           {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
           {rush.length ? (
-            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
+            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
               <View style={{ flexDirection: "row" }}>{greeks.slice(0, 3).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: Math.round(34 * 0.28) + 2, borderWidth: 2, borderColor: c.lav }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={34} square bg={g.color} /></View>)}</View>
               <View style={{ flex: 1 }}>
                 <T size={16} weight="black">rush is on</T>
@@ -478,19 +478,19 @@ export default function Campus() {
       )}
       </Animated.View>
       {showHome ? null : (
-      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: pageX ?? 0 }] }}>
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: pageX ?? 0 }] }}>
       {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
       <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg }}>
       <View style={{ paddingHorizontal: 12, paddingTop: 6, zIndex: 5 }}>
         <Row gap={8}>
-          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
+          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} style={{ width: 36, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
           {/* the title is the switcher: tap it to jump to another category */}
           <Pressable accessibilityRole="button" accessibilityLabel={`${CAT[listSeg].title}, switch category`} onPress={() => setMenu((m) => !m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40 }}>
             <T size={26} weight="display">{CAT[listSeg].title}</T>
             <View style={{ transform: [{ rotate: menu ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
           </Pressable>
           <View style={{ flex: 1 }} />
-          <Pressable onPress={CAT[listSeg].act} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable onPress={CAT[listSeg].act} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name={CAT[listSeg].icon} size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{CAT[listSeg].action}</T>
           </Pressable>
         </Row>
@@ -498,14 +498,14 @@ export default function Campus() {
         {listSeg === "orgs" && (orgCats.length > 1 || hasGroups || greekIds.size) ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
             {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => (
-              <Pressable key={k} onPress={() => setOrgCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.line, backgroundColor: orgCat === k ? c.ink : "transparent" }}>
+              <Pressable key={k} onPress={() => setOrgCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.line, backgroundColor: orgCat === k ? c.ink : "transparent" }}>
                 <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>
               </Pressable>
             ))}
           </ScrollView>
         ) : null}
         {menu ? (
-          <View style={{ position: "absolute", top: 58, left: 56, width: 220, paddingVertical: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.card }}>
+          <View style={{ position: "absolute", top: 58, left: 56, width: 220, paddingVertical: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.card }}>
             {([...SUBS.map((k) => [k, CAT[k].title, CAT[k].sub]), ["/market?kind=sublet", "housing", "sublets and landlords"], ["/services", "services", "tutors, rides and more"]] as [string, string, string][]).map(([k, t, sub]) => (
               <Pressable key={k} onPress={() => { setMenu(false); setHotStart(0); if (k.startsWith("/")) router.push(k as never); else setSeg(k as Seg); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 44, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ flex: 1 }}><T size={15} weight="bold">{t}</T><T size={11.5} color={c.muted2}>{sub}</T></View>
@@ -534,8 +534,8 @@ export default function Campus() {
         renderItem={({ item }) =>
           listSeg === "tasks" ? <TaskCard task={item} /> :
           listSeg === "events" ? (
-            <Pressable onPress={() => router.push(`/event/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card }}>
-              <View style={{ width: 46, height: 50, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
+            <Pressable onPress={() => router.push(`/event/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
+              <View style={{ width: 46, height: 50, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
                 <T size={11} weight="black" color={c.roseInk}>{new Date(item.starts_at).toLocaleString("en", { month: "short" })}</T>
                 <T size={18} weight="display">{new Date(item.starts_at).getDate()}</T>
               </View>
@@ -546,7 +546,7 @@ export default function Campus() {
               <Icon name="chevron" size={14} color={c.muted} />
             </Pressable>
           ) : listSeg === "orgs" ? (
-            <Pressable onPress={() => router.push(`/org/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card }}>
+            <Pressable onPress={() => router.push(`/org/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
               <Avatar name={item.name} path={item.logo_path} id={item.id} size={46} square bg={item.color} />
               <View style={{ flex: 1 }}>
                 <T size={15} weight="black" asis lines={1}>{item.name}</T>
@@ -555,7 +555,7 @@ export default function Campus() {
               <Icon name="chevron" size={14} color={c.muted} />
             </Pressable>
           ) : (
-            <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card }}>
+            <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
               <Avatar name={item.full_name} path={item.avatar_path} id={item.id} size={44} />
               <View style={{ flex: 1 }}>
                 <T size={15} weight="black" asis>{item.full_name}</T>
@@ -580,7 +580,7 @@ export default function Campus() {
 /** Pages through a few photo cards inside a tile. The last page is an arrow to the full list. */
 function SwipeTile({ list, empty, height, head, wash, onOpen }: { list: { id: string; title: string; sub?: string; photo: string | null; wash: number; n?: number }[]; empty: string; height: number; head: (i: number) => React.ReactNode; wash: [string, string, string][]; onOpen: (i: number) => void }) {
   const c = useColors();
-  const cream = "#fffdf6";
+  const cream = fx.cream;
   const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
     <Pager n={list.length} height={height} bg={c.map} label={list[0]?.title ?? empty} onOpen={onOpen} head={head} page={(k) => { const h = list[k]; return (
@@ -589,9 +589,9 @@ function SwipeTile({ list, empty, height, head, wash, onOpen }: { list: { id: st
         {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
         <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0, 0.2, 0.55, 1]} style={FILL} />
         {h?.n ? (
-          <View style={{ position: "absolute", left: 9, top: 40, width: 40, height: 40, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.94)", alignItems: "center", justifyContent: "center" }}>
+          <View style={{ position: "absolute", left: 9, top: 40, width: 40, height: 40, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)", alignItems: "center", justifyContent: "center" }}>
             <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={c.rose} stroke={2.6} /></View>
-            <T size={14} weight="black" color="#4E4440" style={{ lineHeight: 15 }}>{h.n}</T>
+            <T size={14} weight="black" color={fx.ink} style={{ lineHeight: 15 }}>{h.n}</T>
           </View>
         ) : null}
         <View style={{ position: "absolute", left: 11, right: 11, bottom: 11, gap: 4 }}>
@@ -616,7 +616,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tip = x.interpolate({ inputRange: [lastX, lastX + PULL - 1, lastX + PULL], outputRange: [0, 0, 1], extrapolate: "clamp" });
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 10, overflow: "hidden" }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: rad.sm, overflow: "hidden" }}>
       {w ? (
         <Animated.ScrollView horizontal snapToOffsets={Array.from({ length: Math.max(1, count) }, (_, k) => k * (w + GAP))} snapToEnd={false} decelerationRate="fast" disableIntervalMomentum showsHorizontalScrollIndicator={false} nestedScrollEnabled
           scrollEventThrottle={16}
@@ -631,7 +631,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
           {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
             <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
-              style={({ pressed }) => [{ width: w, height, borderRadius: 10, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.92 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
+              style={({ pressed }) => [{ width: w, height, borderRadius: rad.sm, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.92 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
               {page(k)}
             </Pressable>
           ))}

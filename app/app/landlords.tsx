@@ -7,7 +7,7 @@ import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast,
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 const avg = (l: api.Landlord) => (l.reviews.length ? l.reviews.reduce((a, r) => a + r.stars, 0) / l.reviews.length : 0);
 
@@ -36,12 +36,12 @@ export default function Landlords() {
       <T size={14} color={c.muted2}>who you rent from matters as much as the place. these are reviews from students at your school.</T>
       <View style={SEARCH_BOX}>
         <Icon name="search" size={18} color={c.muted2} />
-        <TextInput accessibilityLabel="Search landlords or addresses" value={q} onChangeText={setQ} placeholder="search landlords or buildings" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search landlords or addresses" value={q} onChangeText={setQ} placeholder="search landlords or buildings" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
       </View>
       {list.isLoading ? <Loading /> : !rows.length ? <Empty title={q ? "nobody by that name yet" : "no landlords yet"} sub="add the one you rent from and leave the first review" /> : rows.map((l) => (
-        <Pressable key={l.id} onPress={() => { setStars(0); setBody(""); setOpen(l); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
-          <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c.tan, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={20} color={c.ink} /></View>
+        <Pressable key={l.id} onPress={() => { setStars(0); setBody(""); setOpen(l); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+          <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.tan, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={20} color={c.ink} /></View>
           <View style={{ flex: 1 }}>
             <T size={15.5} weight="black" asis lines={1}>{l.name}</T>
             <T size={12.5} color={c.muted2} asis lines={1}>{l.area ?? "near campus"}</T>
@@ -76,7 +76,7 @@ export default function Landlords() {
               </View>
             ))}
             {!reviews.isLoading && !(reviews.data ?? []).length ? <T size={14} color={c.muted2}>no reviews yet · be the first</T> : null}
-            <View style={{ gap: 10, padding: 12, borderRadius: 16, backgroundColor: c.soft }}>
+            <View style={{ gap: 10, padding: 12, borderRadius: rad.lg, backgroundColor: c.soft }}>
               <T size={13} weight="bold">your review</T>
               <Stars n={stars} size={26} onPick={setStars} />
               {stars ? (

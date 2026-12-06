@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Linking, TextInput, View } from "react-native";
 import { Button, Loading, T, useToast } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 type Setup = { id: string; qr: string; secret: string; uri: string };
 
@@ -69,8 +69,8 @@ export function TwoStep({ role }: { role: "admin" | "mod" }) {
           <Button small kind="soft" label="copy the key" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(setup.secret); toast("key copied · paste it into your app"); }} />
         </View>
       ) : null}
-      <View style={{ height: 56, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center", paddingHorizontal: 16 }}>
-        <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" placeholderTextColor={c.ph} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} onSubmitEditing={verify}
+      <View style={{ height: 56, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center", paddingHorizontal: 16 }}>
+        <TextInput maxFontSizeMultiplier={1.3} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" placeholderTextColor={c.ph} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} onSubmitEditing={verify}
           style={{ fontSize: 22, letterSpacing: 6, color: c.ink, fontFamily: fonts.bodyBold ?? fonts.body, textAlign: "center", outlineStyle: "none" } as object} />
       </View>
       <Button label={busy ? "checking…" : setup ? "turn it on" : "continue"} disabled={busy || code.length !== 6} onPress={verify} />

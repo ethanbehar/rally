@@ -13,7 +13,7 @@ import { Icon } from "@/components/Icon";
 import { Loading, Row, Screen, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 export default function ListScreen() {
   return <WentHost><List /></WentHost>;
@@ -90,20 +90,20 @@ function List() {
   };
 
   return (
-    <Screen title="your list" right={<Pressable accessibilityLabel="Your passport" onPress={() => router.push("/passport")} hitSlop={8} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">passport</T></Pressable>}>
+    <Screen title="your list" right={<Pressable accessibilityLabel="Your passport" onPress={() => router.push("/passport")} hitSlop={8} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">passport</T></Pressable>}>
       <T size={13.5} color={c.muted2} style={{ marginTop: -6 }}>things you want to do around here. cross them off as you go. anything with a date lives on your calendar.</T>
       <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1.5, borderColor: text ? c.ink : c.line }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1.5, borderColor: text ? c.ink : c.line }}>
           <Icon name="plus" size={16} color={c.muted2} />
-          <TextInput accessibilityLabel="Add to your list" value={text} onChangeText={(v) => setText(v.slice(0, 60))} onSubmitEditing={() => (matches[0] && matches[0].label.toLowerCase() === text.trim().toLowerCase() ? addMatch(matches[0]) : addOwn())} placeholder="add something · a place, or your own idea" placeholderTextColor={c.ph} returnKeyType="done"
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Add to your list" value={text} onChangeText={(v) => setText(v.slice(0, 60))} onSubmitEditing={() => (matches[0] && matches[0].label.toLowerCase() === text.trim().toLowerCase() ? addMatch(matches[0]) : addOwn())} placeholder="add something · a place, or your own idea" placeholderTextColor={c.ph} returnKeyType="done"
             style={{ flex: 1, minHeight: 46, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
         </View>
         {matches.length ? (
-          <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+          <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
             <T size={11.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 9 }}>on rally already</T>
             {matches.map((m) => (
               <Pressable key={m.kind + (m.id ?? m.place_id)} onPress={() => addMatch(m)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, backgroundColor: pressed ? c.press : "transparent" })}>
-                <View style={{ width: 38, height: 38, borderRadius: 10, overflow: "hidden", backgroundColor: TOWN_FILL }}>{m.image_path ? <Image source={{ uri: coverOf({ image_path: m.image_path })! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+                <View style={{ width: 38, height: 38, borderRadius: rad.sm, overflow: "hidden", backgroundColor: TOWN_FILL }}>{m.image_path ? <Image source={{ uri: coverOf({ image_path: m.image_path })! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                 <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.label}</T><T size={12} color={c.muted2}>{m.kind === "activity" ? "a thing to do" : "a place"}</T></View>
                 <T size={13} weight="black" color={TOWN_INK}>add</T>
               </Pressable>
@@ -115,18 +115,18 @@ function List() {
             ) : null}
           </View>
         ) : text.trim().length >= 2 ? (
-          <Pressable onPress={addOwn} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 13, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add as your own idea</T></Pressable>
+          <Pressable onPress={addOwn} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add as your own idea</T></Pressable>
         ) : null}
       </View>
 
       {stale.slice(0, 2).map((it) => (
-        <View key={"s" + it.id} style={{ padding: 12, borderRadius: 16, backgroundColor: c.warm, gap: 8 }}>
+        <View key={"s" + it.id} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.warm, gap: 8 }}>
           <T size={14.5} weight="bold" asis>still want to {it.kind === "own" ? `"${it.label}"` : it.kind === "place" ? `go to ${it.label}` : it.label}?</T>
           <T size={12.5} color={c.muted2}>it's been on your list a couple of months.</T>
           <Row gap={8}>
-            <Pressable onPress={() => keep(it)} style={{ flex: 1, height: 38, borderRadius: 11, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold" color={c.bg}>yes, keep it</T></Pressable>
-            <Pressable onPress={() => cross(it)} style={{ flex: 1, height: 38, borderRadius: 11, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">did it</T></Pressable>
-            <Pressable onPress={() => drop(it)} style={{ flex: 1, height: 38, borderRadius: 11, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">remove</T></Pressable>
+            <Pressable onPress={() => keep(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold" color={c.bg}>yes, keep it</T></Pressable>
+            <Pressable onPress={() => cross(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">did it</T></Pressable>
+            <Pressable onPress={() => drop(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">remove</T></Pressable>
           </Row>
         </View>
       ))}
@@ -151,7 +151,7 @@ function List() {
           <T size={17} weight="display">ideas from around here</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ideas.data.map((i) => (
-              <Pressable key={i.label} onPress={async () => { try { await api.addBucket(i.label, i.place_id); refresh(); toast("added to your list"); } catch (e) { toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+              <Pressable key={i.label} onPress={async () => { try { await api.addBucket(i.label, i.place_id); refresh(); toast("added to your list"); } catch (e) { toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
                 <T size={13} weight="bold" asis>{i.label}</T><T size={12} weight="bold" color={TOWN_INK}>+</T>
               </Pressable>
             ))}

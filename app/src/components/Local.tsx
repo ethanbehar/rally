@@ -14,7 +14,7 @@ import { ago } from "@/lib/format";
 import { currentSpot } from "@/lib/location";
 import { onCheckIn, onTownPost, openCheckIn } from "@/lib/scope";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { WentHost, coverOf, useWent } from "@/components/Activities";
 
 export const TOWN_INK = "#B26A1F", TOWN_FILL = "#E9B978", TOWN = "#DD9645";
@@ -66,16 +66,16 @@ function PlaceCard({ p, width, onWent }: { p: api.LocalPlace; width?: number; on
   const [adding, setAdding] = useState(false);
   const photo = coverOf(p);
   const [text, setText] = useState("");
-  const chip = { height: 34, paddingHorizontal: 11, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1 } as const;
+  const chip = { height: 34, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1 } as const;
   return (
-    <View style={{ width, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+    <View style={{ width, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
       <View style={{ height: 118, backgroundColor: TOWN_FILL }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
-        {p.cover ? <View style={{ position: "absolute", left: 8, top: 8, height: 20, paddingHorizontal: 7, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}><T size={10.5} weight="bold" color="#fffdf6" asis>photo by {p.cover.by}</T></View> : null}
-        {p.when_text ? <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 9, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}><T size={11.5} weight="bold" color="#4E4440">{p.when_text.split(" · ")[0]}</T></View> : null}
+        {p.cover ? <View style={{ position: "absolute", left: 8, top: 8, height: 20, paddingHorizontal: 7, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}><T size={10.5} weight="bold" color={fx.cream} asis>photo by {p.cover.by}</T></View> : null}
+        {p.when_text ? <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 9, height: 24, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}><T size={11.5} weight="bold" color={fx.ink}>{p.when_text.split(" · ")[0]}</T></View> : null}
         {p.liked || p.been ? (
-          <Pressable accessibilityLabel={p.liked && !p.been ? `Cross ${p.name} off your list` : `Been to ${p.name}`} disabled={!(p.liked && !p.been)} onPress={() => w.went(p)} onLongPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? "#fffdf6" : "rgba(255,253,246,0.92)" })}>
-            <Icon name="check" size={12} color="#4E4440" stroke={2.6} /><T size={12} weight="bold" color="#4E4440">{p.liked && !p.been ? "cross it off" : "been"}</T>
+          <Pressable accessibilityLabel={p.liked && !p.been ? `Cross ${p.name} off your list` : `Been to ${p.name}`} disabled={!(p.liked && !p.been)} onPress={() => w.went(p)} onLongPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? fx.cream : "rgba(255,253,246,0.92)" })}>
+            <Icon name="check" size={12} color={fx.ink} stroke={2.6} /><T size={12} weight="bold" color={fx.ink}>{p.liked && !p.been ? "cross it off" : "been"}</T>
           </Pressable>
         ) : null}
       </View>
@@ -99,10 +99,10 @@ function PlaceCard({ p, width, onWent }: { p: api.LocalPlace; width?: number; on
             </Pressable>
           ))}
           {adding ? (
-            <TextInput autoFocus value={text} onChangeText={setText} maxLength={24} placeholder="what to do here" placeholderTextColor={c.ph} returnKeyType="done"
+            <TextInput maxFontSizeMultiplier={1.3} autoFocus value={text} onChangeText={setText} maxLength={24} placeholder="what to do here" placeholderTextColor={c.ph} returnKeyType="done"
               onBlur={() => { if (!text.trim()) setAdding(false); }}
               onSubmitEditing={async () => { const l = text.trim(); setAdding(false); setText(""); if (l.length < 2) return; try { await api.addAct(p.id, l); act.refresh(); } catch (e) { toast(friendlyError(e)); } }}
-              style={{ height: 34, minWidth: 130, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: TOWN, fontFamily: fonts.body, fontSize: 14, color: c.ink }} />
+              style={{ height: 34, minWidth: 130, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: TOWN, fontFamily: fonts.body, fontSize: 14, color: c.ink }} />
           ) : p.acts.length < 8 ? (
             <Pressable accessibilityLabel="Add something to do here" onPress={() => setAdding(true)} style={[chip, { borderStyle: "dashed", borderColor: c.line }]}><T size={13} weight="semi" color={c.muted2}>+ add</T></Pressable>
           ) : null}
@@ -134,7 +134,7 @@ export function CheckInSheet({ place, onClose }: { place: api.LocalPlace | null;
       toast(`stamped · ${place.name} is on your passport`); onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 14, borderRadius: 11, justifyContent: "center" as const, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" });
+  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center" as const, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" });
   return (
     <Sheet open onClose={onClose}>
       <View><T size={13} weight="bold" color={TOWN_INK}>you went to</T><T size={24} weight="display" asis>{place.name}</T></View>
@@ -151,7 +151,7 @@ export function CheckInSheet({ place, onClose }: { place: api.LocalPlace | null;
           </View>
         </>
       ) : null}
-      <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: photo ? 160 : 56, borderRadius: 14, borderWidth: 1, borderStyle: photo ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+      <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: photo ? 160 : 56, borderRadius: rad.md, borderWidth: 1, borderStyle: photo ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <T size={14} weight="bold" color={c.muted2}>add a photo</T>}
       </Pressable>
       <Field value={cap} onChangeText={setCap} placeholder="a note for your passport · optional" maxLength={200} />
@@ -183,8 +183,8 @@ export function TownPostHost() {
     <>
       <Sheet open={step === "menu"} onClose={() => setStep(null)} title={`post to ${town.toLowerCase()}`} sub={`seen by students who follow ${town.toLowerCase()}`}>
         {rows.map(([title, sub, icon, tint, go], i) => (
-          <Bounce key={title} onPress={go} style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 18, borderWidth: i ? 1 : 1.5, borderColor: i ? c.div : c.ink, backgroundColor: c.card }}>
-            <View style={{ width: i ? 42 : 52, height: i ? 42 : 52, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: tint }}><Icon name={icon} size={i ? 18 : 22} color="#4E4440" /></View>
+          <Bounce key={title} onPress={go} style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: rad.lg, borderWidth: i ? 1 : 1.5, borderColor: i ? c.div : c.ink, backgroundColor: c.card }}>
+            <View style={{ width: i ? 42 : 52, height: i ? 42 : 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: tint }}><Icon name={icon} size={i ? 18 : 22} color={fx.ink} /></View>
             <View style={{ flex: 1 }}><T size={i ? 15.5 : 18} weight="display">{title}</T><T size={13} color={c.muted2}>{sub}</T></View>
             {i ? null : <Icon name="chevron" size={15} color={c.ink} />}
           </Bounce>
@@ -194,7 +194,7 @@ export function TownPostHost() {
         <Field value={find} onChangeText={setFind} placeholder="search places" autoCapitalize="words" />
         {hits.map((p, i) => (
           <Pressable key={p.id} onPress={() => { setStep(null); setWent(p); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
-            <View style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", backgroundColor: TOWN_FILL }}>{pic(p.image_path) ? <Image source={{ uri: pic(p.image_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+            <View style={{ width: 44, height: 44, borderRadius: rad.sm, overflow: "hidden", backgroundColor: TOWN_FILL }}>{pic(p.image_path) ? <Image source={{ uri: pic(p.image_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{p.name}</T><T size={12.5} color={c.muted2} asis lines={1}>{[p.kind, p.area].filter(Boolean).join(" · ")}</T></View>
           </Pressable>
         ))}
@@ -205,7 +205,7 @@ export function TownPostHost() {
       <Sheet open={step === "place"} onClose={() => setStep(null)} title="add a place" sub="it shows up for everyone right away. mods can hide anything that isn't real.">
         <Field value={name} onChangeText={setName} placeholder="its name" maxLength={60} autoCapitalize="words" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {(["food", "coffee", "outdoors", "fitness", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center", backgroundColor: cat === k ? c.ink : "transparent", borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
+          {(["food", "coffee", "outdoors", "fitness", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: cat === k ? c.ink : "transparent", borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
         </View>
         <Button label="add it" disabled={name.trim().length < 2} onPress={async () => { try { await api.addPlace(name.trim(), cat); qc.invalidateQueries({ queryKey: ["localPlaces"] }); qc.invalidateQueries({ queryKey: ["places"] }); setStep(null); toast("added · thanks"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
@@ -228,11 +228,11 @@ export function TownFeed() {
   const n = Math.max(regulars.length, posts.length);
   const rows: ({ t: "place"; p: api.LocalPlace } | { t: "visit"; v: (typeof posts)[number] })[] = [];
   for (let i = 0; i < n; i++) { if (regulars[i]) rows.push({ t: "place", p: regulars[i] }); if (posts[i]) rows.push({ t: "visit", v: posts[i] }); }
-  const card = { borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" } as const;
+  const card = { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" } as const;
   return (
     <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, gap: 10, paddingBottom: 130 }}>
       <Bounce onPress={() => openCheckIn()} style={{ ...card, flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: TOWN_FILL }}><Icon name="camera" size={19} color="#4E4440" /></View>
+        <View style={{ width: 44, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: TOWN_FILL }}><Icon name="camera" size={19} color={fx.ink} /></View>
         <View style={{ flex: 1 }}><T size={15} weight="bold">been somewhere in {town.toLowerCase()}?</T><T size={12.5} color={c.muted2}>post a visit · it helps people find good spots</T></View>
         <T size={13.5} weight="bold" color={TOWN_INK}>post</T>
       </Bounce>
@@ -240,7 +240,7 @@ export function TownFeed() {
         <View key={"p" + r.p.id} style={card}>
           <View style={{ height: 190, backgroundColor: TOWN_FILL }}>
             {pic(r.p.image_path) ? <Image source={{ uri: pic(r.p.image_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}
-            <View style={{ position: "absolute", left: 10, top: 10, height: 26, paddingHorizontal: 9, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,253,246,0.92)" }}><Icon d={CATS[8][2]} size={12} color="#4E4440" /><T size={12} weight="bold" color="#4E4440">{/every/.test(r.p.when_text ?? "") ? "weekly" : "monthly"}</T></View>
+            <View style={{ position: "absolute", left: 10, top: 10, height: 26, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,253,246,0.92)" }}><Icon d={CATS[8][2]} size={12} color={fx.ink} /><T size={12} weight="bold" color={fx.ink}>{/every/.test(r.p.when_text ?? "") ? "weekly" : "monthly"}</T></View>
           </View>
           <Row gap={10} style={{ padding: 12, alignItems: "flex-end" }}>
             <View style={{ flex: 1, gap: 2 }}>
@@ -249,7 +249,7 @@ export function TownFeed() {
               <T size={13.5} color={c.muted2} asis lines={2}>{r.p.blurb}</T>
               {r.p.likes ? <T size={12.5} color={c.muted}>{r.p.likes} saved</T> : null}
             </View>
-            <Pressable onPress={() => act.save(r.p)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 16, borderRadius: 11, justifyContent: "center", borderWidth: 1, borderColor: r.p.liked ? TOWN : c.line, backgroundColor: r.p.liked ? "rgba(221,150,69,0.14)" : pressed ? c.press : "transparent" })}><T size={14} weight="bold" color={r.p.liked ? TOWN_INK : c.ink}>{r.p.liked ? "saved" : "save"}</T></Pressable>
+            <Pressable onPress={() => act.save(r.p)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", borderWidth: 1, borderColor: r.p.liked ? TOWN : c.line, backgroundColor: r.p.liked ? "rgba(221,150,69,0.14)" : pressed ? c.press : "transparent" })}><T size={14} weight="bold" color={r.p.liked ? TOWN_INK : c.ink}>{r.p.liked ? "saved" : "save"}</T></Pressable>
           </Row>
         </View>
       ) : (
@@ -262,11 +262,11 @@ export function TownFeed() {
             </Pressable>
           </Row>
           <Row gap={6} style={{ flexWrap: "wrap" }}>
-            <Pressable onPress={() => { const p = (places.data ?? []).find((x) => x.id === r.v.place_id); if (p) setWent(p); }} style={{ height: 32, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="pin" size={13} color={c.ink} /><T size={13.5} weight="bold" asis>{r.v.place}</T></Pressable>
-            {r.v.activity ? <View style={{ height: 32, paddingHorizontal: 10, borderRadius: 10, justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="semi" asis>{r.v.activity}</T></View> : null}
+            <Pressable onPress={() => { const p = (places.data ?? []).find((x) => x.id === r.v.place_id); if (p) setWent(p); }} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="pin" size={13} color={c.ink} /><T size={13.5} weight="bold" asis>{r.v.place}</T></Pressable>
+            {r.v.activity ? <View style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="semi" asis>{r.v.activity}</T></View> : null}
           </Row>
           {r.v.caption ? <T size={14.5} asis>{r.v.caption}</T> : null}
-          {pic(r.v.image_path) ? <Image source={{ uri: pic(r.v.image_path)! }} style={{ height: 210, borderRadius: 12, backgroundColor: c.soft }} contentFit="cover" /> : null}
+          {pic(r.v.image_path) ? <Image source={{ uri: pic(r.v.image_path)! }} style={{ height: 210, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" /> : null}
         </View>
       ))}
       {!places.isLoading && !rows.length ? <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>nothing here yet. be the first to post a visit.</T> : null}
@@ -291,7 +291,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
   const inCat = (k: string) => all.filter((p) => (k === "weekly" ? !!p.when_text : p.tags.includes(k))).sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0) || (a.rank ?? 999) - (b.rank ?? 999) || score(b) - score(a));
   const found = useMemo(() => all.filter((p) => `${p.name} ${p.kind ?? ""} ${p.blurb ?? ""} ${p.acts.map((a) => a.label).join(" ")}`.toLowerCase().includes(term)), [all, term]);
   const pick = all.find((p) => /every/.test(p.when_text ?? "")) ?? all.find((p) => p.when_text) ?? null;
-  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 13, borderRadius: 11, flexDirection: "row" as const, alignItems: "center" as const, gap: 7, backgroundColor: on ? c.ink : c.card, borderWidth: 1, borderColor: on ? c.ink : c.line });
+  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row" as const, alignItems: "center" as const, gap: 7, backgroundColor: on ? c.ink : c.card, borderWidth: 1, borderColor: on ? c.ink : c.line });
   const order = ["weekly", ...CATS.map((x) => x[0]).filter((k) => k !== "weekly")];
   return (
     <WentHost>
@@ -301,7 +301,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
       <Board />
       <View style={[SEARCH_BOX, { marginHorizontal: 16 }]}>
         <Icon name="search" size={18} color={TOWN_INK} />
-        <TextInput accessibilityLabel="Search places" value={find} onChangeText={setFind} placeholder="search places and things to do" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search places" value={find} onChangeText={setFind} placeholder="search places and things to do" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingHorizontal: 16 }}>
@@ -321,14 +321,14 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
       ) : (
         <>
           {pick ? (
-            <View style={{ marginHorizontal: 16, height: 210, borderRadius: 20, overflow: "hidden", backgroundColor: TOWN_FILL }}>
+            <View style={{ marginHorizontal: 16, height: 210, borderRadius: rad.xl, overflow: "hidden", backgroundColor: TOWN_FILL }}>
               {pic(pick.image_path) ? <Image source={{ uri: pic(pick.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
               <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,24,12,0.34)" }} />
-              <T size={24} color="#fffdf6" style={{ position: "absolute", left: 14, top: 10, fontFamily: "Caveat_700Bold", transform: [{ rotate: "-3deg" }] }}>this week in {town.toLowerCase()}</T>
-              <View style={{ position: "absolute", right: 12, top: 12, height: 26, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.3)" }}><T size={12} weight="bold" color="#fffdf6">{pick.when_text}</T></View>
+              <T size={24} color={fx.cream} style={{ position: "absolute", left: 14, top: 10, fontFamily: "Caveat_700Bold", transform: [{ rotate: "-3deg" }] }}>this week in {town.toLowerCase()}</T>
+              <View style={{ position: "absolute", right: 12, top: 12, height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.3)" }}><T size={12} weight="bold" color={fx.cream}>{pick.when_text}</T></View>
               <Row gap={10} style={{ position: "absolute", left: 14, right: 12, bottom: 12, alignItems: "flex-end" }}>
-                <View style={{ flex: 1 }}><T size={24} weight="display" color="#fffdf6" asis style={{ lineHeight: 27 }}>{pick.name}</T><T size={13} color="rgba(255,253,246,0.9)" asis lines={2}>{pick.blurb}</T></View>
-                <Pressable onPress={() => act.save(pick)} style={{ height: 38, paddingHorizontal: 16, borderRadius: 11, justifyContent: "center", backgroundColor: "#fffdf6" }}><T size={14} weight="bold" color="#4E4440">{pick.liked ? "saved" : "save"}</T></Pressable>
+                <View style={{ flex: 1 }}><T size={24} weight="display" color={fx.cream} asis style={{ lineHeight: 27 }}>{pick.name}</T><T size={13} color="rgba(255,253,246,0.9)" asis lines={2}>{pick.blurb}</T></View>
+                <Pressable onPress={() => act.save(pick)} style={{ height: 38, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", backgroundColor: fx.cream }}><T size={14} weight="bold" color={fx.ink}>{pick.liked ? "saved" : "save"}</T></Pressable>
               </Row>
             </View>
           ) : null}
@@ -363,7 +363,7 @@ export function PassportStrip() {
   const pp = q.data;
   const stamps = (pp?.been ?? []).slice(0, 6);
   return (
-    <Pressable accessibilityLabel="Open your passport" onPress={() => router.push("/passport")} style={({ pressed }) => ({ marginHorizontal: 16, padding: 14, borderRadius: 20, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 10 })}>
+    <Pressable accessibilityLabel="Open your passport" onPress={() => router.push("/passport")} style={({ pressed }) => ({ marginHorizontal: 16, padding: 14, borderRadius: rad.xl, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 10 })}>
       <Row gap={10}>
         <View style={{ flex: 1 }}>
           <T size={22} weight="display">your passport</T>

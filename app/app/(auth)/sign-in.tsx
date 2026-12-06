@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Field, Screen, Sheet, T, useToast, Row, BANNERS, Logo } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, supabase } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { router } from "expo-router";
 import { Icon } from "@/components/Icon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -44,7 +44,7 @@ export default function SignIn() {
   const insets = useSafeAreaInsets();
   const shadow = { textShadowColor: "rgba(60,40,30,0.35)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
   // the frosted box the app's search bars use
-  const glass = { height: 50, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#140e0a", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 2 } } as const;
+  const glass = { height: 50, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadowDeep, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 2 } } as const;
   const link = useLocalSearchParams<{ email?: string; code?: string; prefill?: string }>();
   // arriving from "get rally" with the email already typed and checked: send the code straight away, rather than
   // asking for the same email a second time (the review address signs in with a password, so it just fills in)
@@ -123,13 +123,13 @@ export default function SignIn() {
             <Row gap={10}>
               <Logo height={42} />
               <View>
-                <T size={30} weight="display" color="#fffdf6" style={shadow}>rally</T>
+                <T size={30} weight="display" color={fx.cream} style={shadow}>rally</T>
                 <T size={12.5} color="rgba(255,253,246,0.9)" style={shadow}>your campus, all in one place</T>
               </View>
             </Row>
           </View>
         </View>
-        <View style={{ flex: 1, marginTop: -64, width: "100%", maxWidth: 520, alignSelf: "center", backgroundColor: c.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 24, paddingBottom: 32 + insets.bottom, gap: 14, shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
+        <View style={{ flex: 1, marginTop: -64, width: "100%", maxWidth: 520, alignSelf: "center", backgroundColor: c.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 24, paddingBottom: 32 + insets.bottom, gap: 14, shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
           {!sent || review ? (
             <>
               <View style={{ gap: 4 }}>
@@ -138,13 +138,13 @@ export default function SignIn() {
               </View>
               <View style={glass}>
                 <Icon name="chat" size={17} color={c.muted2} />
-                <TextInput value={email} onChangeText={setEmail} placeholder="you@school.edu" placeholderTextColor={c.ph} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" onSubmitEditing={() => (review ? undefined : send())} returnKeyType="go" style={{ flex: 1, minWidth: 0, height: 50, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                <TextInput maxFontSizeMultiplier={1.3} value={email} onChangeText={setEmail} placeholder="you@school.edu" placeholderTextColor={c.ph} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" onSubmitEditing={() => (review ? undefined : send())} returnKeyType="go" style={{ flex: 1, minWidth: 0, height: 50, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
               </View>
               {review ? (
                 <>
                   <View style={glass}>
                     <Icon name="lock" size={16} color={c.muted2} />
-                    <TextInput value={pass} onChangeText={setPass} placeholder="password" placeholderTextColor={c.ph} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={passIn} style={{ flex: 1, minWidth: 0, height: 50, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                    <TextInput maxFontSizeMultiplier={1.3} value={pass} onChangeText={setPass} placeholder="password" placeholderTextColor={c.ph} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={passIn} style={{ flex: 1, minWidth: 0, height: 50, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
                   </View>
                   <Button label="sign in" onPress={passIn} loading={busy} />
                 </>
@@ -154,8 +154,8 @@ export default function SignIn() {
                 <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => openOutside("/terms")}>terms</T> and{" "}
                 <T size={12} weight="bold" color={c.muted2} style={{ textDecorationLine: "underline" }} onPress={() => openOutside("/privacy")}>privacy policy</T>.
               </T>
-              <Pressable accessibilityRole="link" onPress={() => router.push("/visit")} style={({ pressed }) => ({ marginTop: 6, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-                <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.blue }}><Icon name="compass" size={17} color={c.ink} /></View>
+              <Pressable accessibilityRole="link" onPress={() => router.push("/visit")} style={({ pressed }) => ({ marginTop: 6, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+                <View style={{ width: 38, height: 38, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.blue }}><Icon name="compass" size={17} color={c.ink} /></View>
                 <View style={{ flex: 1 }}><T size={14.5} weight="bold">not a student?</T><T size={12.5} color={c.muted2}>visiting, admitted or a parent: see what's on, no account needed</T></View>
                 <Icon name="chevron" size={14} color={c.muted2} />
               </Pressable>
@@ -173,13 +173,13 @@ export default function SignIn() {
                   {[0, 1, 2, 3, 4, 5].map((k) => {
                     const here = codeFocus && k === Math.min(code.length, 5);
                     return (
-                      <View key={k} style={{ flex: 1, height: 60, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: here ? 2 : 1, borderColor: here ? c.ink : code[k] ? c.muted : c.line }}>
+                      <View key={k} style={{ flex: 1, height: 60, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: here ? 2 : 1, borderColor: here ? c.ink : code[k] ? c.muted : c.line }}>
                         <T size={26} weight="display">{code[k] ?? ""}</T>
                       </View>
                     );
                   })}
                 </View>
-                <TextInput
+                <TextInput maxFontSizeMultiplier={1.3}
                   ref={codeBox}
                   accessibilityLabel="6-digit code"
                   value={code}
@@ -205,7 +205,7 @@ export default function SignIn() {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
                   {TOUR.map(([img, title]) => (
                     <View key={img} style={{ width: 150, gap: 6 }}>
-                      <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 3, borderColor: c.ink, backgroundColor: c.soft }}>
+                      <View style={{ borderRadius: rad.lg, overflow: "hidden", borderWidth: 3, borderColor: c.ink, backgroundColor: c.soft }}>
                         <Image source={{ uri: `/tour/${img}.jpg` }} style={{ width: "100%", aspectRatio: 0.5 }} contentFit="cover" />
                       </View>
                       <T size={12.5} weight="bold">{title}</T>

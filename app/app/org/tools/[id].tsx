@@ -14,7 +14,7 @@ import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const url = (u: string) => { const t = u.trim(); return !t ? "" : /^https?:\/\//i.test(t) ? t : "https://" + t; };
 
@@ -54,7 +54,7 @@ export default function OrgTools() {
   useEffect(() => { if (o) { setTagline(o.tagline ?? ""); setAbout(o.about ?? ""); setPage((o.page ?? {}) as api.OrgPage); } }, [o?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!o || !me.data) return <Screen title=""><Loading /></Screen>;
   const mine = ((q.data?.members ?? []) as any[]).find((m) => m.user.id === me.data!.id);
-  if (!mine || mine.role === "member") return <Screen title="org tools"><Empty title="officers only" sub="ask an officer to give you a role" /></Screen>;
+  if (!mine || mine.role === "member") return <Screen title="org tools"><Empty quiet title="officers only" sub="ask an officer to give you a role" /></Screen>;
   const photo = async (folder: string) => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
     return r.canceled ? null : uploadImage("media", r.assets[0].uri, folder);
@@ -69,16 +69,16 @@ export default function OrgTools() {
   const label = { marginTop: 6 } as const;
   return (
     <Screen title={o.name}>
-      <Pressable onPress={() => router.push(`/org/news/${id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+      <Pressable onPress={() => router.push(`/org/news/${id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
         <View style={{ flex: 1 }}><T size={15} weight="bold">campus news</T><T size={12.5} color={c.muted2}>{(q.data as any)?.news_cat || (q.data as any)?.kind === "official" ? "post news to the whole campus" : "ask to post news to the whole campus"}</T></View>
         <Icon name="chevron" size={15} color={c.muted2} />
       </Pressable>
       <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"], ["channels", "channels"], ["insights", "insights"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
       {tab === "page" ? (
         <>
-          <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+          <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
             <OrgBanner org={o} banner={page.banner_path} />
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "rgba(255,253,246,0.9)" }}><Icon name="camera" size={15} color="#4E4440" /><T size={13} weight="bold" color="#4E4440">{page.banner_path ? "change banner" : "add a banner"}</T></View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)" }}><Icon name="camera" size={15} color={fx.ink} /><T size={13} weight="bold" color={fx.ink}>{page.banner_path ? "change banner" : "add a banner"}</T></View>
           </Pressable>
           {/* without its own banner the page uses the logo (and follows it when the logo changes) */}
           <Row style={{ marginTop: -4, paddingHorizontal: 4, justifyContent: "space-between" }}>
@@ -98,7 +98,7 @@ export default function OrgTools() {
           <Field value={page.instagram ?? ""} onChangeText={(v) => setPage({ ...page, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourclub" />
           <T size={13} weight="black" color={c.muted2} style={label}>links</T>
           {links.map((l, i) => (
-            <Row key={l.url + i} gap={6} style={{ padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <Row key={l.url + i} gap={6} style={{ padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
               <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.label}</T><T size={12} color={c.muted2} asis lines={1}>{l.url}</T></View>
               <Pressable accessibilityLabel="Move up" hitSlop={8} onPress={() => move(i, -1)} style={{ transform: [{ rotate: "-90deg" }], opacity: i ? 1 : 0.3 }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
               <Pressable accessibilityLabel="Move down" hitSlop={8} onPress={() => move(i, 1)} style={{ transform: [{ rotate: "90deg" }], opacity: i < links.length - 1 ? 1 : 0.3 }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
@@ -109,7 +109,7 @@ export default function OrgTools() {
             <Row gap={6}>
               <View style={{ flex: 1 }}><Field value={link.label} onChangeText={(v) => setLink({ ...link, label: v })} maxLength={30} placeholder="label" /></View>
               <View style={{ flex: 1.4 }}><Field value={link.url} onChangeText={(v) => setLink({ ...link, url: v })} autoCapitalize="none" placeholder="link" /></View>
-              <Pressable accessibilityLabel="Add link" disabled={!link.label.trim() || !link.url.trim()} onPress={() => { setPage({ ...page, links: [...links, { label: link.label.trim(), url: url(link.url) }] }); setLink({ label: "", url: "" }); }} style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: !link.label.trim() || !link.url.trim() ? 0.35 : 1 }}><Icon name="plus" size={18} color={c.bg} /></Pressable>
+              <Pressable accessibilityLabel="Add link" disabled={!link.label.trim() || !link.url.trim()} onPress={() => { setPage({ ...page, links: [...links, { label: link.label.trim(), url: url(link.url) }] }); setLink({ label: "", url: "" }); }} style={{ width: 46, height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: !link.label.trim() || !link.url.trim() ? 0.35 : 1 }}><Icon name="plus" size={18} color={c.bg} /></Pressable>
             </Row>
           ) : null}
           <T size={13} weight="black" color={c.muted2} style={label}>video</T>
@@ -131,19 +131,19 @@ export default function OrgTools() {
           <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {gallery.map((g) => (
-              <Pressable key={g} accessibilityLabel="Remove photo" onLongPress={() => setPage({ ...page, gallery: gallery.filter((x) => x !== g) })} style={{ width: "31%", aspectRatio: 1, borderRadius: 12, overflow: "hidden", backgroundColor: c.soft }}><Image source={{ uri: publicUrl("media", g)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>
+              <Pressable key={g} accessibilityLabel="Remove photo" onLongPress={() => setPage({ ...page, gallery: gallery.filter((x) => x !== g) })} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}><Image source={{ uri: publicUrl("media", g)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>
             ))}
-            {gallery.length < 9 ? <Pressable accessibilityLabel="Add gallery photo" onPress={async () => { try { const p = await photo("org-gallery"); if (p) setPage({ ...page, gallery: [...gallery, p] }); } catch (e) { toast(friendlyError(e)); } }} style={{ width: "31%", aspectRatio: 1, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.muted2} /></Pressable> : null}
+            {gallery.length < 9 ? <Pressable accessibilityLabel="Add gallery photo" onPress={async () => { try { const p = await photo("org-gallery"); if (p) setPage({ ...page, gallery: [...gallery, p] }); } catch (e) { toast(friendlyError(e)); } }} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.muted2} /></Pressable> : null}
           </View>
           {gallery.length ? <T size={12} color={c.muted2}>hold a photo to remove it</T> : null}
           <Button label="save page" loading={busy} onPress={() => save({ ...page, cta_url: url(page.cta_url ?? ""), video_url: url(page.video_url ?? ""), instagram: igHandle(page.instagram) ?? undefined })} />
         </>
       ) : tab === "inbox" ? (
-        inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty title="nothing in the inbox" sub="questions students send from your page land here" /> : (inbox.data ?? []).map((m) => (
-          <View key={m.id} style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
+        inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty quiet title="nothing in the inbox" sub="questions students send from your page land here" /> : (inbox.data ?? []).map((m) => (
+          <View key={m.id} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
             <Row gap={8}><Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} id={m.sender?.id} size={28} /><T size={13.5} weight="bold" asis style={{ flex: 1 }}>{m.sender?.full_name}</T><T size={11.5} color={c.faint}>{ago(m.created_at)}</T></Row>
             <T size={15} asis>{m.body}</T>
-            {m.reply ? <View style={{ padding: 11, borderRadius: 14, borderTopRightRadius: 5, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>{o.name} replied</T><T size={14.5} asis>{m.reply}</T></View>
+            {m.reply ? <View style={{ padding: 11, borderRadius: rad.md, borderTopRightRadius: 5, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>{o.name} replied</T><T size={14.5} asis>{m.reply}</T></View>
               : <Button small label={`reply as ${o.name}`} onPress={() => { setReply(""); setPick(m); }} />}
           </View>
         ))
@@ -151,7 +151,7 @@ export default function OrgTools() {
         <>
           <T size={14} color={c.muted2}>channels are the rooms in your org's chat. everyone in the org is in each one unless it's officers only.</T>
           {(chans.data ?? []).map((ch) => (
-            <Pressable key={ch.id} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Pressable key={ch.id} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
               <T size={15.5} weight="black" asis style={{ flex: 1 }}># {ch.name}</T>
               {ch.officers_only ? <T size={12} weight="bold" color={c.roseInk}>officers only</T> : null}
               <Icon name="edit" size={15} color={c.muted} />
@@ -160,12 +160,12 @@ export default function OrgTools() {
           <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>add a channel</T>
           <Field value={chName} onChangeText={setChName} maxLength={24} autoCapitalize="none" placeholder="e.g. rides, practice, e-board" />
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: chOfficers }} onPress={() => setChOfficers(!chOfficers)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-            <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: chOfficers ? c.ink : c.line, backgroundColor: chOfficers ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{chOfficers ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 1.5, borderColor: chOfficers ? c.ink : c.line, backgroundColor: chOfficers ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{chOfficers ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
             <T size={14.5} weight="bold">officers only</T>
           </Pressable>
           {/* a threads channel: each topic gets a title and its own replies (rides, gear, questions) */}
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: chForum }} onPress={() => { setChForum(!chForum); setChOfficers(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-            <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: chForum ? c.ink : c.line, backgroundColor: chForum ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{chForum ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 1.5, borderColor: chForum ? c.ink : c.line, backgroundColor: chForum ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{chForum ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
             <View style={{ flex: 1 }}><T size={14.5} weight="bold">threads</T><T size={12} color={c.muted2}>each topic gets a title and its own replies · good for rides, gear, questions</T></View>
           </Pressable>
           <Button label="add channel" disabled={chName.trim().length < 2} onPress={async () => { try { if (chForum) await api.createForumChannel(id, chName); else await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); setChForum(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added · it's in social"); } catch (e) { toast(friendlyError(e)); } }} />
@@ -173,10 +173,10 @@ export default function OrgTools() {
           <T size={13} color={c.muted2}>pick who's in it. give it an end date and it clears itself, for a trip or an event crew.</T>
           <Field value={rmName} onChangeText={setRmName} maxLength={24} autoCapitalize="none" placeholder="room name · e.g. spring-trip" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {((q.data?.members ?? []) as any[]).filter((m) => m.user.id !== me.data!.id).map((m) => { const on = !!rmWho[m.user.id]; return <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRmWho({ ...rmWho, [m.user.id]: !on })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink} asis>{m.user.full_name.split(" ")[0]}</T></Pressable>; })}
+            {((q.data?.members ?? []) as any[]).filter((m) => m.user.id !== me.data!.id).map((m) => { const on = !!rmWho[m.user.id]; return <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRmWho({ ...rmWho, [m.user.id]: !on })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink} asis>{m.user.full_name.split(" ")[0]}</T></Pressable>; })}
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {([[0, "no end date"], [7, "ends in a week"], [30, "ends in a month"]] as const).map(([d, label]) => <Pressable key={d} accessibilityState={{ selected: rmDays === d }} onPress={() => setRmDays(d)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: rmDays === d ? c.ink : "transparent", borderWidth: 1, borderColor: rmDays === d ? c.ink : c.line }}><T size={13} weight="bold" color={rmDays === d ? c.bg : c.ink}>{label}</T></Pressable>)}
+            {([[0, "no end date"], [7, "ends in a week"], [30, "ends in a month"]] as const).map(([d, label]) => <Pressable key={d} accessibilityState={{ selected: rmDays === d }} onPress={() => setRmDays(d)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: rmDays === d ? c.ink : "transparent", borderWidth: 1, borderColor: rmDays === d ? c.ink : c.line }}><T size={13} weight="bold" color={rmDays === d ? c.bg : c.ink}>{label}</T></Pressable>)}
           </View>
           <Button label="make the room" disabled={rmName.trim().length < 2 || !Object.values(rmWho).some(Boolean)} onPress={async () => { try { await api.createOrgRoom(id, rmName, Object.keys(rmWho).filter((k) => rmWho[k]), rmDays ? new Date(Date.now() + rmDays * 864e5).toISOString() : null); setRmName(""); setRmWho({}); setRmDays(0); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("room made · it's in social for the people you picked"); } catch (e) { toast(friendlyError(e)); } }} />
           <Sheet open={!!chPick} onClose={() => setChPick(null)} title={`# ${chPick?.name ?? ""}`}>

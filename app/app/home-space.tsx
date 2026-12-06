@@ -9,7 +9,7 @@ import { HomePicker } from "@/components/HomePicker";
 import { Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase();
 
@@ -45,7 +45,7 @@ export default function HomeSpace() {
     <View style={{ gap: 10 }}>
       <Field value={find} onChangeText={setFind} placeholder="search halls" autoCapitalize="none" />
       {halls.slice(0, find.trim() ? 30 : 40).map((h) => (
-        <Pressable key={h.id} disabled={busy} onPress={() => join(h)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+        <Pressable key={h.id} disabled={busy} onPress={() => join(h)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
           <Icon name="home" size={17} color={c.muted2} />
           <View style={{ flex: 1 }}>
             <T size={15.5} weight="bold" asis>{h.name}</T>
@@ -55,7 +55,7 @@ export default function HomeSpace() {
         </Pressable>
       ))}
       {off && mine?.id !== off.id && (!find.trim() || "off campus".includes(find.trim().toLowerCase())) ? (
-        <Pressable disabled={busy} onPress={() => setAreaFor(off)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? c.warm : c.soft })}>
+        <Pressable disabled={busy} onPress={() => setAreaFor(off)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.warm : c.soft })}>
           <Icon name="pin" size={17} color={c.muted2} />
           <View style={{ flex: 1 }}><T size={15.5} weight="bold">off campus</T><T size={12} color={c.muted2}>pick your neighborhood · {off.people} here</T></View>
           <Icon name="chevron" size={13} color={c.muted} />
@@ -84,7 +84,7 @@ export default function HomeSpace() {
   return (
     <Screen title="where you live">
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={mine.kind === "off" ? "pin" : "home"} size={21} color={c.pinkInk} /></View>
+        <View style={{ width: 46, height: 46, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={mine.kind === "off" ? "pin" : "home"} size={21} color={c.pinkInk} /></View>
         <View style={{ flex: 1 }}>
           <T size={17} weight="black" asis>{mine.kind === "off" ? "off campus" : mine.name}</T>
           <T size={12.5} color={mine.i_am_ra || mine.ra ? c.roseInk : c.muted2} asis>{sub}</T>
@@ -96,7 +96,7 @@ export default function HomeSpace() {
         {mine.channels.map((ch) => {
           const home = mine.kind === "off" && ch.name === mine.area;
           return (
-            <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.soft : "transparent" })}>
+            <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.soft : "transparent" })}>
               <View style={{ width: 18, alignItems: "center" }}><Icon name={ch.ra_only ? "megaphone" : home ? "home" : "chat"} size={16} color={c.muted2} /></View>
               <T size={15.5} weight={ch.unread ? "black" : "regular"} asis={mine.kind === "off" && ch.name !== "general"} style={{ flex: 1 }}>{ch.name}</T>
               {ch.ra_only ? <T size={12} color={c.muted2}>from your ra</T> : home ? <T size={12} color={c.muted2}>your area</T> : null}
@@ -127,7 +127,7 @@ export default function HomeSpace() {
       <AreaSheet home={areaFor} onClose={() => setAreaFor(null)} onPick={(a) => areaFor && join(areaFor, a)} current={mine.kind === "off" ? mine.area : null} />
       <Sheet open={raOpen} onClose={() => setRaOpen(false)} title="verify as the ra" sub={mine.name}>
         <T size={13.5} color={c.muted2}>a screenshot of your ra assignment email or the housing portal works. only rally's team sees it.</T>
-        <Pressable accessibilityLabel="Add a screenshot" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setProof(r.assets[0].uri); }} style={{ height: proof ? 220 : 64, borderRadius: 14, borderWidth: 1, borderStyle: proof ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityLabel="Add a screenshot" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setProof(r.assets[0].uri); }} style={{ height: proof ? 220 : 64, borderRadius: rad.md, borderWidth: 1, borderStyle: proof ? "solid" : "dashed", borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
           {proof ? <Image source={{ uri: proof }} style={{ width: "100%", height: "100%" }} contentFit="contain" /> : <Row gap={8}><Icon name="upload" size={17} color={c.muted2} /><T size={14.5} weight="bold" color={c.muted2}>add a screenshot</T></Row>}
         </Pressable>
         <Button label="send for review" loading={busy} disabled={!proof} onPress={sendRA} />
@@ -141,7 +141,7 @@ function AreaSheet({ home, onClose, onPick, current }: { home: api.HomeRow | nul
   return (
     <Sheet open={!!home} onClose={onClose} title="your neighborhood" sub="it's your home channel. you can read the others too">
       {(home?.areas ?? []).map((a) => (
-        <Pressable key={a} onPress={() => onPick(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.warm : "transparent" })}>
+        <Pressable key={a} onPress={() => onPick(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.warm : "transparent" })}>
           <Icon name="pin" size={16} color={c.muted2} />
           <T size={15.5} weight="bold" asis style={{ flex: 1 }}>{a}</T>
           {current === a ? <Icon name="check" size={16} color={c.roseInk} /> : null}

@@ -6,7 +6,7 @@ import { FlatList, Pressable, TextInput, View } from "react-native";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, Button, Field, Row, Sheet, T, useToast } from "./ui";
 
@@ -32,7 +32,7 @@ export function ForumView({ threadId, openPost, startNew, myId, canModerate }: {
     catch (e) { toast(friendlyError(e)); }
   };
   const row = (p: api.ForumPost, dim?: boolean) => (
-    <Pressable key={p.id} onPress={() => setOpen(p.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent", opacity: dim ? 0.6 : 1 })}>
+    <Pressable key={p.id} onPress={() => setOpen(p.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 12, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent", opacity: dim ? 0.6 : 1 })}>
       <View style={{ marginTop: 2 }}><Icon name="chat" size={18} color={c.muted} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={16} weight="bold" asis lines={2}>{p.title}</T>
@@ -95,9 +95,9 @@ function ForumThread({ post, onClose, myId, canModerate, onChange }: { post: api
   const mine = post?.author?.id === myId;
   return (
     <Sheet open={!!post} onClose={onClose} max="92%" footer={
-      <Row gap={8} style={{ marginHorizontal: 14, minHeight: 52, paddingLeft: 16, paddingRight: 6, borderRadius: 18, backgroundColor: c.soft }}>
-        <TextInput value={draft} onChangeText={setDraft} placeholder="reply to the thread" placeholderTextColor={c.ph} maxLength={2000} multiline style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body, paddingVertical: 12 }} />
-        <Pressable accessibilityLabel="Send reply" disabled={!draft.trim()} onPress={send} style={{ width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ rotate: "-90deg" }] }}><Icon name="arrow" size={17} color={draft.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
+      <Row gap={8} style={{ marginHorizontal: 14, minHeight: 52, paddingLeft: 16, paddingRight: 6, borderRadius: rad.lg, backgroundColor: c.soft }}>
+        <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} placeholder="reply to the thread" placeholderTextColor={c.ph} maxLength={2000} multiline style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body, paddingVertical: 12 }} />
+        <Pressable accessibilityLabel="Send reply" disabled={!draft.trim()} onPress={send} style={{ width: 34, height: 34, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ rotate: "-90deg" }] }}><Icon name="arrow" size={17} color={draft.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
       </Row>
     }>
       {post ? (

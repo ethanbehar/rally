@@ -5,7 +5,7 @@
 import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, fx } from "@/lib/theme";
 
 /** The town communities' colour: a river green. */
 export const TOWN_COLOR = "#4F7A5A";
@@ -35,7 +35,7 @@ export function CommunityBadge({ short, color, size = 38 }: { short: string; col
 export function AdminTag() {
   const c = useColors();
   return (
-    <View accessibilityLabel="Admin view" style={{ height: 20, paddingHorizontal: 8, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.88)", flexShrink: 0, shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
+    <View accessibilityLabel="Admin view" style={{ height: 20, paddingHorizontal: 8, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.88)", flexShrink: 0, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }}>
       <T size={10.5} weight="black" color={c.ink} style={{ lineHeight: 13 }}>admin</T>
     </View>
   );

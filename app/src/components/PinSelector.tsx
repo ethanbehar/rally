@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, View, type LayoutChangeEvent } from "react-native";
 import { PIN_STOPS } from "@/lib/pins";
-import { useColors } from "@/lib/theme";
+import { useColors, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { T } from "./ui";
 
@@ -56,8 +56,8 @@ export function PinSelector({ value, onChange }: { value: Key; onChange: (k: Key
         style={{ height: 56, padding: 4, borderRadius: 28, backgroundColor: c.soft, flexDirection: "row" }}
       >
         {w ? (
-          <Animated.View pointerEvents="none" style={{ position: "absolute", top: 4, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: c[cur.color] as string, alignItems: "center", justifyContent: "center", transform: [{ translateX: x }], shadowColor: "#4E4440", shadowOpacity: 0.22, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, zIndex: 1 }}>
-            <Icon d={cur.icon} size={20} color="#4E4440" stroke={2.1} />
+          <Animated.View pointerEvents="none" style={{ position: "absolute", top: 4, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: c[cur.color] as string, alignItems: "center", justifyContent: "center", transform: [{ translateX: x }], shadowColor: fx.ink, shadowOpacity: 0.22, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, zIndex: 1 }}>
+            <Icon d={cur.icon} size={20} color={fx.ink} stroke={2.1} />
           </Animated.View>
         ) : null}
         {PIN_STOPS.map((s) => (

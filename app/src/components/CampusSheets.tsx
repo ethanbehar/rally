@@ -10,11 +10,11 @@ import { Button, Field, Row, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 import { hoursAlert } from "@/lib/holidays";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
-const WASH: [string, string, string][] = [["#8E9AB8", "#8FA89A", "#B9A083"], ["#9CB7A6", "#A9A58F", "#C79A8F"], ["#A7A0C0", "#93AFB5", "#B9B38A"], ["#B79A8E", "#A3A79B", "#8FB0B5"]];
+const WASH: [string, string, string][] = [[fx.washSlate, fx.washSage, fx.washTan], [fx.washMint, fx.washStone, fx.washClay], [fx.washLav, fx.washMist, fx.washOlive], ["#B79A8E", "#A3A79B", fx.washTeal]];
 export type Fresh = { key: string; tag: string; title: string; go: string; photo?: string | null; sub?: string };
 
 export function FreshSheet({ items, at, onClose }: { items: Fresh[]; at: number | null; onClose: () => void }) {
@@ -28,24 +28,24 @@ export function FreshSheet({ items, at, onClose }: { items: Fresh[]; at: number 
           const go = () => { onClose(); router.push(f.go as never); };
           return (
             <View key={f.key} style={{ width: w, gap: 10 }}>
-              <Pressable onPress={go} style={{ height: 340, borderRadius: 20, overflow: "hidden" }}>
+              <Pressable onPress={go} style={{ height: 340, borderRadius: rad.xl, overflow: "hidden" }}>
                 <LinearGradient colors={WASH[i % WASH.length]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={FILL} />
                 {f.photo ? <Image source={{ uri: f.photo }} style={FILL} contentFit="cover" /> : null}
                 <LinearGradient colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.72)"]} locations={[0.35, 1]} style={FILL} />
                 <View style={{ flex: 1, padding: 14, justifyContent: "space-between" }}>
                   <Row style={{ justifyContent: "space-between" }}>
-                    <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 7, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color="#4E4440">{f.tag}</T></View>
-                    <View style={{ paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: "rgba(30,20,15,0.42)", justifyContent: "center" }}><T size={11} weight="black" color="#fffdf6">{i + 1}/{items.length}</T></View>
+                    <View style={{ paddingHorizontal: 9, height: 24, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color={fx.ink}>{f.tag}</T></View>
+                    <View style={{ paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: "rgba(30,20,15,0.42)", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream}>{i + 1}/{items.length}</T></View>
                   </Row>
                   <View style={{ gap: 2 }}>
-                    <T size={26} weight="display" color="#fffdf6" asis lines={3} style={{ lineHeight: 29 }}>{f.title}</T>
-                    {f.sub ? <T size={13.5} weight="bold" color="#fffdf6" asis lines={1} style={{ opacity: 0.92 }}>{f.sub}</T> : null}
+                    <T size={26} weight="display" color={fx.cream} asis lines={3} style={{ lineHeight: 29 }}>{f.title}</T>
+                    {f.sub ? <T size={13.5} weight="bold" color={fx.cream} asis lines={1} style={{ opacity: 0.92 }}>{f.sub}</T> : null}
                   </View>
                 </View>
               </Pressable>
               <Row gap={8}>
-                <Pressable onPress={go} style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>{f.go.startsWith("/org") ? "see the org" : f.go.startsWith("/event") ? "see the event" : "take a look"}</T></Pressable>
-                <Pressable onPress={() => Share.share({ message: `${f.title} · https://${process.env.EXPO_PUBLIC_DOMAIN}${f.go}` }).catch(() => {})} style={{ flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share</T></Pressable>
+                <Pressable onPress={go} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>{f.go.startsWith("/org") ? "see the org" : f.go.startsWith("/event") ? "see the event" : "take a look"}</T></Pressable>
+                <Pressable onPress={() => Share.share({ message: `${f.title} · https://${process.env.EXPO_PUBLIC_DOMAIN}${f.go}` }).catch(() => {})} style={{ flex: 1, height: 46, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share</T></Pressable>
               </Row>
             </View>
           );
@@ -115,27 +115,27 @@ export function HoursSheet({ open, onClose }: { open: boolean; onClose: () => vo
   const kinds = KINDS.filter((k) => [...places.values()].some((p) => p.kind === k));
   const all = [...places.values()].filter((p) => kind === "all" || p.kind === kind).map((p) => ({ p, s: placeState(p) })).filter((x) => !onlyOpen || x.s.open);
   const openNow = all.filter((x) => x.s.open), shut = all.filter((x) => !x.s.open);
-  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" as const });
+  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" as const });
   const row = ({ p, s }: (typeof all)[number]) => (
     <Pressable key={p.name} onPress={() => setOpenRow(openRow === p.name ? null : p.name)}
       onLongPress={admin.data ? () => Alert.alert("remove these hours?", p.name, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { for (const r of p.rows) await api.removeCampusHours(r.id); qc.invalidateQueries({ queryKey: ["campusHours"] }); } catch (e) { toast(friendlyError(e)); } } }]) : undefined}
       style={{ gap: 8, paddingVertical: 8 }}>
       <Row gap={12}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: s.open ? c.blueTint : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={ICON[p.kind] ?? "pin"} size={18} color={s.open ? c.blueInk : c.muted2} /></View>
+        <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: s.open ? c.blueTint : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={ICON[p.kind] ?? "pin"} size={18} color={s.open ? c.blueInk : c.muted2} /></View>
         <View style={{ flex: 1, opacity: s.open ? 1 : 0.7 }}>
           <T size={15} weight="bold" asis lines={1}>{p.name}</T>
           <T size={12.5} color={c.muted2} asis lines={1}>{[p.building && p.building !== p.name ? p.building : null, p.note].filter(Boolean).join(" · ") || p.kind}</T>
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: s.open ? (s.soon ? "#D9A441" : "#4E9A6B") : c.faint }} />
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: s.open ? (s.soon ? fx.gold : fx.green) : c.faint }} />
             <T size={12.5} weight="bold" color={s.open ? (s.soon ? "#9A6A12" : c.blueInk) : c.muted2}>{s.open ? "open" : "closed"}</T>
           </View>
           <T size={11.5} color={c.muted2}>{s.note}</T>
         </View>
       </Row>
       {openRow === p.name ? (
-        <View style={{ marginLeft: 52, padding: 10, borderRadius: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
+        <View style={{ marginLeft: 52, padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
           {week(p).map((w) => (
             <Row key={w.days}><T size={13} weight={w.today ? "black" : "semi"} style={{ width: 80 }}>{w.days}</T><T size={13} weight={w.today ? "black" : "regular"} color={w.hours === "closed" ? c.muted2 : c.ink}>{w.hours}</T></Row>
           ))}
@@ -147,7 +147,7 @@ export function HoursSheet({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <Sheet open={open} onClose={onClose} title="hours on campus" sub={new Date().toLocaleDateString("en", { weekday: "long" }).toLowerCase() + " · " + (openNow.length ? `${openNow.length} open right now` : "right now")}>
       {alert ? (
-        <View style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.butter }}>
+        <View style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.butter }}>
           <Icon name="bell" size={16} color={c.butterInk} />
           <View style={{ flex: 1, gap: 2 }}>
             <T size={14} weight="black" color={c.butterInk}>{alert.now ? alert.title : `${alert.title} is coming up`} · hours may change</T>
@@ -156,7 +156,7 @@ export function HoursSheet({ open, onClose }: { open: boolean; onClose: () => vo
         </View>
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        <Pressable accessibilityState={{ selected: onlyOpen }} onPress={() => setOnlyOpen(!onlyOpen)} style={[chip(onlyOpen), { flexDirection: "row", alignItems: "center", gap: 5 }]}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#4E9A6B" }} /><T size={13} weight="bold" color={onlyOpen ? c.bg : c.ink}>open now</T></Pressable>
+        <Pressable accessibilityState={{ selected: onlyOpen }} onPress={() => setOnlyOpen(!onlyOpen)} style={[chip(onlyOpen), { flexDirection: "row", alignItems: "center", gap: 5 }]}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fx.green }} /><T size={13} weight="bold" color={onlyOpen ? c.bg : c.ink}>open now</T></Pressable>
         {(["all", ...kinds] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k as never)} style={chip(kind === k)}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{k}</T></Pressable>)}
       </ScrollView>
       {!all.length ? <T size={13.5} color={c.muted2} center style={{ paddingVertical: 22 }}>{q.isLoading ? "loading…" : onlyOpen ? "nothing in this list is open right now" : "no hours have been added yet"}</T> : (
@@ -169,7 +169,7 @@ export function HoursSheet({ open, onClose }: { open: boolean; onClose: () => vo
       )}
       <T size={12} color={c.muted2} center>tap a place for the week. these are typical hours, so check before a long trip</T>
       {admin.data ? adding ? (
-        <View style={{ gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <View style={{ gap: 10, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
           <Field label="place" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder="e.g. Commons Dining Hall" autoCapitalize="words" maxLength={60} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{KINDS.map((k) => <Pressable key={k} onPress={() => setF({ ...f, kind: k })} style={chip(f.kind === k)}><T size={13} weight="bold" color={f.kind === k ? c.bg : c.ink}>{k}</T></Pressable>)}</View>
           <Row gap={8}>

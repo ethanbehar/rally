@@ -11,7 +11,7 @@ import { Button, Empty, Loading, Row, Screen, Segmented, T, useToast } from "@/c
 import { useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 const LENGTHS: [string, number | null][] = [["1 week", 7], ["2 weeks", 14], ["30 days", 30], ["60 days", 60], ["no end", null]];
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : "no end");
@@ -20,7 +20,7 @@ export default function QuestAdmin() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const admin = useIsAdmin();
   if (admin.isLoading) return <Screen title="quests"><Loading /></Screen>;
-  if (!admin.data) return <Screen title="quests"><Empty title="admins only" /></Screen>;
+  if (!admin.data) return <Screen title="quests"><Empty quiet title="admins only" /></Screen>;
   return id ? <Editor id={id === "new" ? null : id} /> : <All />;
 }
 
@@ -31,11 +31,11 @@ function All() {
   return (
     <Screen title="quests">
       <Button icon="plus" label="new quest" onPress={() => router.push("/quest-admin?id=new" as never)} />
-      {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no quests yet" /> : (q.data ?? []).map((x) => {
+      {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty quiet title="no quests yet" /> : (q.data ?? []).map((x) => {
         const over = x.ends_at && new Date(x.ends_at).getTime() < now;
         return (
-          <Pressable key={x.id} onPress={() => router.push(`/quest-admin?id=${x.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 54, height: 54, borderRadius: 12, overflow: "hidden", backgroundColor: c.rose }}>{publicUrl("media", x.cover_path) ? <Image source={{ uri: publicUrl("media", x.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+          <Pressable key={x.id} onPress={() => router.push(`/quest-admin?id=${x.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+            <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.rose }}>{publicUrl("media", x.cover_path) ? <Image source={{ uri: publicUrl("media", x.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
             <View style={{ flex: 1 }}>
               <T size={15.5} weight="black" asis lines={1}>{x.title}</T>
               <T size={12.5} color={x.hidden ? c.roseInk : c.muted2}>{x.hidden ? "draft · only admins see it" : over ? `ended ${day(x.ends_at)}` : `live · ends ${day(x.ends_at)}`}</T>
@@ -69,7 +69,7 @@ function Editor({ id }: { id: string | null }) {
   const byId = new Map((places.data ?? []).map((p) => [p.id, p]));
   const hits = find.trim().length >= 2 ? (places.data ?? []).filter((p) => !stops.includes(p.id) && `${p.name} ${p.kind ?? ""} ${p.tags.join(" ")}`.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 6) : [];
   const move = (i: number, by: number) => setStops((s) => { const n = [...s]; const j = i + by; if (j < 0 || j >= n.length) return s; [n[i], n[j]] = [n[j], n[i]]; return n; });
-  const input = { minHeight: 48, borderRadius: 12, paddingHorizontal: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, fontSize: 16, color: c.ink, fontFamily: fonts.body } as const;
+  const input = { minHeight: 48, borderRadius: rad.md, paddingHorizontal: 12, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, fontSize: 16, color: c.ink, fontFamily: fonts.body } as const;
   // put a stop on the map from its name and address (OpenStreetMap)
   const locate = async (p: api.LocalPlace) => {
     setLocating(p.id);
@@ -104,32 +104,32 @@ function Editor({ id }: { id: string | null }) {
         const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
         if (r.canceled) return;
         try { setF({ ...f, cover_path: await uploadImage("media", r.assets[0].uri, "quests") }); } catch (e) { toast(friendlyError(e)); }
-      }} style={{ height: 150, borderRadius: 16, overflow: "hidden", backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}>
+      }} style={{ height: 150, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}>
         {cover ? <Image source={{ uri: cover }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
-        <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: "rgba(255,253,246,0.9)", flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="camera" size={14} color="#4E4440" /><T size={13} weight="bold" color="#4E4440">{cover ? "change cover" : "add a cover"}</T></View>
+        <View style={{ paddingHorizontal: 12, height: 32, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)", flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="camera" size={14} color={fx.ink} /><T size={13} weight="bold" color={fx.ink}>{cover ? "change cover" : "add a cover"}</T></View>
       </Pressable>
-      <TextInput value={f.title ?? ""} onChangeText={(v) => setF({ ...f, title: v })} maxLength={60} placeholder="title · every pizza in Troy" placeholderTextColor={c.ph} style={input} />
-      <TextInput value={f.blurb ?? ""} onChangeText={(v) => setF({ ...f, blurb: v })} maxLength={240} multiline placeholder="what to do and why it's fun" placeholderTextColor={c.ph} style={[input, { minHeight: 80, paddingTop: 12 }]} />
+      <TextInput maxFontSizeMultiplier={1.3} value={f.title ?? ""} onChangeText={(v) => setF({ ...f, title: v })} maxLength={60} placeholder="title · every pizza in Troy" placeholderTextColor={c.ph} style={input} />
+      <TextInput maxFontSizeMultiplier={1.3} value={f.blurb ?? ""} onChangeText={(v) => setF({ ...f, blurb: v })} maxLength={240} multiline placeholder="what to do and why it's fun" placeholderTextColor={c.ph} style={[input, { minHeight: 80, paddingTop: 12 }]} />
       <T size={13} weight="bold" color={c.muted2}>at each stop, people</T>
       <Segmented options={[["rate", "rate it 1 to 10"], ["visit", "just get there"]]} value={(f.verb ?? "rate") as "rate" | "visit"} onChange={(v) => setF({ ...f, verb: v })} />
       <T size={13} weight="bold" color={c.muted2}>runs for · {f.ends_at ? `ends ${day(f.ends_at)}` : "no end date"}</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {LENGTHS.map(([l, d]) => { const on = d == null ? !f.ends_at : daysOut === d; return (
-          <Pressable key={l} onPress={() => setF({ ...f, ends_at: d == null ? null : new Date(new Date(f.starts_at ?? Date.now()).getTime() + d * 864e5).toISOString() })} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+          <Pressable key={l} onPress={() => setF({ ...f, ends_at: d == null ? null : new Date(new Date(f.starts_at ?? Date.now()).getTime() + d * 864e5).toISOString() })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
             <T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T>
           </Pressable>
         ); })}
       </View>
-      <Pressable accessibilityRole="switch" accessibilityState={{ checked: !f.hidden }} onPress={() => setF({ ...f, hidden: !f.hidden })} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: !f.hidden }} onPress={() => setF({ ...f, hidden: !f.hidden })} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
         <View style={{ flex: 1 }}><T size={15} weight="bold">{f.hidden ? "draft" : "live"}</T><T size={12.5} color={c.muted2}>{f.hidden ? "only admins can see it" : "everyone at your school sees it on campus"}</T></View>
-        <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: !f.hidden ? c.ink : c.line, alignItems: !f.hidden ? "flex-end" : "flex-start" }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#fffdf6" }} /></View>
+        <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: !f.hidden ? c.ink : c.line, alignItems: !f.hidden ? "flex-end" : "flex-start" }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: fx.cream }} /></View>
       </Pressable>
 
       <T size={17} weight="display" style={{ marginTop: 6 }}>stops · {stops.length}</T>
       {stops.map((pid, i) => {
         const p = byId.get(pid);
         return (
-          <View key={pid} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: p && p.lat == null ? c.pink : c.div }}>
+          <View key={pid} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: p && p.lat == null ? c.pink : c.div }}>
             <T size={15} weight="display" color={c.muted2} style={{ width: 20 }}>{i + 1}</T>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={15} weight="bold" asis lines={1}>{p?.name ?? "a place"}</T>
@@ -141,9 +141,9 @@ function Editor({ id }: { id: string | null }) {
           </View>
         );
       })}
-      <TextInput value={find} onChangeText={setFind} placeholder="add a stop · search places" placeholderTextColor={c.ph} style={input} />
+      <TextInput maxFontSizeMultiplier={1.3} value={find} onChangeText={setFind} placeholder="add a stop · search places" placeholderTextColor={c.ph} style={input} />
       {hits.map((p) => (
-        <Pressable key={p.id} onPress={() => { setStops((s) => [...s, p.id]); setFind(""); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 12, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable key={p.id} onPress={() => { setStops((s) => [...s, p.id]); setFind(""); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="plus" size={14} color={c.ink} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{p.name}</T><T size={12} color={c.muted2} asis>{[p.kind, p.area].filter(Boolean).join(" · ")}</T></View>
         </Pressable>
       ))}

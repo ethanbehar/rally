@@ -7,7 +7,7 @@ import { Empty, Loading, Row, Screen, T } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { publicUrl } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** An org's photo albums: one per event, plus the photos the org put on its page. */
 export default function OrgAlbums() {
@@ -38,7 +38,7 @@ export default function OrgAlbums() {
       {gallery.length ? (
         <>
           <Row><T size={15} weight="black" style={{ flex: 1 }}>on the page</T><T size={12} color={c.muted2}>{gallery.length} photos</T></Row>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: 14, overflow: "hidden" }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.md, overflow: "hidden" }}>
             {gallery.map((g) => <Image key={g} source={{ uri: publicUrl("media", g)! }} style={{ width: (W - 32 - 6) / 3, height: (W - 32 - 6) / 3, backgroundColor: c.soft }} contentFit="cover" />)}
           </View>
         </>

@@ -13,9 +13,9 @@ import { useSession } from "@/hooks/session";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
-const cream = "#FFFBF2";
+const cream = fx.creamWarm;
 const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 /** "tonight", "tomorrow", "in 3 days": how close it is, in the words you'd say it. */
 function soon(iso: string): string | null {
@@ -47,7 +47,7 @@ export default function PublicEvent() {
       <Logo height={44} />
       <T size={22} weight="display" center>this event isn't public</T>
       <T size={14.5} color={c.muted2} center>it may be for members only, or it's over. sign in to see what's on at your school.</T>
-      <Pressable accessibilityRole="button" onPress={() => router.push(session ? "/" : "/join")} style={{ marginTop: 6, height: 44, paddingHorizontal: 22, borderRadius: 12, backgroundColor: c.ink, justifyContent: "center" }}><T size={15} weight="bold" color={c.bg}>{session ? "open rally" : "get rally"}</T></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push(session ? "/" : "/join")} style={{ marginTop: 6, height: 44, paddingHorizontal: 22, borderRadius: rad.md, backgroundColor: c.ink, justifyContent: "center" }}><T size={15} weight="bold" color={c.bg}>{session ? "open rally" : "get rally"}</T></Pressable>
     </View>
   );
   const cover = publicUrl("media", e.cover_path);
@@ -71,9 +71,9 @@ export default function PublicEvent() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", paddingBottom: 130 + insets.bottom }}>
         <View style={{ width: "100%", maxWidth: 560 }}>
           {/* the poster */}
-          <View style={{ height: posterH, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: "hidden", backgroundColor: "#8E9AB8" }}>
+          <View style={{ height: posterH, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: "hidden", backgroundColor: fx.washSlate }}>
             {cover ? <Image source={{ uri: cover }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
-              : <LinearGradient colors={["#8E9AB8", "#C9A7B0", "#E8C9A0"]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+              : <LinearGradient colors={[fx.washSlate, "#C9A7B0", "#E8C9A0"]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
             <LinearGradient colors={["rgba(30,20,15,0.5)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.82)"]} locations={[0, 0.24, 0.42, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
             <View style={{ flex: 1, paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 22, justifyContent: "space-between" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -82,15 +82,15 @@ export default function PublicEvent() {
                   <T size={22} weight="display" color={cream}>rally</T>
                 </Pressable>
                 <View style={{ flex: 1 }} />
-                <View style={{ height: 28, paddingHorizontal: 11, borderRadius: 8, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.2)", borderWidth: 1, borderColor: "rgba(255,253,246,0.36)" }}><T size={12.5} weight="bold" color={cream} asis>{e.school}</T></View>
+                <View style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.2)", borderWidth: 1, borderColor: "rgba(255,253,246,0.36)" }}><T size={12.5} weight="bold" color={cream} asis>{e.school}</T></View>
               </View>
               <View style={{ gap: 10 }}>
                 {/* the one handwritten thing on the page */}
-                <Text style={{ alignSelf: "flex-start", fontFamily: "Caveat_700Bold", fontSize: 30, lineHeight: 32, color: "#FFE9A8", transform: [{ rotate: "-4deg" }], textShadowColor: "rgba(20,14,10,0.5)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{near ? `you're invited · ${near}` : "you're invited"}</Text>
+                <Text maxFontSizeMultiplier={1.3} style={{ alignSelf: "flex-start", fontFamily: "Caveat_700Bold", fontSize: 30, lineHeight: 32, color: "#FFE9A8", transform: [{ rotate: "-4deg" }], textShadowColor: "rgba(20,14,10,0.5)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{near ? `you're invited · ${near}` : "you're invited"}</Text>
                 <T size={38} weight="display" color={cream} asis style={{ lineHeight: 41, letterSpacing: 0.2 }}>{e.title}</T>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Avatar name={e.host_name ?? "rally"} path={null} size={26} square />
-                  {logo ? <Image source={{ uri: logo }} style={{ position: "absolute", left: 0, width: 26, height: 26, borderRadius: 7 }} contentFit="cover" /> : null}
+                  {logo ? <Image source={{ uri: logo }} style={{ position: "absolute", left: 0, width: 26, height: 26, borderRadius: rad.sm }} contentFit="cover" /> : null}
                   <T size={14.5} weight="bold" color={cream} asis lines={1} style={{ flexShrink: 1 }}>{e.host_name}</T>
                 </View>
               </View>
@@ -98,7 +98,7 @@ export default function PublicEvent() {
           </View>
 
           {/* the facts, the way a ticket has them */}
-          <View style={{ marginTop: -18, marginHorizontal: 14, borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "stretch", shadowColor: "#28140a", shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
+          <View style={{ marginTop: -18, marginHorizontal: 14, borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "stretch", shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
             <View style={{ width: 78, alignItems: "center", justifyContent: "center", paddingVertical: 14, borderRightWidth: 1.5, borderRightColor: c.line, borderStyle: "dashed" }}>
               <T size={12.5} weight="black" color={c.roseInk}>{MON[start.getMonth()]}</T>
               <T size={32} weight="display" style={{ lineHeight: 34 }}>{start.getDate()}</T>
@@ -112,18 +112,18 @@ export default function PublicEvent() {
 
           <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 12 }}>
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable accessibilityRole="button" onPress={() => setCal(true)} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={15} color={c.ink} /><T size={13.5} weight="bold">add to calendar</T></Pressable>
-              <Pressable accessibilityRole="button" onPress={share} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={14} color={c.ink} /><T size={13.5} weight="bold">send to a friend</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setCal(true)} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={15} color={c.ink} /><T size={13.5} weight="bold">add to calendar</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={share} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={14} color={c.ink} /><T size={13.5} weight="bold">send to a friend</T></Pressable>
             </View>
             {e.description ? (
-              <View style={{ padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 6 }}>
+              <View style={{ padding: 16, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 6 }}>
                 <T size={12.5} weight="black" color={c.muted2}>from {e.host_name}</T>
                 <T size={16} asis style={{ lineHeight: 23 }}>{e.description}</T>
               </View>
             ) : null}
             {/* what rally is, for someone who has never seen it: three plain lines, not a pitch */}
             {session ? null : (
-              <View style={{ padding: 16, borderRadius: 20, backgroundColor: c.pink, gap: 10 }}>
+              <View style={{ padding: 16, borderRadius: rad.xl, backgroundColor: c.pink, gap: 10 }}>
                 <T size={19} weight="display">this is on rally, the app for {String(e.school ?? "your campus").toLowerCase() === "your campus" ? "your campus" : <T size={19} weight="display" asis>{e.school}</T>}</T>
                 {([["cal", "every event on campus, in one feed"], ["social", "see which friends are going before you commit"], ["dollar", "clubs, deals and paid tasks from other students"]] as const).map(([icon, line]) => (
                   <View key={line} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -141,12 +141,12 @@ export default function PublicEvent() {
       {/* the one thing to do, floating like every sheet in the app */}
       <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" }}>
         <View style={{ width: "100%", maxWidth: 560, paddingHorizontal: 10, paddingBottom: Math.max(10, insets.bottom) }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, paddingLeft: 16, borderRadius: 24, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, shadowColor: "#28140a", shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object) : {}) }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, paddingLeft: 16, borderRadius: 24, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object) : {}) }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={15} weight="black" asis lines={1}>{session ? e.title : "say you're going"}</T>
               <T size={12.5} color={c.muted2} lines={1}>{session ? "save it, see who's going" : e.going_count ? `join ${e.going_count} others on rally` : "it takes a minute with your school email"}</T>
             </View>
-            <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: 16, backgroundColor: pressed ? "#3a302c" : c.ink, justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, backgroundColor: pressed ? fx.inkDeep : c.ink, justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
               <T size={15} weight="bold" color={c.bg}>{session ? "open in rally" : "get rally"}</T>
             </Pressable>
           </View>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Button, Field, Row, Sheet, T, useToast } from "./ui";
 import { Icon } from "./Icon";
 
@@ -43,7 +43,7 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
 
   const Line = ({ icon, title, sub }: { icon: string; title: string; sub?: string }) => (
     <Row gap={12} style={{ alignItems: "flex-start" }}>
-      <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon as any} size={16} color={c.ink} /></View>
+      <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon as any} size={16} color={c.ink} /></View>
       <View style={{ flex: 1, gap: 2, paddingTop: sub ? 0 : 7 }}>
         <T size={14.5} weight="bold" asis>{title}</T>
         {sub ? <T size={13} color={c.muted2} asis>{sub}</T> : null}

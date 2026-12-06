@@ -5,6 +5,7 @@ import { createContext, forwardRef, useContext, useEffect, useImperativeHandle, 
 import { createPortal } from "react-dom";
 import { View } from "react-native";
 
+import { fx } from "@/lib/theme";
 type Region = { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number };
 type Ctx = { L?: any; mk?: any; map?: any; still?: boolean; host?: any; at?: any; z?: number } | null;
 const MapCtx = createContext<Ctx>(null);
@@ -219,7 +220,7 @@ export const MapView = forwardRef(function MapView(
   }), [ctx]);
 
   return (
-    <View style={[{ backgroundColor: dark ? "#3f4a5c" : "#e8e4dc", overflow: "hidden" }, style]}>
+    <View style={[{ backgroundColor: dark ? fx.slate : "#e8e4dc", overflow: "hidden" }, style]}>
       <div ref={host} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 }}>
         {ctx?.still && snap ? <img src={snap.url} alt="" draggable={false} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
       </div>
@@ -279,7 +280,7 @@ export function Marker({ coordinate, onPress, children, zIndex }: { coordinate: 
   }, [ctx, coordinate.latitude, coordinate.longitude]);
   return createPortal(
     <div style={{ position: "absolute", transform: "translate(-50%, -50%)", cursor: onPress ? "pointer" : "default", display: "flex" }}>
-      {children ?? <div style={{ width: 18, height: 18, borderRadius: 9, background: "#c8878b", border: "3px solid #fffdf6", boxShadow: "0 2px 6px rgba(40,20,10,.3)" }} />}
+      {children ?? <div style={{ width: 18, height: 18, borderRadius: 9, background: fx.rose, border: "3px solid #fffdf6", boxShadow: "0 2px 6px rgba(40,20,10,.3)" }} />}
     </div>,
     el,
   );

@@ -30,7 +30,7 @@ import { EventPhotos } from "@/components/Albums";
 import { openComments } from "@/components/CommentsSheet";
 import { ago } from "@/lib/format";
 import { maybeAskNotify } from "@/components/NotifyPrompt";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 export default function EventScreen() {
   const c = useColors();
@@ -120,7 +120,7 @@ export default function EventScreen() {
       under={
         <View style={{ height: coverH, backgroundColor: c.blue }}>
           {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
-            : <LinearGradient colors={["#8E9AB8", "#8FA89A", "#B9A083"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+            : <LinearGradient colors={[fx.washSlate, fx.washSage, fx.washTan]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
           <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.55)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 120 }} />
         </View>
       }
@@ -128,19 +128,19 @@ export default function EventScreen() {
         <>
           <Row gap={8} style={{ position: "absolute", top: 24, left: 14, right: 12 }}>
             <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={{ flex: 1 }}>
-              <Row gap={9}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" color="#FFFBF2" asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color="#FFFBF2" /></Row>
+              <Row gap={9}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" color={fx.creamWarm} asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color={fx.creamWarm} /></Row>
             </Pressable>
             {/* sending lives at the bottom of the card; report and the rarer things sit behind the dots */}
-            <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="more" size={18} color="#FFFBF2" stroke={3} /></Pressable>
+            <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="more" size={18} color={fx.creamWarm} stroke={3} /></Pressable>
             <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
           </Row>
-          {e.free_note ? <View style={{ position: "absolute", left: 14, bottom: 14, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
+          {e.free_note ? <View style={{ position: "absolute", left: 14, bottom: 14, paddingHorizontal: 9, paddingVertical: 4, borderRadius: rad.sm, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
         </>
       }>
       {/* opened from the comment button on a card: the conversation comes first */}
       {toComments ? <Comments type="event" id={e.id} /> : null}
       {invite.data && invite.data.status === "unconfirmed" && invite.data.guest_user_id === me.data?.id ? (
-        <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.pink, gap: 10 }}>
+        <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.pink, gap: 10 }}>
           <T size={15} weight="bold" asis>{invite.data.host.full_name.split(" ")[0]} added you as their guest</T>
           <T size={13.5} color={c.pinkInk}>confirm so the organizers know you're really coming</T>
           <Row gap={8}>
@@ -166,19 +166,19 @@ export default function EventScreen() {
           // the price, and paying the way the club takes it (student account, venmo, or cash at the door)
           <Row gap={10} style={{ marginTop: 2 }}>
             <T size={14.5} weight="bold" color={c.money} style={{ flex: 1 }}>${((e.ticket_cents ?? 0) / 100).toFixed((e.ticket_cents ?? 0) % 100 ? 2 : 0)} · tickets{tix.data?.charge ? ` · ${api.payStatusLabel(tix.data.charge.method, tix.data.charge.status, tix.data.acct_label ?? undefined)}` : ""}</T>
-            {e.org_id && tix.data?.methods.length ? <Pressable accessibilityRole="button" onPress={() => setPayOpen(true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 10, justifyContent: "center", backgroundColor: tix.data?.charge ? c.soft : c.ink, opacity: pressed ? 0.85 : 1 })}><T size={13.5} weight="bold" color={tix.data?.charge ? c.ink : c.bg}>{tix.data?.charge ? "details" : "pay"}</T></Pressable> : null}
+            {e.org_id && tix.data?.methods.length ? <Pressable accessibilityRole="button" onPress={() => setPayOpen(true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", backgroundColor: tix.data?.charge ? c.soft : c.ink, opacity: pressed ? 0.85 : 1 })}><T size={13.5} weight="bold" color={tix.data?.charge ? c.ink : c.bg}>{tix.data?.charge ? "details" : "pay"}</T></Pressable> : null}
           </Row>
         ) : null}
         {e.ticket_link ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.ticket_link!)} style={{ textDecorationLine: "underline" }}>get tickets</T> : null}
         {e.signup_form ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.signup_form!)} style={{ textDecorationLine: "underline" }}>open the sign-up form</T> : null}
         {e.highlights?.length || e.perks?.raffle ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-            {(e.highlights ?? []).map((h, i) => <View key={h} style={{ height: 28, paddingHorizontal: 10, borderRadius: 9, justifyContent: "center", backgroundColor: [c.butter, c.blue, c.pink, c.tan][i % 4] }}><T size={13} weight="bold">{h}</T></View>)}
-            {e.perks?.raffle && e.perks.prizes?.length ? <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 9, justifyContent: "center", backgroundColor: c.lav }}><T size={13} weight="bold" asis>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</T></View> : null}
+            {(e.highlights ?? []).map((h, i) => <View key={h} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: [c.butter, c.blue, c.pink, c.tan][i % 4] }}><T size={13} weight="bold">{h}</T></View>)}
+            {e.perks?.raffle && e.perks.prizes?.length ? <View style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.lav }}><T size={13} weight="bold" asis>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</T></View> : null}
           </View>
         ) : null}
         {/* your week: says whether you're free then when it knows your schedule; tap for the week itself */}
-        {ended ? null : <Pressable accessibilityRole="button" onPress={() => router.push("/schedule")} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, height: 30, paddingLeft: 9, paddingRight: 8, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}>
+        {ended ? null : <Pressable accessibilityRole="button" onPress={() => router.push("/schedule")} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, height: 30, paddingLeft: 9, paddingRight: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}>
           <Icon name="cal" size={13} color={fits === false ? c.roseInk : c.ink} />
           <T size={12.5} weight="bold" color={fits === false ? c.roseInk : c.ink}>{fits === true ? "you're free then" : fits === false ? "overlaps something in your week" : "see if this fits your week"}</T>
           <Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
@@ -199,11 +199,11 @@ export default function EventScreen() {
         </View>
       ) : null}
       {ended ? (
-        <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+        <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           {mine === "going" || myRow?.checked_in_at ? (
             <>
               <Row gap={8}>
-                <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
+                <View style={{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
                 <T size={15} weight="black">{myRating.data ? "thanks · that helps" : "how was it?"}</T>
               </Row>
               {!myRating.data && !canEdit ? <RateThumbs onRate={async (s2) => { try { await api.howWasIt(e.id, s2); myRating.refetch(); qcEv.setQueryData(["eventToRate"], null); qcEv.invalidateQueries({ queryKey: ["eventToRate"] }); } catch (er) { toast(friendlyError(er)); } }} /> : null}
@@ -218,25 +218,25 @@ export default function EventScreen() {
           ) : (
             <View style={{ gap: 2 }}><T size={15} weight="black">this one's over</T><T size={13} color={c.muted2} asis>{host} puts on more · follow along so you catch the next one</T></View>
           )}
-          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={({ pressed }) => ({ height: 40, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={({ pressed }) => ({ height: 40, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
             <T size={13.5} weight="bold" asis>what's next from {host}</T><Icon name="chevron" size={11} color={c.ink} stroke={2.6} />
           </Pressable>
         </View>
       ) : mine === "saved" && !started && new Date(e.starts_at).getTime() - Date.now() < 24 * 3600e3 ? (
         // saved and it's soon: the same quick question as the home card
-        <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+        <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           <T size={15} weight="black">still going?</T>
           <Row gap={8}>
-            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={14} weight="bold">can't make it</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: c.grey3, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">still going</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={14} weight="bold">can't make it</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: c.grey3, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">still going</T></Pressable>
           </Row>
         </View>
       ) : (
       <Row gap={8}>
-        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="save" size={15} color={c.ink} solid={!!mine} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => set(mine === "going" ? "saved" : "going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine === "going" ? c.ink : "transparent", borderWidth: 1, borderColor: mine === "going" ? c.ink : c.line, opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => set(mine === "going" ? "saved" : "going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine === "going" ? c.ink : "transparent", borderWidth: 1, borderColor: mine === "going" ? c.ink : c.line, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="check" size={15} color={mine === "going" ? c.bg : c.ink} stroke={2.4} /><T size={14} weight="bold" color={mine === "going" ? c.bg : c.ink}>i'm going</T>
         </Pressable>
       </Row>
@@ -244,7 +244,7 @@ export default function EventScreen() {
       {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
       <EventSchedule event={e} />
       {rows.length ? (
-        <Card style={{ borderRadius: 14 }} onPress={() => setWhoOpen(true)}>
+        <Card style={{ borderRadius: rad.md }} onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />
             <T size={14} weight="bold" asis style={{ flex: 1 }}>{proofLine(going.map((r) => r.user.full_name), going.length, ended ? "went" : "going") || `${rows.length} saved`}</T></Row>
           <T size={12.5} color={c.muted2}>{going.length} {ended ? "went" : "going"} · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
@@ -253,7 +253,7 @@ export default function EventScreen() {
       {started ? <EventPhotos eventId={e.id} canAdd={mine === "going" || !!myRow?.checked_in_at || canEdit} /> : null}
       {/* going alone is the hard part: join a small group of others going and meet up first */}
       {!past ? (
-        <View style={{ padding: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+        <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           <View style={{ gap: 1 }}>
             <T size={15} weight="black">meet up before</T>
             <T size={12} color={c.muted2}>{pod.data?.thread_id ? "your group's chat · leave anytime" : pod.data?.people ? `${pod.data.people} ${pod.data.people === 1 ? "person is" : "people are"} in a small group already · up to 6 each` : "going solo? get matched with a few others going · up to 6"}</T>
@@ -262,35 +262,35 @@ export default function EventScreen() {
             <Row gap={10}>
               <Faces names={pod.data.members.map((m) => m.full_name)} paths={pod.data.members.map((m) => m.avatar_path)} size={30} />
               <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{pod.data.members.length === 1 ? "just you so far" : `${pod.data.members.length} of you`}</T>
-              <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
+              <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
               <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { try { await api.leaveEventPod(e.id); pod.refetch(); } catch (er) { toast(friendlyError(er)); } }}>leave</T>
             </Row>
           ) : (
             <Pressable accessibilityRole="button" disabled={podBusy} onPress={async () => { setPodBusy(true); try { await api.joinEventPod(e.id); await pod.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); toast("you're in a group · say hi in the chat"); } catch (er) { toast(friendlyError(er)); } finally { setPodBusy(false); } }}
-              style={({ pressed }) => ({ height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
+              style={({ pressed }) => ({ height: 36, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
               <T size={13} weight="bold">join a small group</T>
             </Pressable>
           )}
         </View>
       ) : null}
       {went.data && went.data.loved + went.data.ok + went.data.no > 0 ? (
-        <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 8 }}>
+        <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 8 }}>
           <T size={13.5} weight="bold">how it went <T size={12.5} color={c.muted2}>· only you and your officers see this</T></T>
           <Row gap={8}>
             {([[went.data.no, "meh", 1], [went.data.ok, "good", 2], [went.data.loved, "loved it", 3]] as [number, string, 1 | 2 | 3][]).map(([n, l, lv]) => (
-              <View key={l} style={{ flex: 1, paddingVertical: 9, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", gap: 2 }}><Face level={lv} size={20} /><T size={20} weight="display">{n}</T><T size={11.5} weight="bold" color={c.muted2}>{l}</T></View>
+              <View key={l} style={{ flex: 1, paddingVertical: 9, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", gap: 2 }}><Face level={lv} size={20} /><T size={20} weight="display">{n}</T><T size={11.5} weight="bold" color={c.muted2}>{l}</T></View>
             ))}
           </Row>
         </View>
       ) : null}
       {/* the link: opens this event for anyone, with or without the app */}
-      <View style={{ borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 9 }}>
+      <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 9 }}>
         <Row gap={8}><Icon name="link" size={15} color={c.muted2} /><T size={13} asis lines={1} style={{ flex: 1 }}><T size={13} weight="bold" asis>{link.replace("https://", "").split("?")[0]}</T></T><T size={12} color={c.muted2}>works without the app</T></Row>
         <Row gap={8}>
-          <Pressable accessibilityRole="button" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable accessibilityRole="button" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">copy link</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+          <Pressable accessibilityRole="button" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
             <Icon name="send" size={13} color={c.bg} /><T size={13} weight="bold" color={c.bg}>send to friends</T>
           </Pressable>
         </Row>
@@ -305,7 +305,7 @@ export default function EventScreen() {
             {v.options.map((o, i) => {
               const n = v.results?.[i] ?? 0, mineHere = v.mine === i;
               return (
-                <Pressable key={i} disabled={!v.open} accessibilityRole="button" accessibilityLabel={`Vote for ${o}`} onPress={async () => { try { await api.castLiveVote(v.id, i); vote.refetch(); } catch (er) { toast(friendlyError(er)); } }} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: mineHere ? c.ink : c.line, overflow: "hidden", justifyContent: "center" }}>
+                <Pressable key={i} disabled={!v.open} accessibilityRole="button" accessibilityLabel={`Vote for ${o}`} onPress={async () => { try { await api.castLiveVote(v.id, i); vote.refetch(); } catch (er) { toast(friendlyError(er)); } }} style={{ minHeight: 46, borderRadius: rad.md, borderWidth: 1.5, borderColor: mineHere ? c.ink : c.line, overflow: "hidden", justifyContent: "center" }}>
                   {v.results ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${total ? (n / total) * 100 : 0}%`, backgroundColor: mineHere ? c.blue : c.soft }} /> : null}
                   <Row style={{ paddingHorizontal: 12 }}><T size={15} weight={mineHere ? "black" : "bold"} asis style={{ flex: 1 }}>{o}</T>{v.results ? <T size={14} weight="black" color={c.muted2}>{n}</T> : mineHere ? <Icon name="check" size={16} color={c.ink} /> : null}</Row>
                 </Pressable>
@@ -324,8 +324,8 @@ export default function EventScreen() {
       {canEdit && e.signup_required ? <HostSignups eventId={e.id} /> : null}
       {/* an hour before until it ends: the heads-up to everyone coming is the first thing a host sees */}
       {canEdit && Date.now() > new Date(e.starts_at).getTime() - 60 * 6e4 && Date.now() < new Date(e.ends_at ?? new Date(e.starts_at).getTime() + 3 * 36e5).getTime() ? (
-        <Pressable onPress={() => setUpd(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card, borderWidth: 1.5, borderColor: c.rose })}>
-          <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="megaphone" size={17} color={c.ink} /></View>
+        <Pressable onPress={() => setUpd(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1.5, borderColor: c.rose })}>
+          <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="megaphone" size={17} color={c.ink} /></View>
           <View style={{ flex: 1 }}>
             <T size={15} weight="bold">send a heads-up{going.length ? ` to the ${going.length} going` : ""}</T>
             <T size={12.5} color={c.muted2}>a reminder or a rule for today. it's pinned in your org's chat till the event ends</T>
@@ -369,7 +369,7 @@ export default function EventScreen() {
         const list = (comments.data ?? []) as any[];
         const last = list[list.length - 1];
         return (
-          <Pressable accessibilityRole="button" onPress={() => { if (!openComments({ type: "event", id: e.id, title: e.title, by: host, body: null })) setInlineC(true); }} style={({ pressed }) => ({ padding: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, gap: 8 })}>
+          <Pressable accessibilityRole="button" onPress={() => { if (!openComments({ type: "event", id: e.id, title: e.title, by: host, body: null })) setInlineC(true); }} style={({ pressed }) => ({ padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, gap: 8 })}>
             <Row gap={8}>
               <Icon name="chat" size={18} color={c.ink} />
               <T size={15.5} weight="black" style={{ flex: 1 }}>{list.length ? `${list.length} ${list.length === 1 ? "comment" : "comments"}` : ended ? "comments" : "questions? ask here"}</T>
@@ -398,7 +398,7 @@ export default function EventScreen() {
         {shareStats.data ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
             {([[shareStats.data.opens, "link opens"], [shareStats.data.week, "this week"], [shareStats.data.joined, "said going after"]] as [number, string][]).map(([n, l]) => (
-              <View key={l} style={{ flex: 1, padding: 10, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={20} weight="display">{n}</T><T size={11.5} color={c.muted2}>{l}</T></View>
+              <View key={l} style={{ flex: 1, padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><T size={20} weight="display">{n}</T><T size={11.5} color={c.muted2}>{l}</T></View>
             ))}
           </View>
         ) : null}

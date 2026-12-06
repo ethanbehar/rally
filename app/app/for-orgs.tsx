@@ -1,6 +1,7 @@
 import { SitePage } from "@/components/Site";
 import { Go } from "@/components/site/SiteChrome";
 
+import { fx } from "@/lib/theme";
 const RUN: [string, string][] = [
   ["events", "post once and it reaches your members and the whole campus. cap the room, take sign-ups, send updates to everyone who saved it."],
   ["sign-ups", "waitlists that fill themselves when someone drops, and guests your members bring."],
@@ -37,7 +38,7 @@ export default function ForOrgs() {
         </section>
         <section style={{ maxWidth: 640 }}>
           <h2 style={{ fontSize: 40 }}>how to start</h2>
-          <p style={{ marginTop: 14, fontSize: 18, color: "#5b4f4a" }}>sign in with your school email and choose "start an org" on the campus tab. new clubs are reviewed before they appear, usually within a day. it's free for every student organization.</p>
+          <p style={{ marginTop: 14, fontSize: 18, color: fx.inkMid }}>sign in with your school email and choose "start an org" on the campus tab. new clubs are reviewed before they appear, usually within a day. it's free for every student organization.</p>
           <p style={{ marginTop: 24 }}><Go to="/sign-in" className="btn">start your club</Go></p>
         </section>
       </div>

@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T, Left } from "@/components/ui";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 /** The hairline between rows inside a card. */
 export function Hair({ inset = 16, style }: { inset?: number; style?: ViewStyle }) {
@@ -14,7 +14,7 @@ export function Hair({ inset = 16, style }: { inset?: number; style?: ViewStyle 
 /** The white rounded card every form is built on. */
 export function FormCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const c = useColors();
-  return <View style={[{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }, style]}>{children}</View>;
+  return <View style={[{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }, style]}>{children}</View>;
 }
 
 /** A 44×26 switch, the prototype's, with the knob sliding across. */
@@ -25,7 +25,7 @@ export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => voi
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} hitSlop={6}
       style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: on ? c.ink : c.line }}>
-      <Animated.View style={{ position: "absolute", top: 3, left: x.interpolate({ inputRange: [0, 1], outputRange: [3, 21] }), width: 20, height: 20, borderRadius: 10, backgroundColor: "#fffdf6" }} />
+      <Animated.View style={{ position: "absolute", top: 3, left: x.interpolate({ inputRange: [0, 1], outputRange: [3, 21] }), width: 20, height: 20, borderRadius: 10, backgroundColor: fx.cream }} />
     </Pressable>
   );
 }
@@ -33,9 +33,9 @@ export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => voi
 /** − n + in a soft pill. */
 export function Stepper({ value, onMinus, onPlus, minusOff, plusOff, width = 34, label }: { value: string; onMinus: () => void; onPlus: () => void; minusOff?: boolean; plusOff?: boolean; width?: number; label: string }) {
   const c = useColors();
-  const b = { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" } as const;
+  const b = { width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center" } as const;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, padding: 3, borderRadius: 12, backgroundColor: c.soft }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, padding: 3, borderRadius: rad.md, backgroundColor: c.soft }}>
       <Pressable accessibilityLabel={`Fewer ${label}`} onPress={onMinus} style={[b, { opacity: minusOff ? 0.35 : 1 }]}><T size={18} weight="bold">−</T></Pressable>
       <T size={15} weight="black" center style={{ minWidth: width }}>{value}</T>
       <Pressable accessibilityLabel={`More ${label}`} onPress={onPlus} style={[b, { opacity: plusOff ? 0.35 : 1 }]}><T size={18} weight="bold">+</T></Pressable>
@@ -46,7 +46,7 @@ export function Stepper({ value, onMinus, onPlus, minusOff, plusOff, width = 34,
 /** The two little up/down keys beside a price. */
 export function UpDown({ onUp, onDown }: { onUp: () => void; onDown: () => void }) {
   const c = useColors();
-  const k = { width: 28, height: 20, borderRadius: 7, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" } as const;
+  const k = { width: 28, height: 20, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" } as const;
   return (
     <View style={{ gap: 4 }}>
       <Pressable accessibilityLabel="More" onPress={onUp} hitSlop={4} style={k}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={11} color={c.ink} stroke={2.6} /></View></Pressable>
@@ -76,8 +76,8 @@ export function Slide<K extends string>({ options, value, onChange, height = 34,
   Animated.spring(pos, { toValue: i, useNativeDriver: false, speed: 18, bounciness: 9 }).start();
   const seg = w ? (w - pad * 2) / options.length : 0;
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", padding: pad, borderRadius: 12, backgroundColor: bg ?? c.soft }}>
-      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: 9, backgroundColor: c.card, shadowColor: "#4E4440", shadowOpacity: 0.16, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: Animated.multiply(pos, seg) }] }} /> : null}
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", padding: pad, borderRadius: rad.md, backgroundColor: bg ?? c.soft }}>
+      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: 9, backgroundColor: c.card, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: Animated.multiply(pos, seg) }] }} /> : null}
       {options.map(([k, label]) => (
         <Pressable key={k} accessibilityState={{ selected: k === value }} onPress={() => onChange(k)} style={{ flex: 1, minWidth: 0, minHeight: height, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
           <T size={13} weight={k === value ? "black" : "semi"} color={c.ink} lines={1} style={{ opacity: k === value ? 1 : 0.6 }}>{label}</T>
@@ -108,9 +108,9 @@ export function LineRow({ label, sub, right, onPress, minHeight = 52, style }: {
 export function IconInput({ icon, value, onChangeText, placeholder, onX, onFocus, onBlur, maxLength = 80, soft, label }: { icon: Parameters<typeof Icon>[0]["name"]; value: string; onChangeText: (v: string) => void; placeholder: string; onX?: () => void; onFocus?: () => void; onBlur?: () => void; maxLength?: number; soft?: boolean; label: string }) {
   const c = useColors();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: soft ? 44 : 52, paddingLeft: soft ? 12 : 0, paddingRight: soft ? 6 : 0, borderRadius: 12, backgroundColor: soft ? c.soft : "transparent" }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: soft ? 44 : 52, paddingLeft: soft ? 12 : 0, paddingRight: soft ? 6 : 0, borderRadius: rad.md, backgroundColor: soft ? c.soft : "transparent" }}>
       <Icon name={icon} size={16} color={c.muted2} />
-      <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} onFocus={onFocus} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.ph} maxLength={maxLength} autoCorrect={false}
+      <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={label} value={value} onChangeText={onChangeText} onFocus={onFocus} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.ph} maxLength={maxLength} autoCorrect={false}
         style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
       <Left value={value} max={maxLength} />
       {onX ? <Pressable accessibilityLabel={`Remove ${label}`} onPress={onX} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: soft ? c.soft : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}

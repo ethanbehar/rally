@@ -7,7 +7,7 @@ import { Animated, PanResponder, Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Button, Loading, Row, Sheet, T, useToast } from "./ui";
 
@@ -91,8 +91,8 @@ export function ReorderSheet({ orgId, open, onClose }: { orgId: string | null; o
                     <T size={13.5} weight="bold" color={c.muted2} asis style={{ flex: 1 }}>{it.name ?? "top (no category)"}</T>
                     {it.name ? (
                       <>
-                        <Pressable accessibilityLabel={`Move ${it.name} up`} disabled={k <= 1} hitSlop={6} onPress={() => moveCat(i, -1)} style={{ width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, opacity: k <= 1 ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
-                        <Pressable accessibilityLabel={`Move ${it.name} down`} disabled={k >= catCount} hitSlop={6} onPress={() => moveCat(i, 1)} style={{ width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, opacity: k >= catCount ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+                        <Pressable accessibilityLabel={`Move ${it.name} up`} disabled={k <= 1} hitSlop={6} onPress={() => moveCat(i, -1)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, opacity: k <= 1 ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+                        <Pressable accessibilityLabel={`Move ${it.name} down`} disabled={k >= catCount} hitSlop={6} onPress={() => moveCat(i, 1)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, opacity: k >= catCount ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
                       </>
                     ) : null}
                   </Row>
@@ -102,7 +102,7 @@ export function ReorderSheet({ orgId, open, onClose }: { orgId: string | null; o
             const up = i === lift;
             return (
               <Animated.View key={it.id} style={style}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H - 6, marginTop: 3, paddingLeft: 12, borderRadius: 10, backgroundColor: c.card, ...(up ? { shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } } : {}) }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H - 6, marginTop: 3, paddingLeft: 12, borderRadius: 10, backgroundColor: c.card, ...(up ? { shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } } : {}) }}>
                   {it.forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 15, textAlign: "center" }}>#</T>}
                   <T size={15.5} weight="semi" asis lines={1} style={{ flex: 1 }}>{it.name}</T>
                   {it.locked ? <Icon name="lock" size={12} color={c.muted} /> : null}

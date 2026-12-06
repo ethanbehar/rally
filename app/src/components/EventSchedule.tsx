@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import { useMyDateRsvps } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Row, T, useToast } from "./ui";
 
 /** "the schedule" on an event that runs on several dates: one row per date, each with its own "i'm going". */
@@ -29,7 +29,7 @@ export function EventSchedule({ event }: { event: api.EventRow }) {
   return (
     <View style={{ gap: 6 }}>
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>the schedule</T><T size={13} color={c.muted2}>{dates.length} dates</T></Row>
-      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12 }}>
+      <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12 }}>
         {dates.map((d, i) => {
           const at = new Date(d.starts_at), st = mine.data?.[d.id], past = at.getTime() < now - 3 * 3600e3;
           return (
@@ -43,7 +43,7 @@ export function EventSchedule({ event }: { event: api.EventRow }) {
                 {d.note ? <T size={13} color={c.muted2} asis lines={1}>{d.note}</T> : null}
               </View>
               {past ? null : (
-                <Pressable accessibilityRole="button" disabled={busy === d.id} onPress={() => sign(d)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", borderWidth: 1.5, borderColor: st ? c.ink : c.ink, backgroundColor: st === "going" ? c.ink : st === "waitlist" ? c.soft : "transparent", opacity: pressed || busy === d.id ? 0.6 : 1 })}>
+                <Pressable accessibilityRole="button" disabled={busy === d.id} onPress={() => sign(d)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: st ? c.ink : c.ink, backgroundColor: st === "going" ? c.ink : st === "waitlist" ? c.soft : "transparent", opacity: pressed || busy === d.id ? 0.6 : 1 })}>
                   <T size={13} weight="bold" color={st === "going" ? c.bg : c.ink}>{st === "going" ? "going ✓" : st === "waitlist" ? "waitlist" : "i'm going"}</T>
                 </Pressable>
               )}

@@ -5,7 +5,7 @@ import { Animated, Easing, View } from "react-native";
 import { Image } from "expo-image";
 import { GooseRun } from "./GooseRun";
 import { T } from "./ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 /** Which goose a message gets, if any: older builds sent these as plain words, so match those too. */
 export function gooseKind(body?: string | null): "wave" | "omw" | "soon" | "later" | null {
@@ -29,7 +29,7 @@ export function GooseNote({ kind, mine }: { kind: "wave" | "omw" | "soon" | "lat
   }, [kind, t]);
   const size = 54;
   return (
-    <View style={{ alignSelf: mine ? "flex-end" : "flex-start", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 18, backgroundColor: kind === "wave" ? c.pinkTint : kind === "later" ? c.warm : c.blueTint }}>
+    <View style={{ alignSelf: mine ? "flex-end" : "flex-start", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 14, borderRadius: rad.lg, backgroundColor: kind === "wave" ? c.pinkTint : kind === "later" ? c.warm : c.blueTint }}>
       {kind === "later" ? (
         // far off on a little hill, keeping an eye on you through binoculars
         <View style={{ width: size * 1.6, height: size + 8, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
@@ -38,8 +38,8 @@ export function GooseNote({ kind, mine }: { kind: "wave" | "omw" | "soon" | "lat
             <Image source={require("../../assets/goose.png")} style={{ width: size * 0.62 * (400 / 388), height: size * 0.62 }} contentFit="contain" />
             {/* the binoculars, held up to its eyes */}
             <View style={{ position: "absolute", right: -3, top: size * 0.05, flexDirection: "row", gap: 1 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#3c3230" }} />
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#3c3230" }} />
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fx.inkDark }} />
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fx.inkDark }} />
             </View>
           </Animated.View>
         </View>
@@ -49,7 +49,7 @@ export function GooseNote({ kind, mine }: { kind: "wave" | "omw" | "soon" | "lat
             <Image source={require("../../assets/goose.png")} style={{ width: size * (400 / 388), height: size }} contentFit="contain" />
           </Animated.View>
           {/* the wing, raised off its side and waving */}
-          <Animated.View style={{ position: "absolute", left: size * 0.5, bottom: size * 0.2, width: 13, height: 24, borderRadius: 8, backgroundColor: "#FBF7EE", borderWidth: 2, borderColor: "#3c3230",
+          <Animated.View style={{ position: "absolute", left: size * 0.5, bottom: size * 0.2, width: 13, height: 24, borderRadius: 8, backgroundColor: "#FBF7EE", borderWidth: 2, borderColor: fx.inkDark,
             transform: [{ translateY: 10 }, { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ["-25deg", "-65deg"] }) }, { translateY: -10 }] }} />
         </View>
       )}

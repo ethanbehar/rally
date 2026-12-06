@@ -9,7 +9,7 @@ import { Avatar, Loading, Row, T } from "@/components/ui";
 import { GetRally } from "@/components/GetRally";
 import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** A club's public page for share links: what it is, how many members, what's coming up. No member list. */
 export default function PublicOrg() {
@@ -32,7 +32,7 @@ export default function PublicOrg() {
         {banner ? <meta property="og:image" content={banner} /> : null}
       </Head>
       <View style={{ width: "100%", maxWidth: 560, gap: 14 }}>
-        {banner ? <Image source={{ uri: banner }} style={{ width: "100%", height: 160, borderRadius: 18 }} contentFit="cover" /> : null}
+        {banner ? <Image source={{ uri: banner }} style={{ width: "100%", height: 160, borderRadius: rad.lg }} contentFit="cover" /> : null}
         <Row gap={12}>
           <Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} />
           <View style={{ flex: 1 }}><T size={26} weight="display" asis>{o.name}</T><T size={14} color={c.muted2} asis>{o.school} · {o.members} {o.members === 1 ? "member" : "members"}</T></View>

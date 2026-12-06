@@ -12,12 +12,12 @@ import * as api from "@/lib/api";
 import { clock } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const DAY = 864e5;
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 const TASK_WASH = ["#E6C570", "#CFA07A", "#5A3F33"] as const;
-const EVENT_WASH = ["#8E9AB8", "#8FA89A", "#6E5A4C"] as const;
+const EVENT_WASH = [fx.washSlate, fx.washSage, "#6E5A4C"] as const;
 const minLabel = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
 const hour = (d: Date) => clock(d).replace(":00", "");
 const sod = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -30,14 +30,14 @@ function Tile({ w, height, big, onPress }: { w: api.WeekItem; height: number; bi
   const t = new Date(w.at);
   const kicker = w.kind === "task" ? (w.pay ? `${dollars(w.pay)} task` : "task") : w.kind === "hosting" ? "hosting" : null;
   return (
-    <Pressable disabled={!onPress} onPress={onPress} style={{ height, borderRadius: big ? 18 : 12, overflow: "hidden", backgroundColor: "#8E9AB8", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+    <Pressable disabled={!onPress} onPress={onPress} style={{ height, borderRadius: big ? 18 : 12, overflow: "hidden", backgroundColor: fx.washSlate, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
       <LinearGradient colors={(w.kind === "task" ? TASK_WASH : EVENT_WASH) as unknown as [string, string, string]} style={FILL} />
       {cover ? <Image source={{ uri: cover }} style={FILL} contentFit="cover" /> : null}
       <LinearGradient colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0.15, 1]} style={FILL} />
       <View style={{ position: "absolute", left: big ? 14 : 8, right: big ? 12 : 6, bottom: big ? 12 : 7, gap: 2 }}>
-        {kicker ? <T size={big ? 11.5 : 10} weight="black" color="#fffdf6" style={{ opacity: 0.92 }}>{kicker}</T> : null}
-        <T size={big ? 20 : 13.5} weight="black" asis lines={3} color="#fffdf6" style={{ lineHeight: big ? 24 : 16 }}>{w.title}</T>
-        <T size={big ? 12.5 : 11} weight="bold" asis lines={1} color="#fffdf6" style={{ opacity: 0.92 }}>{hour(t)}{w.where ? " · " + w.where : ""}</T>
+        {kicker ? <T size={big ? 11.5 : 10} weight="black" color={fx.cream} style={{ opacity: 0.92 }}>{kicker}</T> : null}
+        <T size={big ? 20 : 13.5} weight="black" asis lines={3} color={fx.cream} style={{ lineHeight: big ? 24 : 16 }}>{w.title}</T>
+        <T size={big ? 12.5 : 11} weight="bold" asis lines={1} color={fx.cream} style={{ opacity: 0.92 }}>{hour(t)}{w.where ? " · " + w.where : ""}</T>
       </View>
     </Pressable>
   );
@@ -119,7 +119,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                 return (
                   <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > (hs[`${k}`] ?? 0) && h !== rowH) setHs((x) => ({ ...x, [`${k}`]: Math.max(x[`${k}`] ?? 0, h) })); }} style={{ width: colW, minHeight: rowH, ...(Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : {}), gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, opacity: past ? 0.5 : 1,
                     // today: a soft raised patch behind the whole column, so your eye lands on now first
-                    ...(isToday ? { borderRadius: 14, backgroundColor: c.card, shadowColor: "#28140a", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } } : {}) }}>
+                    ...(isToday ? { borderRadius: 14, backgroundColor: c.card, shadowColor: fx.shadow, shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } } : {}) }}>
                     {({ pressed }) => (<>
                     {/* the whole column is the button; only the date circle lights up */}
                     <View style={{ alignItems: "center", gap: 1 }}>
@@ -127,7 +127,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                       <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: pressed ? (isToday ? c.rose : c.press) : isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 1.08 : 1 }] }}><T size={15} weight="black" style={{ lineHeight: 18 }}>{d.getDate()}</T></View>
                     </View>
                     {cls.map((b) => (
-                      <View key={b.id} style={{ gap: 1, paddingTop: 5, paddingRight: 7, paddingBottom: 6, paddingLeft: 8, borderLeftWidth: 3, borderLeftColor: b.busy ? c.grey2 : c.blueInk, borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRightRadius: 10, borderBottomRightRadius: 10, backgroundColor: b.busy ? c.grey3 : c.blueTint }}>
+                      <View key={b.id} style={{ gap: 1, paddingTop: 5, paddingRight: 7, paddingBottom: 6, paddingLeft: 8, borderLeftWidth: 3, borderLeftColor: b.busy ? c.grey2 : c.blueInk, borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRightRadius: rad.sm, borderBottomRightRadius: rad.sm, backgroundColor: b.busy ? c.grey3 : c.blueTint }}>
                         <Row gap={4}><Icon name={b.busy ? "clock" : "cap"} size={10} color={b.busy ? c.muted2 : c.blueInk} /><T size={10.5} weight="black" color={b.busy ? c.muted2 : c.blueInk} style={{ lineHeight: 13 }}>{minLabel(b.start_min)}</T></Row>
                         <T size={12} weight="bold" asis lines={2} style={{ lineHeight: 14.5 }}>{b.title}{b.busy && b.location ? " · " + b.location : ""}</T>
                       </View>
@@ -138,7 +138,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                         <View style={{ width: list.length > 1 ? inner - 7 : inner }}><Tile w={list[n]} height={132} /></View>
                         {list.length > 1 ? (
                           <Pressable accessibilityLabel="Next thing that day" hitSlop={8} onPress={() => setAt({ ...at, [key]: n + 1 })} style={{ position: "absolute", top: 7, right: 14, height: 18, paddingHorizontal: 6, borderRadius: 9, backgroundColor: "rgba(30,20,15,0.42)", justifyContent: "center" }}>
-                            <T size={10} weight="black" color="#fffdf6" style={{ lineHeight: 12 }}>{n + 1}/{list.length}</T>
+                            <T size={10} weight="black" color={fx.cream} style={{ lineHeight: 12 }}>{n + 1}/{list.length}</T>
                           </Pressable>
                         ) : null}
                       </View>
@@ -173,9 +173,9 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
   const go = (path: string) => { setDay(null); router.push(path as never); };
   const rows = [
     ...cls.map((b) => ({ key: "c" + b.id, min: b.start_min, time: minLabel(b.start_min), el: (
-      <Row style={{ flex: 1, minHeight: 56, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, borderLeftWidth: 4, borderLeftColor: b.busy ? c.grey2 : c.blueInk }}>
+      <Row style={{ flex: 1, minHeight: 56, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, borderLeftWidth: 4, borderLeftColor: b.busy ? c.grey2 : c.blueInk }}>
         <View style={{ flex: 1 }}><T size={15} weight="black" asis>{b.title}</T><T size={12.5} color={c.muted2} asis>{b.location ?? `${minLabel(b.start_min)} – ${minLabel(b.end_min)}`}</T></View>
-        <View style={{ paddingHorizontal: 8, height: 22, borderRadius: 7, backgroundColor: b.busy ? c.grey3 : c.blueTint, justifyContent: "center" }}><T size={11} weight="black" color={b.busy ? c.muted2 : c.blueInk}>{b.busy ? "busy" : "class"}</T></View>
+        <View style={{ paddingHorizontal: 8, height: 22, borderRadius: rad.sm, backgroundColor: b.busy ? c.grey3 : c.blueTint, justifyContent: "center" }}><T size={11} weight="black" color={b.busy ? c.muted2 : c.blueInk}>{b.busy ? "busy" : "class"}</T></View>
       </Row>) })),
     ...list.map((w) => { const t = new Date(w.at); return { key: w.key, min: t.getHours() * 60 + t.getMinutes(), time: hour(t), el: <View style={{ flex: 1 }}><Tile w={w} big height={206} onPress={() => go(w.kind === "task" ? `/task/${w.id}` : `/event/${w.id}`)} /></View> }; }),
   ].sort((x, y) => x.min - y.min);
@@ -200,7 +200,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
       </Row>
       <Row style={{ justifyContent: "space-between", marginTop: 2 }}>
         <T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>{rows.length ? `${blocks ? `${blocks} ${blocks === 1 ? "block" : "blocks"} busy` : `${rows.length} ${rows.length === 1 ? "thing" : "things"} on`} · rest of the day is free` : "nothing on · the whole day is free"}</T>
-        <Pressable onPress={() => go("/schedule")} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 9, backgroundColor: c.soft }}><Icon name="edit" size={12} color={c.ink} /><T size={12.5} weight="black">edit schedule</T></Pressable>
+        <Pressable onPress={() => go("/schedule")} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft }}><Icon name="edit" size={12} color={c.ink} /><T size={12.5} weight="black">edit schedule</T></Pressable>
       </Row>
       {rows.map((r) => (
         <Row key={r.key} gap={8} style={{ alignItems: "flex-start" }}>
@@ -214,7 +214,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
         const on = saved[e.id] ?? !!e.mine;
         return (
           <Pressable key={e.id} onPress={() => go(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5, opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: c.grey3 }}>{cover ? <Image source={{ uri: cover }} style={FILL} contentFit="cover" /> : <LinearGradient colors={EVENT_WASH as unknown as [string, string, string]} style={FILL} />}</View>
+            <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.grey3 }}>{cover ? <Image source={{ uri: cover }} style={FILL} contentFit="cover" /> : <LinearGradient colors={EVENT_WASH as unknown as [string, string, string]} style={FILL} />}</View>
             <View style={{ flex: 1 }}><T size={15} weight="black" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={1}>{hour(new Date(e.starts_at))}{e.location_name ? " · " + e.location_name : ""}</T></View>
             <Pressable accessibilityLabel={on ? "Saved" : "Save to your calendar"} hitSlop={6} onPress={async () => {
               setSaved({ ...saved, [e.id]: !on });
@@ -223,7 +223,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
           </Pressable>
         );
       })}
-      <Pressable onPress={() => go("/campus?seg=events")} style={{ height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold">everything on campus ›</T></Pressable>
+      <Pressable onPress={() => go("/campus?seg=events")} style={{ height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold">everything on campus ›</T></Pressable>
     </Sheet>
   );
 }

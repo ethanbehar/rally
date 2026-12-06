@@ -16,7 +16,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase";
 import { Image } from "expo-image";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const REASON: Record<api.ReportReason, string> = { photo: "not their photo", name: "not their real name", not_student: "not a student", harassment: "harassment", spam: "spam", unsafe: "unsafe", other: "other" };
 const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "/u/", event: "/event/", post: "/post/", task: "/task/", org: "/org/" };
@@ -65,7 +65,7 @@ export default function Admin() {
   const school = useSchool();
   const orgs = useModOrgs();
   if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
-  if (!role.data) return <Screen title="admin"><Empty title="admins and moderators only" /></Screen>;
+  if (!role.data) return <Screen title="admin"><Empty quiet title="admins and moderators only" /></Screen>;
   // on the team, but this session hasn't done the second step yet
   if (role.data === "admin_2fa" || role.data === "mod_2fa") return <Screen title={role.data === "admin_2fa" ? "admin" : "moderator"}><TwoStep role={role.data === "admin_2fa" ? "admin" : "mod"} /></Screen>;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -77,15 +77,15 @@ export default function Admin() {
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
   return (
-    <Screen title={isMod ? "moderator" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+    <Screen title={isMod ? "moderator" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
       {previewMod ? (
-        <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="eye" size={16} color={c.ink} />
           <T size={13.5} weight="bold" style={{ flex: 1 }}>you're seeing what a moderator sees</T>
           <T size={13} weight="bold" color={c.muted2}>back to admin</T>
         </Pressable>
       ) : null}
-      {isMod ? <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
+      {isMod ? <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
       <Sheet open={themeOpen} onClose={() => setThemeOpen(false)} title="this week's photo theme" sub="shown when people send in a photo of the week. leave it empty for anything on campus.">
         <Field value={theme} onChangeText={setTheme} placeholder="your study spot" maxLength={60} autoFocus />
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
@@ -113,12 +113,12 @@ export default function Admin() {
         const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === tab)) ?? SECTIONS[0];
         return (
           <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: c.soft }}>
+            <View style={{ flexDirection: "row", padding: 4, borderRadius: rad.lg, backgroundColor: c.soft }}>
               {SECTIONS.map((x) => {
                 const on = x.k === cur.k;
                 return (
-                  <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.tabs[0][0])} style={{ flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", ...(on ? { shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}) }}>
-                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color="#fffdf6" style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
+                  <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.tabs[0][0])} style={{ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", ...(on ? { shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}) }}>
+                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color={fx.cream} style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
                     <T size={11.5} weight="bold" color={on ? c.ink : c.muted2}>{x.label}</T>
                   </Pressable>
                 );
@@ -174,7 +174,7 @@ export default function Admin() {
           ];
           const done = rows.filter((r) => r[0]).length;
           return (
-            <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10, marginBottom: 10 }}>
+            <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10, marginBottom: 10 }}>
               <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>{d.closed ? "closed · " : "setting up "}{d.name}</T><Button small kind="outline" label="edit" onPress={() => { setSchEdit({ name: d.name, short: d.short_name, city: d.city ?? "" }); setSchDel(false); }} /></Row>
               <T size={12.5} weight="bold" color={c.muted2} asis style={{ marginTop: -6 }}>{done} of {rows.length} done · {d.people} {d.people === 1 ? "person" : "people"} · @{(d.domains ?? []).slice(0, 2).join(", @")}{d.closed ? " · not taking sign-ups" : ""}</T>
               {rows.map(([ok, title, sub, go]) => (
@@ -187,7 +187,7 @@ export default function Admin() {
             </View>
           );
         })() : null}
-        <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
             ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
             ["camera", "school banner photo", "behind the home and campus headers when there's no photo of the week", async () => {
@@ -203,7 +203,7 @@ export default function Admin() {
             ...(isMod ? [] : [["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)]]),
           ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (
             <Pressable key={title} onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
+              <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
@@ -215,7 +215,7 @@ export default function Admin() {
           <>
             <Button kind="soft" icon="plus" label="open a school" onPress={() => { setEduQ(""); setEduOpen(true); }} />
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep, or open any school with the button above.</T>
-            {!(wl.data ?? []).length ? <Empty title="no waitlists yet" sub="they fill in as students from other schools try to sign up" /> : (wl.data ?? []).map((w) => (
+            {!(wl.data ?? []).length ? <Empty quiet title="no waitlists yet" sub="they fill in as students from other schools try to sign up" /> : (wl.data ?? []).map((w) => (
               <Card key={w.key} onPress={() => setWlPick(w)}>
                 <Row>
                   <View style={{ flex: 1 }}><T size={16} weight="bold" asis lines={1}>{w.name}</T><T size={12} color={c.muted2} asis>{w.key}{w.open ? " · open" : ""}</T></View>
@@ -235,7 +235,7 @@ export default function Admin() {
         news.isLoading ? <Loading /> : (
           <>
             <T size={13} weight="black" color={c.muted2}>requests to post news</T>
-            {!(news.data?.requests ?? []).length ? <Empty title="no requests" sub="orgs ask from their org tools" /> : (news.data?.requests ?? []).map((r) => {
+            {!(news.data?.requests ?? []).length ? <Empty quiet title="no requests" sub="orgs ask from their org tools" /> : (news.data?.requests ?? []).map((r) => {
               const a = asCat[r.id] ?? r.category;
               return (
                 <Card key={r.id}>
@@ -248,7 +248,7 @@ export default function Admin() {
                   {r.open ? (
                     <>
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                        {api.NEWS_CATS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: a === k }} onPress={() => setAsCat({ ...asCat, [r.id]: k })} style={{ height: 30, paddingHorizontal: 11, borderRadius: 9, justifyContent: "center", borderWidth: 1, borderColor: a === k ? c.ink : c.line }}><T size={12.5} weight={a === k ? "bold" : "semi"} color={a === k ? c.ink : c.muted2}>{label}</T></Pressable>)}
+                        {api.NEWS_CATS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: a === k }} onPress={() => setAsCat({ ...asCat, [r.id]: k })} style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: a === k ? c.ink : c.line }}><T size={12.5} weight={a === k ? "bold" : "semi"} color={a === k ? c.ink : c.muted2}>{label}</T></Pressable>)}
                       </View>
                       <Row gap={8}>
                         <Button small kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.decideNews(r.id, false); news.refetch(); toast(`declined · ${r.name} was told`); } catch (e) { toast(friendlyError(e)); } }} />
@@ -278,7 +278,7 @@ export default function Admin() {
           </>
         )
       ) : tab === "reports" ? (
-        queue.isLoading ? <Loading /> : !reports.length ? <Empty title="all clear" sub="no open reports" /> : reports.map((r) => (
+        queue.isLoading ? <Loading /> : !reports.length ? <Empty quiet title="all clear" sub="no open reports" /> : reports.map((r) => (
           <Card key={r.id} onPress={() => setPicked(r)}>
             <Row><T size={12.5} weight="black" color={c.roseInk} style={{ flex: 1 }}>{r.target_type} · {REASON[r.reason]}{r.report_count > 1 ? ` · ${r.report_count} reports` : ""}</T><T size={11.5} color={c.faint}>{ago(r.created_at)}</T></Row>
             <T size={15} weight="bold" asis lines={3}>{r.summary ?? "(removed)"}</T>
@@ -287,7 +287,7 @@ export default function Admin() {
           </Card>
         ))
       ) : (
-        orgs.isLoading ? <Loading /> : !orgs.data?.length ? <Empty title="no orgs waiting" /> : orgs.data.map((o) => (
+        orgs.isLoading ? <Loading /> : !orgs.data?.length ? <Empty quiet title="no orgs waiting" /> : orgs.data.map((o) => (
           <Card key={o.id}>
             <Row>
               <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />
@@ -362,7 +362,7 @@ export default function Admin() {
       <Sheet open={eduOpen} onClose={() => setEduOpen(false)} title="open a school" sub="find it by name or by its email ending">
         <Field value={eduQ} onChangeText={setEduQ} placeholder="new york university · or nyu.edu" autoCapitalize="none" autoFocus />
         {(edu.data ?? []).map((h) => (
-          <Pressable key={h.key} disabled={h.open} onPress={() => { setEduOpen(false); setLaunch({ key: h.key, name: h.name, short: shortOf(h.name), city: "" }); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent", opacity: h.open ? 0.5 : 1 })}>
+          <Pressable key={h.key} disabled={h.open} onPress={() => { setEduOpen(false); setLaunch({ key: h.key, name: h.name, short: shortOf(h.name), city: "" }); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent", opacity: h.open ? 0.5 : 1 })}>
             <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis lines={1}>{h.name}</T><T size={12} color={c.muted2} asis lines={1}>{h.domains.slice(0, 3).join(", ")}{h.domains.length > 3 ? ` +${h.domains.length - 3}` : ""}</T></View>
             <T size={12.5} weight="bold" color={c.muted2}>{h.open ? "already open" : "pick"}</T>
           </Pressable>
@@ -428,8 +428,8 @@ function AutomodPanel() {
   return (
     <View style={{ gap: 8 }}>
       <T size={13} color={c.muted2}>everything people post is checked automatically. clearly bad things are hidden, unsure ones go to reports, and anything about a minor, a threat or self-harm comes to admins right away. put back anything it got wrong.</T>
-      {!list.length ? <Empty title="nothing caught" sub="what automod hides or flags shows up here" /> : (
-        <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      {!list.length ? <Empty quiet title="nothing caught" sub="what automod hides or flags shows up here" /> : (
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {list.map((m, i) => (
             <View key={m.id} style={{ padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 6 }}>
               <Row gap={6}>
@@ -457,11 +457,11 @@ function LogPanel() {
   const q = useQuery({ queryKey: ["adminLog"], queryFn: () => api.adminLog() });
   if (q.isLoading) return <Loading />;
   const list = q.data ?? [];
-  if (!list.length) return <Empty title="nothing yet" sub="everything an admin or moderator changes on someone else's things shows up here" />;
+  if (!list.length) return <Empty quiet title="nothing yet" sub="everything an admin or moderator changes on someone else's things shows up here" />;
   return (
     <View style={{ gap: 8 }}>
       <T size={13} color={c.muted2}>every change an admin or moderator makes to someone else's things. it can't be edited or deleted from the app.</T>
-      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((r, i) => (
           <View key={r.id} style={{ paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 2 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
@@ -489,16 +489,16 @@ function SchoolPayFields({ v, set }: { v: PayForm; set: (v: PayForm) => void }) 
       {([["link", "on the school's own site", "a university store, engage, or a chapter's billing page"], ["venmo", "venmo", "person to person"], ["cash", "cash, in person", "at the door or to the treasurer"]] as [api.PayMethod, string, string][]).map(([k, label, sub]) => {
         const on = v.ways.includes(k);
         return (
-          <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set({ ...v, ways: on ? v.ways.filter((x) => x !== k) : [...v.ways, k] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: on ? c.ink : c.line }}>
+          <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set({ ...v, ways: on ? v.ways.filter((x) => x !== k) : [...v.ways, k] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1, borderColor: on ? c.ink : c.line }}>
             <View style={{ flex: 1 }}><T size={14.5} weight="bold">{label}</T><T size={12} color={c.muted2}>{sub}</T></View>
-            <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
           </Pressable>
         );
       })}
       <T size={13} color={c.muted2} asis style={{ marginTop: 4 }}>turn the next one on only if clubs here can charge a student's account at the school (at RPI, clubs send the union a sheet and the bursar bills the student).</T>
-      <Pressable accessibilityRole="switch" accessibilityState={{ checked: v.on }} onPress={() => set({ ...v, on: !v.on })} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: v.on ? 1.5 : 1, borderColor: v.on ? c.ink : c.line, backgroundColor: v.on ? c.card : "transparent" }}>
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: v.on }} onPress={() => set({ ...v, on: !v.on })} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.md, borderWidth: v.on ? 1.5 : 1, borderColor: v.on ? c.ink : c.line, backgroundColor: v.on ? c.card : "transparent" }}>
         <T size={14.5} weight="bold" style={{ flex: 1 }}>clubs can charge student accounts here</T>
-        <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: v.on ? c.ink : c.grey2, backgroundColor: v.on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{v.on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+        <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 2, borderColor: v.on ? c.ink : c.grey2, backgroundColor: v.on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{v.on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
       </Pressable>
       {v.on ? (
         <>
@@ -549,7 +549,7 @@ function DropQueuePanel() {
   return (
     <View style={{ gap: 10 }}>
       <T size={13} color={c.muted2}>every day already has a question. move them around with the arrows, or tap one to put your own in. thursday and saturday are photo of the week.</T>
-      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {days.map((d, i) => {
           const l = label(d.day);
           const photo = d.kind === "photo" || d.kind === "vote";
@@ -582,7 +582,7 @@ function DropQueuePanel() {
       </View>
       <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>suggested by students{sug.data?.length ? ` · ${sug.data.filter((x) => !x.used_on).length}` : ""}</T>
       {!(sug.data ?? []).length ? <T size={13} color={c.muted2}>students can suggest questions from the daily drop page. they land here.</T> : (sug.data ?? []).map((sg) => (
-        <View key={sg.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+        <View key={sg.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={14.5} weight="bold" asis>{sg.body}</T>
             <T size={12} color={c.muted2} asis>{sg.by}{sg.used_on ? ` · on ${label(sg.used_on).dow} ${label(sg.used_on).date}` : ""}</T>
@@ -596,7 +596,7 @@ function DropQueuePanel() {
       <Sheet open={!!useFor} onClose={() => setUseFor(null)} title="which day?" sub={useFor?.body}>
         {movable.map((d) => (
           <Pressable key={d.day} onPress={() => { const sg = useFor!; setUseFor(null); run(() => api.dropQueueSet(d.day, sg.body, "text", null, sg.id), `set for ${label(d.day).dow} ${label(d.day).date}`); }}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 4, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}>
             <T size={13} weight="black" style={{ width: 80 }}>{label(d.day).dow} {label(d.day).date}</T>
             <T size={13.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>replaces: {d.body}</T>
           </Pressable>
@@ -636,7 +636,7 @@ function DropListPanel({ mod }: { mod?: boolean }) {
     <View style={{ gap: 10 }}>
       <T size={13} color={c.muted2}>the questions every school's empty days are filled from. the one asked longest ago comes up next.</T>
       {mod ? null : <Button icon="plus" label="add a question" onPress={() => setEdit({ id: null, body: "", kind: "text", a: "", b: "" })} />}
-      <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((p, i) => (
           <Pressable key={p.id} disabled={mod} onPress={() => setEdit({ id: p.id, body: p.body, kind: p.kind ?? "text", a: p.options?.[0] ?? "", b: p.options?.[1] ?? "" })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
             <View style={{ flex: 1, gap: 1 }}>
@@ -674,7 +674,7 @@ function PotwPanel() {
   return (
     <View style={{ gap: 10 }}>
       <T size={13} color={c.muted2}>this runs itself through the daily drop: thursday is the photo drop (entries thursday and friday), saturday and sunday are the vote, and the winner goes up monday. a thin week gets topped up from event albums saturday morning. you only step in if something's off.</T>
-      {!list.length ? <Empty title="no photos yet" sub="this week's and last week's entries show up here" /> : weeks.sort().reverse().map((w) => {
+      {!list.length ? <Empty quiet title="no photos yet" sub="this week's and last week's entries show up here" /> : weeks.sort().reverse().map((w) => {
         const rows = list.filter((e) => e.week === w);
         const top = rows.find((e) => !e.removed && e.chosen) ?? rows.find((e) => !e.removed);
         const past = !rows[0].current;
@@ -684,7 +684,7 @@ function PotwPanel() {
             {rows.map((e) => (
               <Card key={e.id} style={e.removed ? { opacity: 0.5 } : undefined}>
                 <Row gap={12}>
-                  <Image source={{ uri: publicUrl("media", e.image_path)! }} style={{ width: 84, height: 64, borderRadius: 10, backgroundColor: c.soft }} contentFit="cover" />
+                  <Image source={{ uri: publicUrl("media", e.image_path)! }} style={{ width: 84, height: 64, borderRadius: rad.sm, backgroundColor: c.soft }} contentFit="cover" />
                   <View style={{ flex: 1, gap: 2 }}>
                     <T size={14.5} weight="bold" asis lines={1}>{e.author}</T>
                     <T size={12.5} color={c.muted2}>{e.wins} won · {e.losses} lost{e.source === "album" ? " · from an event album" : ""}</T>
@@ -714,13 +714,13 @@ function IncomingPanel() {
   useEffect(() => { (q.data ?? []).forEach((r) => { if (r.letter_path && !urls[r.id]) api.letterUrl(r.letter_path).then((u) => u && setUrls((x) => ({ ...x, [r.id]: u }))); }); }, [q.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (q.isLoading) return <Loading />;
   const list = q.data ?? [];
-  if (!list.length) return <Empty title="no one waiting" sub="admitted students who ask to join their class show up here with their letter" />;
+  if (!list.length) return <Empty quiet title="no one waiting" sub="admitted students who ask to join their class show up here with their letter" />;
   return (
     <View style={{ gap: 10 }}>
       {list.map((r) => (
         <Card key={r.id}>
           <Row gap={12}>
-            {urls[r.id] ? <Pressable onPress={() => Linking.openURL(urls[r.id])}><Image source={{ uri: urls[r.id] }} style={{ width: 64, height: 80, borderRadius: 10, backgroundColor: c.soft }} contentFit="cover" /></Pressable> : <View style={{ width: 64, height: 80, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={11} color={c.muted2} center>no letter</T></View>}
+            {urls[r.id] ? <Pressable onPress={() => Linking.openURL(urls[r.id])}><Image source={{ uri: urls[r.id] }} style={{ width: 64, height: 80, borderRadius: rad.sm, backgroundColor: c.soft }} contentFit="cover" /></Pressable> : <View style={{ width: 64, height: 80, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={11} color={c.muted2} center>no letter</T></View>}
             <View style={{ flex: 1, gap: 2 }}>
               <T size={15.5} weight="black" asis>{r.full_name}</T>
               <T size={13} color={c.muted2} asis>{r.email}</T>
@@ -746,7 +746,7 @@ function RAPanel({ list, loading, refetch }: { list?: api.RARequest[]; loading: 
   const urls = useQuery({ queryKey: ["raProofs", (list ?? []).map((r) => r.id).join()], enabled: !!list?.length,
     queryFn: async () => Object.fromEntries(await Promise.all((list ?? []).map(async (r) => [r.id, await signedUrl(r.proof_path, "verify")] as const))) });
   if (loading) return <Loading />;
-  if (!list?.length) return <Empty title="no RA requests" sub="RAs send a screenshot from their hall space. they show up here" />;
+  if (!list?.length) return <Empty quiet title="no RA requests" sub="RAs send a screenshot from their hall space. they show up here" />;
   return (
     <>
       {list.map((r) => (
@@ -756,7 +756,7 @@ function RAPanel({ list, loading, refetch }: { list?: api.RARequest[]; loading: 
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.user.full_name}</T><T size={12.5} color={c.muted2} asis>{r.hall} · {r.school} · {r.user.school_email}</T></View>
             <T size={12} color={c.muted2}>{ago(r.created_at)}</T>
           </Row>
-          {urls.data?.[r.id] ? <Image source={{ uri: urls.data[r.id]! }} style={{ width: "100%", height: 320, borderRadius: 12, backgroundColor: c.soft }} contentFit="contain" /> : <View style={{ height: 120, borderRadius: 12, backgroundColor: c.soft }} />}
+          {urls.data?.[r.id] ? <Image source={{ uri: urls.data[r.id]! }} style={{ width: "100%", height: 320, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="contain" /> : <View style={{ height: 120, borderRadius: rad.md, backgroundColor: c.soft }} />}
           <Row gap={8}>
             <Button small kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.decideRA(r.id, false); refetch(); toast("declined · they can send another"); } catch (e) { toast(friendlyError(e)); } }} />
             <Button small label="verify" style={{ flex: 1 }} onPress={async () => { try { await api.decideRA(r.id, true); refetch(); toast(`${r.user.full_name.split(" ")[0]} is the RA for ${r.hall}`); } catch (e) { toast(friendlyError(e)); } }} />

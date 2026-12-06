@@ -7,7 +7,7 @@ import { Platform, Pressable, ScrollView, Share, View, useWindowDimensions } fro
 import { Icon } from "@/components/Icon";
 import { Button, Field, Loading, Logo, Row, Sheet, T, useToast } from "@/components/ui";
 import { friendlyError, supabase } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { TOUR } from "@/lib/tour";
 
 const SAVED = "rally.waitlist";
@@ -97,7 +97,7 @@ export default function Join() {
     } catch { /* closed the share sheet */ }
   };
 
-  const card = { borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 16, gap: 8 } as const;
+  const card = { borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 16, gap: 8 } as const;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 54, paddingBottom: 90 }} keyboardShouldPersistTaps="handled">
       <PageHead title="Join Rally" desc="Sign in to Rally with your school email. Students only, at RPI and NYU." path="/join" />
@@ -117,7 +117,7 @@ export default function Join() {
               <T size={12.5} color={c.pinkInk} asis>{link.replace("https://", "")}{st.brought ? ` · ${st.brought} joined through you` : ""}</T>
             </View>
             <Pressable onPress={() => setRepOpen(true)} disabled={repDone} style={({ pressed }) => [card, { flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.8 : 1 }]}>
-              <View style={{ width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.butter }}><Icon name="star" size={19} color={c.ink} /></View>
+              <View style={{ width: 42, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.butter }}><Icon name="star" size={19} color={c.ink} /></View>
               <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis>{repDone ? "thanks · we'll be in touch" : `be the campus rep at ${short}`}</T><T size={13} color={c.muted2}>{repDone ? "we read every one of these" : "help us launch it. we pick schools that have one"}</T></View>
               {repDone ? <Icon name="check" size={17} color={c.roseInk} stroke={2.6} /> : <Icon name="chevron" size={15} color={c.muted2} />}
             </Pressable>
@@ -145,7 +145,7 @@ export default function Join() {
             onScroll={(e) => setTour(Math.round(e.nativeEvent.contentOffset.x / (W * 0.62 + 12)))} scrollEventThrottle={32} contentContainerStyle={{ gap: 12, paddingRight: 20 }}>
             {TOUR.map(([img, title, sub]) => (
               <View key={img} style={{ width: W * 0.62, gap: 8 }}>
-                <View style={{ borderRadius: 22, overflow: "hidden", borderWidth: 4, borderColor: c.ink, backgroundColor: c.soft }}>
+                <View style={{ borderRadius: rad.xl, overflow: "hidden", borderWidth: 4, borderColor: c.ink, backgroundColor: c.soft }}>
                   <Image source={{ uri: `/tour/${img}.jpg` }} style={{ width: "100%", aspectRatio: 0.5 }} contentFit="cover" />
                 </View>
                 <T size={15} weight="bold">{title}</T>

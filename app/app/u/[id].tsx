@@ -16,7 +16,7 @@ import { useFriendLinks, useFriends, useKnown, useMe, useProfile } from "@/hooks
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { supabase, friendlyError, publicUrl } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 type Peek = {
   friends?: { id: string; full_name: string; avatar_path: string | null; close: boolean; active_at: string | null }[];
@@ -67,7 +67,7 @@ export default function ProfileScreen() {
   const u = p.data as any;
   const isMe = u.id === me.data.id;
   const state = (links.data ?? {})[u.id] ?? ((friends.data ?? []).some((f) => f.id === u.id) ? "friends" : "none");
-  const slim = { height: 36, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const slim = { height: 36, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   const friendDo = async (fn: () => Promise<unknown>, ok: string) => {
     setFrBusy(true);
     try { const st = await fn(); toast(st === "accepted" ? "you're friends now" : ok); await Promise.all([links.refetch(), friends.refetch()]); qc.invalidateQueries({ queryKey: ["friendRequests"] }); qc.invalidateQueries({ queryKey: ["sentRequests"] }); }
@@ -109,7 +109,7 @@ export default function ProfileScreen() {
         {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : null}
         {pills.length || u.instagram ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
-            {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: c.line, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}
+            {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}
             <IgChip handle={u.instagram} height={30} />
           </View>
         ) : null}
@@ -121,7 +121,7 @@ export default function ProfileScreen() {
               {ints.map((x) => {
                 const both = !isMe && shared.includes(x);
                 return (
-                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: 9, justifyContent: "center", backgroundColor: both ? c.pink : c.card, borderWidth: 1, borderColor: both ? c.pink : c.line, opacity: pressed ? 0.75 : 1 })}>
+                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: both ? c.pink : c.card, borderWidth: 1, borderColor: both ? c.pink : c.line, opacity: pressed ? 0.75 : 1 })}>
                     <T size={13} weight="bold" color={both ? c.pinkInk : c.ink}>{x}</T>
                   </Pressable>
                 );
@@ -135,7 +135,7 @@ export default function ProfileScreen() {
         // add friend → requested (tap to take it back) → friends (a small icon; tap for remove). if they asked you: accept.
         <View style={{ flexDirection: "row", gap: 8, zIndex: 3 }}>
           {armed ? <Pressable accessibilityLabel="Never mind" onPress={() => arm(false)} style={{ position: "absolute", top: -1200, bottom: -2400, left: -40, right: -40 }} /> : null}
-          <Pressable accessibilityRole="button" onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+          <Pressable accessibilityRole="button" onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
             <Icon name="dm" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T>
           </Pressable>
           {state === "friends" ? (
@@ -144,8 +144,8 @@ export default function ProfileScreen() {
             <Animated.View style={{ width: armW.interpolate({ inputRange: [0, 1], outputRange: [44, 118] }), zIndex: 3 }}>
               <Pressable accessibilityLabel={armed ? `Remove ${first(u.full_name)} as a friend` : `You and ${first(u.full_name)} are friends`} disabled={frBusy} onPress={() => (armed ? (arm(false), friendDo(() => api.removeFriend(u.id), "removed from friends")) : arm(true))}
                 style={({ pressed }) => ({ ...slim, overflow: "hidden", borderWidth: 1, borderColor: armed ? c.danger : c.line, backgroundColor: armed ? (pressed ? "#9c4a50" : c.danger) : pressed ? c.press : "transparent" })}>
-                <Icon name={armed ? "close" : "isfriend"} size={armed ? 13 : 16} color={armed ? "#fffdf6" : c.ink} stroke={armed ? 2.6 : undefined} />
-                {armed ? <T size={13} weight="bold" color="#fffdf6" lines={1}>remove</T> : null}
+                <Icon name={armed ? "close" : "isfriend"} size={armed ? 13 : 16} color={armed ? fx.cream : c.ink} stroke={armed ? 2.6 : undefined} />
+                {armed ? <T size={13} weight="bold" color={fx.cream} lines={1}>remove</T> : null}
               </Pressable>
             </Animated.View>
           ) : state === "incoming" ? (
@@ -159,7 +159,7 @@ export default function ProfileScreen() {
             </>
           ) : state === "sent" ? (
             <Pressable accessibilityLabel={armed ? "Take the request back" : "Requested"} disabled={frBusy} onPress={() => (armed ? (arm(false), friendDo(() => api.removeFriend(u.id), "request taken back")) : arm(true))} style={({ pressed }) => ({ ...slim, flex: 1, zIndex: 3, backgroundColor: armed ? c.danger : pressed ? c.line : c.soft })}>
-              <Icon name={armed ? "close" : "clock"} size={14} color={armed ? "#fffdf6" : c.muted2} /><T size={13} weight="bold" color={armed ? "#fffdf6" : c.muted2}>{armed ? "take it back" : "requested"}</T>
+              <Icon name={armed ? "close" : "clock"} size={14} color={armed ? fx.cream : c.muted2} /><T size={13} weight="bold" color={armed ? fx.cream : c.muted2}>{armed ? "take it back" : "requested"}</T>
             </Pressable>
           ) : (
             <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "request sent")} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
@@ -169,7 +169,7 @@ export default function ProfileScreen() {
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
             <Icon name="edit" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>edit</T>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => Share.share({ message: `${u.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}` }).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
@@ -178,7 +178,7 @@ export default function ProfileScreen() {
         </View>
       )}
       {stats.length ? (
-        <View style={{ flexDirection: "row", borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingVertical: 14 }}>
+        <View style={{ flexDirection: "row", borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingVertical: 14 }}>
           {stats.map((s, i) => (
             <View key={s.icon} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.div }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={s.icon} size={16} color={c.ink} /></View>
@@ -210,7 +210,7 @@ export default function ProfileScreen() {
             ))}
             {mc.map((k) => (
               <View key={k} style={{ width: tile + 30, alignItems: "center", gap: 5 }}>
-                <View style={{ width: tile, height: tile, borderRadius: 14, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={22} color={c.ink} /></View>
+                <View style={{ width: tile, height: tile, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={22} color={c.ink} /></View>
                 <T size={12} weight="bold" asis lines={2} center style={{ lineHeight: 15 }}>{k}</T>
               </View>
             ))}
@@ -223,7 +223,7 @@ export default function ProfileScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
             {evs.map((e) => (
               <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ width: 120, gap: 6 }}>
-                <View style={{ width: 120, height: 120, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+                <View style={{ width: 120, height: 120, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                 <View><T size={14.5} weight="bold" asis lines={1}>{e.title}</T><T size={12.5} color={c.muted2}>{new Date(e.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T></View>
               </Pressable>
             ))}
@@ -234,7 +234,7 @@ export default function ProfileScreen() {
         <View style={{ gap: 10 }}>
           <T size={17} weight="display">positions</T>
           {pos.map((o) => (
-            <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+            <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
               <Avatar name={o.name} path={o.logo_path} id={o.org_id} size={42} square bg={o.color} />
               <View style={{ flex: 1, minWidth: 0 }}><T size={15.5} weight="bold" asis lines={1}>{o.title.replace(/^owner$/, "president")}</T><T size={13} weight="bold" color={c.roseInk} asis lines={1}>{o.name}</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
@@ -242,7 +242,7 @@ export default function ProfileScreen() {
           ))}
         </View>
       ) : null}
-      {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft }}><T size={11.5} weight="bold" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
+      {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}><T size={11.5} weight="bold" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
       <BucketCard userId={u.id} own={isMe} boxed />
       </View>
       <Sheet open={all} onClose={() => setAll(false)}>

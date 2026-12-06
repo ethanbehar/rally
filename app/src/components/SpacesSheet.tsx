@@ -7,7 +7,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { useMe, useMyOrgs, useOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { HomePicker } from "./HomePicker";
 import { Row, Sheet, SpaceAvatar, T, useToast } from "./ui";
@@ -46,7 +46,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
   return (
     <Sheet open={open} onClose={onClose} title="your spaces">
       {yr ? (
-        <Pressable onPress={() => { onClose(); router.push("/class"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: c.dimPink, backgroundColor: pressed ? c.press : c.card })}>
+        <Pressable onPress={() => { onClose(); router.push("/class"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: rad.lg, borderWidth: 1.5, borderColor: c.dimPink, backgroundColor: pressed ? c.press : c.card })}>
           <SpaceAvatar bg={c.blue} label={"'" + String(yr).slice(2)} size={46} />
           <View style={{ flex: 1 }}><T size={16} weight="black">class of {yr}</T><T size={13} color={c.muted2}>from your profile</T></View>
           <Icon name="chevron" size={13} color={c.muted} />
@@ -59,7 +59,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
             {shownGroups.map((g) => {
               const inIt = myIds.has(g.id);
               return (
-                <Pressable key={g.id} disabled={busy === g.id} onPress={() => join(g)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 40, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: inIt ? c.ink : c.dimPink, backgroundColor: inIt ? c.ink : pressed ? c.press : c.card, opacity: busy === g.id ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                <Pressable key={g.id} disabled={busy === g.id} onPress={() => join(g)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 40, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: inIt ? c.ink : c.dimPink, backgroundColor: inIt ? c.ink : pressed ? c.press : c.card, opacity: busy === g.id ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                   {inIt ? <Icon name="check" size={13} color={c.bg} stroke={2.6} /> : null}
                   <T size={14.5} weight="bold" asis color={inIt ? c.bg : c.ink}>{g.name}</T>
                   {g.n ? <T size={12.5} color={inIt ? c.bg : c.muted2}>{g.n}</T> : null}
@@ -67,7 +67,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
               );
             })}
             {groups.length > 12 ? (
-              <Pressable onPress={() => setAllGroups(!allGroups)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 14, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable onPress={() => setAllGroups(!allGroups)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
                 <T size={14} weight="bold" color={c.muted2}>{allGroups ? "show fewer" : `see all ${groups.length}`}</T>
               </Pressable>
             ) : null}
@@ -76,7 +76,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
       ) : null}
       {label("where do you live?")}
       {home ? (
-        <Pressable onPress={() => { onClose(); router.push("/home-space"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable onPress={() => { onClose(); router.push("/home-space"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="home" size={17} color={c.ink} />
           <T size={15} weight="bold" asis style={{ flex: 1 }}>{home.name}</T>
           <T size={13} weight="bold" color={c.muted2}>open</T>

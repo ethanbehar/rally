@@ -9,14 +9,14 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { tap, thump } from "@/lib/haptics";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 const STEP = 58;
 // no grey tap square, text selection or picture callout while holding an icon on a phone
 const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent", WebkitTouchCallout: "none", userSelect: "none", outlineStyle: "none" } : {}) as object;   // one item (50) and the gap (8)
 const native = Platform.OS !== "web";
 /** A very faint, soft shadow under every tile on the rail, just enough to lift it off the strip. */
-export const RAIL_SHADOW = { shadowColor: "#28140a", shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } as const;
+export const RAIL_SHADOW = { shadowColor: fx.shadow, shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } as const;
 
 /** The bar on the left edge: tall for where you are, a dot for unread, nothing otherwise. */
 function Pill({ on }: { on: boolean; dot?: boolean }) {
@@ -31,15 +31,15 @@ function Count({ n, dot }: { n: number; dot?: boolean }) {
   // the dot keeps its small size, but sits where the + on the incoming class sits (same middle) with the same ring
   if (!n && dot) return <View style={{ position: "absolute", right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm }} />;
   if (!n) return null;
-  return <View style={{ position: "absolute", right: -4, bottom: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color="#fff" style={{ lineHeight: 11 }}>{n}</T></View>;
+  return <View style={{ position: "absolute", right: -4, bottom: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.roseDeep, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color={fx.white} style={{ lineHeight: 11 }}>{n}</T></View>;
 }
 
 /** An event on now (filled) or starting within the hour (outlined): a small calendar on the org's corner. */
 function LiveMark({ now }: { now: boolean }) {
   const c = useColors();
   return (
-    <View accessibilityLabel={now ? "Event happening now" : "Event starting soon"} style={{ position: "absolute", right: -5, top: -5, width: 20, height: 20, borderRadius: 7, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.warm, backgroundColor: now ? c.rose : c.bg }}>
-      <Icon name="cal" size={10} color={now ? "#fffdf6" : c.roseInk} stroke={2.6} />
+    <View accessibilityLabel={now ? "Event happening now" : "Event starting soon"} style={{ position: "absolute", right: -5, top: -5, width: 20, height: 20, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.warm, backgroundColor: now ? c.rose : c.bg }}>
+      <Icon name="cal" size={10} color={now ? fx.cream : c.roseInk} stroke={2.6} />
     </View>
   );
 }
@@ -212,8 +212,8 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
         {lifted ? null : <Pill on={on} dot={dot || !!n} />}
         <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
           {/* a rounded square, the way orgs look everywhere else in rally (people are the round ones) */}
-          <View style={{ width: 50, height: 50, borderRadius: 14, backgroundColor: org.color, ...RAIL_SHADOW }}>
-            <View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
+          <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: org.color, ...RAIL_SHADOW }}>
+            <View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
           </View>
           <Count n={n} dot={dot} />
           {/* an event on now, or starting within the hour: a little calendar at the top corner */}
@@ -251,7 +251,7 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPressIn={() => { pressedIn.current = true; }} onPress={() => { if (pressedIn.current) onClose(); pressedIn.current = false; }}
         // a finger landing anywhere off the menu (the org's own icon included) and lifting closes it, whether or not the press comes through
         onTouchStart={() => { pressedIn.current = true; }} onTouchEnd={() => { if (pressedIn.current) { pressedIn.current = false; onClose(); } }} style={{ flex: 1 }} /></Animated.View>
-      <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
+      <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <Pressable onPress={() => { onClose(); onOpen(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, marginBottom: 4 }}>
           <Avatar name={o.name} path={o.logo_path} id={o.id} size={26} bg={o.color} square />
           <T size={14} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{o.name}</T>

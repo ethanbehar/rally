@@ -85,7 +85,7 @@ export function PayAmount({ dollars, onDollars, onOther, min = 5, max = 500 }: {
       <Animated.View {...pan.panHandlers} {...NO_SCROLL} style={{ alignItems: "flex-end", transform: [{ translateY: y }] }}>
         <View style={{ flexDirection: "row", alignItems: "baseline" }}>
           <T size={30} weight="display" color={c.money}>$</T>
-          <TextInput accessibilityLabel="Amount in dollars" value={txt} keyboardType="number-pad" selectTextOnFocus maxLength={3}
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Amount in dollars" value={txt} keyboardType="number-pad" selectTextOnFocus maxLength={3}
             onChangeText={(v) => { const n = Number(v.replace(/\D/g, "")); onDollars(Math.min(max, n || 0)); }}
             onBlur={() => { if (dollars < min) onDollars(min); }}
             style={{ width: Math.max(1, txt.length) * 19 + 4, fontSize: 30, fontFamily: "Outfit_700Bold", color: c.money, padding: 0 }} />

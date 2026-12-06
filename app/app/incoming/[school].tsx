@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Button, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Got in but no school email yet: ask to join your class with a personal email and your acceptance letter. */
 export default function JoinIncoming() {
@@ -22,7 +22,7 @@ export default function JoinIncoming() {
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
   const yy = info.data ? "'" + String(info.data.year).slice(2) : "";
-  const field = { minHeight: 50, borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body } as const;
+  const field = { minHeight: 50, borderRadius: rad.md, paddingHorizontal: 14, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body } as const;
   const pick = async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 }); if (!r.canceled) setLetter(r.assets[0].uri); };
   const send = async () => {
     setBusy(true); setErr("");
@@ -31,7 +31,7 @@ export default function JoinIncoming() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 56, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
       <View style={{ width: "100%", maxWidth: 520, gap: 14 }}>
-        <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/visit/${school}`))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/visit/${school}`))} style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
         {done ? (
           <>
             <T size={32} weight="display">you're on the list</T>
@@ -42,10 +42,10 @@ export default function JoinIncoming() {
           <>
             <T size={32} weight="display">join the class of {yy}</T>
             <T size={15} color={c.muted2}>got in to {String(school).toUpperCase()}? meet the people you'll start with: {info.data?.admitted ?? 0} admitted so far, plus current students who answer questions.</T>
-            <TextInput accessibilityLabel="Your name" value={name} onChangeText={setName} placeholder="your full name" placeholderTextColor={c.ph} autoCapitalize="words" maxLength={60} style={field} />
-            <TextInput accessibilityLabel="Your email" value={email} onChangeText={setEmail} placeholder="your email · any email works" placeholderTextColor={c.ph} autoCapitalize="none" keyboardType="email-address" autoCorrect={false} style={field} />
-            <Pressable onPress={pick} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, padding: 12, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
-              {letter ? <Image source={{ uri: letter }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="upload" size={20} color={c.blueInk} /></View>}
+            <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your name" value={name} onChangeText={setName} placeholder="your full name" placeholderTextColor={c.ph} autoCapitalize="words" maxLength={60} style={field} />
+            <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your email" value={email} onChangeText={setEmail} placeholder="your email · any email works" placeholderTextColor={c.ph} autoCapitalize="none" keyboardType="email-address" autoCorrect={false} style={field} />
+            <Pressable onPress={pick} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, padding: 12, borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+              {letter ? <Image source={{ uri: letter }} style={{ width: 48, height: 48, borderRadius: rad.sm }} contentFit="cover" /> : <View style={{ width: 48, height: 48, borderRadius: rad.md, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="upload" size={20} color={c.blueInk} /></View>}
               <View style={{ flex: 1 }}><T size={15} weight="bold">{letter ? "letter added" : "add your acceptance letter"}</T><T size={12.5} color={c.muted2}>a screenshot is fine. only the mods who check it can see it.</T></View>
             </Pressable>
             {err ? <T size={13.5} color={c.roseInk}>{err}</T> : null}

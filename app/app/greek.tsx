@@ -8,7 +8,7 @@ import { Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useToast } from 
 import { useMe, useOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const KINDS = [["all", "all"], ["frat", "fraternities"], ["sor", "sororities"], ["other", "co-ed & other"]] as const;
 const kindOf = (o: any) => { const t = `${o.name} ${o.tagline ?? ""} ${o.about ?? ""}`.toLowerCase(); return /soror|women/.test(t) ? "sor" : /frat|brother|men's/.test(t) ? "frat" : "other"; };
@@ -42,17 +42,17 @@ export default function Greek() {
   return (
     <Screen title="greek life">
       <Row gap={8}>
-        <Pressable accessibilityLabel="Rush quiz" onPress={() => { setStep(0); setWords(""); setQuiz(true); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : c.pink, gap: 2 })}><T size={15} weight="black">rush quiz</T><T size={12.5} color={c.pinkInk}>three questions, then your matches</T></Pressable>
-        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); AsyncStorage.setItem("rally.greek.remind", n ? "1" : "0").catch(() => {}); try { await api.updateMe({ privacy: { ...((me.data as any)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts an event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: 18, backgroundColor: pressed ? c.warm : remind ? c.blue : c.soft, gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
+        <Pressable accessibilityLabel="Rush quiz" onPress={() => { setStep(0); setWords(""); setQuiz(true); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.pink, gap: 2 })}><T size={15} weight="black">rush quiz</T><T size={12.5} color={c.pinkInk}>three questions, then your matches</T></Pressable>
+        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); AsyncStorage.setItem("rally.greek.remind", n ? "1" : "0").catch(() => {}); try { await api.updateMe({ privacy: { ...((me.data as any)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts an event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : remind ? c.blue : c.soft, gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
       </Row>
       <View accessibilityLabel="Kind of chapter" style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {KINDS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center", backgroundColor: kind === k ? c.ink : "transparent", borderWidth: 1, borderColor: kind === k ? c.ink : c.line }}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{label}</T></Pressable>)}
+        {KINDS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: kind === k ? c.ink : "transparent", borderWidth: 1, borderColor: kind === k ? c.ink : c.line }}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{label}</T></Pressable>)}
       </View>
       {words ? <Row><T size={13} weight="bold" color={c.roseInk} style={{ flex: 1 }}>sorted by your quiz</T><Pressable hitSlop={8} onPress={() => setWords("")}><T size={13} weight="bold" color={c.muted2}>clear</T></Pressable></Row> : null}
       {orgs.isLoading ? <Loading /> : !list.length ? <Empty title="no chapters here yet" sub="chapters show up as they join rally" /> : list.map((o) => {
         const st = status[chapters.findIndex((x) => x.id === o.id)]?.data as string | null | undefined;
         return (
-          <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+          <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
             <Avatar name={o.name} path={o.logo_path} id={o.id} size={50} square bg={o.color} />
             <View style={{ flex: 1 }}>
               <T size={15.5} weight="black" asis lines={1}>{o.name}</T>
@@ -71,7 +71,7 @@ export default function Greek() {
             <Button label="see my matches" onPress={() => setQuiz(false)} />
           </>
         ) : QUIZ[step].a.map(([label, w]) => (
-          <Pressable key={label} onPress={() => { setWords((words + " " + w).trim()); setStep(step + 1); }} style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 16, borderRadius: 16, justifyContent: "center", backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><T size={15.5} weight="bold">{label}</T></Pressable>
+          <Pressable key={label} onPress={() => { setWords((words + " " + w).trim()); setStep(step + 1); }} style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 16, borderRadius: rad.lg, justifyContent: "center", backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><T size={15.5} weight="bold">{label}</T></Pressable>
         ))}
       </Sheet>
     </Screen>

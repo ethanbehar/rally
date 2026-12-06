@@ -10,7 +10,7 @@ import { registerForPush } from "@/lib/push";
 import { askForLocation } from "@/lib/location";
 import { shortName } from "@/lib/names";
 import { friendlyError, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { useQueryClient } from "@tanstack/react-query";
 
 const YEARS = () => { const y = new Date().getFullYear(); return [y, y + 1, y + 2, y + 3, y + 4]; };
@@ -101,7 +101,7 @@ export default function Onboarding() {
           </Row>
           <Field label="the name people know you by" value={name} onChangeText={setName} placeholder="first and last name" autoCapitalize="words" textContentType="name" maxLength={60} />
           {/* say plainly who sees what, at the moment they type it */}
-          <View style={{ marginTop: -8, padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 8 }}>
+          <View style={{ marginTop: -8, padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 8 }}>
             <Row gap={10}>
               <Icon name="people" size={15} color={c.muted2} />
               <T size={13} color={c.muted2} style={{ flex: 1 }}>friends see <T size={13} weight="bold" asis>{name.trim().split(/\s+/).length >= 2 ? name.trim() : "your full name"}</T></T>
@@ -115,7 +115,7 @@ export default function Onboarding() {
           <T size={13} weight="bold" color={c.muted2}>class of</T>
           <Row gap={8}>
             {YEARS().map((y) => (
-              <Pressable key={y} onPress={() => setYear(y)} style={{ flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: year === y ? c.ink : c.card, borderWidth: 1, borderColor: year === y ? c.ink : c.line }}>
+              <Pressable key={y} onPress={() => setYear(y)} style={{ flex: 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: year === y ? c.ink : c.card, borderWidth: 1, borderColor: year === y ? c.ink : c.line }}>
                 <T size={15} weight="black" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T>
               </Pressable>
             ))}
@@ -139,10 +139,10 @@ export default function Onboarding() {
           ))}
           {!sugg.data?.length ? <T size={14} color={c.muted2}>you're early · invite friends from your profile once you're in</T> : null}
           {addedAny && !photo ? (
-            <Pressable onPress={() => pick(true)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+            <Pressable onPress={() => pick(true)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
               <Avatar name={name} size={36} />
               <T size={13} weight="bold" style={{ flex: 1 }}>add a photo so friends recognize you</T>
-              <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 9, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="black" color={c.bg}>add</T></View>
+              <View style={{ paddingHorizontal: 12, height: 32, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="black" color={c.bg}>add</T></View>
             </Pressable>
           ) : null}
         </View>
@@ -154,7 +154,7 @@ export default function Onboarding() {
           <T size={14} color={c.muted2}>{orgs.data?.length ? "join a few orgs to start · you can leave anytime" : "no orgs here yet · you can start the first one from campus"}</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {(orgs.data ?? []).slice(0, 24).map((o) => (
-              <Pressable key={o.id} onPress={() => setJoined({ ...joined, [o.id]: !joined[o.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: 12, borderWidth: 1, borderColor: joined[o.id] ? c.ink : c.line, backgroundColor: joined[o.id] ? c.ink : c.card }}>
+              <Pressable key={o.id} onPress={() => setJoined({ ...joined, [o.id]: !joined[o.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: rad.md, borderWidth: 1, borderColor: joined[o.id] ? c.ink : c.line, backgroundColor: joined[o.id] ? c.ink : c.card }}>
                 <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square />
                 <T size={13.5} weight="bold" asis color={joined[o.id] ? c.bg : c.ink}>{o.name}</T>
               </Pressable>
@@ -167,7 +167,7 @@ export default function Onboarding() {
         <View style={{ gap: 12 }}>
           <T size={28} weight="display">don't miss the good stuff</T>
           <T size={14} color={c.muted2}>we only ping you for things that are yours. you can pick exactly which kinds in settings.</T>
-          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, gap: 8 }}>
+          <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, gap: 8 }}>
             <Row><Icon name="chat" color={c.rose} /><T size={14} weight="bold">messages and replies</T></Row>
             <Row><Icon name="dollar" color={c.rose} /><T size={14} weight="bold">someone claims or finishes your task</T></Row>
             <Row><Icon name="cal" color={c.rose} /><T size={14} weight="bold">changes to events you saved</T></Row>
@@ -179,7 +179,7 @@ export default function Onboarding() {
         <View style={{ gap: 12 }}>
           <T size={28} weight="display">see what's around you</T>
           <T size={14} color={c.muted2}>rally shows what's happening near you, and shows your friends where you are on campus. here is exactly who sees what.</T>
-          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, gap: 10 }}>
+          <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, gap: 10 }}>
             <Row style={{ alignItems: "flex-start" }}><Icon name="people" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">only people you add as friends see where you are</T><T size={12.5} color={c.muted2}>never strangers, orgs or your school. friends see you only with location set to "always".</T></View></Row>
             <Row style={{ alignItems: "flex-start" }}><Icon name="eye" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">hide whenever you want</T><T size={12.5} color={c.muted2}>settings → location: everyone, a few groups, or nobody.</T></View></Row>
             <Row style={{ alignItems: "flex-start" }}><Icon name="chat" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">messages from strangers wait in requests</T><T size={12.5} color={c.muted2}>friends and people in your orgs reach you directly. anyone else gets three messages, and you only see them if you open it.</T></View></Row>

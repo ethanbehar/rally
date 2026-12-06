@@ -7,7 +7,7 @@ import { Avatar, Button, Loading, T, useToast, withSide } from "@/components/ui"
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 /** Bid day: tap through to open the envelope, then say yes or no. */
 export default withSide(BidDay);
@@ -36,7 +36,7 @@ function BidDay() {
         {step === 0 ? (
           <Animated.View style={[{ alignItems: "center", gap: 12 }, anim]}><T size={15} weight="black" color={c.pinkInk}>bid day</T><T size={40} weight="display" center>something's here for you</T><T size={14} color={c.pinkInk}>tap to open</T></Animated.View>
         ) : step === 1 ? (
-          <Animated.View style={[{ alignItems: "center", gap: 14 }, anim]}><View style={{ width: 220, height: 150, borderRadius: 18, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: "#28140a", shadowOpacity: 0.2, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } }}><T size={13} weight="black" color={c.muted2}>from</T><T size={22} weight="display" asis center>{o.name}</T></View><T size={14} color={c.pinkInk}>tap again</T></Animated.View>
+          <Animated.View style={[{ alignItems: "center", gap: 14 }, anim]}><View style={{ width: 220, height: 150, borderRadius: rad.lg, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } }}><T size={13} weight="black" color={c.muted2}>from</T><T size={22} weight="display" asis center>{o.name}</T></View><T size={14} color={c.pinkInk}>tap again</T></Animated.View>
         ) : (
           <Animated.View style={[{ alignItems: "center", gap: 14, alignSelf: "stretch" }, anim]}>
             <Avatar name={o.name} path={o.logo_path} id={o.id} size={96} square bg={o.color} />

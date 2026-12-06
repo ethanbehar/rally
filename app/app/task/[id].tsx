@@ -16,7 +16,7 @@ import { firstName, when } from "@/lib/format";
 import { registerForPush } from "@/lib/push";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { STEPS, doerView, dollars, posterView, segments } from "@/lib/taskFlow";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 import { Rich } from "@/components/Rich";
 export default function TaskScreen() {
@@ -120,7 +120,7 @@ export default function TaskScreen() {
           <Row gap={6} style={{ flexWrap: "wrap" }}>
             {HINTS.map(([k, label]) => (
               <Pressable key={k} accessibilityRole="button" disabled={busy} onPress={() => run(async () => { await api.extendTask(t.id, k); }, `it's up ${k === "week" ? "through this week" : k === "anytime" ? "for two weeks" : "through " + label}`)}
-                style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1.5, borderColor: t.when_hint === k ? c.ink : c.line, backgroundColor: pressed ? c.press : "transparent", justifyContent: "center" })}>
+                style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1.5, borderColor: t.when_hint === k ? c.ink : c.line, backgroundColor: pressed ? c.press : "transparent", justifyContent: "center" })}>
                 <T size={13} weight="bold">{label}</T>
               </Pressable>
             ))}
@@ -152,7 +152,7 @@ export default function TaskScreen() {
 
   const people = [t.poster, t.claimer].filter(Boolean) as { id: string; full_name: string; avatar_path: string | null }[];
   const top = (
-    <View style={{ marginHorizontal: 12, padding: 13, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 11, shadowColor: "#4E4440", shadowOpacity: 0.07, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } }}>
+    <View style={{ marginHorizontal: 12, padding: 13, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 11, shadowColor: fx.ink, shadowOpacity: 0.07, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } }}>
       <Row><T size={15} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={20} weight="display" color={c.money}>{pay}</T></Row>
       <StepBar segs={segments(t.kind, t.status, t.step)} />
       <Row gap={7}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.status === "completed" ? c.money : c.rose }} /><T size={13} weight="black" asis color={needs ? c.roseInk : c.ink}>{v.status}</T></Row>
@@ -162,8 +162,8 @@ export default function TaskScreen() {
     <View style={{ gap: 8 }}>
       {doer && t.status === "proof" ? (
         <Row>
-          <Pressable onPress={() => pickProof(true)} style={{ width: 56, height: 56, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="camera" color={c.muted2} /></Pressable>
-          <Pressable onPress={() => pickProof(false)} style={{ height: 56, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">{proof ? "photo added · change" : "choose a photo"}</T></Pressable>
+          <Pressable onPress={() => pickProof(true)} style={{ width: 56, height: 56, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="camera" color={c.muted2} /></Pressable>
+          <Pressable onPress={() => pickProof(false)} style={{ height: 56, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">{proof ? "photo added · change" : "choose a photo"}</T></Pressable>
         </Row>
       ) : null}
       {poster && t.status === "review" ? (

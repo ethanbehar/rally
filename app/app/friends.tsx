@@ -8,7 +8,7 @@ import { Avatar, Empty, Loading, Screen, T, useToast, SEARCH_BOX } from "@/compo
 import { useFriends } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Your friends, who's asking, and people you might know: the prototype's friends screen. */
 export default function Friends() {
@@ -25,9 +25,9 @@ export default function Friends() {
   const refresh = () => { reqs.refetch(); out.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); qc.invalidateQueries({ queryKey: ["friendLinks"] }); };
   const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); refresh(); } catch (e) { toast(friendlyError(e)); } };
   const match = (n?: string | null) => !q.trim() || (n ?? "").toLowerCase().includes(q.trim().toLowerCase());
-  const pill = (ink: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center" as const, backgroundColor: ink ? c.ink : "transparent", borderWidth: 1, borderColor: ink ? c.ink : c.line });
+  const pill = (ink: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: ink ? c.ink : "transparent", borderWidth: 1, borderColor: ink ? c.ink : c.line });
   const row = (u: any, right: React.ReactNode, sub?: string) => (
-    <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+    <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
       <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={44} />
       <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{u.full_name}</T>{sub ? <T size={12.5} color={c.muted2} asis lines={1}>{sub}</T> : null}</View>
       {right}
@@ -39,7 +39,7 @@ export default function Friends() {
     <Screen title="friends">
       <View style={SEARCH_BOX}>
         <Icon name="search" size={18} color={c.muted2} />
-        <TextInput value={q} onChangeText={setQ} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       </View>
       <ContactsFind />
       {((reqs.data ?? []) as any[]).length ? (

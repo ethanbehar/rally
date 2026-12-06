@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { registerForPush } from "@/lib/push";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Button, Logo, Sheet, T } from "./ui";
 
@@ -48,11 +48,11 @@ export function NotifyPromptHost() {
         <T size={24} weight="display">only get the good stuff</T>
         <T size={14.5} color={c.muted2}>you pick what pings you. change it anytime.</T>
       </View>
-      <View style={{ borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
         {ROWS.map((r, i) => (
           <Pressable key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on[r.key] }} onPress={() => setOn({ ...on, [r.key]: !on[r.key] })} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 62, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderColor: c.div }}>
             <View style={{ flex: 1 }}><T size={15} weight="bold">{r.title}</T><T size={13} color={c.muted2}>{r.sub}</T></View>
-            <View style={{ width: 26, height: 26, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: on[r.key] ? c.money : "transparent", borderWidth: on[r.key] ? 0 : 1.5, borderColor: c.line }}>{on[r.key] ? <Icon name="check" size={14} color="#fffdf6" stroke={3} /> : null}</View>
+            <View style={{ width: 26, height: 26, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on[r.key] ? c.money : "transparent", borderWidth: on[r.key] ? 0 : 1.5, borderColor: c.line }}>{on[r.key] ? <Icon name="check" size={14} color={fx.cream} stroke={3} /> : null}</View>
           </Pressable>
         ))}
       </View>

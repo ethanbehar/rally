@@ -9,7 +9,7 @@ import { MapView, Marker } from "@/components/Map";
 import * as api from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { Row, T, useToast } from "./ui";
 
 // roughly where each off-campus area is, so they can be picked off a map. an area that isn't here still shows as a chip
@@ -73,20 +73,20 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
       {on ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : null}
     </Pressable>
   );
-  const list = { borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" as const };
+  const list = { borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" as const };
   // the one you've picked stays at the top of the list
   const picked = !hallQ.trim() && hall ? all.find((h) => h.id === hall) : undefined;
   const shown = [...(picked ? [picked] : []), ...(hallQ.trim() ? halls : halls.slice(0, 6)).filter((h) => h.id !== picked?.id)].slice(0, 10);
   const slim = (label: string, onPress: () => void, kind: "plain" | "danger" | "main", disabled?: boolean) => (
-    <Pressable key={label} disabled={disabled || busy} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: kind === "main" ? c.ink : c.soft, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}>
+    <Pressable key={label} disabled={disabled || busy} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: kind === "main" ? c.ink : c.soft, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}>
       <T size={13.5} weight="bold" color={kind === "main" ? c.bg : kind === "danger" ? c.danger : c.ink}>{label}</T>
     </Pressable>
   );
   return (
     <View style={{ gap: 10 }}>
       {/* on campus or off: a two-way switch with a sliding thumb */}
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", height: 40, padding: 3, borderRadius: 12, backgroundColor: c.soft }}>
-        {w ? <Animated.View style={{ position: "absolute", top: 3, bottom: 3, left: 3, width: (w - 6) / 2, borderRadius: 10, backgroundColor: c.card, shadowColor: "#28140a", shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, (w - 6) / 2] }) }] }} /> : null}
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", height: 40, padding: 3, borderRadius: rad.md, backgroundColor: c.soft }}>
+        {w ? <Animated.View style={{ position: "absolute", top: 3, bottom: 3, left: 3, width: (w - 6) / 2, borderRadius: 10, backgroundColor: c.card, shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, (w - 6) / 2] }) }] }} /> : null}
         {([[false, "on campus"], [true, "off campus"]] as const).map(([v, l]) => (
           <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: offCampus === v }} onPress={() => { setOffCampus(v); tap(); }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
             <T size={13.5} weight="bold" color={offCampus === v ? c.ink : c.muted2}>{l}</T>
@@ -96,11 +96,11 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
       {offCampus ? (off ? (
         <>
           {off.areas.some((a) => AREA_AT[a]) ? (
-            <View ref={mapBox} style={{ height: 200, borderRadius: 14, overflow: "hidden", backgroundColor: c.soft }}>
+            <View ref={mapBox} style={{ height: 200, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
               <MapView {...({ dark: true } as object)} style={{ flex: 1 }} initialRegion={{ latitude: start[0], longitude: start[1], latitudeDelta: 0.065, longitudeDelta: 0.065 }} onRegionChangeComplete={(r: any) => nearest(r.latitude, r.longitude)}>
                 {off.areas.filter((a) => AREA_AT[a]).map((a) => (
                   <Marker key={a} coordinate={{ latitude: AREA_AT[a][0], longitude: AREA_AT[a][1] }} onPress={() => { keepScroll(); setPick(a); }}>
-                    <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 8, justifyContent: "center", backgroundColor: area === a ? "#4E4440" : "#fffdf6", shadowColor: "#140e0a", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><T size={12.5} weight="black" color={area === a ? "#fffdf6" : "#4E4440"} asis>{a}</T></View>
+                    <View style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: area === a ? fx.ink : fx.cream, shadowColor: fx.shadowDeep, shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><T size={12.5} weight="black" color={area === a ? fx.cream : fx.ink} asis>{a}</T></View>
                   </Marker>
                 ))}
               </MapView>
@@ -111,9 +111,9 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
         </>
       ) : <T size={13} color={c.muted2}>off-campus areas aren't set up for your school yet. tell us yours at hello@rallyu.app</T>) : (
         <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
             <Icon name="search" size={15} color={c.muted2} />
-            <TextInput value={hallQ} onChangeText={setHallQ} placeholder="find your hall" placeholderTextColor={c.muted2} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+            <TextInput maxFontSizeMultiplier={1.3} value={hallQ} onChangeText={setHallQ} placeholder="find your hall" placeholderTextColor={c.muted2} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
           </View>
           {shown.length ? <View style={list}>{shown.map((h, i) => place(h.id, h.name, null, hall === h.id, () => setHall(h.id), i === shown.length - 1))}</View> : null}
           {hallQ.trim() && !halls.length ? <T size={13} color={c.muted2}>no hall by that name</T> : null}

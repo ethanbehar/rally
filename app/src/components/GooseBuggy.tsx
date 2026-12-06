@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { Animated, Easing, Platform, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from "react-native-svg";
 
+import { fx } from "@/lib/theme";
 const native = Platform.OS !== "web";
 const INK = "#6B5048";
 
@@ -29,7 +30,7 @@ export function GooseBuggy({ width = 220 }: { width?: number }) {
         {/* behind the goose: the surfboard and the moving boxes in the back */}
         <Svg width={width} height={h} viewBox="0 0 200 124" style={layer}>
           <G rotation={-16} origin="62, 44">
-            <Ellipse cx={62} cy={44} rx={50} ry={9} fill="#FFFDF6" stroke={INK} strokeWidth={2.4} />
+            <Ellipse cx={62} cy={44} rx={50} ry={9} fill={fx.cream} stroke={INK} strokeWidth={2.4} />
             <Line x1={16} y1={44} x2={108} y2={44} stroke="#F4A9B6" strokeWidth={3.2} strokeLinecap="round" />
           </G>
           <Rect x={38} y={48} width={36} height={26} rx={3} fill="#D9A877" stroke={INK} strokeWidth={2.4} />
@@ -43,15 +44,15 @@ export function GooseBuggy({ width = 220 }: { width?: number }) {
         <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: 103 * u, top: 18 * u, width: 50 * u * (400 / 388), height: 50 * u }} contentFit="contain" />
         {/* in front: the windscreen, the body and the wheels */}
         <Svg width={width} height={h} viewBox="0 0 200 124" style={layer}>
-          <Path d="M146 66 L156 42 L161 44 L153 68 Z" fill="#B9F0F9" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+          <Path d="M146 66 L156 42 L161 44 L153 68 Z" fill={fx.blue} stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
           <Path d="M24 96 L20 80 Q18 68 32 68 L132 68 Q140 68 146 64 L156 62 Q166 62 172 70 L182 76 Q188 80 188 88 L188 94 Q188 100 182 100 L30 100 Q25 100 24 96 Z"
-            fill="#FFD5D8" stroke={INK} strokeWidth={2.6} strokeLinejoin="round" />
+            fill={fx.pink} stroke={INK} strokeWidth={2.6} strokeLinejoin="round" />
           <Path d="M30 82 L178 82" stroke="#F4A9B6" strokeWidth={3} strokeLinecap="round" />
-          <Circle cx={180} cy={86} r={3.4} fill="#FFF0C4" stroke={INK} strokeWidth={1.8} />
+          <Circle cx={180} cy={86} r={3.4} fill={fx.butter} stroke={INK} strokeWidth={1.8} />
           {[52, 152].map((cx) => (
             <G key={cx}>
               <Circle cx={cx} cy={102} r={17} fill="#8C6A5C" stroke={INK} strokeWidth={2.6} />
-              <Circle cx={cx} cy={102} r={7} fill="#B9F0F9" stroke={INK} strokeWidth={2} />
+              <Circle cx={cx} cy={102} r={7} fill={fx.blue} stroke={INK} strokeWidth={2} />
             </G>
           ))}
         </Svg>

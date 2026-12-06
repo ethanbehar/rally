@@ -14,7 +14,7 @@ import { QuestBanner } from "@/components/Quests";
 import { Button, Faces, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const pic = (p?: string | null) => (p ? publicUrl("media", p) : null);
 /** The picture for a place: a student's photo when there is one, otherwise the place's own. */
@@ -109,18 +109,18 @@ export function WentNudge({ style, slim }: { style?: object; slim?: boolean }) {
   if (!n) return null;
   // one thin line, so it never competes with the cards around it
   if (slim) return (
-    <View style={[{ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingLeft: 6, paddingRight: 4, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }, style]}>
-      <View style={{ width: 36, height: 36, borderRadius: 10, overflow: "hidden", backgroundColor: TOWN_FILL }}>{coverOf(n) ? <Image source={{ uri: coverOf(n)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingLeft: 6, paddingRight: 4, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }, style]}>
+      <View style={{ width: 36, height: 36, borderRadius: rad.sm, overflow: "hidden", backgroundColor: TOWN_FILL }}>{coverOf(n) ? <Image source={{ uri: coverOf(n)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
       <T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>did you make it to {n.name}?</T>
-      <Pressable accessibilityLabel={`Cross ${n.name} off your list`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", backgroundColor: pressed ? "#3a302c" : c.ink })}>
+      <Pressable accessibilityLabel={`Cross ${n.name} off your list`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? fx.inkDeep : c.ink })}>
         <T size={13} weight="bold" color={c.bg}>did it</T>
       </Pressable>
       <Pressable accessibilityLabel="Not yet" hitSlop={8} onPress={() => w.later(n.id)} style={{ padding: 6 }}><Icon name="close" size={13} color={c.muted} stroke={2.6} /></Pressable>
     </View>
   );
   return (
-    <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }, style]}>
-      <View style={{ width: 52, height: 52, borderRadius: 12, overflow: "hidden", backgroundColor: TOWN_FILL }}>{coverOf(n) ? <Image source={{ uri: coverOf(n)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }, style]}>
+      <View style={{ width: 52, height: 52, borderRadius: rad.md, overflow: "hidden", backgroundColor: TOWN_FILL }}>{coverOf(n) ? <Image source={{ uri: coverOf(n)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={12} weight="bold" color={TOWN_INK}>on your list</T>
         <T size={15} weight="black" asis lines={2}>did you make it to {n.act ? `${n.act} at ` : ""}{n.name}?</T>
@@ -129,7 +129,7 @@ export function WentNudge({ style, slim }: { style?: object; slim?: boolean }) {
           <T size={13} weight="bold" color={c.muted2} onPress={() => w.later(n.id, true)}>remove</T>
         </Row>
       </View>
-      <Pressable accessibilityLabel={`Cross ${n.name} off your list`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "#3a302c" : c.ink })}>
+      <Pressable accessibilityLabel={`Cross ${n.name} off your list`} onPress={() => w.went({ id: n.id, name: n.name, cover: n.cover }, n.act)} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
         <Icon name="check" size={14} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>went</T>
       </Pressable>
     </View>
@@ -143,12 +143,12 @@ function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
   const photo = coverOf(a);
   const meta = [a.went ? `${a.went} went` : null, a.saves ? `${a.saves} saved` : null].filter(Boolean).join(" · ");
   return (
-    <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: c.card, borderWidth: lit ? 2 : 1, borderColor: lit ? TOWN : c.div }}>
+    <View style={{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: lit ? 2 : 1, borderColor: lit ? TOWN : c.div }}>
       <View style={{ height: 150, backgroundColor: TOWN_FILL }}>
         {photo ? <Image source={{ uri: photo }} style={FILL} contentFit="cover" transition={200} /> : null}
         {a.cover ? (
-          <Pressable onPress={() => router.push(`/u/${a.cover!.by_id}`)} style={{ position: "absolute", left: 8, bottom: 8, height: 22, paddingHorizontal: 8, borderRadius: 7, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}>
-            <T size={11} weight="bold" color="#fffdf6" asis>photo by {a.cover.by}</T>
+          <Pressable onPress={() => router.push(`/u/${a.cover!.by_id}`)} style={{ position: "absolute", left: 8, bottom: 8, height: 22, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}>
+            <T size={11} weight="bold" color={fx.cream} asis>photo by {a.cover.by}</T>
           </Pressable>
         ) : null}
         {a.done ? (
@@ -168,17 +168,17 @@ function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
         ) : meta ? <T size={12.5} color={c.muted2}>{meta}</T> : null}
         <Row gap={8} style={{ marginTop: 8 }}>
           {/* the two buttons never trade places: save on the left, went on the right. saving it turns "went" brown */}
-          <Pressable accessibilityLabel={a.saved ? "Saved. Take it off your list" : "Add to saved"} accessibilityState={{ selected: a.saved }} onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: a.saved ? TOWN : c.line, backgroundColor: pressed ? c.press : a.saved ? "rgba(221,150,69,0.14)" : "transparent" })}>
+          <Pressable accessibilityLabel={a.saved ? "Saved. Take it off your list" : "Add to saved"} accessibilityState={{ selected: a.saved }} onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: a.saved ? TOWN : c.line, backgroundColor: pressed ? c.press : a.saved ? "rgba(221,150,69,0.14)" : "transparent" })}>
             {a.saved ? null : <T size={13.5} weight="bold">add to</T>}
             <Icon name="save" size={14} color={a.saved ? TOWN_INK : c.ink} solid={a.saved} />
             <T size={13.5} weight="bold" color={a.saved ? TOWN_INK : c.ink}>saved</T>
           </Pressable>
           {a.done && !a.saved ? (
-            <View accessibilityLabel="You went" style={{ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.soft }}>
+            <View accessibilityLabel="You went" style={{ flex: 1, height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.soft }}>
               <T size={14} weight="bold" color={TOWN_INK}>went</T><Icon name="check" size={15} color={TOWN_INK} stroke={2.8} />
             </View>
           ) : (
-            <Pressable accessibilityLabel="Went. Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1.5, borderColor: a.saved ? c.ink : c.line, backgroundColor: a.saved ? (pressed ? "#3a302c" : c.ink) : pressed ? c.press : "transparent" })}>
+            <Pressable accessibilityLabel="Went. Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1.5, borderColor: a.saved ? c.ink : c.line, backgroundColor: a.saved ? (pressed ? fx.inkDeep : c.ink) : pressed ? c.press : "transparent" })}>
               <T size={14} weight="bold" color={a.saved ? c.bg : c.ink}>went</T><Icon name="close" size={14} color={a.saved ? c.bg : c.ink} stroke={2.8} />
             </Pressable>
           )}
@@ -211,7 +211,7 @@ export function ActivitiesPage({ focus, header }: { focus?: string | null; heade
       <T size={15} weight="black" style={{ marginTop: 4 }}>all activities</T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
         {chips.map(([k, l]) => (
-          <Pressable key={k} accessibilityState={{ selected: f === k }} onPress={() => setF(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 999, justifyContent: "center", borderWidth: 1.5, borderColor: f === k ? c.ink : c.line, backgroundColor: f === k ? c.ink : "transparent" }}>
+          <Pressable key={k} accessibilityState={{ selected: f === k }} onPress={() => setF(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: f === k ? c.ink : c.line, backgroundColor: f === k ? c.ink : "transparent" }}>
             <T size={13} weight="bold" color={f === k ? c.bg : c.ink}>{k === "mine" && mine ? `${l} · ${mine}` : k === "done" && done ? `${l} · ${done}` : l}</T>
           </Pressable>
         ))}

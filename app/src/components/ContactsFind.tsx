@@ -8,7 +8,7 @@ import * as api from "@/lib/api";
 import { hashPhone, hashPhones } from "@/lib/contacts";
 import { canReadContacts, readContactNumbers } from "@/lib/contactsRead";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** "find friends from your contacts": add your own number so friends find you, then check your address book. */
 export function ContactsFind() {
@@ -43,7 +43,7 @@ export function ContactsFind() {
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.line })}>
+      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.line })}>
         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="people" size={19} /></View>
         <View style={{ flex: 1 }}>
           <T size={15} weight="bold">find friends from your contacts</T>
@@ -80,7 +80,7 @@ export function ContactsFind() {
                   <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{u.full_name}</T>
                   {u.friend === "accepted" ? <T size={13} weight="bold" color={c.muted2}>friends</T>
                     : u.friend === "pending" || asked[u.id] ? <T size={13} weight="bold" color={c.muted2}>requested</T>
-                    : <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u.id)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center", backgroundColor: c.ink }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>}
+                    : <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u.id)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.ink }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>}
                 </Pressable>
               ))}
             </View>

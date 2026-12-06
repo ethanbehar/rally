@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Bounce, Button, Field, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const LABEL: Record<api.RecKind, string> = { song: "on repeat", place: "go here", order: "my order", watch: "watch this", class: "take this class", thing: "rec" };
 const ASK: Record<api.RecKind, [string, string]> = {
@@ -54,7 +54,7 @@ export function Recs({ userId, own, title = "recs" }: { userId: string; own?: bo
   };
   const remove = async () => { if (!edit?.id) return; try { await api.deleteRec(edit.id); setEdit(null); qc.invalidateQueries({ queryKey: ["recs", userId] }); } catch (er) { toast(friendlyError(er)); } };
   const placeHits = (town.data ?? []).filter((p) => !find.trim() || p.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => b.likes - a.likes).slice(0, 6);
-  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center" as const, backgroundColor: on ? c.ink : "transparent", borderWidth: 1, borderColor: on ? c.ink : c.line });
+  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : "transparent", borderWidth: 1, borderColor: on ? c.ink : c.line });
   const kind = edit?.kind;
   const sq = w ? Math.floor((w - 16) / 3) : 0;
 
@@ -63,20 +63,20 @@ export function Recs({ userId, own, title = "recs" }: { userId: string; own?: bo
       <T size={13} weight="black" color={own ? c.ink : c.muted2}>{title}</T>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, minHeight: sq }}>
         {!sq ? null : rows.map((r) => (
-          <Bounce key={r.id} onPress={() => open(r)} style={{ width: sq, height: sq, borderRadius: 16, overflow: "hidden", backgroundColor: tint(r.kind) }}>
+          <Bounce key={r.id} onPress={() => open(r)} style={{ width: sq, height: sq, borderRadius: rad.lg, overflow: "hidden", backgroundColor: tint(r.kind) }}>
             {r.image_url ? <Image source={{ uri: r.image_url }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
             {r.image_url ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0, backgroundColor: "rgba(40,20,10,0.38)" }} /> : null}
             <View style={{ flex: 1, padding: 9, justifyContent: "space-between" }}>
-              <T size={10.5} weight="black" color={r.image_url ? "#FFFDF6" : c.muted2}>{LABEL[r.kind]}</T>
+              <T size={10.5} weight="black" color={r.image_url ? fx.cream : c.muted2}>{LABEL[r.kind]}</T>
               <View>
-                <T size={14} weight="display" asis lines={2} color={r.image_url ? "#FFFDF6" : c.ink} style={{ lineHeight: 16 }}>{r.title}</T>
+                <T size={14} weight="display" asis lines={2} color={r.image_url ? fx.cream : c.ink} style={{ lineHeight: 16 }}>{r.title}</T>
                 {r.sub ? <T size={11} asis lines={1} color={r.image_url ? "rgba(255,253,246,0.86)" : c.muted2}>{r.sub}</T> : null}
               </View>
             </View>
           </Bounce>
         ))}
         {sq && own && rows.length < 6 ? (
-          <Bounce label="Add a rec" onPress={() => { setFind(""); setEdit({ kind: "song" }); }} style={{ width: sq, height: sq, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: c.soft }}>
+          <Bounce label="Add a rec" onPress={() => { setFind(""); setEdit({ kind: "song" }); }} style={{ width: sq, height: sq, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: c.soft }}>
             <Icon name="plus" size={18} color={c.muted2} />
             <T size={11.5} weight="bold" color={c.muted2}>{rows.length ? "add" : "add a rec"}</T>
           </Bounce>
@@ -92,8 +92,8 @@ export function Recs({ userId, own, title = "recs" }: { userId: string; own?: bo
           <>
             <Field value={find} onChangeText={setFind} placeholder={edit?.title ? `${edit.title} · search to change` : ASK.song[0]} autoCapitalize="none" />
             {songs.map((s) => (
-              <Pressable key={s.url + s.title} onPress={() => save({ title: s.title.slice(0, 60), sub: s.artist.slice(0, 60), url: s.url, image_url: s.art, place_id: null })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 6, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
-                <Image source={{ uri: s.art }} style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: c.soft }} />
+              <Pressable key={s.url + s.title} onPress={() => save({ title: s.title.slice(0, 60), sub: s.artist.slice(0, 60), url: s.url, image_url: s.art, place_id: null })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Image source={{ uri: s.art }} style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: c.soft }} />
                 <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{s.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{s.artist}</T></View>
               </Pressable>
             ))}
@@ -103,7 +103,7 @@ export function Recs({ userId, own, title = "recs" }: { userId: string; own?: bo
           <>
             <Field value={find} onChangeText={setFind} placeholder={edit?.title ? `${edit.title} · search to change` : ASK.place[0]} autoCapitalize="words" />
             {placeHits.map((p) => (
-              <Pressable key={p.id} onPress={() => save({ title: p.name, sub: p.area, place_id: p.id, url: null, image_url: null })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable key={p.id} onPress={() => save({ title: p.name, sub: p.area, place_id: p.id, url: null, image_url: null })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{p.name}</T>{p.area ? <T size={12.5} color={c.muted2} asis>{p.area}</T> : null}</View>
                 {p.likes ? <Row gap={4}><Icon name="thumb" size={13} color={c.muted2} /><T size={12} color={c.muted2}>{p.likes}</T></Row> : null}
               </Pressable>

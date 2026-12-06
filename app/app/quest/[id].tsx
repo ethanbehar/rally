@@ -13,7 +13,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Loading, Row, Segmented, Sheet, T, useToast, withSide } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { hereNow } from "@/lib/location";
 import { useIsAdmin } from "@/hooks/data";
 
@@ -78,14 +78,14 @@ function Quest() {
         <View style={{ height: 230 + insets.top, backgroundColor: c.rose }}>
           {cover ? <Image source={{ uri: cover }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
           <LinearGradient colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.6)"]} locations={[0, 0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-          {admin.data ? <Pressable accessibilityLabel="Edit this quest" onPress={() => router.push(`/quest-admin?id=${d.quest.id}` as never)} style={{ position: "absolute", right: 14, top: insets.top + 10, zIndex: 2, height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={13.5} weight="bold" color="#4E4440">edit</T></Pressable> : null}
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ position: "absolute", left: 14, top: insets.top + 10, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color="#4E4440" /></Pressable>
+          {admin.data ? <Pressable accessibilityLabel="Edit this quest" onPress={() => router.push(`/quest-admin?id=${d.quest.id}` as never)} style={{ position: "absolute", right: 14, top: insets.top + 10, zIndex: 2, height: 40, paddingHorizontal: 14, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={13.5} weight="bold" color={fx.ink}>edit</T></Pressable> : null}
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ position: "absolute", left: 14, top: insets.top + 10, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={fx.ink} /></Pressable>
           <View style={{ position: "absolute", left: 18, right: 18, bottom: 18, gap: 4 }}>
             <Row gap={6}>
-              <View style={{ paddingHorizontal: 8, height: 22, borderRadius: 7, backgroundColor: "#fffdf6", justifyContent: "center" }}><T size={11} weight="black" color={c.roseInk}>quest</T></View>
+              <View style={{ paddingHorizontal: 8, height: 22, borderRadius: rad.sm, backgroundColor: fx.cream, justifyContent: "center" }}><T size={11} weight="black" color={c.roseInk}>quest</T></View>
               <T size={12.5} weight="bold" color="rgba(255,253,246,0.92)">{[`${d.people} in`, over ? "over" : left != null ? `${left} ${left === 1 ? "day" : "days"} left` : null].filter(Boolean).join(" · ")}</T>
             </Row>
-            <T size={30} weight="display" color="#fffdf6" asis>{d.quest.title}</T>
+            <T size={30} weight="display" color={fx.cream} asis>{d.quest.title}</T>
           </View>
         </View>
         <View style={{ padding: 16, gap: 14 }}>
@@ -98,10 +98,10 @@ function Quest() {
           <Segmented look="tabs" options={[["stops", "stops"], ["ranking", rating ? "ranking" : "most visited"], ["board", "who's ahead"]]} value={tab} onChange={setTab} />
 
           {tab === "stops" ? d.stops.map((s, i) => (
-            <View key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 9, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: s.done ? c.pink : c.div }}>
-              <View style={{ width: 58, height: 58, borderRadius: 12, overflow: "hidden", backgroundColor: TOWN_FILL }}>
+            <View key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 9, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: s.done ? c.pink : c.div }}>
+              <View style={{ width: 58, height: 58, borderRadius: rad.md, overflow: "hidden", backgroundColor: TOWN_FILL }}>
                 {coverOf(s) ? <Image source={{ uri: coverOf(s)! }} style={{ flex: 1 }} contentFit="cover" /> : null}
-                <View style={{ position: "absolute", left: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(255,253,246,0.92)", alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color="#4E4440">{i + 1}</T></View>
+                <View style={{ position: "absolute", left: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(255,253,246,0.92)", alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.ink}>{i + 1}</T></View>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={15.5} weight="black" asis lines={1}>{s.name}</T>
@@ -109,18 +109,18 @@ function Quest() {
                 {s.friends.length ? <T size={12} color={c.roseInk} asis lines={1}>{s.friends[0].name}{s.friends[0].score ? ` gave it ${s.friends[0].score}` : " went"}{s.friends.length > 1 ? ` · +${s.friends.length - 1}` : ""}</T> : null}
               </View>
               {s.done ? (
-                <Pressable accessibilityLabel={rating ? `You gave ${s.name} ${s.my_score}. Change it` : `${s.name}, done`} disabled={!rating || over} onPress={() => open(s)} style={{ minWidth: 46, height: 46, borderRadius: 23, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
-                  {rating ? <T size={18} weight="display" color="#fffdf6">{s.my_score}</T> : <Icon name="check" size={18} color="#fffdf6" stroke={3} />}
+                <Pressable accessibilityLabel={rating ? `You gave ${s.name} ${s.my_score}. Change it` : `${s.name}, done`} disabled={!rating || over} onPress={() => open(s)} style={{ minWidth: 46, height: 46, borderRadius: 23, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
+                  {rating ? <T size={18} weight="display" color={fx.cream}>{s.my_score}</T> : <Icon name="check" size={18} color={fx.cream} stroke={3} />}
                 </Pressable>
               ) : over ? null : (
-                <Pressable onPress={() => open(s)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: 11, justifyContent: "center", backgroundColor: pressed ? "#3a302c" : c.ink })}>
+                <Pressable onPress={() => open(s)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.md, justifyContent: "center", backgroundColor: pressed ? fx.inkDeep : c.ink })}>
                   <T size={13.5} weight="bold" color={c.bg}>{s.before || !rating ? "i'm here" : "rate it"}</T>
                 </Pressable>
               )}
             </View>
           )) : tab === "ranking" ? (
             <>
-            <View style={{ padding: 12, borderRadius: 16, backgroundColor: c.warm, gap: 8 }}>
+            <View style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.warm, gap: 8 }}>
               <T size={14.5} weight="black">already have a favorite?</T>
               <T size={12.5} color={c.muted2}>one tap, no visit needed. it shows what campus thinks before the quest settles it.</T>
               {(() => { const top = Math.max(1, ...d.picks.map((x) => x.n)); return d.picks.map((x) => (
@@ -132,7 +132,7 @@ function Quest() {
             </View>
             <T size={14.5} weight="black" style={{ marginTop: 4 }}>{rating ? "the ranking so far" : "most visited"}</T>
             {d.ranking.length ? d.ranking.map((r, i) => (
-              <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: i === 0 ? c.pink : c.card, borderWidth: 1, borderColor: c.div }}>
+              <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: i === 0 ? c.pink : c.card, borderWidth: 1, borderColor: c.div }}>
                 <T size={18} weight="display" color={i === 0 ? c.pinkInk : c.muted2} style={{ width: 24 }}>{i + 1}</T>
                 <T size={15.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.name}</T>
                 {rating ? <T size={18} weight="display">{r.avg}</T> : null}
@@ -142,7 +142,7 @@ function Quest() {
             </>
           ) : (
             d.board.length ? d.board.map((b, i) => (
-              <Pressable key={b.id} onPress={() => router.push(`/u/${b.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderRadius: 14, backgroundColor: b.me ? c.warm : c.card, borderWidth: 1, borderColor: c.div }}>
+              <Pressable key={b.id} onPress={() => router.push(`/u/${b.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: b.me ? c.warm : c.card, borderWidth: 1, borderColor: c.div }}>
                 <T size={15} weight="display" color={c.muted2} style={{ width: 22 }}>{i + 1}</T>
                 <Avatar name={b.full_name} path={b.avatar_path} id={b.id} size={32} />
                 <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{b.me ? "you" : b.full_name}</T>{b.friend ? <T size={11.5} color={c.roseInk}>friend</T> : null}</View>
@@ -171,14 +171,14 @@ function Quest() {
             {rating ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, justifyContent: "center" }}>
                 {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
-                  <Pressable key={n} accessibilityState={{ selected: score === n }} onPress={() => setScore(n)} style={{ width: 52, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: score === n ? c.ink : c.soft }}>
+                  <Pressable key={n} accessibilityState={{ selected: score === n }} onPress={() => setScore(n)} style={{ width: 52, height: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: score === n ? c.ink : c.soft }}>
                     <T size={19} weight="display" color={score === n ? c.bg : c.ink}>{n}</T>
                   </Pressable>
                 ))}
               </View>
             ) : null}
-            <TextInput value={note} onChangeText={setNote} maxLength={140} placeholder={rating ? "one line about it · optional" : "a note · optional"} placeholderTextColor={c.ph}
-              style={{ minHeight: 48, borderRadius: 12, paddingHorizontal: 12, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+            <TextInput maxFontSizeMultiplier={1.3} value={note} onChangeText={setNote} maxLength={140} placeholder={rating ? "one line about it · optional" : "a note · optional"} placeholderTextColor={c.ph}
+              style={{ minHeight: 48, borderRadius: rad.md, paddingHorizontal: 12, backgroundColor: c.soft, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
             <Button label={rating ? (score ? `give it ${score}` : "pick a score") : "i'm here"} loading={busy} disabled={rating && !score} onPress={save} />
             {phase === "here" ? <T size={12} color={c.muted2} center>it's crossed off your list and stamped on your passport</T> : null}
           </>

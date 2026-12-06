@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { Button, Field, Loading, Row, Sheet, T, useToast } from "./ui";
 
@@ -39,11 +39,11 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
   return (
     <Sheet open={!!target} onClose={onClose} title={o ? `${money(o.amount_cents)} · ${o.title}` : "pay"} sub={o?.org.name}>
       {!o ? <Loading /> : o.paid_by_officer && !o.charge ? (
-        <Row gap={10} style={{ padding: 14, borderRadius: 14, backgroundColor: c.blueTint }}><Icon name="check" size={18} color={c.blueInk} stroke={2.6} /><T size={15} weight="bold" color={c.blueInk}>you're marked paid</T></Row>
+        <Row gap={10} style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.blueTint }}><Icon name="check" size={18} color={c.blueInk} stroke={2.6} /><T size={15} weight="bold" color={c.blueInk}>you're marked paid</T></Row>
       ) : o.charge ? (
         // where mine stands
         <View style={{ gap: 12 }}>
-          <View style={{ padding: 14, borderRadius: 14, backgroundColor: o.charge.status === "paid" || o.charge.method === "account" ? c.blueTint : c.butter, gap: 4 }}>
+          <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: o.charge.status === "paid" || o.charge.method === "account" ? c.blueTint : c.butter, gap: 4 }}>
             <Row gap={8}><Icon name={o.charge.status === "paid" || o.charge.method === "account" ? "check" : "clock"} size={16} color={c.ink} stroke={2.4} /><T size={15.5} weight="black">{api.payStatusLabel(o.charge.method, o.charge.status, acct)}</T></Row>
             <T size={13} color={c.muted2}>
               {o.charge.status === "paid" ? "an officer confirmed it. you're all set."
@@ -64,9 +64,9 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
           {o.methods.map((m) => {
             const on = pick === m, d = METHODS[m];
             return (
-              <View key={m} style={{ borderRadius: 14, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent", overflow: "hidden" }}>
+              <View key={m} style={{ borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent", overflow: "hidden" }}>
                 <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPick(m)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={d.icon} size={17} color={c.ink} /></View>
+                  <View style={{ width: 36, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={d.icon} size={17} color={c.ink} /></View>
                   <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis>{d.title}</T><T size={12.5} color={c.muted2}>{d.sub}</T></View>
                   <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? c.ink : c.grey2, alignItems: "center", justifyContent: "center" }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.ink }} /> : null}</View>
                 </Pressable>

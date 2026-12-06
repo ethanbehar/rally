@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { Button, Row, T, withSide } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 /** What dues on rally are before you turn them on: how members pay, where the money goes, what it costs. */
 export default withSide(DuesIntro);
@@ -28,27 +28,27 @@ function DuesIntro() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
-        <LinearGradient colors={["#F6D9A8", "#F3C9C6", c.bg]} locations={[0, 0.6, 1]} style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 30, gap: 14 }}>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(255,253,246,0.7)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
+        <LinearGradient colors={["#F6D9A8", fx.blush, c.bg]} locations={[0, 0.6, 1]} style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 30, gap: 14 }}>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.7)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
           {/* a little receipt: what a member sees once they're marked paid */}
-          <View style={{ alignSelf: "center", width: 230, padding: 16, borderRadius: 18, backgroundColor: "#fffdf6", gap: 6, transform: [{ rotate: "-3deg" }], shadowColor: "#28140a", shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
+          <View style={{ alignSelf: "center", width: 230, padding: 16, borderRadius: 18, backgroundColor: fx.cream, gap: 6, transform: [{ rotate: "-3deg" }], shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
             <T size={11} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>DUES · SPRING</T>
             <T size={15} weight="black" asis lines={1}>{o?.name ?? "your club"}</T>
             <T size={34} weight="display" color={c.money}>$25</T>
             <View style={{ height: 1, backgroundColor: c.div, marginVertical: 2 }} />
-            <Row gap={6}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#4E9A6B", alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color="#fffdf6" stroke={3} /></View><T size={13} weight="bold">paid · thanks!</T></Row>
+            <Row gap={6}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: fx.green, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={fx.cream} stroke={3} /></View><T size={13} weight="bold">paid · thanks!</T></Row>
           </View>
           <T size={32} weight="display" center>dues, without the chasing</T>
           <T size={15} color={c.muted2} center>members see what they owe and pay the way your club takes it. you see who's paid without a spreadsheet.</T>
         </LinearGradient>
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {how.map((h, i) => (
-            <View key={h.title} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: [c.butter, c.pinkLight, c.blue, c.lav][i % 4], alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={18} color={c.ink} /></View>
+            <View key={h.title} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+              <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: [c.butter, c.pinkLight, c.blue, c.lav][i % 4], alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={18} color={c.ink} /></View>
               <View style={{ flex: 1, gap: 2 }}><T size={15.5} weight="black">{h.title}</T><T size={13.5} color={c.muted2}>{h.body}</T></View>
             </View>
           ))}
-          <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.soft, gap: 4 }}>
+          <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 4 }}>
             <T size={14} weight="black">collecting the money</T>
             <T size={13.5} color={c.muted2}>rally doesn't hold the money. student-account charges go through your school's office with the sheet you download; venmo and cash go straight to your club.</T>
           </View>

@@ -3,7 +3,7 @@
 // grouped by what they do. Every hold menu in social uses this, so they all look and behave the same.
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { Row, Sheet, T } from "./ui";
 
@@ -27,7 +27,7 @@ export function HoldSheet({ open, onClose, pic, title, sub, groups, children }: 
         </View>
       </Row>
       {children ?? groups.filter((g) => g.length).map((g, gi) => (
-        <View key={gi} style={{ borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
+        <View key={gi} style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
           {g.map((it, i) => (
             <Pressable key={it.label} accessibilityRole="button" onPress={() => { if (!it.keepOpen) onClose(); setTimeout(it.onPress, it.keepOpen ? 0 : 200); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52, paddingHorizontal: 16, backgroundColor: pressed ? c.press : "transparent" })}>

@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { useFriends, useMe, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** Groups of friends who can see where you are when location is set to "groups only". */
 export default function LocationGroups() {
@@ -46,7 +46,7 @@ export default function LocationGroups() {
             <View style={{ flex: 1, gap: 5 }}>
               <T size={15} weight="black" asis>{g.name}</T>
               <Row gap={8}>
-                <View style={{ flexDirection: "row" }}>{g.members.slice(0, 5).map((m, i) => { const f = byId[m.user_id]; return f ? <View key={m.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 13, borderWidth: 2, borderColor: c.card }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={22} /></View> : null; })}</View>
+                <View style={{ flexDirection: "row" }}>{g.members.slice(0, 5).map((m, i) => { const f = byId[m.user_id]; return f ? <View key={m.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: c.card }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={22} /></View> : null; })}</View>
                 <T size={12.5} color={c.muted2}>{g.members.length ? `${g.members.length} ${g.members.length === 1 ? "person" : "people"} · tap to edit` : "empty · tap to add people"}</T>
               </Row>
             </View>

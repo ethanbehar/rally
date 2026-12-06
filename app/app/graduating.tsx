@@ -10,7 +10,7 @@ import { Loading, Row, Screen, T, useToast, useUnsaved } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 type Kind = "term" | "grad" | "away";
 type St = { kind: Kind; y: number; m: 5 | 12; started: boolean; ey: number; em: 5 | 12; by: number; bm: 1 | 8 };
@@ -65,7 +65,7 @@ export default function Graduating() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
-  const box = (on: boolean) => ({ flex: 1, height: 40, borderRadius: 12, alignItems: "center" as const, justifyContent: "center" as const, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card });
+  const box = (on: boolean) => ({ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center" as const, justifyContent: "center" as const, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card });
   const pickRow = <K extends number>(opts: [K, string][], value: K, onPick: (k: K) => void) => (
     <Row gap={6}>{opts.map(([k, l]) => <Pressable key={l} accessibilityState={{ selected: value === k }} onPress={() => onPick(k)} style={box(value === k)}><T size={13.5} weight="bold" color={value === k ? c.bg : c.ink}>{l}</T></Pressable>)}</Row>
   );
@@ -75,7 +75,7 @@ export default function Graduating() {
   const option = (k: "grad" | "away", icon: IconName, title: string, sub: string, inner: React.ReactNode) => {
     const on = st.kind === k;
     return (
-      <View key={k} style={{ borderRadius: 16, borderWidth: on ? 2 : 1.5, borderColor: on ? c.ink : c.line, backgroundColor: c.card, overflow: "hidden" }}>
+      <View key={k} style={{ borderRadius: rad.lg, borderWidth: on ? 2 : 1.5, borderColor: on ? c.ink : c.line, backgroundColor: c.card, overflow: "hidden" }}>
         <Pressable accessibilityState={{ selected: on }} onPress={() => set({ kind: on ? "term" : k, started: k === "grad" && !on ? st.started : false })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name={icon} size={16} color={on ? c.ink : c.muted2} />
           <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2}>{sub}</T></View>
@@ -89,7 +89,7 @@ export default function Graduating() {
 
   return (
     <Screen title="graduating" right={
-      <Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={save} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, marginRight: 6, borderRadius: 12, justifyContent: "center", backgroundColor: dirty ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
+      <Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={save} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, marginRight: 6, borderRadius: rad.md, justifyContent: "center", backgroundColor: dirty ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
         <T size={14} weight="bold" color={dirty ? c.bg : c.muted2}>{busy ? "saving…" : "save"}</T>
       </Pressable>
     }>
@@ -97,7 +97,7 @@ export default function Graduating() {
         <T size={20} weight="display">{inGrad ? "you're in grad school" : "when do you graduate?"}</T>
         <T size={13.5} color={c.muted2}>{inGrad ? "your graduation is when grad school ends, set below." : "finishing early or late? just change it here."}</T>
       </View>
-      <View style={{ padding: 14, gap: 10, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: inGrad ? 0.4 : 1 }} pointerEvents={inGrad ? "none" : "auto"}>
+      <View style={{ padding: 14, gap: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: inGrad ? 0.4 : 1 }} pointerEvents={inGrad ? "none" : "auto"}>
         {st.kind !== "term" ? label(st.kind === "grad" ? "when you finish undergrad" : "when you expect to graduate now") : null}
         {pickRow<5 | 12>([[5, "may"], [12, "december"]], st.m, (m) => set({ m }))}
         {pickRow(years(now, 5), st.y, (y) => set({ y }))}

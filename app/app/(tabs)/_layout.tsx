@@ -21,7 +21,7 @@ import { CommentsHost } from "@/components/CommentsSheet";
 import { TaskPreviewHost } from "@/components/TaskPreview";
 import { CommunityApp } from "@/components/Community";
 import { navGone, navPull, campusSearch, navHide, navIsHidden, setNavHidden, setNavPinned, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
-import { ease, fonts, shadow, useColors } from "@/lib/theme";
+import { ease, fonts, shadow, useColors, rad, fx } from "@/lib/theme";
 
 const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
   { name: "index", label: "home", icon: "home" },
@@ -86,14 +86,14 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
   if (!W) return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 0, right: 0, bottom, height: 1 }} />;
   return (
     <Animated.View {...barTouch} style={{ position: "absolute", left: side, right: side, bottom, transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 150] }) }], flexDirection: "row", padding: 6, borderRadius: 28, backgroundColor: scheme === "dark" ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : {}) }}>
-      <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: cellH, borderRadius: 22, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: Animated.multiply(x, cell) }] }} />
+      <Animated.View style={{ position: "absolute", left: 6, top: 6, width: cell, height: cellH, borderRadius: rad.xl, backgroundColor: c.card, ...shadow.pill, transform: [{ translateX: Animated.multiply(x, cell) }] }} />
       {TABS.map((t, i) => {
         const on = shown === i;
         return (
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => { setNavHidden(false); go(t.name); }} style={{ flex: 1 }}>
             <Animated.View style={{ height: cellH, alignItems: "center", justifyContent: "center", gap: 1 }}>
               <View style={{ height: 24, justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: 13, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.roseInk : c.muted} />}
+                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.roseInk : c.muted} />}
               </View>
               <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
                 <T size={12} weight="bold" color={on ? c.roseInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
@@ -162,7 +162,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
           <Image source={require("../../assets/goose.png")} style={{ width: 35, height: 34 }} contentFit="contain" />
         </Animated.View>
         <Bounce label="Post something" scale={0.9} onPress={() => (town ? openTownPost() : pick("/compose?kind=task"))} onLongPress={() => { setNavHidden(false); if (town) openTownPost(); else setOpen(true); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
-          <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "0deg"] }) }] }}><Icon name="plus" size={24} color="#fffdf6" stroke={2.8} /></Animated.View>
+          <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "0deg"] }) }] }}><Icon name="plus" size={24} color={fx.cream} stroke={2.8} /></Animated.View>
         </Bounce>
       </Animated.View>
     </>

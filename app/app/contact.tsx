@@ -1,12 +1,12 @@
 import { Linking, Pressable, View } from "react-native";
 import { ADDRESS, Block, COMPANY, CONTACT, P, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 export default function Contact() {
   const c = useColors();
   const row = (title: string, body: string, subject: string) => (
-    <Pressable key={title} accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${CONTACT}?subject=${encodeURIComponent(subject)}`)} style={{ padding: 18, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
+    <Pressable key={title} accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${CONTACT}?subject=${encodeURIComponent(subject)}`)} style={{ padding: 18, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
       <T size={18} weight="display">{title}</T>
       <T size={15} color={c.muted2}>{body}</T>
       <T size={14.5} weight="black" color={c.blueInk}>{CONTACT}</T>

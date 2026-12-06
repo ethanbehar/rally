@@ -5,10 +5,10 @@ import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 /** Kept for older callers: shades of the one ink colour, strongest first. */
-export const SERIES = ["#4E4440", "#7C7069", "#A3968C", "#C4B8AD", "#DDD3C8", "#8A7E76", "#B4A89E"];
+export const SERIES = [fx.ink, "#7C7069", "#A3968C", "#C4B8AD", "#DDD3C8", "#8A7E76", "#B4A89E"];
 
 const pctOf = (v: number, total: number) => Math.round((v / Math.max(1, total)) * 100);
 
@@ -29,7 +29,7 @@ export function Change({ now, before }: { now: number | null | undefined; before
 export function Stat({ n, label, before, sub, suffix = "", bare }: { n: number | string | null | undefined; label: string; before?: number | null; sub?: string; suffix?: string; /** inside a StatGrid: no card of its own */ bare?: boolean }) {
   const c = useColors();
   return (
-    <View style={[{ flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 12, gap: 1 }, bare ? null : { borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }]}>
+    <View style={[{ flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 12, gap: 1 }, bare ? null : { borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }]}>
       <Row gap={6} style={{ alignItems: "baseline" }}>
         <T size={22} weight="display">{n == null ? "–" : `${n}${suffix}`}</T>
         <Change now={typeof n === "number" ? n : null} before={before} />
@@ -46,7 +46,7 @@ export function StatGrid({ children, per = 3 }: { children: React.ReactNode[]; p
   const rows: React.ReactNode[][] = [];
   children.forEach((ch, i) => { if (i % per === 0) rows.push([]); rows[rows.length - 1].push(ch); });
   return (
-    <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+    <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
       {rows.map((r, i) => (
         <View key={i} style={{ flexDirection: "row", borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
           {r.map((x, j) => <View key={j} style={{ flex: 1, minWidth: 0, borderLeftWidth: j ? 1 : 0, borderLeftColor: c.div }}>{x}</View>)}
@@ -150,7 +150,7 @@ export function Heat({ cells }: { cells: { d: number; h: number; n: number }[] }
             const v = at(d, h % 24), f = v / max;
             return (
               <View key={d} style={{ flex: 1, height: 20, borderRadius: 4, alignItems: "center", justifyContent: "center", backgroundColor: v ? `rgba(78,68,64,${0.1 + f * 0.82})` : c.soft }}>
-                {top.has(d + ":" + (h % 24)) ? <T size={10} weight="black" color={f > 0.45 ? "#fffdf6" : c.ink} style={{ lineHeight: 12 }}>{v}</T> : null}
+                {top.has(d + ":" + (h % 24)) ? <T size={10} weight="black" color={f > 0.45 ? fx.cream : c.ink} style={{ lineHeight: 12 }}>{v}</T> : null}
               </View>
             );
           })}
@@ -192,7 +192,7 @@ export function Funnel({ steps }: { steps: { label: string; n: number }[] }) {
 export function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   const c = useColors();
   return (
-    <View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
+    <View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
       <View style={{ gap: 1 }}><T size={14.5} weight="black">{title}</T>{sub ? <T size={12} color={c.muted2}>{sub}</T> : null}</View>
       {children}
     </View>
@@ -234,7 +234,7 @@ export function Grid({ rows, cols }: { rows: { label: string; sub?: string; cell
           <View style={{ flex: 1.4 }}><T size={12} weight="bold" lines={1}>{r.label}</T>{r.sub ? <T size={10.5} color={c.muted2}>{r.sub}</T> : null}</View>
           {r.cells.map((v, i) => (
             <View key={i} style={{ flex: 1, height: 30, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: v == null ? "transparent" : `rgba(78,68,64,${0.08 + (v / 100) * 0.8})`, borderWidth: v == null ? 1 : 0, borderColor: c.div, borderStyle: "dashed" }}>
-              <T size={11.5} weight="black" color={v != null && v >= 50 ? "#fffdf6" : c.ink}>{v == null ? "" : `${v}%`}</T>
+              <T size={11.5} weight="black" color={v != null && v >= 50 ? fx.cream : c.ink}>{v == null ? "" : `${v}%`}</T>
             </View>
           ))}
         </Row>
@@ -323,7 +323,7 @@ export function LineChart({ points, height = 130, fmt = (n: number) => String(n)
         <View style={{ width: AX, height, justifyContent: "space-between", paddingVertical: pad - 6 }}>
           {[max, max / 2, 0].map((v) => <T key={v} size={10} color={c.muted2}>{nice(v)}</T>)}
         </View>
-        <View ref={box} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ flex: 1, height, borderRadius: 8 }, { touchAction: "none", cursor: "crosshair" } as object]}
+        <View ref={box} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ flex: 1, height, borderRadius: rad.sm }, { touchAction: "none", cursor: "crosshair" } as object]}
           // the finger belongs to the chart: it mustn't also drag the page or the row of cards
           onTouchStart={(e) => { e.stopPropagation(); pick(e); }} onTouchMove={(e) => { e.stopPropagation(); pick(e); }} onTouchEnd={() => setAt(null)}
           {...({ onMouseMove: pick, onMouseLeave: () => setAt(null) } as object)}>
@@ -361,7 +361,7 @@ export function Section({ title, sub, pages, top }: { title: string; sub?: strin
       {shown.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {shown.map((p, i) => (
-            <Pressable key={p.key} onPress={() => { setAt(i); ref.current?.scrollTo({ x: i * (w + 10), animated: true }); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: 8, justifyContent: "center", backgroundColor: i === at ? c.ink : c.soft }}>
+            <Pressable key={p.key} onPress={() => { setAt(i); ref.current?.scrollTo({ x: i * (w + 10), animated: true }); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: i === at ? c.ink : c.soft }}>
               <T size={12.5} weight="bold" color={i === at ? c.bg : c.ink}>{p.label}</T>
             </Pressable>
           ))}
@@ -378,7 +378,7 @@ export function Section({ title, sub, pages, top }: { title: string; sub?: strin
           }}
           style={{ marginHorizontal: 0 }}>
           {shown.map((p) => (
-            <View key={p.key} style={{ width: w, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
+            <View key={p.key} style={{ width: w, padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
               <T size={14.5} weight="black">{p.label}</T>
               {p.node}
             </View>

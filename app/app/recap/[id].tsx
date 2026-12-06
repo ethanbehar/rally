@@ -10,7 +10,7 @@ import { useEvent } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { addPhotosTo } from "@/lib/addPhotos";
 import { friendlyError, publicUrl } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 /** An event's album: everyone's photos together, who added them, adding yours, and a full-screen viewer. */
 export default function Recap() {
@@ -51,16 +51,16 @@ export default function Recap() {
       </Pressable>
       {photos.length ? (
         <Row gap={8}>
-          <Row gap={0}>{who.slice(0, 5).map((p, i) => <View key={i} style={{ marginLeft: i ? -8 : 0, borderRadius: 14, borderWidth: 2, borderColor: c.bg }}><Avatar name={p.name} path={p.path} size={24} /></View>)}</Row>
+          <Row gap={0}>{who.slice(0, 5).map((p, i) => <View key={i} style={{ marginLeft: i ? -8 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: c.bg }}><Avatar name={p.name} path={p.path} size={24} /></View>)}</Row>
           <T size={13} weight="bold" style={{ flex: 1 }}>{photos.length} photo{photos.length === 1 ? "" : "s"}{who.length ? ` from ${who.length} ${who.length === 1 ? "person" : "people"}` : ""}</T>
         </Row>
       ) : null}
-      {e && new Date(e.starts_at).getTime() < Date.now() ? <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 46, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: pressed ? "#3a302c" : c.ink, opacity: busy ? 0.6 : 1 })}>
+      {e && new Date(e.starts_at).getTime() < Date.now() ? <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: pressed ? fx.inkDeep : c.ink, opacity: busy ? 0.6 : 1 })}>
         <Icon name="plus" size={16} color={c.bg} stroke={2.4} /><T size={14.5} weight="bold" color={c.bg}>{busy ? "adding…" : "add your photos"}</T>
       </Pressable> : null}
       {q.isLoading ? <Loading /> : !photos.length ? <Empty title="no photos yet" sub="anyone who went can add theirs" /> : (
         // the first photo big, then a tight grid like a camera roll
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: 16, overflow: "hidden" }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.lg, overflow: "hidden" }}>
           {photos.map((p, i) => (
             <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: i === 0 ? W - 32 : sq, height: i === 0 ? Math.round((W - 32) * 0.75) : sq, backgroundColor: c.soft, opacity: pressed ? 0.85 : 1 })}>
               <Image source={{ uri: publicUrl("media", p.path)! }} style={{ flex: 1 }} contentFit="cover" transition={150} />
@@ -74,13 +74,13 @@ export default function Recap() {
           <Pressable accessibilityLabel="Previous photo" disabled={!at} onPress={() => setAt((at ?? 1) - 1)} style={{ position: "absolute", left: 0, top: 90, bottom: 110, width: "30%" }} />
           <Pressable accessibilityLabel="Next photo" disabled={at === photos.length - 1} onPress={() => setAt((at ?? 0) + 1)} style={{ position: "absolute", right: 0, top: 90, bottom: 110, width: "30%" }} />
           <Row style={{ position: "absolute", top: 44, left: 16, right: 16 }}>
-            {cur?.by ? <Row gap={8} style={{ flex: 1 }}><Avatar name={cur.by} path={cur.by_path} size={28} /><T size={13.5} weight="bold" color="#fffdf6" asis>{cur.by.split(" ")[0]}</T><T size={12.5} color="rgba(255,253,246,0.6)">{(at ?? 0) + 1} of {photos.length}</T></Row> : <View style={{ flex: 1 }} />}
-            <Pressable accessibilityLabel="Close photo" hitSlop={12} onPress={() => setAt(null)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.18)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={18} color="#fffdf6" /></Pressable>
+            {cur?.by ? <Row gap={8} style={{ flex: 1 }}><Avatar name={cur.by} path={cur.by_path} size={28} /><T size={13.5} weight="bold" color={fx.cream} asis>{cur.by.split(" ")[0]}</T><T size={12.5} color="rgba(255,253,246,0.6)">{(at ?? 0) + 1} of {photos.length}</T></Row> : <View style={{ flex: 1 }} />}
+            <Pressable accessibilityLabel="Close photo" hitSlop={12} onPress={() => setAt(null)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.18)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={18} color={fx.cream} /></Pressable>
           </Row>
           <Row gap={8} style={{ position: "absolute", left: 16, right: 16, bottom: 34 }}>
-            <Pressable accessibilityLabel="Save photo" onPress={save} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="download" size={15} color="#fffdf6" /><T size={14} weight="bold" color="#fffdf6">save</T></Pressable>
-            <Pressable accessibilityLabel="Comments" onPress={() => { const p = cur!; setAt(null); router.push(`/post/${p.post_id}`); }} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="chat" size={15} color="#fffdf6" /><T size={14} weight="bold" color="#fffdf6">comments</T></Pressable>
-            <Pressable accessibilityLabel="Send to friends" onPress={() => { setAt(null); setSharing({ title: `${title} · photos`, link: `/recap/${id}` }); }} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: "#fffdf6", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="send" size={14} color="#4E4440" /><T size={14} weight="bold" color="#4E4440">send</T></Pressable>
+            <Pressable accessibilityLabel="Save photo" onPress={save} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="download" size={15} color={fx.cream} /><T size={14} weight="bold" color={fx.cream}>save</T></Pressable>
+            <Pressable accessibilityLabel="Comments" onPress={() => { const p = cur!; setAt(null); router.push(`/post/${p.post_id}`); }} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="chat" size={15} color={fx.cream} /><T size={14} weight="bold" color={fx.cream}>comments</T></Pressable>
+            <Pressable accessibilityLabel="Send to friends" onPress={() => { setAt(null); setSharing({ title: `${title} · photos`, link: `/recap/${id}` }); }} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: fx.cream, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="send" size={14} color={fx.ink} /><T size={14} weight="bold" color={fx.ink}>send</T></Pressable>
           </Row>
         </View>
       </Modal>

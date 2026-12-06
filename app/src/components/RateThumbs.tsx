@@ -7,7 +7,7 @@ import { PanResponder, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { tap, thump } from "@/lib/haptics";
 import { T } from "./ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 // low to high, left to right, like any scale: the best answer sits under the right thumb
 const CHOICES: [1 | 2 | 3, string][] = [[1, "meh"], [2, "good"], [3, "loved it"]];
@@ -18,7 +18,7 @@ const CHOICES: [1 | 2 | 3, string][] = [[1, "meh"], [2, "good"], [3, "loved it"]
  *  squint for good, a star eye, an open honk and two sparkles for loved it. */
 export function Face({ level, size = 22, lit, tone }: { level: 1 | 2 | 3; size?: number; lit?: boolean; tone?: string; color?: string }) {
   const c = useColors();
-  const head = lit ? "#FFFFFF" : tone ?? c.grey1;
+  const head = lit ? fx.white : tone ?? c.grey1;
   const beak = lit ? "#E8A24A" : tone ? tone : "#C9B4A6";
   const line = lit ? c.muted2 : undefined;
   const feat = lit ? c.muted2 : c.bg;
@@ -93,7 +93,7 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
               {/* the word pops up over the goose your finger is on (and stays on the one you picked), like reactions */}
               {near || lit ? (
                 <View pointerEvents="none" style={{ position: "absolute", bottom: sz + 6, left: -40, right: -40, alignItems: "center" }}>
-                  <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 8, backgroundColor: c.ink, justifyContent: "center" }}>
+                  <View style={{ paddingHorizontal: 9, height: 24, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}>
                     <T size={12} weight="bold" color={c.bg} lines={1}>{label}</T>
                   </View>
                 </View>

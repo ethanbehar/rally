@@ -7,6 +7,7 @@ import { when } from "@/lib/format";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
 
+import { fx } from "@/lib/theme";
 type Built = { short: string; name: string; city: string | null; added?: string; clubs: { slug: string; name: string; tagline: string | null; about: string | null; category: string; unclaimed: boolean }[] };
 const BUILT = SITE as unknown as Built[];
 export const builtSchool = (k: string) => BUILT.find((s) => s.short.toLowerCase() === String(k).toLowerCase()) ?? null;
@@ -106,7 +107,7 @@ type DirClub = { id?: string; slug: string; name: string; tagline: string | null
 function Row({ c, k, on }: { c: DirClub; k: string; on: boolean }) {
   return (
     <Go to={`/clubs/${k}/${c.slug}`} className={`clubrow${on ? " live" : ""}`}>
-      <span className="badge" style={{ background: c.color || "#ffd5d8" }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
+      <span className="badge" style={{ background: c.color || fx.pink }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
       <span><span className="cn">{c.name}</span><span className="cm">{c.tagline || (c.parent ? `part of ${c.parent}` : "")}</span></span>
       <span className="cr">{on ? <><i className="dot" />{c.members ? `${c.members} on rally` : "on rally"}</> : null}</span>
       <Chev />
@@ -125,8 +126,8 @@ function Card({ c, k }: { c: DirClub; k: string }) {
   ].filter(Boolean).slice(0, 3) as { t: string; live?: boolean }[];
   return (
     <Go to={`/clubs/${k}/${c.slug}`} className="card" label={`${c.name}${c.tagline ? ", " + c.tagline : ""}`}>
-      <span className="bnr" style={{ background: banner ? `url(${banner}) center / cover` : `linear-gradient(135deg, ${c.color || "#ffd5d8"}, #f1e8da)` }} />
-      <span className="lg" style={{ background: c.color || "#ffd5d8" }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
+      <span className="bnr" style={{ background: banner ? `url(${banner}) center / cover` : `linear-gradient(135deg, ${c.color || fx.pink}, #f1e8da)` }} />
+      <span className="lg" style={{ background: c.color || fx.pink }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
       <span className="bd">
         <span className="nm">{c.name}{c.is_new ? <span className="newtag">new</span> : null}</span>
         <span className="tg">{c.tagline || catLabel(c.category)}</span>
@@ -212,7 +213,7 @@ export function ClubDirectory({ school }: { school: string }) {
           ) : null}
           {!clubs.length ? (
             <div className="unclaimed"><p style={{ fontSize: 18 }}>no clubs here yet. officers: start your club's page in the rally app with your school email, and it shows up here for everyone.</p><p style={{ marginTop: 14 }}><Go to="/sign-in" className="btn small">start your club's page</Go></p></div>
-          ) : !shown.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no club matches "{q}". try a shorter word.</p> : (
+          ) : !shown.length ? <p style={{ fontSize: 18, color: fx.inkSoft }}>no club matches "{q}". try a shorter word.</p> : (
             <>
               {onRally.length ? (
                 <section className="catsec onrally" aria-label="On Rally">
@@ -229,7 +230,7 @@ export function ClubDirectory({ school }: { school: string }) {
               ))}
             </>
           )}
-          <p style={{ marginTop: 48, color: "#6b5d55" }}>missing a club, or is one of these yours? officers can claim their club's page in the rally app. <a href="mailto:hello@rallyu.app?subject=Our club on Rally">tell us</a></p>
+          <p style={{ marginTop: 48, color: fx.inkSoft }}>missing a club, or is one of these yours? officers can claim their club's page in the rally app. <a href="mailto:hello@rallyu.app?subject=Our club on Rally">tell us</a></p>
         </div>
       </SiteShell>
     </>
@@ -281,16 +282,16 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
       <SiteShell head={<p style={{ padding: "0 0 26px", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}><Go to={`/clubs/${k}`}>{short} clubs</Go></p>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 34, paddingBottom: 90 }}>
-          <div className="club-hero" style={{ background: c?.color || "#c8878b" }}>
+          <div className="club-hero" style={{ background: c?.color || fx.rose }}>
             {banner ? <img className="bn" src={banner} alt="" /> : null}
             <div className="in">
-              <span className="badge" style={{ background: c?.color || "#ffd5d8" }}>{c?.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" /> : initials(name)}</span>
+              <span className="badge" style={{ background: c?.color || fx.pink }}>{c?.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" /> : initials(name)}</span>
               <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p>{c?.parent ? <p style={{ marginTop: 6, fontSize: 16 }}>a committee of <Go to={`/clubs/${k}/${c.parent.slug}`}>{c.parent.name}</Go></p> : null}</div>
             </div>
           </div>
           <div className="club-grid">
             <div>
-              {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: "#6b5d55" }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}
+              {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: fx.inkSoft }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
               {(c as any)?.events_count ? (
@@ -307,13 +308,13 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {c?.page?.cta_label && safe(c.page.cta_url) ? <a className="btn" href={safe(c.page.cta_url)!} target="_blank" rel="noopener noreferrer">{c.page.cta_label}</a> : null}
               <Go to={`/join`} className={c?.page?.cta_label ? "btn paper" : "btn"}>join on rally</Go>
               <button type="button" className="btn paper" onClick={share}>{copied ? "link copied" : "share this club"}</button>
-              {c?.members ? <p style={{ fontSize: 15, color: "#6b5d55" }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
+              {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
               {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer">instagram · @{c.page.instagram}</a> : null}
               {(c?.page?.links ?? []).filter((l) => safe(l.url)).map((l) => <a key={l.url} className="lnk" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
               {c?.unclaimed || (!c && b?.unclaimed) ? (
-                <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: "#6b5d55", marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on Rally`)}`}>ask for a claim code</a></p></div>
+                <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: fx.inkSoft, marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on Rally`)}`}>ask for a claim code</a></p></div>
               ) : null}
-              {c?.source_url ? <a href={c.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#7a6d66" }}>also listed in the Union's directory</a> : null}
+              {c?.source_url ? <a href={c.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: fx.inkFaint }}>also listed in the Union's directory</a> : null}
             </aside>
           </div>
         </div>
@@ -353,7 +354,7 @@ export function AllClubs() {
               );
             })}
           </ul>
-          {!list.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no school matches "{q}". <Go to="/join">ask for rally at your school</Go></p> : null}
+          {!list.length ? <p style={{ fontSize: 18, color: fx.inkSoft }}>no school matches "{q}". <Go to="/join">ask for rally at your school</Go></p> : null}
         </div>
       </SiteShell>
     </>
@@ -392,7 +393,7 @@ export function GreekPage({ school }: { school: string }) {
         <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 960 }}>
           {sec("fraternities", frat)}
           {sec("sororities", soro)}
-          {!all.length ? <p style={{ fontSize: 18, color: "#6b5d55" }}>no chapters listed yet.</p> : null}
+          {!all.length ? <p style={{ fontSize: 18, color: fx.inkSoft }}>no chapters listed yet.</p> : null}
           <p style={{ marginTop: 30 }}><Go to={`/clubs/${k}`}>every club at {short}</Go></p>
         </div>
       </SiteShell>

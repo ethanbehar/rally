@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const DAY = 864e5;
 const sod = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -22,11 +22,11 @@ export function DatePick({ value, onChange }: { value: Date; onChange: (d: Date)
   const setMin = (m: number) => { const n = new Date(value); n.setHours(Math.floor(m / 60), m % 60, 0, 0); onChange(n); };
   const shift = (days: number) => { const n = new Date(value.getTime() + days * DAY); if (sod(n).getTime() >= today.getTime()) onChange(n); };
   return (
-    <View style={{ gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+    <View style={{ gap: 10, padding: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <T size={15} weight="black" style={{ flex: 1 }}>{value.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · {label(value.getHours() * 60 + value.getMinutes())}</T>
-        <Pressable accessibilityLabel="A week earlier" onPress={() => shift(-7)} style={{ width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={12} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="A week later" onPress={() => shift(7)} style={{ width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={12} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="A week earlier" onPress={() => shift(-7)} style={{ width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={12} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="A week later" onPress={() => shift(7)} style={{ width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={12} color={c.ink} /></Pressable>
       </View>
       <View style={{ flexDirection: "row" }}>{["m", "t", "w", "t", "f", "s", "s"].map((d, i) => <T key={i} size={11} weight="black" color={c.muted} style={{ flex: 1, textAlign: "center" }}>{d}</T>)}</View>
       {[0, 1].map((wk) => (
@@ -49,7 +49,7 @@ export function DatePick({ value, onChange }: { value: Date; onChange: (d: Date)
       <ScrollView ref={times} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
         {Array.from({ length: 48 }, (_, i) => i * 30).map((m) => {
           const on = Math.abs(m - mins) < 15 || (m === 0 && mins >= 1425);
-          return <Pressable key={m} accessibilityLabel={label(m)} onPress={() => setMin(m)} style={{ width: 72, height: 34, borderRadius: 10, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{label(m)}</T></Pressable>;
+          return <Pressable key={m} accessibilityLabel={label(m)} onPress={() => setMin(m)} style={{ width: 72, height: 34, borderRadius: rad.sm, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{label(m)}</T></Pressable>;
         })}
       </ScrollView>
     </View>

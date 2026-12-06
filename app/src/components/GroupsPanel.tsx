@@ -18,7 +18,7 @@ export function GroupsPanel({ school }: { school?: string | null }) {
   return (
     <View style={{ gap: 10 }}>
       <Segmented options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} value={days} onChange={setDays} />
-      {q.isLoading ? <Loading /> : !d ? <Empty title="no numbers yet" sub="they show up as people start groups" /> : (() => {
+      {q.isLoading ? <Loading /> : !d ? <Empty quiet title="no numbers yet" sub="they show up as people start groups" /> : (() => {
         const g = d.groups, ch = d.chats;
         const stick = g.total ? Math.round(((g.total - g.quiet_2wk) / g.total) * 100) : null;
         return (

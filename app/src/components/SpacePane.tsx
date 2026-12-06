@@ -8,7 +8,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, View } from "react-native";
 import { useClassSpace, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { pastelFor, useColors } from "@/lib/theme";
+import { pastelFor, useColors, rad } from "@/lib/theme";
 import { useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import { Row, Sheet, SpaceAvatar, T } from "./ui";
@@ -73,10 +73,10 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     <View>
       <Pressable accessibilityLabel={`About ${title}`} onPress={() => setAbout(true)} onLongPress={onHoldHeader ? () => { swallowRelease(); onHoldHeader(); } : undefined} delayLongPress={300}>
         {/* the banner: the space's own colour with the same soft sheen as its tile */}
-        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: 18, borderTopRightRadius: 18, overflow: "hidden", backgroundColor: bg }}>
+        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: bg }}>
           <LinearGradient colors={["rgba(255,255,255,0.45)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
         </View>
-        <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: 17, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}>
+        <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: rad.lg, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}>
           <SpaceAvatar bg={bg} label={label} icon={icon} size={44} />
         </View>
         <Row gap={5} style={{ paddingHorizontal: 8, paddingTop: 6 }}>
@@ -87,9 +87,9 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
       </Pressable>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 12 }} />
       {empty ? (
-        <View style={{ margin: 8, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: c.soft, gap: 8 }}>
+        <View style={{ margin: 8, marginTop: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 8 }}>
           <T size={14} color={c.muted2}>{empty.text}</T>
-          <Pressable onPress={empty.go} style={({ pressed }) => ({ alignSelf: "flex-start", height: 34, paddingHorizontal: 14, borderRadius: 10, backgroundColor: pressed ? c.line : c.card, borderWidth: 1, borderColor: c.line, justifyContent: "center" })}>
+          <Pressable onPress={empty.go} style={({ pressed }) => ({ alignSelf: "flex-start", height: 34, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: pressed ? c.line : c.card, borderWidth: 1, borderColor: c.line, justifyContent: "center" })}>
             <T size={13.5} weight="bold">{empty.action}</T>
           </Pressable>
         </View>
@@ -99,7 +99,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
         const on = selected === ch.id;
         const strong = on || !!ch.unread;
         return (
-          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} delayLongPress={300} onLongPress={!ch.go && onHoldChannel ? () => { swallowRelease(); onHoldChannel({ id: ch.id, name: ch.name, unread: ch.unread }); } : undefined} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: 8, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} delayLongPress={300} onLongPress={!ch.go && onHoldChannel ? () => { swallowRelease(); onHoldChannel({ id: ch.id, name: ch.name, unread: ch.unread }); } : undefined} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
             <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <T size={18} color={strong ? c.ink : c.muted}>#</T> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
             {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}
@@ -117,12 +117,12 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
           {([["full page", "list", () => { setAbout(false); router.push(page as never); }],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
             ...(space === "@home" ? [["move", "home", () => { setAbout(false); router.push("/home-space"); }]] : [])] as [string, IconName, () => void][]).map(([l, ic, go]) => (
-            <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: 16, backgroundColor: pressed ? c.press : c.card })}>
+            <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card })}>
               <Icon name={ic} size={20} color={c.ink} /><T size={12.5} weight="bold" lines={1}>{l}</T>
             </Pressable>
           ))}
         </Row>
-        <View style={{ borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
           {chans.map((ch, i) => (
             <Pressable key={ch.id} onPress={() => { setAbout(false); ch.go ? ch.go() : onOpen(ch.id); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
               <Icon name={ch.icon} size={18} color={c.ink} /><T size={15.5} asis style={{ flex: 1 }}>{ch.name}</T>{ch.note ? <T size={13.5} color={c.muted2}>{ch.note}</T> : null}<Icon name="chevron" size={13} color={c.muted} />

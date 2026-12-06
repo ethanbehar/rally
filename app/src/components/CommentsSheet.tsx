@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Comments } from "@/components/Comments";
 import { Avatar, Row, Sheet, T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 export type CommentsFor = { type: "event" | "post" | "task" | "pin"; id: string; title?: string | null; by?: string | null; byPath?: string | null; body?: string | null };
 let opener: ((x: CommentsFor) => void) | null = null;
@@ -20,7 +20,7 @@ export function CommentsHost() {
       {({ list, box, count }) => (
         <Sheet open onClose={() => setX(null)} title={count ? `${count} comment${count === 1 ? "" : "s"}` : "comments"} sub={x.title ? `on ${x.title}` : undefined} max="82%" footer={box}>
           {x.body ? (
-            <Row gap={10} style={{ alignItems: "flex-start", padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <Row gap={10} style={{ alignItems: "flex-start", padding: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
               <Avatar name={x.by ?? "rally"} path={x.byPath ?? null} size={32} />
               <T size={14.5} asis style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{x.by ?? "rally"}</T> {x.body}</T>
             </Row>

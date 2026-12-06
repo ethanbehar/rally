@@ -7,7 +7,7 @@ import { useIsAdmin, useStudySpots } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { clock, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const VIBE: Record<api.StudySpot["vibe"], string> = { quiet: "quiet", group: "group work", cafe: "cafe", late: "open late", outside: "outside" };
 const LENGTHS: [number, string][] = [[60, "1 hour"], [120, "2 hours"], [180, "3 hours"], [300, "all night"]];
@@ -40,7 +40,7 @@ export default function Study() {
       ) : null}
       {admin.data ? <Button kind="soft" icon="plus" label="add a spot" onPress={() => setAddOpen(true)} /> : null}
       {q.isLoading ? <Loading /> : !spots.length ? <Empty title="no spots yet" sub="study spots for your campus will show up here" /> : spots.map((s) => (
-        <Pressable key={s.id} onPress={() => { setPick(s); setAbout(""); }} style={{ padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: s.id === mine?.spot_id ? c.ink : c.div, gap: 6 }}>
+        <Pressable key={s.id} onPress={() => { setPick(s); setAbout(""); }} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: s.id === mine?.spot_id ? c.ink : c.div, gap: 6 }}>
           <Row>
             <View style={{ flex: 1 }}>
               <T size={16} weight="black" asis>{s.name}</T>

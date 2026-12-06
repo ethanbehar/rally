@@ -11,7 +11,7 @@ import { Avatar, Loading, Screen, T, useToast } from "@/components/ui";
 import { useDailyDrop } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Today's question, everyone's answers once you've given yours, and the week behind it. */
 export default function Drop() {
@@ -34,7 +34,7 @@ export default function Drop() {
   return (
     <Screen title="daily drop">
       {d && (d.kind === "photo" || d.kind === "vote") ? (
-        <View style={{ padding: 18, borderRadius: 18, backgroundColor: c.butter, gap: 12 }}>
+        <View style={{ padding: 18, borderRadius: rad.lg, backgroundColor: c.butter, gap: 12 }}>
           <T size={13} weight="display" color={c.butterInk}>photo of the week</T>
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
           {d.kind === "vote" ? (
@@ -46,14 +46,14 @@ export default function Drop() {
           ) : (
             <>
               <T size={13.5} color={c.butterInk}>one from your camera roll. send it by friday night, everyone votes this weekend, and the winner is the home banner next week.</T>
-              <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: 14, backgroundColor: st?.entered ? c.card : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+              <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: st?.entered ? c.card : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
                 <Icon name="camera" size={17} color={st?.entered ? c.ink : c.bg} /><T size={15} weight="bold" color={st?.entered ? c.ink : c.bg}>{st?.entered ? "swap your photo" : "pick a photo"}</T>
               </Pressable>
             </>
           )}
         </View>
       ) : !d ? <Loading /> : (
-        <View style={{ padding: 18, borderRadius: 18, backgroundColor: c.butter, gap: 12 }}>
+        <View style={{ padding: 18, borderRadius: rad.lg, backgroundColor: c.butter, gap: 12 }}>
           <T size={13} weight="display" color={c.butterInk}>today</T>
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
           {d.mine && d.kind === "pick" && d.options ? (
@@ -64,11 +64,11 @@ export default function Drop() {
                 const n = d.tally?.[o] ?? 0, pct = Math.round((n / tot) * 100), me = d.mine === o;
                 const who = d.friends.filter((f) => f.body === o && f.user);
                 return (
-                  <View key={o} style={{ height: 52, borderRadius: 14, backgroundColor: c.card, overflow: "hidden", justifyContent: "center", borderWidth: me ? 2 : 0, borderColor: c.ink }}>
+                  <View key={o} style={{ height: 52, borderRadius: rad.md, backgroundColor: c.card, overflow: "hidden", justifyContent: "center", borderWidth: me ? 2 : 0, borderColor: c.ink }}>
                     <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: me ? c.pink : c.soft }} />
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 }}>
                       <T size={16} weight="black" asis style={{ flex: 1 }}>{o}</T>
-                      <View style={{ flexDirection: "row" }}>{who.slice(0, 3).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.card }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
+                      <View style={{ flexDirection: "row" }}>{who.slice(0, 3).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: c.card }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
                       <T size={15} weight="black">{pct}%</T>
                     </View>
                   </View>
@@ -94,12 +94,12 @@ export default function Drop() {
               })()}
             </View>
           ) : d.mine ? (
-            <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.card }}><T size={11.5} weight="black" color={c.muted2}>you said</T><T size={15} asis>{d.mine}</T></View>
+            <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.card }}><T size={11.5} weight="black" color={c.muted2}>you said</T><T size={15} asis>{d.mine}</T></View>
           ) : d.kind === "pick" && d.options ? (
             // two big buttons: tap one and see the tally
             <View style={{ flexDirection: "row", gap: 8 }}>
               {d.options.map((o, i) => (
-                <Pressable key={o} accessibilityLabel={`Pick ${o}`} onPress={() => post(o)} style={({ pressed }) => ({ flex: 1, height: 64, borderRadius: 16, backgroundColor: i ? c.blue : c.pink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                <Pressable key={o} accessibilityLabel={`Pick ${o}`} onPress={() => post(o)} style={({ pressed }) => ({ flex: 1, height: 64, borderRadius: rad.lg, backgroundColor: i ? c.blue : c.pink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                   <T size={17} weight="black" asis center>{o}</T>
                 </Pressable>
               ))}
@@ -108,17 +108,17 @@ export default function Drop() {
             // one to ten, tap a number
             <View style={{ flexDirection: "row", gap: 4 }}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => post(String(n))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 10, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>
+                <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => post(String(n))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.sm, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>
                   {({ pressed }) => <T size={15} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}
                 </Pressable>
               ))}
             </View>
           ) : (
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
-                <TextInput value={text} onChangeText={setText} placeholder="answer to see your friends'" placeholderTextColor={c.ph} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+              <View style={{ flex: 1, minHeight: 48, borderRadius: rad.md, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
+                <TextInput maxFontSizeMultiplier={1.3} value={text} onChangeText={setText} placeholder="answer to see your friends'" placeholderTextColor={c.ph} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
               </View>
-              <Pressable accessibilityLabel="Post your answer" disabled={!text.trim()} onPress={async () => { try { await api.answerDrop(text.trim()); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: text.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={text.trim() ? c.bg : c.muted} /></Pressable>
+              <Pressable accessibilityLabel="Post your answer" disabled={!text.trim()} onPress={async () => { try { await api.answerDrop(text.trim()); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 48, height: 48, borderRadius: rad.md, backgroundColor: text.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={text.trim() ? c.bg : c.muted} /></Pressable>
             </View>
           )}
         </View>
@@ -135,7 +135,7 @@ export default function Drop() {
               {friendsToday.map((f, i) => (
                 <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
                   <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={34} />
-                  <View style={{ flex: 1, padding: 11, borderRadius: 14, borderTopLeftRadius: 5, backgroundColor: [c.pinkLight, c.blue, c.sage, c.lav, c.tan][i % 5] }}><T size={13} weight="black" asis>{f.user.full_name}</T><T size={15} asis>{f.body}</T></View>
+                  <View style={{ flex: 1, padding: 11, borderRadius: rad.md, borderTopLeftRadius: 5, backgroundColor: [c.pinkLight, c.blue, c.sage, c.lav, c.tan][i % 5] }}><T size={13} weight="black" asis>{f.user.full_name}</T><T size={15} asis>{f.body}</T></View>
                 </Pressable>
               ))}
             </View>
@@ -148,7 +148,7 @@ export default function Drop() {
         <View style={{ transform: [{ rotate: past ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted2} /></View>
       </Pressable>
       {past ? (week.data ?? []).map((w) => (
-        <View key={w.day} style={{ padding: 12, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 3 }}>
+        <View key={w.day} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 3 }}>
           <T size={11.5} weight="bold" color={c.faint}>{new Date(w.date).toLocaleDateString("en", { weekday: "long" }).toLowerCase()}{w.others ? ` · ${w.others} friend${w.others > 1 ? "s" : ""} answered` : ""}</T>
           <T size={15} weight="bold" asis>{w.prompt}</T>
           <T size={14} color={w.mine ? c.ink : c.muted2} asis>{w.mine ?? (/photo of the week/.test(w.prompt) ? "photo day" : "you skipped this one")}</T>
@@ -156,16 +156,16 @@ export default function Drop() {
       )) : null}
       {/* a question for a future day: it goes to the school's moderators */}
       {ideaOpen ? (
-        <View style={{ gap: 8, marginTop: 8, padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+        <View style={{ gap: 8, marginTop: 8, padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
           <T size={14} weight="black">suggest a question</T>
-          <TextInput value={idea} onChangeText={setIdea} placeholder="the most underrated building on campus" placeholderTextColor={c.ph} maxLength={120} autoFocus style={{ minHeight: 44, borderRadius: 12, backgroundColor: c.bg, paddingHorizontal: 12, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+          <TextInput maxFontSizeMultiplier={1.3} value={idea} onChangeText={setIdea} placeholder="the most underrated building on campus" placeholderTextColor={c.ph} maxLength={120} autoFocus style={{ minHeight: 44, borderRadius: rad.md, backgroundColor: c.bg, paddingHorizontal: 12, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Pressable onPress={() => { setIdeaOpen(false); setIdea(""); }} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">cancel</T></Pressable>
-            <Pressable disabled={idea.trim().length < 3} onPress={async () => { try { await api.suggestDrop(idea); setIdea(""); setIdeaOpen(false); toast("sent to your school's moderators"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 2, height: 42, borderRadius: 12, backgroundColor: idea.trim().length >= 3 ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={idea.trim().length >= 3 ? c.bg : c.muted2}>send it</T></Pressable>
+            <Pressable onPress={() => { setIdeaOpen(false); setIdea(""); }} style={{ flex: 1, height: 42, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">cancel</T></Pressable>
+            <Pressable disabled={idea.trim().length < 3} onPress={async () => { try { await api.suggestDrop(idea); setIdea(""); setIdeaOpen(false); toast("sent to your school's moderators"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 2, height: 42, borderRadius: rad.md, backgroundColor: idea.trim().length >= 3 ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={idea.trim().length >= 3 ? c.bg : c.muted2}>send it</T></Pressable>
           </View>
         </View>
       ) : (
-        <Pressable onPress={() => setIdeaOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
+        <Pressable onPress={() => setIdeaOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name="plus" size={14} color={c.ink} /><T size={14} weight="bold" style={{ flex: 1 }}>got a better question? suggest one</T>
         </Pressable>
       )}

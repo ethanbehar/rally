@@ -7,7 +7,7 @@ import { Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } 
 import { useClassBlocks } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 export const minLabel = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
@@ -37,7 +37,7 @@ export default function Schedule() {
       await refresh(); setOpen(false); setTitle(""); setWhere(""); setDays([]);
     } catch (e) { toast(friendlyError(e)); }
   };
-  const chip = (on: boolean) => ({ minHeight: 40, paddingHorizontal: 12, borderRadius: 12, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
+  const chip = (on: boolean) => ({ minHeight: 40, paddingHorizontal: 12, borderRadius: rad.md, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
   return (
     <Screen title="your classes">
       <T size={14} color={c.muted2}>add your classes once · they repeat every week on your profile, and friends can see when you're free</T>
@@ -67,7 +67,7 @@ export default function Schedule() {
           const text = free.length ? `i'm free ${label}: ${free.map(([a, b]) => `${minLabel(a)}–${minLabel(b)}`).join(", ")}` : `i'm booked solid ${label}`;
           return (
             <>
-              <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.soft }}><T size={15} asis>{text}</T></View>
+              <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft }}><T size={15} asis>{text}</T></View>
               <Button label="send it" onPress={() => { setFreeOpen(false); Share.share({ message: text }).catch(() => {}); }} />
             </>
           );

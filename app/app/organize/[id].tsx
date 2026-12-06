@@ -6,7 +6,7 @@ import { Avatar, Button, Empty, Loading, Row, T, VerifiedBadge, withSide, Offici
 import { useMe, useOrg, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** The organizer dashboard: one wide page for running an org from a laptop. Everything here is also
  *  in the phone's manage screen; this lays it side by side. */
@@ -27,7 +27,7 @@ function Organize() {
   const elections = useQuery({ queryKey: ["org", id, "elections"], queryFn: () => api.elections(id), enabled: officer });
   const rush = useQuery({ queryKey: ["org", id, "rush"], queryFn: () => api.rushList(id), enabled: officer });
   if (!q.data || !me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
-  if (!officer) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}><Empty title="officers only" sub="ask an officer to give you a role" /></View>;
+  if (!officer) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}><Empty quiet title="officers only" sub="ask an officer to give you a role" /></View>;
   const o = q.data.org;
   const cols = width >= 1080 ? 3 : width >= 720 ? 2 : 1;
   const waiting = (requests.data ?? []).filter((r) => r.status === "requested");
@@ -36,12 +36,12 @@ function Organize() {
   const past = (attendance.data ?? []).filter((a) => new Date(a.starts_at) < new Date()).slice(0, 6);
   const openDues = (dues.data ?? [])[0];
   const stat = (n: number | string, label: string) => (
-    <View style={{ flex: 1, minWidth: 120, padding: 16, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+    <View style={{ flex: 1, minWidth: 120, padding: 16, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       <T size={30} weight="display">{n}</T><T size={13} weight="bold" color={c.muted2}>{label}</T>
     </View>
   );
   const panel = (title: string, icon: IconName, action: [string, string] | null, body: React.ReactNode) => (
-    <View style={{ width: cols === 1 ? "100%" : cols === 2 ? "49%" : "32.4%", flexGrow: 1, padding: 16, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+    <View style={{ width: cols === 1 ? "100%" : cols === 2 ? "49%" : "32.4%", flexGrow: 1, padding: 16, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
       <Row><Icon name={icon} size={18} color={c.muted2} /><T size={16} weight="black" style={{ flex: 1 }}>{title}</T>{action ? <T size={13} weight="black" color={c.blueInk} onPress={() => router.push(action[1] as never)}>{action[0]}</T> : null}</Row>
       {body}
     </View>

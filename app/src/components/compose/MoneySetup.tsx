@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Slide } from "@/components/compose/kit";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const KINDS: [string, string, Parameters<typeof Icon>[0]["name"]][] = [["dues", "dues", "dollar"], ["tickets", "event tickets", "star"], ["trips", "trip payments", "map"], ["merch", "merch", "box"], ["donations", "donations", "heart"]];
 
@@ -41,7 +41,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const btn = (label: string, onPress: () => void, dark?: boolean, off?: boolean) => (
-    <Pressable disabled={off} onPress={onPress} style={{ flex: dark ? 1 : undefined, height: 48, paddingHorizontal: 18, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: dark ? (off ? c.soft : c.ink) : c.soft }}>
+    <Pressable disabled={off} onPress={onPress} style={{ flex: dark ? 1 : undefined, height: 48, paddingHorizontal: 18, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: dark ? (off ? c.soft : c.ink) : c.soft }}>
       <T size={14} weight="bold" color={dark ? (off ? c.faint : c.bg) : c.ink}>{label}</T>
     </Pressable>
   );
@@ -58,7 +58,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
               const on = pick.includes(k);
               return (
                 <Pressable key={k} accessibilityState={{ selected: on }} onPress={() => setPick(on ? pick.filter((x) => x !== k) : [...pick, k])}
-                  style={{ width: "48%", flexGrow: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
+                  style={{ width: "48%", flexGrow: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
                   <Icon name={icon} size={15} color={c.ink} /><T size={13.5} weight="bold">{label}</T>
                 </Pressable>
               );
@@ -78,10 +78,10 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
           ]).filter(([k]) => k === "account" || ways.includes(k as api.PayMethod)).map(([k, label, sub]) => {
             const on = methods.includes(k as api.PayMethod);
             return (
-              <View key={k} style={{ borderRadius: 14, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
+              <View key={k} style={{ borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setMethods(on ? methods.filter((x) => x !== k) : [...methods, k as api.PayMethod])} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
                   <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="bold" asis>{label}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
-                  <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+                  <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
                 </Pressable>
                 {on && k === "venmo" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Field value={venmo} onChangeText={setVenmo} autoCapitalize="none" maxLength={40} placeholder="your club's venmo username" /></View> : null}
                 {on && k === "link" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}><Field value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" maxLength={300} placeholder="paste the link where members pay" /><Field value={linkLabel} onChangeText={setLinkLabel} autoCapitalize="none" maxLength={40} placeholder="what it's called · e.g. nyu engage" /></View> : null}
@@ -93,12 +93,12 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
       ) : (
         <>
           <T size={20} weight="display">the details</T>
-          <View style={{ padding: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
+          <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <T size={14} weight="semi" style={{ flex: 1 }}>dues</T>
-              <Pressable accessibilityLabel="Less" onPress={() => setDues(Math.max(5, dues - 5))} style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="black">−</T></Pressable>
+              <Pressable accessibilityLabel="Less" onPress={() => setDues(Math.max(5, dues - 5))} style={{ width: 30, height: 30, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="black">−</T></Pressable>
               <T size={22} weight="display" color={c.money} style={{ minWidth: 70, textAlign: "center" }}>${dues}</T>
-              <Pressable accessibilityLabel="More" onPress={() => setDues(Math.min(500, dues + 5))} style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="black">+</T></Pressable>
+              <Pressable accessibilityLabel="More" onPress={() => setDues(Math.min(500, dues + 5))} style={{ width: 30, height: 30, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="black">+</T></Pressable>
             </View>
             <Slide options={[["semester", "per semester"], ["year", "per year"]] as const} value={per} onChange={setPer} />
           </View>

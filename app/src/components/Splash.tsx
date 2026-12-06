@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Animated, Platform, AppState, Easing, Text, View } from "react-native";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, fx } from "@/lib/theme";
 import { Logo, T } from "./ui";
 
 const WORDS = ["events", "clubs", "side tasks", "campus"];
@@ -79,7 +79,7 @@ function AppSplash() {
         <Animated.View style={{ transform: [{ translateY: roll.interpolate({ inputRange: [0, WORDS.length - 1], outputRange: [0, -(WORDS.length - 1) * ROW] }) }] }}>
           {WORDS.map((w, i) => (
             <View key={w} style={{ height: ROW, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: ROW, color: i % 2 ? "#c8878b" : c.money }}>{w}</Text>
+              <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: ROW, color: i % 2 ? fx.rose : c.money }}>{w}</Text>
             </View>
           ))}
         </Animated.View>

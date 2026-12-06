@@ -4,7 +4,7 @@
 import { Image } from "expo-image";
 import { View } from "react-native";
 import { publicUrl } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, fx } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
@@ -15,7 +15,7 @@ export function OrgBanner({ org, banner }: { org?: { logo_path?: string | null; 
   return (
     <View style={[FILL, { backgroundColor: org?.color ?? c.soft, overflow: "hidden" }]}>
       {logo ? <Image source={{ uri: logo }} style={[FILL, { transform: [{ scale: 1.5 }] }]} contentFit="cover" blurRadius={22} /> : null}
-      <View style={[FILL, { backgroundColor: org?.color ?? "#000", opacity: logo ? 0.18 : 0 }]} />
+      <View style={[FILL, { backgroundColor: org?.color ?? fx.black, opacity: logo ? 0.18 : 0 }]} />
     </View>
   );
 }

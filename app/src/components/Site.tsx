@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { SiteShell } from "./site/SiteChrome";
-import { heroGradient, useColors } from "@/lib/theme";
+import { heroGradient, useColors, rad, fx } from "@/lib/theme";
 import { Logo, T } from "./ui";
 
 export const CONTACT = "hello@rallyu.app";
@@ -19,7 +19,7 @@ const NAV: [string, string][] = [["features", "/features"], ["for orgs", "/for-o
 export function SiteNav({ onDark }: { onDark?: boolean }) {
   const c = useColors();
   const { width } = useWindowDimensions();
-  const ink = onDark ? "#FFFBF2" : c.ink;
+  const ink = onDark ? fx.creamWarm : c.ink;
   const small = width < 720;
   return (
     <View style={{ width: "100%", maxWidth: 1080, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: small ? 12 : 22, paddingVertical: 18, flexWrap: "wrap" }}>
@@ -28,8 +28,8 @@ export function SiteNav({ onDark }: { onDark?: boolean }) {
         <T size={26} weight="display" color={ink}>rally</T>
       </Pressable>
       {NAV.map(([label, href]) => <T key={href} size={15} weight="bold" color={ink} onPress={() => router.push(href as never)}>{label}</T>)}
-      <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={{ height: 38, paddingHorizontal: 16, borderRadius: 11, justifyContent: "center", backgroundColor: onDark ? "#FFFBF2" : c.ink }}>
-        <T size={14} weight="black" color={onDark ? "#4E4440" : c.bg}>sign in</T>
+      <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={{ height: 38, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", backgroundColor: onDark ? fx.creamWarm : c.ink }}>
+        <T size={14} weight="black" color={onDark ? fx.ink : c.bg}>sign in</T>
       </Pressable>
     </View>
   );
@@ -84,8 +84,8 @@ export function SitePage({ title, lead, children, wide }: { title: string; lead?
       <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ paddingHorizontal: 24, paddingBottom: 54 }}>
         <SiteNav onDark />
         <View style={{ width: "100%", maxWidth: 820, alignSelf: "center", gap: 10, paddingTop: 34 }}>
-          <T size={46} weight="display" color="#FFFBF2" style={{ lineHeight: 52 }}>{title}</T>
-          {lead ? <T size={18} weight="bold" color="#FFFBF2" style={{ opacity: 0.95 }}>{lead}</T> : null}
+          <T size={46} weight="display" color={fx.creamWarm} style={{ lineHeight: 52 }}>{title}</T>
+          {lead ? <T size={18} weight="bold" color={fx.creamWarm} style={{ opacity: 0.95 }}>{lead}</T> : null}
         </View>
       </LinearGradient>
       <View style={{ flex: 1, marginTop: -26, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, paddingHorizontal: 24, paddingTop: 34, paddingBottom: 60 }}>

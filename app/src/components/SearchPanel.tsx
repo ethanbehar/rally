@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Row, T } from "@/components/ui";
 import { tap } from "@/lib/haptics";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 export type SearchItem = {
   key: string;
@@ -59,10 +59,10 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
 
   const lead = (it: SearchItem) =>
     it.avatar ? <Avatar name={it.avatar.name} path={it.avatar.path} size={38} square={it.avatar.square} bg={it.avatar.bg} /> :
-    it.photo ? <Image source={{ uri: it.photo }} style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft }} contentFit="cover" /> :
-    <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={it.icon ?? "search"} size={17} color={c.ink} /></View>;
+    it.photo ? <Image source={{ uri: it.photo }} style={{ width: 38, height: 38, borderRadius: rad.sm, backgroundColor: c.soft }} contentFit="cover" /> :
+    <View style={{ width: 38, height: 38, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={it.icon ?? "search"} size={17} color={c.ink} /></View>;
   const row = (it: SearchItem) => (
-    <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+    <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
       {lead(it)}
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={15} weight="bold" asis lines={1}>{it.title}</T>
@@ -92,7 +92,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
       ) : s.chips ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 10, paddingTop: 2 }}>
           {s.items.map((it) => (
-            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
               {it.icon ? <Icon name={it.icon} size={14} color={c.ink} /> : null}
               <T size={13} weight="bold" asis>{it.title}</T>
             </Pressable>
@@ -109,9 +109,9 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, paddingTop: Math.max(insets.top, 10) }}>
           <Animated.View style={{ flex: 1, transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
             <Row gap={10} style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 }}>
-              <View style={{ flex: 1, height: 46, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+              <View style={{ flex: 1, height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
                 <Icon name="search" size={17} color={c.muted2} />
-                <TextInput ref={input} value={q} onChangeText={setQ} placeholder={placeholder} placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => remember()} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                <TextInput maxFontSizeMultiplier={1.3} ref={input} value={q} onChangeText={setQ} placeholder={placeholder} placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => remember()} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
                 {q ? <Pressable accessibilityLabel="Clear" onPress={() => { setQ(""); input.current?.focus(); }} hitSlop={8} style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.card} stroke={3} /></Pressable> : null}
               </View>
               <Pressable accessibilityLabel="Cancel" onPress={() => { remember(); onClose(); }} hitSlop={8}><T size={15} weight="bold">cancel</T></Pressable>
@@ -131,7 +131,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                     <View>
                       {head("recent", <Pressable accessibilityLabel="Clear recent searches" onPress={() => keep([])} hitSlop={8}><T size={13} weight="bold" color={c.roseInk}>clear</T></Pressable>)}
                       {recent.map((r) => (
-                        <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => setQ(r)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+                        <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => setQ(r)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 44, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
                           <Icon name="clock" size={16} color={c.muted2} />
                           <T size={15} asis lines={1} style={{ flex: 1 }}>{r}</T>
                           <Pressable accessibilityLabel={`Remove ${r}`} onPress={() => keep(recent.filter((x) => x !== r))} hitSlop={10}><Icon name="close" size={13} color={c.muted2} /></Pressable>

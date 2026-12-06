@@ -5,14 +5,14 @@ import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Button, Loading, Logo, Row, T } from "@/components/ui";
 import * as api from "@/lib/api";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** Where Rally is: every campus that's open and how many students, and the schools whose lists are filling up. */
 export default function Schools() {
   const c = useColors();
   const q = useQuery({ queryKey: ["communities"], queryFn: api.publicCommunities });
   const d = q.data;
-  const row = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
+  const row = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 54, paddingBottom: 80 }}>
       <Head><title>where rally is · rally</title><meta property="og:title" content="where rally is" /><meta property="og:description" content="every campus on rally, and the schools that are next" /></Head>
@@ -27,7 +27,7 @@ export default function Schools() {
             <T size={13} weight="black" color={c.muted2}>open now</T>
             {d.open.map((s) => (
               <Pressable key={s.short} onPress={() => router.push(`/visit/${s.short.toLowerCase()}`)} style={({ pressed }) => [row, { opacity: pressed ? 0.75 : 1 }]}>
-                <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" asis>{s.short.slice(0, 4)}</T></View>
+                <View style={{ width: 46, height: 46, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" asis>{s.short.slice(0, 4)}</T></View>
                 <View style={{ flex: 1 }}><T size={16} weight="bold" asis>{s.name}</T><T size={13} color={c.muted2} asis>{s.city ?? ""}{s.city ? " · " : ""}{s.people >= 25 ? `${s.people.toLocaleString()} students` : "just opened"}{s.orgs >= 5 ? ` · ${s.orgs} clubs` : ""}</T></View>
                 <Icon name="chevron" size={15} color={c.muted} />
               </Pressable>

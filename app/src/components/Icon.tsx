@@ -1,5 +1,6 @@
 import Svg, { Path, Circle } from "react-native-svg";
 
+import { fx } from "@/lib/theme";
 // Stroke icons as single path strings (same set as the prototype).
 export const I = {
   back: "M15 18l-6-6 6-6",
@@ -91,7 +92,7 @@ export const I = {
 export type IconName = keyof typeof I;
 
 /** `solid` fills the same outline in (a saved bookmark): same size and shape as the empty one, just coloured in. */
-export function Icon({ name, d, size = 18, color = "#4E4440", stroke = 2.2, fill = "none", solid }: { name?: IconName; d?: string; size?: number; color?: string; stroke?: number; fill?: string; solid?: boolean }) {
+export function Icon({ name, d, size = 18, color = fx.ink, stroke = 2.2, fill = "none", solid }: { name?: IconName; d?: string; size?: number; color?: string; stroke?: number; fill?: string; solid?: boolean }) {
   const path = d ?? (name ? I[name] : "");
   if (solid) return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round"><Path d={path} fill={color} /></Svg>

@@ -28,11 +28,12 @@ import { setScope, useScope } from "@/lib/scope";
 import { SpaceMenu } from "@/components/SpaceMenu";
 import Svg, { Path } from "react-native-svg";
 import { AdminTag, CommunityTitle } from "@/components/CommunityTitle";
+import { quoteFor } from "@/lib/quotes";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl, supabase, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
 import { navHide, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
-import { fonts, useColors } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { dollars } from "@/lib/taskFlow";
 
 
@@ -168,15 +169,15 @@ export default function Home() {
     // friday and sunday: the day's question, plus a line about photo of the week
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (
-        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 12, backgroundColor: pressed ? c.press : c.card })}>
-          <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
+        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
+          <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · closes tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
       ) : st.voting && pairs.length === 2 ? (
-        <View style={{ gap: 8, padding: 10, borderRadius: 12, backgroundColor: c.card }}>
+        <View style={{ gap: 8, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
           <Pressable onPress={() => setVoteOpen(!voteOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
+            <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
             <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · voting till tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
             <T size={13} weight="black" color={c.butterInk}>{voteOpen ? "close" : "vote"}</T>
           </Pressable>
@@ -187,7 +188,7 @@ export default function Home() {
     return (
       // a sticky note taped to the feed, the goose peeking over the top
       <View style={{ marginTop: 14 }}>
-        <View style={{ borderRadius: 18, backgroundColor: c.butter, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, gap: 10 }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.butter, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={6}>
               <T size={13} weight="display" color={c.butterInk}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T>
@@ -208,7 +209,7 @@ export default function Home() {
             ) : (
               <>
                 {who.length ? <T size={13} weight="bold" color={c.butterInk} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
-                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: 14, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
                   <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
                 </Pressable>
               </>
@@ -219,14 +220,14 @@ export default function Home() {
             <>
               {who.length ? <T size={13} weight="bold" color={c.butterInk} asis>{answeredLine(who)}. answer to read theirs</T> : null}
               {d.kind === "pick" && d.options ? (
-                <Row gap={8}>{d.options.map((o, i) => <Pressable key={o} onPress={() => postDrop(o)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 14, backgroundColor: i ? c.blue : c.pinkLight, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={15} weight="black" asis center lines={2}>{o}</T></Pressable>)}</Row>
+                <Row gap={8}>{d.options.map((o, i) => <Pressable key={o} onPress={() => postDrop(o)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: rad.md, backgroundColor: i ? c.blue : c.pinkLight, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={15} weight="black" asis center lines={2}>{o}</T></Pressable>)}</Row>
               ) : d.kind === "scale" ? (
-                <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 10, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
+                <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
               ) : (
                 // type right here, in the same rounded box as on the drop page
-                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: 14, backgroundColor: c.card, paddingLeft: 14, paddingRight: 4 }}>
-                  <TextInput value={dropText} onChangeText={setDropText} placeholder="your answer" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
-                  <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: dropText.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
+                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: rad.md, backgroundColor: c.card, paddingLeft: 14, paddingRight: 4 }}>
+                  <TextInput maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder="your answer" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+                  <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: dropText.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
                   </Pressable>
                 </View>
@@ -259,7 +260,7 @@ export default function Home() {
   };
   const noteCard = afterRate ? (
     <Appear from={6}>
-      <View style={{ padding: 14, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+      <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
         <Row gap={10}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={15.5} weight="black">{afterRate.loved ? "glad you loved it" : "glad it was good"}</T>
@@ -269,11 +270,11 @@ export default function Home() {
         </Row>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {(afterRate.loved ? ["do it again!!", "so fun", "thanks for hosting"] : ["thanks for hosting", "would come again"]).map((q) => (
-            <Pressable key={q} onPress={() => sendNote(q)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: 10, justifyContent: "center", backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
+            <Pressable key={q} onPress={() => sendNote(q)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
           ))}
         </View>
-        <Row gap={8} style={{ height: 44, paddingLeft: 14, paddingRight: 5, borderRadius: 22, backgroundColor: c.soft }}>
-          <TextInput value={note} onChangeText={setNote} placeholder="or write your own" placeholderTextColor={c.ph} maxLength={300} onSubmitEditing={() => sendNote(note)} returnKeyType="send" style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
+        <Row gap={8} style={{ height: 44, paddingLeft: 14, paddingRight: 5, borderRadius: rad.md, backgroundColor: c.soft }}>
+          <TextInput maxFontSizeMultiplier={1.3} value={note} onChangeText={setNote} placeholder="or write your own" placeholderTextColor={c.ph} maxLength={300} onSubmitEditing={() => sendNote(note)} returnKeyType="send" style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
           <Pressable accessibilityLabel="Post" disabled={!note.trim()} onPress={() => sendNote(note)} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: note.trim() ? c.tanInk : "transparent" }}><Icon name="arrow" size={16} color={note.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
         </Row>
       </View>
@@ -285,13 +286,13 @@ export default function Home() {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
     return (
-      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
+      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
         <Row gap={12} style={{ alignItems: "flex-start" }}>
-          <View style={{ width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
+          <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
             {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <OrgBanner org={ev.org ?? null} />}
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-            <Pressable accessibilityLabel={`About ${ev.host ?? "the host"}`} disabled={!ev.org} hitSlop={4} onPress={() => ev.org && peekOrg({ id: ev.org.id, name: ev.org.name, logo_path: ev.org.logo_path, color: ev.org.color })} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: -4, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 8, backgroundColor: pressed ? c.soft : "transparent" })}>
+            <Pressable accessibilityLabel={`About ${ev.host ?? "the host"}`} disabled={!ev.org} hitSlop={4} onPress={() => ev.org && peekOrg({ id: ev.org.id, name: ev.org.name, logo_path: ev.org.logo_path, color: ev.org.color })} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: -4, paddingHorizontal: 4, paddingVertical: 1, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent" })}>
               {ev.org ? <Avatar name={ev.org.name} path={ev.org.logo_path} id={ev.org.id} size={16} square bg={ev.org.color} /> : null}
               <T size={12.5} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{ev.host ?? "rally"}</T>
             </Pressable>
@@ -311,9 +312,9 @@ export default function Home() {
       <SectionHead title="something to do" action="see all" onAction={() => router.push("/map")} />
     </View>
     {todo.map((t) => (
-      <Pressable key={t.key} onPress={t.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
+      <Pressable key={t.key} onPress={t.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
         {"avatar" in t && t.avatar ? <Avatar name={t.avatar.full_name} path={t.avatar.avatar_path} id={t.avatar.id} size={40} /> : (
-          <View style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: (c as any)[(t as any).icon.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={(t as any).icon.icon} size={18} /></View>
+          <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: (c as any)[(t as any).icon.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={(t as any).icon.icon} size={18} /></View>
         )}
         <View style={{ flex: 1 }}>
           <T size={14.5} weight="black" asis lines={1}>{t.title}</T>
@@ -347,9 +348,9 @@ export default function Home() {
   const seen = (k: "swap" | "photo") => { if (!fresh2[k]) return; const next = { ...fresh2, [k]: false }; setFresh2(next); AsyncStorage.setItem("rally.seenButtons", JSON.stringify({ swap: !next.swap, photo: !next.photo })).catch(() => {}); };
   const bell = (ink: boolean) => (
     <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
-      <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : "#fffdf6"} /></Nudge>
+      <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : fx.cream} /></Nudge>
       {/* a plain dot, no number: there's something for you, not a score to clear */}
-      {unreadNotes ? <View style={{ position: "absolute", top: 1, right: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: "#E11D48", borderWidth: 2, borderColor: ink ? c.bg : "#fffdf6" }} /> : null}
+      {unreadNotes ? <View style={{ position: "absolute", top: 1, right: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: "#E11D48", borderWidth: 2, borderColor: ink ? c.bg : fx.cream }} /> : null}
     </Pressable>
   );
   // the photo: fixed behind everything, it only grows a little while you pull
@@ -363,8 +364,8 @@ export default function Home() {
       {!town && potw.data?.image_path ? (
         // whose photo it is: small and quiet in the corner of the picture, always in view (it's there every day, so it shouldn't shout)
         <View accessibilityLabel={`Photo by ${potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}`} style={{ position: "absolute", right: 14, top: insets.top + 160, flexDirection: "row", alignItems: "center", gap: 4, opacity: 0.9 }}>
-          <Icon name="camera" size={10} color="#fffdf6" />
-          <T size={11} weight="bold" color="#fffdf6" asis lines={1} style={{ textShadowColor: "rgba(20,14,10,0.7)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
+          <Icon name="camera" size={10} color={fx.cream} />
+          <T size={11} weight="bold" color={fx.cream} asis lines={1} style={{ textShadowColor: "rgba(20,14,10,0.7)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
         </View>
       ) : null}
     </Animated.View>
@@ -382,7 +383,7 @@ export default function Home() {
       <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
         <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
-          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
+          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
           <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
         </Pressable>
         {school.data && school.data.home === false ? <View style={{ marginLeft: -4 }}><AdminTag /></View> : null}
@@ -401,12 +402,12 @@ export default function Home() {
       <HeroSheet style={{ paddingHorizontal: 8 }}>
         {/* the little pink and blue bar that sits on the photo just above the card */}
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -20, alignItems: "center" }}>
-          <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", shadowColor: "#140e0a", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
-            <View style={{ flex: 1, backgroundColor: "#f6b3bc" }} /><View style={{ flex: 1, backgroundColor: "#8fdcec" }} />
+          <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", shadowColor: fx.shadowDeep, shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
+            <View style={{ flex: 1, backgroundColor: "#f6b3bc" }} /><View style={{ flex: 1, backgroundColor: fx.sky }} />
           </View>
         </View>
         {me.data?.incoming ? (
-          <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: 20, backgroundColor: pressed ? c.press : c.blue, gap: 6 })}>
+          <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: rad.xl, backgroundColor: pressed ? c.press : c.blue, gap: 6 })}>
             <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>
             <T size={14} color={c.blueInk}>meet the people you'll start with, and ask current students anything in #ask-upperclassmen. the rest of campus opens once your school email works.</T>
             <T size={14} weight="black">open your class space ›</T>
@@ -416,7 +417,7 @@ export default function Home() {
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data as any)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          <View style={{ flexDirection: "row", padding: 2, borderRadius: 16, backgroundColor: c.soft }}>
+          <View style={{ flexDirection: "row", padding: 2, borderRadius: rad.lg, backgroundColor: c.soft }}>
             {([["you", "for you"], ["clubs", "my orgs"], ["tasks", "tasks"]] as const).map(([k, label]) => (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
                 style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
@@ -432,11 +433,11 @@ export default function Home() {
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               {b.wave ? (
                 // a little blue wave rolling in at the bottom right: the beach, like the swap page's postcard
-                <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17, overflow: "hidden" }}>
+                <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg, overflow: "hidden" }}>
                   <Svg width={34} height={34} viewBox="0 0 34 34"><Path d="M12 34 C15 28 18 30 21 26 C24 22 27 25 30 20 C32 17 34 18 34 18 L34 34 Z" fill={c.blue} /></Svg>
                 </View>
               ) : null}
-              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
+              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg }} /> : null}
               {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
               <View><Icon name={b.icon} size={b.ring ? 15 : 17} color={b.ink} /></View>
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
@@ -455,8 +456,8 @@ export default function Home() {
           if (new Date(p.created_at) >= since || Date.now() - new Date(p.created_at).getTime() < 30 * 864e5) return null;
           const term = `${p.grad_month === 12 ? "december" : "may"} ${p.class_year}`;
           return (
-            <View style={{ padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
-              <Row gap={10}><View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={16} color={c.ink} /></View>
+            <View style={{ padding: 14, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+              <Row gap={10}><View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={16} color={c.ink} /></View>
                 <View style={{ flex: 1 }}><T size={15} weight="black">graduation check-in</T><T size={12.5} color={c.muted2}>still finishing in {term}?</T></View></Row>
               <Row gap={8}>
                 <Button small kind="soft" label="change it" style={{ flex: 1 }} onPress={() => router.push("/graduating" as never)} />
@@ -466,9 +467,9 @@ export default function Home() {
           );
         })()}
           {(town ? [] : hosting).map((h) => (
-          <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: 18, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
-            <View style={{ borderRadius: 15, borderWidth: 2, borderColor: c.card }}>
-              {h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42, borderRadius: 13 }} contentFit="cover" /> : <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: c.blue }} />}
+          <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
+            <View style={{ borderRadius: rad.lg, borderWidth: 2, borderColor: c.card }}>
+              {h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42, borderRadius: rad.md }} contentFit="cover" /> : <View style={{ width: 42, height: 42, borderRadius: rad.md, backgroundColor: c.blue }} />}
             </View>
             <View style={{ flex: 1 }}>
               <Row gap={4}><Icon name="pin" size={10} color={c.roseInk} stroke={2.6} /><T size={11} weight="black" color={c.roseInk} style={{ lineHeight: 13 }}>hosting</T></Row>
@@ -508,18 +509,19 @@ export default function Home() {
         ListFooterComponent={
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130 }}>
             {!town && shown.length && !feed.isFetching ? (
-              <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-                <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, marginBottom: 4 }}><Icon name="check" size={18} color={c.ink} stroke={2.6} /></View>
+              <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+                <Logo height={40} />
                 <T size={16} weight="bold">you're all caught up</T>
                 <T size={13} color={c.muted2} center>that's everything at {school.data?.short_name ?? "your school"} right now</T>
-                <Pressable onPress={toTop} style={({ pressed }) => ({ marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: 10, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
+                <T size={12.5} color={c.faint} center style={{ marginTop: 4 }}>“{quoteFor("caught-up")}”</T>
+                <Pressable onPress={toTop} style={({ pressed }) => ({ marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>
             ) : null}
           </View>
         }
         ListHeaderComponent={header}
         // the empty page is solid all the way down: the banner photo behind the list must not show through
-        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any clubs yet</T><T size={13.5} color={c.muted2} center>join a few, or get updates from them, and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" />}</View>}
+        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any clubs yet</T><T size={13.5} color={c.muted2} center>join a few, or get updates from them, and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
@@ -536,7 +538,7 @@ export default function Home() {
                     <T size={15} weight="black">{clubIds.size ? "nothing new from your orgs" : "you're not in any orgs yet"}</T>
                     <T size={12.5} color={c.muted2}>{clubIds.size ? "here's what's on around campus meanwhile" : "join a few, or get updates from them, and their events land here"}</T>
                   </View>
-                  {clubIds.size ? null : <Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 34, paddingHorizontal: 13, borderRadius: 10, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable>}
+                  {clubIds.size ? null : <Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable>}
                 </Row>
                 <View style={{ height: 1, backgroundColor: c.div }} />
               </View>
@@ -552,7 +554,7 @@ export default function Home() {
              item.type === "event" ? <EventCard item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount ? (
-                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingLeft: 14, paddingRight: 8, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push("/campus?seg=tasks")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingLeft: 14, paddingRight: 8, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
                    <T size={26} weight="display" color={c.money}>{dollars(taskTotal)}</T>
                    <View style={{ flex: 1 }}><T size={14.5} weight="bold">in paid tasks near you</T><T size={12.5} color={c.muted2}>{taskCount} open</T></View>
                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>
@@ -572,7 +574,7 @@ export default function Home() {
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           {/* quiet: a small cream chip just under the title bar, not a dark button over the feed */}
-          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: 8, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: "#28140a", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
             <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
             <T size={12} weight="bold" color={c.muted2}>new posts</T>
           </Pressable>
@@ -592,15 +594,15 @@ export default function Home() {
       </Sheet>
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menuMore ? "more" : menu?.title}>
         {menu?.event ? (
-          <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: 18, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            {(menu.event as any).cover_path ? <Image source={{ uri: publicUrl("media", (menu.event as any).cover_path)! }} style={{ width: 84, height: 84, borderRadius: 13 }} contentFit="cover" /> : <View style={{ width: 84, height: 84, borderRadius: 13, backgroundColor: c.pink }} />}
+          <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+            {(menu.event as any).cover_path ? <Image source={{ uri: publicUrl("media", (menu.event as any).cover_path)! }} style={{ width: 84, height: 84, borderRadius: rad.md }} contentFit="cover" /> : <View style={{ width: 84, height: 84, borderRadius: rad.md, backgroundColor: c.pink }} />}
             <View style={{ flex: 1, gap: 2 }}>
               <T size={16} weight="black" asis lines={2}>{menu.event.title}</T>
               <T size={13} color={c.muted2} asis lines={1}>{when(menu.event.starts_at)}</T>
               {menu.event.location_name ? <T size={13} color={c.muted2} asis lines={1}>{menu.event.location_name}</T> : null}
             </View>
             {/* the card is the way in: no separate open button */}
-            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" }}><Icon name="open" size={16} color={c.ink} stroke={2.4} /></View>
+            <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" }}><Icon name="open" size={16} color={c.ink} stroke={2.4} /></View>
           </Pressable>
         ) : null}
         {menu && menuMore ? <ActionList items={[

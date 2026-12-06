@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Loading, Logo, Row, T } from "@/components/ui";
 import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 /** What's on at a school, for people without an account: prospective students, families, visitors.
  *  Shows only campus events and listed orgs. No people, no chats. */
@@ -59,10 +59,10 @@ export default function Visit() {
   }
   const me = String(school).toLowerCase();
   const kinds = Object.entries(d.orgs.reduce((a: Record<string, number>, o: any) => { if (o.category) a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const KRAFT = "#E6D2BB", INK = "#4E4440";
+  const KRAFT = "#E6D2BB", INK = fx.ink;
   const wide = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
   const stat = (n: string, label: string) => (
-    <View key={label} style={{ flex: 1, minWidth: 0, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 18, backgroundColor: "#fffdf6", borderWidth: 1, borderColor: "rgba(78,68,64,0.12)" }}>
+    <View key={label} style={{ flex: 1, minWidth: 0, paddingVertical: 14, paddingHorizontal: 12, borderRadius: rad.lg, backgroundColor: fx.cream, borderWidth: 1, borderColor: "rgba(78,68,64,0.12)" }}>
       <T size={30} weight="display" style={{ lineHeight: 32 }}>{n}</T>
       <T size={12.5} weight="bold" color={c.muted2}>{label}</T>
     </View>
@@ -77,12 +77,12 @@ export default function Visit() {
         <View style={[wide, { gap: 26 }]}>
           <Row>
             <Pressable accessibilityLabel="Rally" onPress={() => router.push("/welcome")} style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}><Logo height={36} /><T size={26} weight="display" color={INK}>rally</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: pressed ? "#3a302c" : INK, justifyContent: "center" })}><T size={14.5} weight="bold" color="#fffdf6">sign in</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : INK, justifyContent: "center" })}><T size={14.5} weight="bold" color={fx.cream}>sign in</T></Pressable>
           </Row>
           <View style={{ gap: 8 }}>
-            <Text style={{ alignSelf: "flex-start", fontFamily: "Caveat_700Bold", fontSize: 26, lineHeight: 28, color: "#9C3D52", transform: [{ rotate: "-3deg" }] }}>visiting, or thinking about coming?</Text>
+            <Text maxFontSizeMultiplier={1.3} style={{ alignSelf: "flex-start", fontFamily: "Caveat_700Bold", fontSize: 26, lineHeight: 28, color: fx.pinkInk, transform: [{ rotate: "-3deg" }] }}>visiting, or thinking about coming?</Text>
             <T size={46} weight="display" color={INK} asis style={{ lineHeight: 46, letterSpacing: -0.6 }}>a week at {d.school.short_name}</T>
-            <T size={16} color="#6b5d55" asis>{d.school.name}{d.school.city ? " · " + d.school.city : ""}. this is what students here are up to, straight from the app they use.</T>
+            <T size={16} color={fx.inkSoft} asis>{d.school.name}{d.school.city ? " · " + d.school.city : ""}. this is what students here are up to, straight from the app they use.</T>
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
             {stat(String(d.week || 0), d.week === 1 ? "thing on this week" : "things on this week")}
@@ -101,7 +101,7 @@ export default function Visit() {
           </View>
           <View style={{ flexDirection: "row", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 8 }}>
             {["ski", "trivia", "bagels"].map((f, i) => (
-              <View key={f} style={{ width: "36%", maxWidth: 230, aspectRatio: 0.78, marginLeft: i ? -18 : 0, marginTop: [10, 0, 16][i], borderRadius: 8, overflow: "hidden", backgroundColor: "#fffdf6", transform: [{ rotate: `${[-5, 2, 6][i]}deg` }], zIndex: i === 1 ? 2 : 1, shadowColor: "#28140a", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
+              <View key={f} style={{ width: "36%", maxWidth: 230, aspectRatio: 0.78, marginLeft: i ? -18 : 0, marginTop: [10, 0, 16][i], borderRadius: 8, overflow: "hidden", backgroundColor: fx.cream, transform: [{ rotate: `${[-5, 2, 6][i]}deg` }], zIndex: i === 1 ? 2 : 1, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
                 <Image source={{ uri: `/site/flyer-${f}.jpg` }} style={{ flex: 1 }} contentFit="cover" />
               </View>
             ))}
@@ -117,13 +117,13 @@ export default function Visit() {
           </View>
           {kinds.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {kinds.map(([k, n], i) => <View key={k} style={{ height: 32, paddingHorizontal: 12, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: [c.pink, c.blue, c.butter, c.tan, c.lav][i % 5] }}><T size={13.5} weight="bold" asis>{k}</T><T size={12.5} weight="bold" color={c.muted2}>{n}</T></View>)}
+              {kinds.map(([k, n], i) => <View key={k} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: [c.pink, c.blue, c.butter, c.tan, c.lav][i % 5] }}><T size={13.5} weight="bold" asis>{k}</T><T size={12.5} weight="bold" color={c.muted2}>{n}</T></View>)}
             </View>
           ) : null}
           {!d.orgs.length ? <T size={15} color={c.muted2}>clubs show up here as they join</T> : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
               {[...d.orgs].sort((x: any, y: any) => (y.members ?? 0) - (x.members ?? 0)).slice(0, 12).map((o: any) => (
-                <View key={o.id} style={{ width: "47%", flexGrow: 1, gap: 8, padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+                <View key={o.id} style={{ width: "47%", flexGrow: 1, gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
                   <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />
                   <View><T size={15} weight="black" asis lines={1}>{o.name}</T><T size={12.5} color={c.muted2} asis lines={2}>{o.tagline ?? o.category}</T></View>
                   {o.members ? <T size={12} weight="bold" color={c.roseInk}>{o.members} {o.members === 1 ? "member" : "members"}</T> : null}
@@ -136,20 +136,20 @@ export default function Visit() {
 
         {/* got in: the class chat, with current students in it */}
         {d.inc ? (
-          <View style={{ padding: 18, borderRadius: 24, backgroundColor: c.pink, gap: 12 }}>
+          <View style={{ padding: 18, borderRadius: rad.xl, backgroundColor: c.pink, gap: 12 }}>
             <View style={{ gap: 4 }}>
               <T size={24} weight="display" color={c.pinkInk}>got in? meet the class of '{String(d.inc.year).slice(2)}</T>
               <T size={15} color={c.pinkInk}>other admitted students, plus current students who hang around to answer questions. ask once, hear from a few people.</T>
             </View>
             <Row gap={10}>
-              <View style={{ flexDirection: "row" }}>{(d.inc.faces ?? []).slice(0, 4).map((f: any, i: number) => <View key={i} style={{ marginLeft: i ? -10 : 0, borderRadius: 19, borderWidth: 2, borderColor: c.pink }}><Avatar name={f.name} path={f.avatar_path} size={34} /></View>)}</View>
+              <View style={{ flexDirection: "row" }}>{(d.inc.faces ?? []).slice(0, 4).map((f: any, i: number) => <View key={i} style={{ marginLeft: i ? -10 : 0, borderRadius: rad.xl, borderWidth: 2, borderColor: c.pink }}><Avatar name={f.name} path={f.avatar_path} size={34} /></View>)}</View>
               <T size={13.5} weight="bold" color={c.pinkInk} style={{ flex: 1 }}>{d.inc.guides} current students · {d.inc.admitted} admitted</T>
             </Row>
-            <Pressable accessibilityRole="button" onPress={() => router.push(`/incoming/${school}` as never)} style={({ pressed }) => ({ height: 46, borderRadius: 14, backgroundColor: pressed ? "#3a302c" : INK, alignItems: "center", justifyContent: "center" })}><T size={15} weight="bold" color="#fffdf6">i got in · join my class</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push(`/incoming/${school}` as never)} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : INK, alignItems: "center", justifyContent: "center" })}><T size={15} weight="bold" color={fx.cream}>i got in · join my class</T></Pressable>
             <T size={12.5} color={c.pinkInk}>questions happen inside rally, with an account. current students are verified by their school email.</T>
           </View>
         ) : (
-          <View style={{ padding: 18, borderRadius: 24, backgroundColor: c.pink, gap: 6 }}>
+          <View style={{ padding: 18, borderRadius: rad.xl, backgroundColor: c.pink, gap: 6 }}>
             <T size={22} weight="display" color={c.pinkInk}>just got in?</T>
             <T size={15} color={c.pinkInk}>your account opens the day your school email does. sign in with it then and your class is already there.</T>
           </View>
@@ -160,16 +160,16 @@ export default function Visit() {
           <View style={{ gap: 4 }}><T size={26} weight="display">comparing schools?</T><T size={15} color={c.muted2}>add another and see them side by side. no rankings, just what students show.</T></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {seen.map((k) => { const on = k === me; return (
-              <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card }}>
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? "#8fdcec" : c.muted }} /><T size={14} weight="bold" asis color={on ? c.bg : c.ink}>{k.toUpperCase()}</T>
+              <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? fx.sky : c.muted }} /><T size={14} weight="bold" asis color={on ? c.bg : c.ink}>{k.toUpperCase()}</T>
               </Pressable>
             ); })}
-            <Pressable onPress={() => router.push("/visit?add=1" as never)} style={{ height: 38, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={12} color={c.muted2} stroke={2.8} /><T size={14} weight="bold" color={c.muted2}>add a school</T></Pressable>
+            <Pressable onPress={() => router.push("/visit?add=1" as never)} style={{ height: 38, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={12} color={c.muted2} stroke={2.8} /><T size={14} weight="bold" color={c.muted2}>add a school</T></Pressable>
           </ScrollView>
           {others.length && cmp.every((x) => x.data) ? (
             <View style={{ flexDirection: "row", gap: 8 }}>
               {cmp.map((x) => x.data!).map((d2) => (
-                <Pressable key={d2.key} onPress={() => d2.key !== me && router.replace(`/visit/${d2.key}`)} style={{ flex: 1, minWidth: 0, gap: 9, padding: 12, borderRadius: 18, backgroundColor: d2.key === me ? c.soft : c.card, borderWidth: 1, borderColor: c.div }}>
+                <Pressable key={d2.key} onPress={() => d2.key !== me && router.replace(`/visit/${d2.key}`)} style={{ flex: 1, minWidth: 0, gap: 9, padding: 12, borderRadius: rad.lg, backgroundColor: d2.key === me ? c.soft : c.card, borderWidth: 1, borderColor: c.div }}>
                   <View><T size={16} weight="black" asis lines={1}>{d2.name}</T>{d2.city ? <T size={11.5} color={c.muted2} asis lines={1}>{d2.city}</T> : null}</View>
                   {([["this week", `${d2.week} event${d2.week === 1 ? "" : "s"}`], ["clubs on rally", String(d2.orgs)], ["big on", d2.kinds.join(", ") || "–"]] as [string, string][]).map(([l, v]) => (
                     <View key={l}><T size={11} weight="bold" color={c.muted2}>{l}</T><T size={13.5} weight="bold" asis lines={2}>{v}</T></View>
@@ -189,12 +189,12 @@ export default function Visit() {
       {/* the one thing to do, pinned to the bottom of the screen */}
       <View pointerEvents="box-none" style={[{ left: 0, right: 0, bottom: 0, alignItems: "center", zIndex: 20 }, { position: (Platform.OS === "web" ? "fixed" : "absolute") as "absolute" }]}>
         <View style={{ width: "100%", maxWidth: 560, padding: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, paddingLeft: 16, borderRadius: 24, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, shadowColor: "#28140a", shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object) : {}) }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, paddingLeft: 16, borderRadius: 24, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object) : {}) }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={15} weight="black" asis lines={1}>a student at {d.school.short_name}?</T>
               <T size={12.5} color={c.muted2} lines={1}>see who's going and join your clubs</T>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: 16, backgroundColor: pressed ? "#3a302c" : c.ink, justifyContent: "center" })}><T size={15} weight="bold" color={c.bg}>get rally</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, backgroundColor: pressed ? fx.inkDeep : c.ink, justifyContent: "center" })}><T size={15} weight="bold" color={c.bg}>get rally</T></Pressable>
           </View>
         </View>
       </View>

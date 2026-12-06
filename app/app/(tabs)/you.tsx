@@ -20,7 +20,7 @@ import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { onNavScroll, onStatusTap } from "@/lib/nav";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const DAY = 864e5;
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -42,7 +42,7 @@ async function exportWeeks(items: api.WeekItem[]) {
 function SoftButton({ label, icon, onPress, flex }: { label?: string; icon?: Parameters<typeof Icon>[0]["name"]; onPress: () => void; flex?: boolean }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? icon} onPress={onPress} style={({ pressed }) => ({ flex: flex ? 1 : undefined, minWidth: 36, height: 36, paddingHorizontal: label ? 14 : 0, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? icon} onPress={onPress} style={({ pressed }) => ({ flex: flex ? 1 : undefined, minWidth: 36, height: 36, paddingHorizontal: label ? 14 : 0, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
       {icon ? <Icon name={icon} size={17} color={c.ink} /> : <T size={14} weight="bold">{label}</T>}
     </Pressable>
   );
@@ -138,21 +138,21 @@ export default function You() {
   const firstOrgs = officerOrgs.length ? officerOrgs : myOrgs.slice(0, 3);
   const restOrgs = myOrgs.filter((m) => !firstOrgs.includes(m));
   const shownOrgs = allOrgs ? [...firstOrgs, ...restOrgs] : firstOrgs;
-  const wkBtn = { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center" } as const;
-  const outBtn = { flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.grey1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
-  const bigCard = { padding: 16, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;
+  const wkBtn = { width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center" } as const;
+  const outBtn = { flex: 1, height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const bigCard = { padding: 16, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;
 
   const HEAD_H = Math.max(insets.top - 12, 6) + 4 + 46 + 10;
   const clearBg = c.bg.startsWith("#2") ? "rgba(33,26,22,0)" : "rgba(250,246,238,0)";
   const frost = pageY.interpolate({ inputRange: [10, 70], outputRange: [0, 1], extrapolate: "clamp" });
   const head = (ink: boolean) => {
-    const col = ink ? c.ink : "#fffdf6";
+    const col = ink ? c.ink : fx.cream;
     const glow = ink ? undefined : { textShadowColor: "rgba(60,40,30,0.4)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
     const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: ink ? c.soft : "rgba(255,253,246,0.78)", alignItems: "center", justifyContent: "center" } as const;
     return (
       <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.75 : 1 })}>
-          <View style={{ borderRadius: 25, borderWidth: 2, borderColor: ink ? "transparent" : "#fffdf6" }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} /></View>
+          <View style={{ borderRadius: 25, borderWidth: 2, borderColor: ink ? "transparent" : fx.cream }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} /></View>
           <View style={{ flex: 1 }}>
             <Row gap={5}><T size={22} weight="display" asis lines={1} color={col} style={[{ flexShrink: 1 }, glow]}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
             <Row gap={3}><T size={12.5} weight="bold" color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} style={glow}>your profile</T><Icon name="chevron" size={10} color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} stroke={2.6} /></Row>
@@ -183,7 +183,7 @@ export default function You() {
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: frost,
         // the same see-through grey glass as the save button on event photos, with its light edge along the bottom
         backgroundColor: "rgba(78,68,64,0.26)", borderBottomWidth: 1, borderBottomColor: "rgba(255,253,246,0.34)",
-        shadowColor: "#28140a", shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
+        shadowColor: fx.shadow, shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
         ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }} />
       <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{head(false)}</Animated.View>
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{head(true)}</Animated.View>
@@ -198,7 +198,7 @@ export default function You() {
     <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* your balance, in the same light raised strip as the campus search bar */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.82)", shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
           <Icon name="dollar" size={18} color={c.muted2} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={7} style={{ alignItems: "baseline" }}>
@@ -212,7 +212,7 @@ export default function You() {
         </Pressable>
 
         <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
-        {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: 8, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
+        {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         {/* from the calendar down the page is solid, so scrolling slides it up over the banner that's holding still
             (a soft lip at its top edge so there's no line where it starts) */}
         <View style={{ gap: 11, backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16 }}>
@@ -246,7 +246,7 @@ export default function You() {
         <View style={[bigCard, { gap: 10, marginTop: 8 }]}>
           <T size={13} weight="black">orgs</T>
           {shownOrgs.length || restOrgs.length ? (
-            <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+            <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
               {shownOrgs.map((m: any, i: number) => (
                 <Pressable key={m.org.id} onPress={() => router.push(`/org/${m.org.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
                   <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={34} square bg={m.org.color} />
@@ -263,7 +263,7 @@ export default function You() {
               ) : null}
               {allOrgs && restOrgs.length ? <Pressable onPress={() => setAllOrgs(false)} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: c.div }}><T size={12} weight="bold" color={c.muted2}>show less</T></Pressable> : null}
             </View>
-          ) : <Pressable onPress={() => router.push("/campus?seg=orgs")} style={{ height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>find orgs to join</T></Pressable>}
+          ) : <Pressable onPress={() => router.push("/campus?seg=orgs")} style={{ height: 44, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>find orgs to join</T></Pressable>}
         </View>
         </View>
       </View>
@@ -286,9 +286,9 @@ export default function You() {
       </Sheet>
       <Sheet open={pass} onClose={() => setPass(false)}>
         {/* two sides: the code people scan to find you, and the camera for scanning theirs (or an event's door code) */}
-        <View style={{ flexDirection: "row", padding: 3, borderRadius: 16, backgroundColor: c.soft, alignSelf: "center" }}>
+        <View style={{ flexDirection: "row", padding: 3, borderRadius: rad.lg, backgroundColor: c.soft, alignSelf: "center" }}>
           {([["mine", "my code"], ["scan", "scan"]] as const).map(([k, label]) => (
-            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: passTab === k }} onPress={() => setPassTab(k)} style={{ height: 34, paddingHorizontal: 20, borderRadius: 13, justifyContent: "center", backgroundColor: passTab === k ? c.card : "transparent" }}><T size={13.5} weight="bold" color={passTab === k ? c.ink : c.muted2}>{label}</T></Pressable>
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: passTab === k }} onPress={() => setPassTab(k)} style={{ height: 34, paddingHorizontal: 20, borderRadius: rad.md, justifyContent: "center", backgroundColor: passTab === k ? c.card : "transparent" }}><T size={13.5} weight="bold" color={passTab === k ? c.ink : c.muted2}>{label}</T></Pressable>
           ))}
         </View>
         {passTab === "mine" ? (
@@ -296,7 +296,7 @@ export default function You() {
             <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={230} />
             <T size={19} weight="display" asis>{me.data?.full_name}</T>
             <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in</T>
-            <Pressable onPress={() => Share.share({ message: `${me.data?.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}` }).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
+            <Pressable onPress={() => Share.share({ message: `${me.data?.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}` }).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
           </View>
         ) : <Scanner on={pass && passTab === "scan"} onLink={(path) => { setPass(false); router.push(path as never); }} />}
       </Sheet>
@@ -306,8 +306,8 @@ export default function You() {
 
 function Opt({ c, icon, title, sub, onPress }: { c: ReturnType<typeof useColors>; icon: Parameters<typeof Icon>[0]["name"]; title: string; sub: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+      <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
       <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="bold">{title}</T><T size={12.5} color={c.muted2} style={{ lineHeight: 17 }}>{sub}</T></View>
     </Pressable>
   );

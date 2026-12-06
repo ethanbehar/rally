@@ -15,7 +15,7 @@ import * as api from "@/lib/api";
 import { shortName } from "@/lib/names";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 import { fromActivity, INTEREST_GROUPS } from "@/lib/interests";
 export { INTERESTS } from "@/lib/interests";
@@ -116,24 +116,24 @@ export default function Account() {
     try { await api.joinHome(id, area); await Promise.all([homes.refetch(), qc.invalidateQueries({ queryKey: ["threads"] })]); setHomeOpen(false); setHallQ(""); toast(`you're in ${label ?? "your new space"}`); }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const box = { borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 12 } as const;
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card } as const);
+  const box = { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 12 } as const;
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card } as const);
   const activity = fromActivity(likes.data?.categories ?? []).filter((n) => !ints.includes(n)).slice(0, 6);
 
   return (
     <Screen title="you" right={<Row gap={8} style={{ marginRight: 6 }}>
       {busy || (dirty && !igBad && !mailBad) ? <T size={12.5} weight="bold" color={c.muted2}>saving…</T> : savedAt && !dirty ? <Row gap={4}><Icon name="check" size={12} color={c.muted2} stroke={2.6} /><T size={12.5} weight="bold" color={c.muted2}>saved</T></Row> : null}
       {/* your profile the way other people see it */}
-      <Pressable accessibilityLabel="See your profile as others do" onPress={() => router.push(`/u/${p.id}`)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
+      <Pressable accessibilityLabel="See your profile as others do" onPress={() => router.push(`/u/${p.id}`)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
         <Icon name="eye" size={14} color={c.ink} /><T size={13.5} weight="bold">view</T>
       </Pressable>
     </Row>}>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
       <View style={{ marginTop: -4 }}>
-        <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 112, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft }}>
+        <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 112, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ flex: 1 }} contentFit="cover" />
-          <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Icon name="camera" size={13} color="#fffdf6" /><T size={12} weight="bold" color="#fffdf6">{photoBusy === "banner" ? "saving…" : "banner"}</T>
+          <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name="camera" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>{photoBusy === "banner" ? "saving…" : "banner"}</T>
           </View>
         </Pressable>
         <Pressable accessibilityLabel="Change your photo" onPress={() => photo("avatar")} style={{ alignSelf: "flex-start", marginLeft: 14, marginTop: -44 }}>
@@ -158,7 +158,7 @@ export default function Account() {
               </Row>
             </>
           ) : (
-            <Pressable accessibilityLabel="Change your name" disabled={daysLeft > 0} onPress={() => setNameOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: c.soft }}>
+            <Pressable accessibilityLabel="Change your name" disabled={daysLeft > 0} onPress={() => setNameOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, backgroundColor: c.soft }}>
               <Icon name="lock" size={14} color={c.muted2} />
               <T size={16} weight="semi" asis style={{ flex: 1 }}>{p.full_name}</T>
               <T size={12.5} weight="bold" color={c.muted2}>{daysLeft > 0 ? `locked ${daysLeft}d` : "change"}</T>
@@ -173,7 +173,7 @@ export default function Account() {
             <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>class year</T>
             {/* graduating early or late, grad school, time off: a small button at the right of the label */}
             {(p as any).role !== "alum" ? (
-              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingLeft: 9, paddingRight: 7, borderRadius: 9, backgroundColor: pressed ? c.press : c.soft })}>
+              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingLeft: 9, paddingRight: 7, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
                 <Icon name="cap" size={13} color={c.muted} />
                 <T size={12.5} weight="bold">{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
                 <Icon name="chevron" size={10} color={c.muted} />
@@ -203,11 +203,11 @@ export default function Account() {
           {/* yours, as filled pills (tap one to take it off), and a pill to add more */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ints.map((x) => (
-              <Pressable key={x} accessibilityLabel={`Remove ${x}`} onPress={() => setInts(ints.filter((i) => i !== x))} style={({ pressed }) => ({ height: 34, paddingLeft: 13, paddingRight: 9, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.ink, opacity: pressed ? 0.8 : 1 })}>
+              <Pressable key={x} accessibilityLabel={`Remove ${x}`} onPress={() => setInts(ints.filter((i) => i !== x))} style={({ pressed }) => ({ height: 34, paddingLeft: 13, paddingRight: 9, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.ink, opacity: pressed ? 0.8 : 1 })}>
                 <T size={13.5} weight="bold" color={c.bg}>{x}</T><Icon name="close" size={11} color={c.bg} stroke={2.6} />
               </Pressable>
             ))}
-            <Pressable accessibilityLabel="Add interests" onPress={() => setIntsOpen(!intsOpen)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable accessibilityLabel="Add interests" onPress={() => setIntsOpen(!intsOpen)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
               <Icon name={intsOpen ? "check" : "plus"} size={12} color={c.ink} stroke={2.6} /><T size={13.5} weight="bold">{intsOpen ? "done" : ints.length ? "add" : "add your interests"}</T>
             </Pressable>
           </View>
@@ -217,7 +217,7 @@ export default function Account() {
               <Row gap={5}><Icon name="lock" size={11} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>from your activity · only you see these</T></Row>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {activity.map((x) => (
-                  <Pressable key={x} accessibilityLabel={`Add ${x}`} onPress={() => { if (ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts([...ints, x]); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+                  <Pressable key={x} accessibilityLabel={`Add ${x}`} onPress={() => { if (ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts([...ints, x]); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
                     <T size={13} weight="bold" color={c.muted2}>{x}</T><Icon name="plus" size={11} color={c.muted2} stroke={2.6} />
                   </Pressable>
                 ))}
@@ -225,14 +225,14 @@ export default function Account() {
             </View>
           ) : null}
           {intsOpen ? (
-            <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.soft, gap: 12 }}>
+            <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 12 }}>
               {INTEREST_GROUPS.map(([g, xs]) => (
                 <View key={g} style={{ gap: 6 }}>
                   <T size={12} weight="bold" color={c.muted2}>{g}</T>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     {xs.map((x) => {
                       const on = ints.includes(x);
-                      return <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { if (!on && ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts(on ? ints.filter((i) => i !== x) : [...ints, x]); }} style={{ height: 32, paddingHorizontal: 11, borderRadius: 10, justifyContent: "center", backgroundColor: on ? c.ink : c.card }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{x}</T></Pressable>;
+                      return <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { if (!on && ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts(on ? ints.filter((i) => i !== x) : [...ints, x]); }} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.card }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{x}</T></Pressable>;
                     })}
                   </View>
                 </View>
@@ -249,8 +249,8 @@ export default function Account() {
         <View style={{ gap: 8 }}>
           <T size={13} weight="bold" color={c.muted2}>where you live</T>
           {!homeOpen ? (
-            <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setHomeOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
-              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={mine?.kind === "off" ? "pin" : "home"} size={16} color={mine ? c.ink : c.muted2} /></View>
+            <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setHomeOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
+              <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={mine?.kind === "off" ? "pin" : "home"} size={16} color={mine ? c.ink : c.muted2} /></View>
               <View style={{ flex: 1 }}>
                 <T size={15} weight="bold" asis lines={1} color={mine ? c.ink : c.muted2}>{mine ? (mine.kind === "off" ? (mine.area ?? "off campus") : mine.name) : "add your hall or area"}</T>
                 {mine ? <T size={12} color={c.muted2}>{mine.kind === "off" ? "off campus" : "on campus"}</T> : null}
@@ -265,7 +265,7 @@ export default function Account() {
         <View style={{ height: 1, backgroundColor: c.div }} />
         {/* the verified check */}
         <Pressable onPress={() => router.push("/verify")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: p.verified ? c.blue : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={17} color={c.ink} stroke={2.6} /></View>
+          <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: p.verified ? c.blue : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={17} color={c.ink} stroke={2.6} /></View>
           <View style={{ flex: 1 }}><T size={15} weight="bold">{p.verified ? "you're verified" : "get the verified check"}</T>{p.verified ? null : <T size={12.5} color={c.muted2}>your id and a selfie, about 30 seconds. needed to cash out.</T>}</View>
           <Icon name="chevron" size={13} color={c.muted} />
         </Pressable>

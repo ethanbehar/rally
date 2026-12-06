@@ -10,7 +10,7 @@ import { useMyOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError, uploadImage } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 /** News for an org: ask for a news category, wait for a campus mod, then post news to the whole campus. */
 export default function OrgNews() {
@@ -29,7 +29,7 @@ export default function OrgNews() {
   const [busy, setBusy] = useState(false);
   const mine = ((orgs.data ?? []) as any[]).find((m) => m.org.id === id);
   if (q.isLoading || orgs.isLoading) return <Screen title="news"><Loading /></Screen>;
-  if (!mine || mine.role === "member") return <Screen title="news"><Empty title="officers only" sub="ask an officer to give you a role" /></Screen>;
+  if (!mine || mine.role === "member") return <Screen title="news"><Empty quiet title="officers only" sub="ask an officer to give you a role" /></Screen>;
   const { org, cat: have, last } = q.data ?? { org: null, cat: null, last: null };
   const active = org?.status === "active";
   const waiting = !have && last?.status === "wait";
@@ -58,7 +58,7 @@ export default function OrgNews() {
   return (
     <Screen title="news">
       <T size={14} color={c.muted2} asis>news posts from {org?.name ?? "your org"} go to everyone at your school, not only your members.</T>
-      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 12 }}>
+      <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 12 }}>
         {steps.map(([t, k], i) => (
           <Row key={t} gap={12} style={{ opacity: k === "later" ? 0.55 : 1 }}>
             <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: k === "done" ? c.ink : k === "now" ? c.pink : "transparent", borderWidth: 1, borderColor: k === "done" ? c.ink : k === "now" ? c.pink : c.line }}>
@@ -71,8 +71,8 @@ export default function OrgNews() {
 
       {!active ? <T size={14} color={c.muted2}>your org is still waiting to be approved. once it is, come back here to ask for news access.</T> : have ? (
         <>
-          <Row gap={8}><View style={{ paddingHorizontal: 9, height: 24, borderRadius: 8, justifyContent: "center", backgroundColor: c.pink }}><T size={12} weight="bold" color={c.pinkInk}>{api.newsCatLabel(have)}</T></View><T size={12.5} color={c.muted2}>your posts carry this label</T></Row>
-          <Pressable accessibilityLabel="Photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: photo ? 170 : 58, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>
+          <Row gap={8}><View style={{ paddingHorizontal: 9, height: 24, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12} weight="bold" color={c.pinkInk}>{api.newsCatLabel(have)}</T></View><T size={12.5} color={c.muted2}>your posts carry this label</T></Row>
+          <Pressable accessibilityLabel="Photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: photo ? 170 : 58, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>
             {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" size={18} color={c.muted2} /><T size={13.5} weight="bold" color={c.muted2}>add a photo · optional</T></Row>}
           </Pressable>
           <Field value={head} onChangeText={setHead} placeholder="headline · e.g. we took first at regionals" maxLength={90} />
@@ -83,7 +83,7 @@ export default function OrgNews() {
         </>
       ) : waiting ? (
         <>
-          <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.soft, gap: 4 }}>
+          <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 4 }}>
             <T size={15} weight="bold">waiting on a campus mod</T>
             <T size={13.5} color={c.muted2} asis>you asked for {api.newsCatLabel(last!.category)} {ago(last!.created_at)}. usually under a day. you'll get a notification either way.</T>
           </View>
@@ -91,9 +91,9 @@ export default function OrgNews() {
         </>
       ) : (
         <>
-          {declined ? <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.soft, gap: 4 }}><T size={15} weight="bold">the last request was declined</T><T size={13.5} color={c.muted2} asis>{last?.note || "a campus mod reviewed it."} you can ask again a week after it was declined.</T></View> : null}
+          {declined ? <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 4 }}><T size={15} weight="bold">the last request was declined</T><T size={13.5} color={c.muted2} asis>{last?.note || "a campus mod reviewed it."} you can ask again a week after it was declined.</T></View> : null}
           <T size={13} weight="black" color={c.muted2}>what kind of news?</T>
-          <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+          <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
             {api.NEWS_CATS.map(([k, label, about], i) => (
               <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: cat === k ? c.ink : c.line, alignItems: "center", justifyContent: "center" }}>{cat === k ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.ink }} /> : null}</View>
