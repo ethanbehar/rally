@@ -177,9 +177,10 @@ export default function You() {
       {/* scrolled: frosted glass behind the header, like the buttons on event photos, with a hairline and the
           faintest shadow under it */}
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: frost,
-        backgroundColor: fade(c.bg, 0.74), borderBottomWidth: 1, borderBottomColor: c.div,
-        shadowColor: "#28140a", shadowOpacity: 0.05, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
-        ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px) saturate(1.2)", WebkitBackdropFilter: "blur(16px) saturate(1.2)" } as object) : {}) }} />
+        // the same see-through grey glass as the save button on event photos, with its light edge along the bottom
+        backgroundColor: "rgba(78,68,64,0.26)", borderBottomWidth: 1, borderBottomColor: "rgba(255,253,246,0.34)",
+        shadowColor: "#28140a", shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
+        ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }} />
       <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{head(false)}</Animated.View>
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{head(true)}</Animated.View>
     </View>
