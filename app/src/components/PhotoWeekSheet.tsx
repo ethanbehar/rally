@@ -145,30 +145,53 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
 
 
 /** Two entries side by side inside the daily drop: tap the one you'd put on the banner. */
-export function PotwPair({ pair, onDone, height = 150 }: { pair: { id: string; image_path: string }[]; onDone: () => void; height?: number }) {
+export function PotwPair({ pair, onDone, height = 150 }: { pair: api.PotwPairItem[]; onDone: () => void; height?: number }) {
   const c = useColors();
   const toast = useToast();
   const [picked, setPicked] = useState<string | null>(null);
   const [a, b] = pair;
   useEffect(() => { setPicked(null); }, [a?.id, b?.id]);
   if (!a || !b) return null;
+  const round = a.round ?? 1, rounds = Math.max(round, a.rounds ?? 1);
   const choose = async (w: string, l: string) => {
     if (picked) return;
     setPicked(w);
     try { await api.potwPick(w, l); } catch (e) { toast(friendlyError(e)); }
-    setTimeout(onDone, 650);
+    // a moment to see your pick and whose photos they were, then the next pair
+    setTimeout(onDone, 1300);
   };
   const flag = async (id: string) => { try { await api.potwFlag(id); toast("thanks · we'll take a look"); onDone(); } catch (e) { toast(friendlyError(e)); } };
-  const tile = (me: { id: string; image_path: string }, other: { id: string; image_path: string }, tilt: number) => (
-    <Pressable accessibilityLabel="Pick this photo" onPress={() => choose(me.id, other.id)} onLongPress={() => flag(me.id)}
-      style={({ pressed }) => ({ flex: 1, padding: 5, paddingBottom: 14, borderRadius: 4, backgroundColor: "#fffdf6", opacity: picked && picked !== me.id ? 0.35 : 1, transform: [{ rotate: `${tilt}deg` }, { scale: pressed || picked === me.id ? 0.97 : 1 }], shadowColor: "#3a2a20", shadowOpacity: 0.14, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 2 })}>
-      <View style={{ height, borderRadius: 2, overflow: "hidden", backgroundColor: c.soft }}>
-        <Image source={{ uri: publicUrl("media", me.image_path)! }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-        {picked === me.id ? <View style={{ position: "absolute", right: 8, top: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={14} color="#fffdf6" stroke={2.8} /></View> : null}
-      </View>
-    </Pressable>
+  const tile = (me: api.PotwPairItem, other: api.PotwPairItem, tilt: number, letter: string) => {
+    const mine = picked === me.id;
+    return (
+      <Pressable accessibilityLabel={`Pick photo ${letter}`} accessibilityState={{ selected: mine }} onPress={() => choose(me.id, other.id)} onLongPress={() => flag(me.id)}
+        style={({ pressed }) => ({ flex: 1, padding: 5, borderRadius: 4, backgroundColor: "#fffdf6", borderWidth: 2, borderColor: mine ? c.rose : "transparent", opacity: picked && !mine ? 0.45 : 1, transform: [{ rotate: `${tilt}deg` }, { scale: pressed || mine ? 0.97 : 1 }], shadowColor: "#3a2a20", shadowOpacity: 0.14, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 2 })}>
+        <View style={{ height, borderRadius: 2, overflow: "hidden", backgroundColor: c.soft }}>
+          <Image source={{ uri: publicUrl("media", me.image_path)! }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+          {mine ? (
+            <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(200,135,139,0.25)", alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.rose, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "#fffdf6" }}><Icon name="check" size={24} color="#fffdf6" stroke={3} /></View>
+            </View>
+          ) : null}
+        </View>
+        {/* the polaroid's strip: a letter while you choose, then whose photo it was */}
+        <View style={{ height: 24, alignItems: "center", justifyContent: "center" }}>
+          <T size={13} weight="black" color={picked ? c.ink : c.muted2} asis lines={1}>{picked ? (me.author ? `${me.author}'s` : "photo " + letter.toLowerCase()) : `photo ${letter.toLowerCase()}`}</T>
+        </View>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <Row gap={8}>
+        <T size={12.5} weight="black" color={c.butterInk}>round {round} of {rounds}</T>
+        <View style={{ flexDirection: "row", gap: 4, flex: 1 }}>
+          {Array.from({ length: rounds }, (_, i) => <View key={i} style={{ flex: 1, maxWidth: 18, height: 5, borderRadius: 3, backgroundColor: i < round - 1 || (i === round - 1 && picked) ? c.butterInk : "rgba(138,90,18,0.2)" }} />)}
+        </View>
+      </Row>
+      <Row gap={12} style={{ paddingVertical: 2 }}>{tile(a, b, -1.6, "A")}{tile(b, a, 1.4, "B")}</Row>
+    </View>
   );
-  return <Row gap={12} style={{ paddingVertical: 4 }}>{tile(a, b, -1.6)}{tile(b, a, 1.4)}</Row>;
 }
 
 /** Friday to Sunday, in the feed: two entries side by side, tap the one that should be next week's banner. A few

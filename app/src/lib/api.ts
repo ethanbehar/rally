@@ -1029,7 +1029,8 @@ export async function answerDrop(body: string) { check(await supabase.from("drop
 // the weekly photo contest: send one in, vote between pairs fri–sun, the winner is next week's banner
 export type PotwStatus = { open?: boolean; voting: boolean; entered: boolean; entries: number; my_votes: number; theme?: string | null; mine?: string | null };
 export const potwStatus = async () => ((await supabase.rpc("potw_status")).data ?? null) as PotwStatus | null;
-export async function potwPair() { const r = await supabase.rpc("potw_pair"); return r.error ? [] : ((r.data ?? []) as { id: string; image_path: string }[]); }
+export type PotwPairItem = { id: string; image_path: string; author?: string; round?: number; rounds?: number };
+export async function potwPair() { const r = await supabase.rpc("potw_pair"); return r.error ? [] : ((r.data ?? []) as PotwPairItem[]); }
 export const potwPick = async (winner: string, loser: string) => check(await supabase.rpc("potw_pick", { w: winner, l: loser }));
 export const potwFlag = async (entry: string) => check(await supabase.rpc("potw_flag", { e: entry }));
 export type PotwAdminEntry = { id: string; week: string; image_path: string; source: "sent" | "album"; chosen: boolean; current: boolean; removed: boolean; author: string; wins: number; losses: number };
