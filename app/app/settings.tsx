@@ -16,14 +16,14 @@ import { openOutside } from "@/lib/outside";
 import { friendlyError } from "@/lib/supabase";
 import { setThemePref, useColors, useThemePref } from "@/lib/theme";
 
+// six switches that between them cover every notification rally sends
 const NOTIFY: [string, string, string][] = [
-  ["message", "messages", "new chats and replies"],
-  ["friend", "friends", "requests and when someone accepts"],
-  ["event_update", "event updates", "changes to events you saved"],
-  ["comment", "comments", "on your events and posts"],
-  ["org_invite", "org invites", "when an org invites you"],
-  ["election", "elections", "when your org opens a vote"],
-  ["rush", "rush", "invitations and bids"],
+  ["messages", "messages & mentions", "new chats, replies and when someone mentions you"],
+  ["friends", "friends", "requests and when someone accepts"],
+  ["events", "events", "reminders, changes and comments on events you saved or host"],
+  ["orgs", "your orgs", "invites, announcements, elections, dues and rush"],
+  ["tasks", "tasks & money", "claims, reviews, payments and bookings"],
+  ["fun", "daily drop & photo of the week", "the day's question, photo results and quests"],
 ];
 const DELETE_WORDS = "delete my account";
 const SITE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}`;
@@ -250,7 +250,7 @@ export default function Settings() {
 
       <Sheet open={open === "notif"} onClose={close} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
         {NOTIFY.map(([kind, label, sub]) => toggle(label, sub, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : "off")))}
-        <T size={12} color={c.muted2}>tasks, payments and safety notices always come through</T>
+        <T size={12} color={c.muted2}>account and safety notices always come through</T>
       </Sheet>
 
       <Sheet open={open === "data"} onClose={close} title="download your data" sub="one file with everything rally holds that you made or that is about you">

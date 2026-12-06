@@ -397,7 +397,7 @@ export async function postEventUpdate(eventId: string, body: string) {
 
 // ---------- comments ----------
 export async function comments(type: "event" | "post" | "task" | "pin", id: string) {
-  return check(await supabase.from("comments").select(`*, author:profiles!comments_author_id_fkey(${card})`).eq("target_type", type).eq("target_id", id).order("created_at"));
+  return check(await supabase.from("comments").select(`*, author:profiles!comments_author_id_fkey(${card})`).eq("target_type", type).eq("target_id", id).is("deleted_at", null).order("created_at"));
 }
 export async function addComment(type: "event" | "post" | "task" | "pin", id: string, body: string, parent?: string) {
   check(await supabase.from("comments").insert({ target_type: type, target_id: id, body, parent_id: parent ?? null, author_id: await uid() }));
@@ -623,7 +623,7 @@ export async function friendLocations() {
 
 // ---------- safety ----------
 export type ReportReason = "photo" | "name" | "not_student" | "harassment" | "spam" | "unsafe" | "other";
-export const report = async (type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org", id: string, reason: ReportReason, details?: string) =>
+export const report = async (type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop", id: string, reason: ReportReason, details?: string) =>
   check(await supabase.rpc("report", { tt: type, tid: id, why: reason, more: details ?? null }));
 
 // ---------- notifications ----------
@@ -1021,9 +1021,9 @@ export async function dailyDrop() {
   const potw = photo ? { status: photo[0], friends: ((photo[1].data ?? []) as { user_id: string; full_name: string; avatar_path: string | null; image_path: string }[]).filter((f) => f.user_id !== me_)
     .map((f) => ({ user_id: f.user_id, body: f.image_path, user: { id: f.user_id, full_name: f.full_name, avatar_path: f.avatar_path } })) } : null;
   if (kind === "photo" || kind === "vote") return { prompt, kind, options, tally, theme, potw, mine: potw?.status?.mine ?? null, friends: potw?.friends ?? [] };
-  const r = await supabase.from("drop_answers").select(`user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
+  const r = await supabase.from("drop_answers").select(`id, user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
   if (r.error) return null;
-  const rows = r.data as any[] as { user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
+  const rows = r.data as any[] as { id?: string; user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
   return { prompt, kind, options, tally, theme, potw, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
 }
 export type DropQueueDay = { day: string; body: string | null; kind: "text" | "scale" | "pick" | "photo" | "vote"; options: string[] | null; custom: boolean; locked: boolean; answers: number };

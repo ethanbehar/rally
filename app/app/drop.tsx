@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { useMe } from "@/hooks/data";
+import { FlagSheet, type FlagTarget } from "@/components/FlagSheet";
 import { Avatar, Loading, Screen, T, useToast } from "@/components/ui";
 import { useDailyDrop } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -24,6 +25,7 @@ export default function Drop() {
   const [past, setPast] = useState(false);
   const [idea, setIdea] = useState("");
   const [ideaOpen, setIdeaOpen] = useState(false);
+  const [flag, setFlag] = useState<FlagTarget>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const me = useMe();
   const pair = useQuery({ queryKey: ["potwPair"], queryFn: api.potwPair, enabled: d?.kind === "vote" });
@@ -131,7 +133,7 @@ export default function Drop() {
           {d.kind === "text" || d.kind === "pick" || d.kind === "scale" ? d.mine && friendsToday.length ? (
             <View style={{ gap: 14, marginTop: 6 }}>
               {friendsToday.map((f, i) => (
-                <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+                <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
                   <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={34} />
                   <View style={{ flex: 1, padding: 11, borderRadius: 14, borderTopLeftRadius: 5, backgroundColor: [c.pinkLight, c.blue, c.sage, c.lav, c.tan][i % 5] }}><T size={13} weight="black" asis>{f.user.full_name}</T><T size={15} asis>{f.body}</T></View>
                 </Pressable>
@@ -167,6 +169,7 @@ export default function Drop() {
           <Icon name="plus" size={14} color={c.ink} /><T size={14} weight="bold" style={{ flex: 1 }}>got a better question? suggest one</T>
         </Pressable>
       )}
+      <FlagSheet target={flag} onClose={() => { setFlag(null); drop.refetch(); }} />
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={d?.theme ?? st?.theme} onSent={() => drop.refetch()} />
     </Screen>
   );

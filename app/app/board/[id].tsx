@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSideSwipe } from "@/components/gestures";
 import { Overlay } from "@/components/Overlay";
 import { HoldSheet, type HoldItem } from "@/components/HoldSheet";
+import { FlagSheet, type FlagTarget } from "@/components/FlagSheet";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Button, Empty, Loading, Row, Sheet, T, Toggle, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
@@ -107,6 +108,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
   const counts = new Map<string, { n: number; mine: boolean }>();
   (p.reactions ?? []).forEach((r) => { const x = counts.get(r.emoji) ?? { n: 0, mine: false }; counts.set(r.emoji, { n: x.n + 1, mine: x.mine || r.user_id === myId }); });
   const long = (p.body ?? "").length > 180;
+  const [flag, setFlag] = useState<FlagTarget>(null);
   const date = p.meta?.date ? new Date(p.meta.date) : null;
   return (
     <View style={{ padding: 14, borderRadius: 20, backgroundColor: c.card, gap: 10, borderWidth: focus ? 1.5 : 0, borderColor: c.rose }}>
@@ -117,7 +119,9 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
           <T size={12.5} color={c.muted2} lines={1}>{role ?? "officer"} · {ago(p.created_at)}{p.audience === "members" ? " · members" : p.audience === "officers" ? " · e-board" : ""}</T>
         </View>
         <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c[tint], justifyContent: "center" }}><T size={12.5} weight="bold" color={c[(tint + "Ink") as "pinkInk"] ?? c.ink}>{tag}</T></View>
+        {p.author?.id && p.author.id !== myId ? <Pressable accessibilityLabel="Report or block" hitSlop={10} onPress={() => setFlag({ type: "post", id: p.id, userId: p.author!.id, name: p.author!.full_name })}><Icon name="more" size={17} color={c.muted2} /></Pressable> : null}
       </Row>
+      <FlagSheet target={flag} onClose={() => setFlag(null)} />
       {p.title ? <T size={20} weight="display" asis style={{ lineHeight: 25 }}>{p.title}</T> : null}
       {date ? (
         <Row gap={10}>

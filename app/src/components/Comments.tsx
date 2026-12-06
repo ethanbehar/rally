@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { useComments } from "@/hooks/data";
+import { useComments, useMe } from "@/hooks/data";
+import { FlagSheet, type FlagTarget } from "./FlagSheet";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -20,6 +21,8 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
   const likes = useQuery({ queryKey: ["commentLikes", type, id, ids.length], queryFn: () => api.commentLikes(ids), enabled: ids.length > 0 });
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<any | null>(null);
+  const [flag, setFlag] = useState<FlagTarget>(null);
+  const me = useMe();
   const send = async () => {
     const b = draft.trim();
     if (!b) return;
@@ -36,7 +39,7 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
   const one = (m: any, small?: boolean) => {
     const l = likes.data?.[m.id] ?? { count: 0, mine: false };
     return (
-      <Row key={m.id} style={{ alignItems: "flex-start" }}>
+      <Pressable key={m.id} delayLongPress={320} onLongPress={() => (m.author_id === me.data?.id ? null : setFlag({ type: "comment", id: m.id, userId: m.author_id, name: m.author?.full_name }))} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
         <Avatar name={m.author?.full_name ?? "?"} path={m.author?.avatar_path} id={m.author?.id} size={small ? 24 : 32} />
         <View style={{ flex: 1, gap: 2 }}>
           <Row gap={8} style={{ alignItems: "baseline" }}><T size={small ? 13 : 14} weight="bold" asis>{m.author?.full_name}</T><T size={11} color={c.faint}>{ago(m.created_at)}</T></Row>
@@ -47,7 +50,8 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
           <Icon name="heart" size={15} color={l.mine ? c.rose : c.muted} fill={l.mine ? c.rose : "none"} />
           {l.count ? <T size={10.5} weight="bold" color={l.mine ? c.roseInk : c.muted}>{l.count}</T> : null}
         </Pressable>
-      </Row>
+        {m.author_id === me.data?.id ? null : <Pressable accessibilityLabel="Report or block" hitSlop={8} onPress={() => setFlag({ type: "comment", id: m.id, userId: m.author_id, name: m.author?.full_name })} style={{ paddingTop: 5, paddingLeft: 2 }}><Icon name="more" size={15} color={c.muted} /></Pressable>}
+      </Pressable>
     );
   };
   const tops = all.filter((m) => !m.parent_id);
@@ -60,6 +64,7 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
           {all.filter((r) => r.parent_id === m.id).map((r) => <View key={r.id} style={{ paddingLeft: 42 }}>{one(r, true)}</View>)}
         </View>
       ))}
+      <FlagSheet target={flag} onClose={() => setFlag(null)} extra={flag ? [{ label: "reply", icon: "reply", onPress: () => { const m = all.find((x) => x.id === flag.id); if (m) setReplyTo(m.parent_id ? all.find((x) => x.id === m.parent_id) ?? m : m); } }] : []} />
       {!all.length ? <T size={13.5} color={c.muted2} center={quick} style={quick ? { paddingVertical: 24 } : undefined}>{quick ? "no comments yet. say something nice" : "no comments yet"}</T> : null}
     </View>
   );
