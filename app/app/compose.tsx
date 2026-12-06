@@ -426,12 +426,6 @@ function TaskForm({ frame, report, restore }: FormProps) {
         </View>
       )}
     </FormCard>
-    {/* a one-off goes here; something you do over and over (tutoring, haircuts, photos) is a service people book */}
-    <Pressable accessibilityRole="button" onPress={() => router.push("/services")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 12, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-      <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={15} color={c.ink} /></View>
-      <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold">do this often? offer it as a service</T><T size={12.5} color={c.muted2}>set your price and times, and people book you</T></View>
-      <Icon name="chevron" size={12} color={c.muted} />
-    </Pressable>
     </>
   );
   return <>{frame(body_, { label: !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;

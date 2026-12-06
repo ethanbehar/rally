@@ -1,6 +1,8 @@
-// "when": now, or a day picked on the calendar tiles and a time from the usual ones or a list. Events can also set an end.
+// "when": now, or a day from a strip (a month view for later) and a time on three small wheels. Events can also set an end.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, View } from "react-native";
+import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";
 import { T, useToast } from "@/components/ui";
 import { useColors } from "@/lib/theme";
@@ -96,14 +98,12 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
   const c = useColors();
   const toast = useToast();
   const at = value.at!;
-  const [more, setMore] = useState(false);
+  const [grid, setGrid] = useState(false);   // the month view, for a day past the next two weeks
   const [editEnd, setEditEnd] = useState(false);
   const [done, setDone] = useState(false);
   const pop = useRef(new Animated.Value(0)).current;
   useEffect(() => { Animated.spring(pop, { toValue: 1, useNativeDriver: false, speed: 14, bounciness: 6 }).start(); }, [pop]);
   const today = startOfDay(new Date());
-  const weekStart = new Date(today.getTime() - today.getDay() * DAY);
-  const rows = more ? 5 : 2;
   const cur = editEnd && value.end ? value.end : at;
   const setTime = (d: Date) => {
     if (editEnd) {
@@ -127,51 +127,70 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
     const n = new Date(d); n.setHours(at.getHours(), at.getMinutes(), 0, 0);
     setTime(n);
   };
-  const tiles = useMemo(() => Array.from({ length: rows * 7 }, (_, i) => new Date(weekStart.getTime() + i * DAY)), [rows, weekStart.getTime()]);
   const endOn = !!(event && value.end);
-  const hours = cur.getHours(), mins = cur.getMinutes();
-  const step = ((hours % 12) * 4 + Math.round(mins / 15)) % 48;
+  const curDay = startOfDay(cur);
+  // the next two weeks in one strip; a day further out shows at the end once it's picked
+  const days = useMemo(() => {
+    const list = Array.from({ length: 14 }, (_, i) => new Date(today.getTime() + i * DAY));
+    if (curDay.getTime() >= today.getTime() + 14 * DAY) list.push(curDay);
+    return list;
+  }, [today.getTime(), curDay.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stripRef = useRef<ScrollView>(null);
+  useEffect(() => { const i = days.findIndex((d) => sameDay(d, curDay)); if (i > 2) setTimeout(() => stripRef.current?.scrollTo({ x: (i - 2) * 56, animated: false }), 20); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const weekStart = new Date(today.getTime() - today.getDay() * DAY);
+  const tiles = Array.from({ length: 35 }, (_, i) => new Date(weekStart.getTime() + i * DAY));
+  const h = cur.getHours(), m = cur.getMinutes();
+  const setHM = (hh: number, mm: number) => { const d = new Date(cur); d.setHours(hh, mm, 0, 0); setTime(d); };
+  const pm = h >= 12;
   return (
     <Animated.View style={{ marginHorizontal: -6, borderRadius: 16, backgroundColor: c.soft, overflow: "hidden", opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }] }}>
-      <View style={{ gap: 5, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6 }}>
-        <View style={{ flexDirection: "row", gap: 5 }}>
-          {DOW.map((d, i) => <T key={d} size={12} weight="bold" color={i === 0 || i === 6 ? c.roseInk : c.muted2} center style={{ flex: 1, paddingBottom: 3 }}>{d}</T>)}
+      {/* the day: one strip, one tap */}
+      <ScrollView ref={stripRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, gap: 6 }}>
+        {days.map((d, i) => {
+          const isStart = sameDay(d, at), isEnd = !!(endOn && value.end && sameDay(d, value.end) && !isStart);
+          const on = editEnd ? sameDay(d, cur) : isStart;
+          const mark = isEnd || (endOn && isStart);
+          return (
+            <Pressable key={d.toISOString()} accessibilityLabel={dayLabel(d)} accessibilityState={{ selected: on }} onPress={() => pickDay(d)}
+              style={({ pressed }) => ({ width: 50, height: 54, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : mark ? c.dimPink : pressed ? c.press : c.card })}>
+              <T size={11} weight="bold" color={on ? c.bg : i === 0 ? c.roseInk : c.muted2} style={{ lineHeight: 13 }}>{i === 0 ? "today" : i === 1 ? "tmrw" : DOW[d.getDay()]}</T>
+              <T size={17} weight="black" color={on ? c.bg : c.ink} style={{ lineHeight: 21 }}>{d.getDate()}</T>
+            </Pressable>
+          );
+        })}
+        <Pressable accessibilityLabel="Pick a later date" accessibilityState={{ expanded: grid }} onPress={() => setGrid(!grid)}
+          style={{ width: 50, height: 54, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: grid ? c.card : "transparent", gap: 2 }}>
+          <Icon name="cal" size={15} color={c.ink} /><T size={10.5} weight="bold" color={c.muted2}>later</T>
+        </Pressable>
+        <View style={{ width: 6 }} />
+      </ScrollView>
+      {grid ? (
+        <View style={{ gap: 5, paddingHorizontal: 12, paddingTop: 10 }}>
+          <View style={{ flexDirection: "row", gap: 5 }}>{DOW.map((d) => <T key={d} size={11.5} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{d}</T>)}</View>
+          {[0, 1, 2, 3, 4].map((r) => (
+            <View key={r} style={{ flexDirection: "row", gap: 5 }}>
+              {tiles.slice(r * 7, r * 7 + 7).map((d) => {
+                const past = d < today, on = sameDay(d, cur);
+                return (
+                  <Pressable key={d.toISOString()} disabled={past} accessibilityLabel={dayLabel(d)} onPress={() => { pickDay(d); setGrid(false); }}
+                    style={{ flex: 1, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : c.card, opacity: past ? 0.35 : 1 }}>
+                    <T size={14} weight="black" color={on ? c.bg : c.ink}>{d.getDate()}</T>
+                    {d.getDate() === 1 ? <T size={7.5} weight="black" color={on ? c.bg : c.muted2} style={{ position: "absolute", bottom: 2 }}>{MON[d.getMonth()]}</T> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </View>
-        {Array.from({ length: rows }, (_, r) => (
-          <View key={r} style={{ flexDirection: "row", gap: 5 }}>
-            {tiles.slice(r * 7, r * 7 + 7).map((d, k) => {
-              const last = !more && r === 1 && k === 6;
-              if (last) return (
-                <Pressable key="more" accessibilityLabel="show more weeks" onPress={() => setMore(true)} style={{ flex: 1, aspectRatio: 1, borderRadius: 10, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, alignItems: "center", justifyContent: "center" }}>
-                  <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
-                </Pressable>
-              );
-              const past = d < today;
-              const isToday = sameDay(d, today);
-              const isStart = sameDay(d, at);
-              const isEnd = !!(endOn && value.end && sameDay(d, value.end) && !isStart);
-              const inRange = !!(endOn && value.end && d > at && d < startOfDay(value.end));
-              const on = isStart || isEnd;
-              const firstOfMonth = d.getDate() === 1;
-              return (
-                <Pressable key={d.toISOString()} disabled={past} accessibilityLabel={dayLabel(d)} onPress={() => pickDay(d)}
-                  style={{ flex: 1, aspectRatio: 1, borderRadius: on ? 12 : 10, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : inRange ? c.dimPink : c.card, borderWidth: isToday && !on ? 1.5 : 0, borderColor: c.rose, opacity: past ? 0.35 : 1 }}>
-                  <T size={16} weight="black" color={on ? c.bg : c.ink} style={{ lineHeight: 18 }}>{d.getDate()}</T>
-                  {isToday || firstOfMonth || isStart || isEnd ? <T size={8} weight="black" color={on ? c.bg : isToday ? c.roseInk : c.muted2} style={{ position: "absolute", bottom: 4, lineHeight: 9 }}>{isEnd ? "end" : isStart && endOn ? "start" : isToday ? "today" : MON[d.getMonth()]}</T> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
-        {more ? <Pressable onPress={() => setMore(false)} style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 4, height: 28, paddingHorizontal: 12 }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View><T size={12} weight="bold" color={c.muted}>show less</T></Pressable> : null}
-      </View>
+      ) : null}
       {event ? (
-        <View style={{ marginHorizontal: 12, marginTop: 4 }}>
+        <View style={{ marginHorizontal: 12, marginTop: 10 }}>
           <View style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: 12, backgroundColor: c.grey3 }}>
-            <Pressable onPress={() => setEditEnd(false)} style={{ flex: 1, height: 38, borderRadius: 9, backgroundColor: !editEnd ? c.card : "transparent", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
+            <Pressable onPress={() => setEditEnd(false)} style={{ flex: 1, height: 36, borderRadius: 9, backgroundColor: !editEnd ? c.card : "transparent", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
               <T size={13} weight="semi" style={{ opacity: 0.7 }}>starts</T><T size={13} weight={!editEnd ? "black" : "semi"}>{endOn && !sameDay(at, value.end!) ? `${DOW[at.getDay()]} ${timeLabel(at)}` : timeLabel(at)}</T>
             </Pressable>
-            <Pressable onPress={() => { if (!value.end) onChange({ at, end: new Date(at.getTime() + 2 * 3600e3) }); setEditEnd(true); }} style={{ flex: 1, height: 38, borderRadius: 9, backgroundColor: editEnd ? c.card : "transparent", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
+            <Pressable onPress={() => { if (!value.end) onChange({ at, end: new Date(at.getTime() + 2 * 3600e3) }); setEditEnd(true); }} style={{ flex: 1, height: 36, borderRadius: 9, backgroundColor: editEnd ? c.card : "transparent", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
               {value.end ? (
                 <>
                   <T size={13} weight="semi" style={{ opacity: 0.7 }}>ends</T><T size={13} weight={editEnd ? "black" : "semi"}>{sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}</T>
@@ -180,64 +199,88 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
               ) : <T size={13} weight="semi" color={c.muted2}>+ end</T>}
             </Pressable>
           </View>
-          {editEnd ? <T size={11} weight="semi" color={c.muted} style={{ marginTop: 6, marginLeft: 2 }}>tap a later day above for multi-day events</T> : null}
         </View>
       ) : null}
-      <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 8 }}>
-        {/* the usual times, one tap each */}
-        <View style={{ flexDirection: "row", gap: 5 }}>
-          {[[9, 0], [12, 0], [17, 0], [19, 0], [21, 0]].map(([h, m]) => {
-            const on = hours === h && mins === m;
-            return (
-              <Pressable key={h} accessibilityState={{ selected: on }} onPress={() => { const d = new Date(cur); d.setHours(h, m, 0, 0); setTime(d); }}
-                style={{ flex: 1, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : c.card }}>
-                <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{timeLabel(new Date(2000, 0, 1, h, m))}</T>
-              </Pressable>
-            );
-          })}
-        </View>
-        {/* or any time, every 15 minutes, in a list that scrolls */}
-        <TimeList hours={hours} mins={mins} onPick={(h, m) => { const d = new Date(cur); d.setHours(h, m, 0, 0); setTime(d); }} />
-        {endOn ? <T size={12} weight="bold" color={c.muted2} center>{durText(value.end!.getTime() - at.getTime())}</T> : null}
+      {/* the time: hour, minute (every 5) and am/pm, each one row you drag or nudge with the arrows */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingTop: 10 }}>
+        <Wheel label="hour" items={HOURS} index={(h % 12 || 12) - 1} onChange={(i) => setHM(((i + 1) % 12) + (pm ? 12 : 0), m)} />
+        <T size={20} weight="black" color={c.muted2}>:</T>
+        <Wheel label="minute" items={MINS} index={Math.round(m / 5) % 12} onChange={(i) => setHM(h, i * 5)} />
+        <Wheel label="am or pm" items={["am", "pm"]} index={pm ? 1 : 0} loop={false} onChange={(i) => setHM((h % 12) + (i ? 12 : 0), m)} />
+        {endOn ? <T size={12} weight="bold" color={c.muted2} style={{ width: 62 }} center>{durText(value.end!.getTime() - at.getTime())}</T> : null}
       </View>
       <Pressable onPress={() => {
           // a tick, then the panel folds back up the way it opened before it goes
           setDone(true);
           setTimeout(() => Animated.timing(pop, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { setDone(false); onDone(); }), 180);
         }}
-        style={{ marginHorizontal: 12, marginBottom: 12, height: 46, borderRadius: 12, borderWidth: 1.5, borderColor: done ? c.ink : c.grey2, backgroundColor: done ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+        style={{ margin: 12, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: done ? c.ink : c.grey2, backgroundColor: done ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
         {done ? <Icon name="check" size={18} color={c.bg} stroke={3} /> : <T size={14} weight="bold">done</T>}
       </Pressable>
     </Animated.View>
   );
 }
 
-/** Every time of day in 15-minute steps, from early morning round to the small hours, the picked one in the middle. */
-function TimeList({ hours, mins, onPick }: { hours: number; mins: number; onPick: (h: number, m: number) => void }) {
+const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const MINS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+
+/** One row of a wheel: the picked value in the middle, its neighbours faded above and below.
+ *  Drag it up or down, scroll it with a mouse, or tap the arrows. */
+function Wheel({ items, index, onChange, loop = true, label }: { items: string[]; index: number; onChange: (i: number) => void; loop?: boolean; label: string }) {
   const c = useColors();
-  const ref = useRef<ScrollView>(null);
-  const ROW = 40;
-  // the day starts at 6 am; after-midnight times come last
-  const slots = useMemo(() => Array.from({ length: 96 }, (_, i) => { const q = (i + 24) % 96; return [Math.floor(q / 4), (q % 4) * 15] as [number, number]; }), []);
-  const idx = slots.findIndex(([h, m]) => h === hours && m === Math.round(mins / 15) * 15 % 60);
-  const placed = useRef(false);
-  useEffect(() => {
-    if (idx < 0) return;
-    const t = setTimeout(() => { ref.current?.scrollTo({ y: Math.max(0, idx * ROW - ROW * 2), animated: placed.current }); placed.current = true; }, 30);
-    return () => clearTimeout(t);
-  }, [idx]);
+  const ROW = 36, PEEK = 22, SP = 27;   // the middle row, the faded bands, and the spacing between values
+  const n = items.length;
+  const wrap = (i: number) => (loop ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
+  const [shown, setShown] = useState(index);
+  useEffect(() => setShown(index), [index]);
+  const drag = useRef(new Animated.Value(0)).current;
+  const live = useRef({ index, steps: 0 });
+  live.current.index = index;
+  const pan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, g) => {
+      const steps = Math.round(-g.dy / SP);
+      if (steps !== live.current.steps) { live.current.steps = steps; setShown(wrap(live.current.index + steps)); tick(); }
+      drag.setValue(g.dy + steps * SP);
+    },
+    onPanResponderRelease: (_, g) => {
+      // a flick carries a few more rows
+      const steps = Math.round(-g.dy / SP) + Math.round(-g.vy * 3);
+      live.current.steps = 0;
+      const to = wrap(live.current.index + steps);
+      setShown(to); onChange(to);
+      Animated.spring(drag, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 4 }).start();
+    },
+    onPanResponderTerminate: () => { live.current.steps = 0; setShown(live.current.index); drag.setValue(0); },
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const nudge = (d: number) => { const to = wrap(index + d); if (to !== index) { onChange(to); tick(); } };
+  const lastWheel = useRef(0);
+  const onWheel = (e: any) => { const now = Date.now(); if (now - lastWheel.current < 90) return; lastWheel.current = now; nudge(e.deltaY > 0 ? 1 : -1); e.preventDefault?.(); };
   return (
-    <View style={{ height: ROW * 5, borderRadius: 12, backgroundColor: c.card, overflow: "hidden" }}>
-      <ScrollView ref={ref} nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ overscrollBehavior: "contain" } as object}>
-        {slots.map(([h, m], i) => {
-          const on = i === idx;
-          return (
-            <Pressable key={i} accessibilityState={{ selected: on }} onPress={() => onPick(h, m)} style={({ pressed }) => ({ height: ROW, marginHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : pressed ? c.press : "transparent" })}>
-              <T size={15} weight={on ? "black" : "semi"} color={on ? c.bg : m ? c.muted2 : c.ink}>{timeLabel(new Date(2000, 0, 1, h, m))}</T>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+    <View {...NO_SCROLL} {...pan.panHandlers} {...({ onWheel } as object)} accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: items[index] }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === "increment" ? 1 : -1)}
+      style={{ flex: 1, height: ROW + PEEK * 2, borderRadius: 12, backgroundColor: c.card, overflow: "hidden", cursor: "ns-resize" } as object}>
+      <View pointerEvents="none" style={{ position: "absolute", left: 4, right: 4, top: PEEK, height: ROW, borderRadius: 9, backgroundColor: c.soft }} />
+      {[-2, -1, 0, 1, 2].map((k) => {
+        const i = loop ? wrap(shown + k) : shown + k;
+        if (i < 0 || i >= n) return null;
+        return (
+          <Animated.View key={k} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: PEEK + k * SP, height: ROW, alignItems: "center", justifyContent: "center", transform: [{ translateY: drag }] }}>
+            <T size={k === 0 ? 19 : 14} weight={k === 0 ? "black" : "bold"} color={k === 0 ? c.ink : c.muted2}>{items[i]}</T>
+          </Animated.View>
+        );
+      })}
+      <LinearGradient pointerEvents="none" colors={[c.card, c.card + "00"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: PEEK - 4 }} />
+      <LinearGradient pointerEvents="none" colors={[c.card + "00", c.card]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: PEEK - 4 }} />
+      {/* the arrows sit in the faded parts: up shows the one before, down the one after */}
+      <Pressable accessibilityLabel={`Earlier ${label}`} hitSlop={4} disabled={!loop && index === 0} onPress={() => nudge(-1)} style={{ position: "absolute", top: 0, left: 0, right: 0, height: PEEK, alignItems: "flex-end", justifyContent: "center", paddingRight: 7 }}>
+        <View style={{ transform: [{ rotate: "-90deg" }], opacity: !loop && index === 0 ? 0.25 : 0.7 }}><Icon name="chevron" size={10} color={c.ink} stroke={2.8} /></View>
+      </Pressable>
+      <Pressable accessibilityLabel={`Later ${label}`} hitSlop={4} disabled={!loop && index === n - 1} onPress={() => nudge(1)} style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: PEEK, alignItems: "flex-end", justifyContent: "center", paddingRight: 7 }}>
+        <View style={{ transform: [{ rotate: "90deg" }], opacity: !loop && index === n - 1 ? 0.25 : 0.7 }}><Icon name="chevron" size={11} color={c.ink} stroke={2.8} /></View>
+      </Pressable>
     </View>
   );
 }
