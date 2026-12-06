@@ -23,6 +23,7 @@ import { ago, firstName, when } from "@/lib/format";
 import { askForLocation, currentSpot, stopSharing } from "@/lib/location";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
+import { clock } from "@/lib/format";
 import { dollars } from "@/lib/taskFlow";
 import { fonts, useColors } from "@/lib/theme";
 
@@ -81,6 +82,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   useEffect(() => { AsyncStorage.getItem("rally.mapLayers").then((v) => v && setLayers((l) => ({ ...l, ...JSON.parse(v) }))).catch(() => {}); }, []);
   const flip = (k: Layer) => setLayers((l) => { const n = { ...l, [k]: !l[k] }; AsyncStorage.setItem("rally.mapLayers", JSON.stringify(n)).catch(() => {}); return n; });
   const [seeOpen, setSeeOpen] = useState(false);
+  // "invite": pick one of your saved events to send them
+  const [inviteFor, setInviteFor] = useState<any>(null);
+  const saves = useQuery({ queryKey: ["myWeek"], queryFn: api.myWeek, enabled: !!inviteFor });
   // said once, the first time someone who isn't sharing opens the map; never again after it's closed
   const [hintGone, setHintGone] = useState(() => { try { return typeof localStorage !== "undefined" && localStorage.getItem("rally.mapShareHint") === "1"; } catch { return true; } });
   const dropHint = () => { setHintGone(true); try { localStorage.setItem("rally.mapShareHint", "1"); } catch { /* fine */ } };
@@ -141,7 +145,11 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     const here = d.from - (d.last - d.y), aim = here - d.v * 220;   // a flick carries about a fifth of a second further
     // with something open (a person, an event, a task) there's no half-way rest: pushed down it goes straight to the slim bar
     const rests = detail ? [TUCK, openAt.current || OPEN, FULL] : RESTS;
-    settle(rests.reduce((b, r) => (Math.abs(r - aim) < Math.abs(b - aim) ? r : b), rests[0]));
+    const to = rests.reduce((b, r) => (Math.abs(r - aim) < Math.abs(b - aim) ? r : b), rests[0]);
+    // swiping an open card (a person, an event, a task) down puts the map back as it was: the card goes, and if
+    // you were looking at someone off campus, back to campus
+    if (detail && to === TUCK) { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); return; }
+    settle(to);
   };
   const handle = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, true), onTouchEnd: () => endDrag(true), onTouchCancel: () => endDrag(false) };
   const grip = { onTouchStart: begin, onTouchMove: (e: any) => moveBy(e, true), onTouchEnd: () => endDrag(false), onTouchCancel: () => endDrag(false) };
@@ -182,8 +190,12 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
     if (r.longitudeDelta) setSpan(r.longitudeDelta);
     if (Date.now() - flying.current < 1200) return;
     const reach = Math.max(0.0004, (r.longitudeDelta ?? 0.008) * 0.16);
+    // people, events and tasks all take part: whichever is nearest the middle comes into focus
     let best: string | null = null, bd = reach;
-    for (const l of out) { const d = Math.hypot((l.lat - r.latitude) * 1.36, l.lng - r.longitude); if (d < bd) { bd = d; best = l.user_id; } }
+    const consider = (key: string, lat?: number, lng?: number) => { if (!lat || !lng) return; const d = Math.hypot((lat - r.latitude) * 1.36, lng - r.longitude); if (d < bd) { bd = d; best = key; } };
+    if (layers.friends) for (const l of out) consider("f:" + l.user_id, l.lat, l.lng);
+    if (layers.events) for (const e of today) consider("e:" + e.id, e.lat, e.lng);
+    if (layers.tasks) for (const t of tasks) consider("t:" + t.id, t.lat, t.lng);
     setNear(best);
   };
   // the map stays on campus and the town around it. friends sharing from further away are counted on a chip;
@@ -196,7 +208,10 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   // jump straight to a friend who's off the map: the campus limit lifts, then the map lands on them with their card up
   const jumpTo = (l: any) => { setAwayAt({ latitude: l.lat, longitude: l.lng }); setAway(true); setEv(null); setPinSel(null); setTaskSel(null); setWho(l); flying.current = Date.now(); setTimeout(() => { map.current?.animateToRegion?.({ latitude: l.lat - 0.0011, longitude: l.lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 0); settle(CARD); }, 80); };
   const backHome = () => { clear(); settle(TUCK); flying.current = Date.now(); setAwayAt(null); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
-  const nearLoc = near && !whoSel && !ev && !pinSel && !taskSel ? out.find((l) => l.user_id === near) ?? null : null;
+  const idle = !whoSel && !ev && !pinSel && !taskSel;
+  const nearLoc = near?.startsWith("f:") && idle ? out.find((l) => l.user_id === near.slice(2)) ?? null : null;
+  const nearEv = near?.startsWith("e:") && idle ? near.slice(2) : null;
+  const nearTask = near?.startsWith("t:") && idle ? near.slice(2) : null;
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
   const shown = out.filter(inGroup);
@@ -313,9 +328,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             {bubble(grp.length, <Icon name="cal" size={20} color="#4E4440" />)}
           </Marker>
         ) : grp.map((e) => (
-          <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : 4}>
-            <View style={{ alignItems: "center" }}>
-              <View style={{ borderRadius: 14, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
+          <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : nearEv === e.id ? 50 : 4}>
+            <View style={{ alignItems: "center", transform: [{ scale: nearEv === e.id ? 1.12 : 1 }] }}>
+              <View style={{ borderRadius: 14, borderWidth: nearEv === e.id ? 2.5 : 0, borderColor: c.rose, shadowColor: "#140e0a", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: 14, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
               <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color="#fffdf6">{short(e.starts_at)}</T></View>
             </View>
           </Marker>
@@ -338,9 +353,9 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
             const selIdx = g.findIndex((t) => t.id === taskSel);
             const t = g[Math.max(0, selIdx)];
             return (
-              <Marker key={"t" + g[0].id} coordinate={{ latitude: g[0].lat, longitude: g[0].lng }} zIndex={selIdx >= 0 ? 60 : 5}
+              <Marker key={"t" + g[0].id} coordinate={{ latitude: g[0].lat, longitude: g[0].lng }} zIndex={selIdx >= 0 ? 60 : g.some((x) => x.id === nearTask) ? 50 : 5}
                 onPress={() => { const next = g[(selIdx + 1) % g.length]; clear(); setTaskSel(next.id); fly(next.lat, next.lng); settle(SMALL); }}>
-                <MapTaskPin price={taskPay(t as any)} on={selIdx >= 0} count={g.length} />
+                <MapTaskPin price={taskPay(t as any)} on={selIdx >= 0 || g.some((x) => x.id === nearTask)} count={g.length} />
               </Marker>
             );
           });
@@ -509,7 +524,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                   </View>
                 </View>
                 <Pressable accessibilityLabel="Message" onPress={async () => { try { router.push(`/chat/${await api.startDm(who.user_id)}`); } catch (e) { toast(friendlyError(e)); } }} style={[tile, { flex: 1 }]}><Icon name="dm" size={18} color={c.ink} /><T size={13} weight="bold">message</T></Pressable>
-                <Pressable accessibilityLabel="Invite" onPress={() => router.push("/compose?kind=event")} style={[tile, { flex: 1 }]}><Icon name="cal" size={18} color={c.ink} /><T size={13} weight="bold">invite</T></Pressable>
+                <Pressable accessibilityLabel="Invite" onPress={() => setInviteFor(who)} style={[tile, { flex: 1 }]}><Icon name="cal" size={18} color={c.ink} /><T size={13} weight="bold">invite</T></Pressable>
               </View>
               {together.length ? (
                 <View style={{ gap: 4 }}>
@@ -670,6 +685,32 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           </Pressable>
         ))}
         <Button kind="soft" label="see everything as a list" onPress={() => { setLayerOpen(false); clear(); setListAll(true); snap(true); }} />
+      </Sheet>
+      <Sheet open={!!inviteFor} onClose={() => setInviteFor(null)} title={inviteFor ? `invite ${(inviteFor.user?.full_name ?? "them").split(" ")[0]}` : "invite"} sub="send one of the events you've saved">
+        {(() => {
+          const evs = ((saves.data ?? []) as any[]).filter((w) => w.kind !== "task" && new Date(w.at).getTime() > Date.now() - 2 * 36e5).slice(0, 12);
+          if (saves.isLoading) return <T size={13.5} color={c.muted2}>loading…</T>;
+          if (!evs.length) return (
+            <View style={{ gap: 10 }}>
+              <T size={15} weight="bold">no saved events yet</T>
+              <T size={13} color={c.muted2}>save something you're going to, then send it here. or make your own.</T>
+              <Row gap={8}>
+                <Button kind="soft" label="browse events" style={{ flex: 1 }} onPress={() => { setInviteFor(null); router.navigate("/"); }} />
+                <Button label="create one" style={{ flex: 1 }} onPress={() => { setInviteFor(null); router.push("/compose?kind=event"); }} />
+              </Row>
+            </View>
+          );
+          return evs.map((w) => (
+            <Pressable key={w.key ?? w.id} onPress={async () => { const who_ = inviteFor; setInviteFor(null); try { const th = await api.startDm(who_.user_id); await api.shareEvent(th, w.id); toast(`sent to ${(who_.user?.full_name ?? "them").split(" ")[0]}`); } catch (e) { toast(friendlyError(e)); } }}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+              <View style={{ width: 44, height: 44, borderRadius: 11, overflow: "hidden", backgroundColor: c.blueTint, alignItems: "center", justifyContent: "center" }}>
+                {publicUrl("media", w.cover) ? <Image source={{ uri: publicUrl("media", w.cover)! }} style={{ width: 44, height: 44 }} contentFit="cover" /> : <Icon name="cal" size={18} color={c.blueInk} />}
+              </View>
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{w.title}</T><T size={12} color={c.muted2} asis lines={1}>{new Date(w.at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · {clock(new Date(w.at))}{w.where ? " · " + w.where : ""}</T></View>
+              <Icon name="send" size={16} color={c.ink} />
+            </Pressable>
+          ));
+        })()}
       </Sheet>
       <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="all your friends, or only close friends you pick. nobody has to ask first, and you can change it anytime without anyone being told.">
         {([
