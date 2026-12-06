@@ -169,25 +169,28 @@ export default function You() {
   const openProfile = () => router.push(`/u/${p.id}`);
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={null}>
+    <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={() => router.push("/settings")}>
     {/* you are the title of this page: your photo and name sit where "rally" does on home, over your banner. the
         row has no bar of its own: it is drawn twice (cream over the banner, ink once the page has scrolled under it and
         a soft backdrop has faded in) and cross-faded. only the cream one takes touches. */}
     <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }}>
-      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -14, opacity: frost }}>
-        <LinearGradient colors={[c.bg, c.bg, clearBg]} locations={[0, 0.82, 1]} style={{ flex: 1 }} />
-      </Animated.View>
+      {/* scrolled: frosted glass behind the header, like the buttons on event photos, with a hairline and the
+          faintest shadow under it */}
+      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: frost,
+        backgroundColor: fade(c.bg, 0.74), borderBottomWidth: 1, borderBottomColor: c.div,
+        shadowColor: "#28140a", shadowOpacity: 0.05, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
+        ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px) saturate(1.2)", WebkitBackdropFilter: "blur(16px) saturate(1.2)" } as object) : {}) }} />
       <Animated.View pointerEvents="box-none" style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{head(false)}</Animated.View>
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: frost }}>{head(true)}</Animated.View>
     </View>
     {/* the banner holds still behind the page, like campus: the page slides up over it, pulling down never shows
         a gap above it, and nothing moves it frame by frame while you scroll (that stopped flings on iphones) */}
-    <BannerBack y={pageY} h={HEAD_H + 150} pin>
+    <BannerBack y={pageY} h={HEAD_H + 128} pin>
       <Banner source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
       {/* a long, soft fade: dark enough at the top for the header, then easing into the page with no visible edge */}
       <LinearGradient colors={["rgba(30,20,15,0.36)", "rgba(30,20,15,0.10)", fade(c.bg, 0), fade(c.bg, 0.55), fade(c.bg, 0.9), c.bg]} locations={[0, 0.28, 0.5, 0.72, 0.88, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
     </BannerBack>
-    <ScrollView ref={pageTop} style={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
+    <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* your balance, in the same light raised strip as the campus search bar */}
         <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? "rgba(255,250,240,0.95)" : "rgba(255,250,240,0.82)", shadowColor: "#140e0a", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
@@ -205,6 +208,10 @@ export default function You() {
 
         <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
         {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: 8, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
+        {/* from the calendar down the page is solid, so scrolling slides it up over the banner that's holding still
+            (a soft lip at its top edge so there's no line where it starts) */}
+        <View style={{ gap: 11, backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16 }}>
+          <LinearGradient pointerEvents="none" colors={[fade(c.bg, 0), c.bg]} style={{ position: "absolute", left: 0, right: 0, top: -36, height: 36 }} />
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
           <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>
@@ -252,6 +259,7 @@ export default function You() {
               {allOrgs && restOrgs.length ? <Pressable onPress={() => setAllOrgs(false)} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: c.div }}><T size={12} weight="bold" color={c.muted2}>show less</T></Pressable> : null}
             </View>
           ) : <Pressable onPress={() => router.push("/campus?seg=orgs")} style={{ height: 44, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>find orgs to join</T></Pressable>}
+        </View>
         </View>
       </View>
     </ScrollView>

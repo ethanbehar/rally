@@ -77,19 +77,32 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
   // both weeks share one height (the taller one's), so the rows line up and don't jump as you page
   const [hs, setHs] = useState<Record<string, number>>({});
   const rowH = Math.max(150, hs[`${offset}`] ?? 0, hs[`${offset + 1}`] ?? 0);
+  const lead = useRef<number | null>(null);
+  const follow = (k: number, x: number) => {
+    if (lead.current !== null && lead.current !== k) return;
+    for (const other of [offset, offset + 1]) {
+      if (other === k) continue;
+      const r = rows.current[other]; if (!r) continue;
+      const node = Platform.OS === "web" ? (r.getScrollableNode?.() as HTMLElement | undefined) : undefined;
+      if (node) { if (Math.abs(node.scrollLeft - x) > 0.5) node.scrollLeft = x; } else r.scrollTo?.({ x, animated: false });
+    }
+  };
   return (
     <View style={{ gap: 10, marginHorizontal: -16 }}>
       {[0, 1].map((wk) => {
         const k = offset + wk;
         const mon = new Date(weekStart.getTime() + k * 7 * DAY);
-        const todayIdx = Math.round((today.getTime() - mon.getTime()) / DAY);
-        const first = k === 0 ? Math.max(0, Math.min(4, todayIdx)) : 0;   // open on today
+        // both weeks open on the same days of the week (today's, in this week), so monday sits over monday
+        const todayIdx = Math.round((today.getTime() - weekStart.getTime()) / DAY);
+        const first = Math.max(0, Math.min(4, todayIdx));
         return (
           <View key={k} style={{ gap: 4 }}>
             <Row gap={8} style={{ paddingHorizontal: 16 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="black" color={c.muted2}>{k === 0 ? "this week" : k === 1 ? "next week" : "week of " + mon.toLocaleDateString("en", { month: "short", day: "numeric" })}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></Row>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} snapToAlignment="start" decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }}
               ref={(r) => { rows.current[k] = r as any; if (r && first && !(r as any).__placed) { (r as any).__placed = true; setTimeout(() => r.scrollTo({ x: first * (colW + 6), animated: false }), 0); } }}
-              {...(Platform.OS === "web" ? snapAfter(colW + 6, () => rows.current[k]) : null)}
+              {...(Platform.OS === "web" ? (() => { const sn = snapAfter(colW + 6, () => rows.current[k]); return { ...sn, onScroll: (e: any) => { sn.onScroll(e); follow(k, e.nativeEvent.contentOffset.x); } }; })() : { onScroll: (e: any) => follow(k, e.nativeEvent.contentOffset.x), scrollEventThrottle: 16 })}
+              // whichever row your finger is on leads; the other week slides along with it, so both weekends show together
+              onTouchStart={() => { lead.current = k; }} {...({ onPointerDown: () => { lead.current = k; } } as object)}
               // no css scroll-snap here: on iphones a snapping row stops the page's own up-and-down fling dead
               // whenever a swipe crosses it. it settles onto a day once it stops moving instead
               style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
@@ -104,7 +117,9 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                 const n = list.length ? (at[key] ?? 0) % list.length : 0;
                 const inner = colW - 8;
                 return (
-                  <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > (hs[`${k}`] ?? 0) && h !== rowH) setHs((x) => ({ ...x, [`${k}`]: Math.max(x[`${k}`] ?? 0, h) })); }} style={{ width: colW, minHeight: rowH, ...(Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : {}), gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, opacity: past ? 0.5 : 1 }}>
+                  <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > (hs[`${k}`] ?? 0) && h !== rowH) setHs((x) => ({ ...x, [`${k}`]: Math.max(x[`${k}`] ?? 0, h) })); }} style={{ width: colW, minHeight: rowH, ...(Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : {}), gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, opacity: past ? 0.5 : 1,
+                    // today: a soft raised patch behind the whole column, so your eye lands on now first
+                    ...(isToday ? { borderRadius: 14, backgroundColor: c.card, shadowColor: "#28140a", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } } : {}) }}>
                     {({ pressed }) => (<>
                     {/* the whole column is the button; only the date circle lights up */}
                     <View style={{ alignItems: "center", gap: 1 }}>
