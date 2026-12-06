@@ -113,7 +113,7 @@ function Caption({ name, text, lines, onComments }: { name: string; text: string
       {long && !open ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Show the whole caption" onPress={() => setOpen(true)} hitSlop={6} style={{ position: "absolute", right: 0, bottom: 0, flexDirection: "row" }}>
           <LinearGradient colors={[c.card + "00", c.card]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 28 }} />
-          <View style={{ backgroundColor: c.card, paddingLeft: 2 }}><T size={14} color={c.muted2}>… more</T></View>
+          <View style={{ backgroundColor: c.card, paddingLeft: 4, paddingRight: 10 }}><T size={14} weight="semi" color={c.muted2}>more</T></View>
         </Pressable>
       ) : null}
     </View>
@@ -440,7 +440,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
     </Card>
   );
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
+    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }))}>
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: 13, borderTopRightRadius: 13, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />

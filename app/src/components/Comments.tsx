@@ -79,7 +79,7 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
       <Left value={draft} max={1000} style={{ marginRight: 12, marginBottom: 2 }} />
       {/* the same box as a chat's: soft pill, text, and the round dark arrow once there's something to send */}
       <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingLeft: 12, paddingRight: 8, borderRadius: 16, backgroundColor: c.soft, alignItems: "center" }}>
-        <TextInput value={draft} onChangeText={setDraft} maxLength={1000} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} multiline style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput value={draft} onChangeText={setDraft} maxLength={1000} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} multiline numberOfLines={1} style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, lineHeight: 22, fontSize: 16, color: c.ink, fontFamily: fonts.body, textAlignVertical: "center" } as object} />
         <Pressable accessibilityLabel="Send comment" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
       </Row>
     </View>

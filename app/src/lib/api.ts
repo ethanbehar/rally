@@ -1586,3 +1586,9 @@ export const orgBusyAt = async (orgId: string, s: Date, e?: Date | null) => ((aw
 export async function orgLastEvent(orgId: string) {
   return ((await supabase.from("events").select("starts_at, ends_at").eq("org_id", orgId).lte("starts_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(1)).data ?? [])[0] as { starts_at: string; ends_at: string | null } | undefined;
 }
+/** The same check the database runs on titles and text, asked before posting (so nothing is half-made or held on a card). */
+export async function textProblem(title?: string | null, body?: string | null): Promise<string | null> {
+  const r = await supabase.rpc("check_text", { title: title ?? null, body: body ?? null });
+  const why = (r.data ?? null) as string | null;
+  return why === "swearing" ? "keep the title clean · people browse these" : why === "slur" ? "that word isn't allowed on rally" : why ? "that reads as aimed at someone · rally doesn't allow that" : null;
+}

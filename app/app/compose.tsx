@@ -277,6 +277,8 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const post = async () => {
     if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
     if (!other && src === "card" && !paymentsAvailable) { toast("paid tasks aren't switched on yet · try paying from your rally balance"); return; }
+    const bad = await api.textProblem(title, body).catch(() => null);
+    if (bad) { toast(bad); return; }
     setBusy(true);
     let created: api.Task | null = null;
     try {
@@ -529,6 +531,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const addHl = () => { const v = hlDraft.trim().toLowerCase(); if (v && !hl.includes(v) && hl.length < 3) setHl([...hl, v]); setHlDraft(""); setHlAdding(false); };
 
   const post = async () => {
+    { const bad = await api.textProblem(title, body).catch(() => null); if (bad) { toast(bad); return; } }
     setBusy(true);
     try {
       const start = when.at ?? new Date();
