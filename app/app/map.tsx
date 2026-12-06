@@ -123,16 +123,21 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   const [full, setFull] = useState(false);       // the list inside only scrolls once the sheet is all the way up
   const settle = (to: number) => { at.current = to; isOpen.current = to >= OPEN; setFull(to >= FULL); setTucked(to <= TUCK); if (to > PEEK) openAt.current = to; Animated.spring(h, { toValue: to, useNativeDriver: false, speed: 16, bounciness: 5 }).start(); };
   const snap = (open: boolean) => settle(open ? Math.max(OPEN, at.current) : PEEK);
-  const drag = useRef({ y: 0, t: 0, from: PEEK, on: false, last: 0, lastT: 0, v: 0, top: true });
+  const drag = useRef({ y: 0, x: 0, t: 0, from: PEEK, on: false, side: false, last: 0, lastT: 0, v: 0, top: true });
+  const [vdrag, setVdrag] = useState(false);   // the card is moving up or down: the sideways rows inside hold still
   const scrollTop = useRef(0);
-  const begin = (e: any) => { const y = pageY(e); drag.current = { y, t: Date.now(), from: at.current, on: false, last: y, lastT: Date.now(), v: 0, top: scrollTop.current <= 0 }; };
+  const pageX = (e: any) => (e.nativeEvent.touches?.[0]?.pageX ?? e.nativeEvent.pageX ?? 0) as number;
+  const begin = (e: any) => { const y = pageY(e); drag.current = { y, x: pageX(e), t: Date.now(), from: at.current, on: false, side: false, last: y, lastT: Date.now(), v: 0, top: scrollTop.current <= 0 }; };
   const moveBy = (e: any, always: boolean) => {
     const d = drag.current, y = pageY(e), dy = y - d.y;
+    if (d.side) return;   // this touch is sliding a row sideways: the card stays where it is
     if (!d.on) {
+      const dx = pageX(e) - d.x;
+      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { d.side = true; return; }
       if (Math.abs(dy) < 6) return;
       // from the content: pulling down only takes over at the top of the list; pushing up only until the sheet is full
       if (!always && ((dy > 0 && !d.top) || (dy < 0 && d.from >= FULL))) return;
-      d.on = true;
+      d.on = true; setVdrag(true);
     }
     const now = Date.now(); if (now > d.lastT) d.v = (y - d.last) / (now - d.lastT); d.last = y; d.lastT = now;
     const raw = d.from - dy;
@@ -140,6 +145,8 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
   };
   const endDrag = (tapToggles: boolean) => {
     const d = drag.current;
+    setVdrag(false);
+    if (d.side) { d.side = false; return; }
     if (!d.on) { if (tapToggles) settle(detail ? (at.current <= TUCK ? openAt.current || OPEN : TUCK) : at.current >= OPEN ? PEEK : OPEN); return; }
     d.on = false;
     const here = d.from - (d.last - d.y), aim = here - d.v * 220;   // a flick carries about a fifth of a second further
@@ -639,7 +646,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                     <T size={13} weight="bold" color={c.muted2}>{ago(l.updated_at)}</T>
                   </Pressable>
                 )) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 14 }}>
+                  <ScrollView horizontal scrollEnabled={!vdrag} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 14 }}>
                     {shown.map((l) => (
                       <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ width: 70, alignItems: "center", gap: 2 }}>
                         <View style={{ borderRadius: 36, borderWidth: 3, borderColor: "#f3e6d6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={58} /></View>
@@ -651,7 +658,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
                 )
               ) : <T size={14} color={c.muted2}>{hidden ? "you're in ghost mode · friends who share will still show here" : "nobody's sharing right now"}</T>}
               <Pressable onPress={() => { setListAll(true); snap(true); }}><T size={19} weight="display">happening near you</T></Pressable>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
+              <ScrollView horizontal scrollEnabled={!vdrag} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
                 {today.slice(0, 6).map((e) => (
                   <Pressable key={e.id} onPress={() => openEvent(e)} style={{ width: 150, height: 150, borderRadius: 20, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end", padding: 10 }}>
                     {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
