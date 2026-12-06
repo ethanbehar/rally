@@ -379,7 +379,7 @@ export default function Campus() {
               ); }} /></View>
           </Row></Appear>
           <Appear delay={90}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
+            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length} height={214} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
               head={(i) => headN("orgs", (orgs.data ?? []).length, true, i, hotFor("orgs").length, newer(orgs.data))}
               page={(i) => { const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
                 <>
@@ -402,6 +402,35 @@ export default function Campus() {
                     </View>
                   ); })() : null}
                 </>
+              ); }} /></View>
+          </Row></Appear>
+          <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
+              head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
+              page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
+                <>
+                  <View style={{ height: 120 }}>
+                    {sb.photo_paths?.[0] ? <Image source={{ uri: publicUrl("media", sb.photo_paths[0])! }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[2]} style={FILL} />}
+                    <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
+                    {/* the price and the landlord's rating, pinned on the photo */}
+                    <Row gap={5} style={{ position: "absolute", left: 7, right: 7, bottom: 7 }}>
+                      <View style={{ paddingHorizontal: 8, height: 24, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.95)", justifyContent: "center" }}><T size={13} weight="black" color={c.ink}>{dollars(sb.price_cents)}/mo</T></View>
+                      <View style={{ flex: 1 }} />
+                      {(() => { const l = (lords.data ?? []).find((x) => x.id === sb.landlord_id); const st = l?.reviews ?? []; return st.length ? <View style={{ paddingHorizontal: 7, height: 22, borderRadius: 7, backgroundColor: "rgba(20,14,10,0.6)", flexDirection: "row", alignItems: "center", gap: 3 }}><T size={11} weight="bold" color={cream}>landlord</T><Icon name="star" size={10} color={cream} fill={cream} /><T size={11} weight="bold" color={cream}>{(st.reduce((t, x) => t + x.stars, 0) / st.length).toFixed(1)}</T></View> : null; })()}
+                    </Row>
+                  </View>
+                  <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 9, paddingBottom: 12, gap: 3 }}>
+                    <T size={14.5} weight="black" asis lines={2}>{sb.title}</T>
+                    <View style={{ flex: 1 }} />
+                    <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{sb.location_name ?? "near campus"}</T></Row>
+                  </View>
+                </>
+              ) : (
+                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 6, justifyContent: "flex-end" }}>
+                  <Icon name="home" size={22} color={c.ink} />
+                  <T size={16} weight="black">sublets, roommates & landlord reviews</T>
+                  <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
+                </View>
               ); }} /></View>
             <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={(i) => router.push(((services.data ?? [])[i] ? `/service/${(services.data ?? [])[i].id}` : "/services") as never)}
               head={(i) => headN("services", (services.data ?? []).length, false, i, undefined, newer(services.data as any))}
@@ -428,35 +457,6 @@ export default function Campus() {
                       </View>
                     </>
                   ) : <T size={13} weight="bold" color={c.muted2}>tutoring, photos, haircuts from students</T>}
-                </View>
-              ); }} /></View>
-          </Row></Appear>
-          <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={(sublets.data ?? []).length ? 210 : 132} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
-              head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
-              page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
-                <>
-                  <View style={{ height: 120 }}>
-                    {sb.photo_paths?.[0] ? <Image source={{ uri: publicUrl("media", sb.photo_paths[0])! }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[2]} style={FILL} />}
-                    <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
-                    {/* the price and the landlord's rating, pinned on the photo */}
-                    <Row gap={5} style={{ position: "absolute", left: 7, right: 7, bottom: 7 }}>
-                      <View style={{ paddingHorizontal: 8, height: 24, borderRadius: 8, backgroundColor: "rgba(255,253,246,0.95)", justifyContent: "center" }}><T size={13} weight="black" color={c.ink}>{dollars(sb.price_cents)}/mo</T></View>
-                      <View style={{ flex: 1 }} />
-                      {(() => { const l = (lords.data ?? []).find((x) => x.id === sb.landlord_id); const st = l?.reviews ?? []; return st.length ? <View style={{ paddingHorizontal: 7, height: 22, borderRadius: 7, backgroundColor: "rgba(20,14,10,0.6)", flexDirection: "row", alignItems: "center", gap: 3 }}><T size={11} weight="bold" color={cream}>landlord</T><Icon name="star" size={10} color={cream} fill={cream} /><T size={11} weight="bold" color={cream}>{(st.reduce((t, x) => t + x.stars, 0) / st.length).toFixed(1)}</T></View> : null; })()}
-                    </Row>
-                  </View>
-                  <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 9, paddingBottom: 12, gap: 3 }}>
-                    <T size={14.5} weight="black" asis lines={2}>{sb.title}</T>
-                    <View style={{ flex: 1 }} />
-                    <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{sb.location_name ?? "near campus"}</T></Row>
-                  </View>
-                </>
-              ) : (
-                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 6, justifyContent: "flex-end" }}>
-                  <Icon name="home" size={22} color={c.ink} />
-                  <T size={16} weight="black">sublets, roommates & landlord reviews</T>
-                  <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
                 </View>
               ); }} /></View>
           </Row></Appear>
