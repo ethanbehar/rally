@@ -46,6 +46,15 @@ export default function Admin() {
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
   const wl = useQuery({ queryKey: ["waitlistAdmin"], queryFn: api.waitlistAdmin, enabled: role.data === "admin" });
   const [wlPick, setWlPick] = useState<api.WaitlistSchool | null>(null);
+  const payQ = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay });
+  const [eduOpen, setEduOpen] = useState(false);
+  const [eduQ, setEduQ] = useState("");
+  const edu = useQuery({ queryKey: ["eduSearch", eduQ.trim().toLowerCase()], queryFn: () => api.eduSearch(eduQ), enabled: eduOpen && eduQ.trim().length >= 2 });
+  const setup = useQuery({ queryKey: ["schoolSetup"], queryFn: api.schoolSetup, enabled: role.data === "admin" && !previewMod });
+  const shortOf = (name: string) => name.split(/\s+/).filter((x) => /^[A-Z]/.test(x) && !/^(of|the|at|and)$/i.test(x)).map((x) => x[0]).join("").slice(0, 6) || name.slice(0, 12);
+  const [paySetOpen, setPaySetOpen] = useState(false);
+  const [payForm, setPayForm] = useState<PayForm>({ on: false, acct: "", sid: "", digits: "" });
+  const [launchPay, setLaunchPay] = useState<PayForm>({ on: false, acct: "", sid: "", digits: "" });
   const wlPeople = useQuery({ queryKey: ["waitlistPeople", wlPick?.key], queryFn: () => api.waitlistPeople(wlPick!.key), enabled: !!wlPick });
   const [launch, setLaunch] = useState<{ key: string; name: string; short: string; city: string } | null>(null);
   const [asCat, setAsCat] = useState<Record<string, string>>({});
@@ -149,6 +158,32 @@ export default function Admin() {
           </Card>
         </>
       ) : tab === "groups" ? <GroupsPanel /> : tab === "usage" ? <UsagePanel mod={isMod} onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "automod" ? <AutomodPanel /> : tab === "tools" ? (
+        <>
+        {setup.data ? (() => {
+          const d = setup.data!;
+          // what this school has and what it's still missing. the first group you can do here; the second needs a build
+          const rows: [boolean, string, string, (() => void) | null][] = [
+            [d.located, "on the map", d.located ? (d.city ?? "found") : "no location yet · reopen it or ask rally's builder", null],
+            [d.banner, "banner photo", d.banner ? "set" : "add one below", null],
+            [true, "how clubs get paid", d.pay_set ? `venmo, cash and ${d.acct_label} (${d.sid_label})` : "venmo and cash · tap if clubs can charge student accounts here", () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "" }); setPaySetOpen(true); }],
+            [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : "pick a student from the team page", () => setTab("team")],
+            [d.orgs > 0, "club directory", d.orgs ? `${d.orgs} orgs` : "none yet · clubs can add themselves, or send rally's builder the school's club list to import", null],
+            [d.places + d.hours > 0, "places and hours", d.places + d.hours ? `${d.places} places · ${d.hours} with hours` : "none yet · needs the dining and library pages sent to rally's builder", null],
+          ];
+          const done = rows.filter((r) => r[0]).length;
+          return (
+            <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10, marginBottom: 10 }}>
+              <Row><T size={15} weight="black" asis style={{ flex: 1 }}>setting up {d.name}</T><T size={12.5} weight="bold" color={c.muted2}>{done} of {rows.length} · {d.people} {d.people === 1 ? "person" : "people"}</T></Row>
+              {rows.map(([ok, title, sub, go]) => (
+                <Pressable key={title} disabled={!go} onPress={go ?? undefined} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ok ? c.ink : "transparent", borderWidth: ok ? 0 : 2, borderColor: c.grey2, alignItems: "center", justifyContent: "center" }}>{ok ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+                  <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold">{title}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
+                  {go ? <Icon name="chevron" size={12} color={c.muted} /> : null}
+                </Pressable>
+              ))}
+            </View>
+          );
+        })() : null}
         <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
             ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
@@ -160,20 +195,23 @@ export default function Admin() {
                 qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated");
               } catch (e) { toast(friendlyError(e)); }
             }],
+            ...(isMod ? [] : [["dollar", "how clubs get paid", payQ.data?.acct_label ? `venmo, cash and ${payQ.data.acct_label} (${payQ.data.sid_label})` : "venmo and cash · no student-account charges", () => { setPayForm({ on: !!payQ.data?.acct_label, acct: payQ.data?.acct_label ?? "", sid: payQ.data?.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "" }); setPaySetOpen(true); }] as [IconName, string, string, () => void]]),
             ["camera", "photo of the week theme", school.data && (school.data as any).potw_theme ? `now: ${(school.data as any).potw_theme}` : "anything on campus", () => setThemeOpen(true)],
             ...(isMod ? [] : [["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)]]),
           ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (
             <Pressable key={title} onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
               <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
-              <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2}>{sub}</T></View>
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
           ))}
         </View>
+        </>
       ) : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
-            <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep.</T>
+            <Button kind="soft" icon="plus" label="open a school" onPress={() => { setEduQ(""); setEduOpen(true); }} />
+            <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep, or open any school with the button above.</T>
             {!(wl.data ?? []).length ? <Empty title="no waitlists yet" sub="they fill in as students from other schools try to sign up" /> : (wl.data ?? []).map((w) => (
               <Card key={w.key} onPress={() => setWlPick(w)}>
                 <Row>
@@ -295,13 +333,40 @@ export default function Admin() {
           </>
         )}
       </Sheet>
+      <Sheet open={eduOpen} onClose={() => setEduOpen(false)} title="open a school" sub="find it by name or by its email ending">
+        <Field value={eduQ} onChangeText={setEduQ} placeholder="new york university · or nyu.edu" autoCapitalize="none" autoFocus />
+        {(edu.data ?? []).map((h) => (
+          <Pressable key={h.key} disabled={h.open} onPress={() => { setEduOpen(false); setLaunch({ key: h.key, name: h.name, short: shortOf(h.name), city: "" }); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? c.press : "transparent", opacity: h.open ? 0.5 : 1 })}>
+            <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis lines={1}>{h.name}</T><T size={12} color={c.muted2} asis lines={1}>{h.domains.slice(0, 3).join(", ")}{h.domains.length > 3 ? ` +${h.domains.length - 3}` : ""}</T></View>
+            <T size={12.5} weight="bold" color={c.muted2}>{h.open ? "already open" : "pick"}</T>
+          </Pressable>
+        ))}
+        {eduQ.trim().length >= 2 && edu.isFetched && !(edu.data ?? []).length ? (
+          /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(eduQ.trim()) ? (
+            <Button kind="outline" label={`not on the list · open it with @${eduQ.trim().toLowerCase()}`} onPress={() => { const d = eduQ.trim().toLowerCase(); setEduOpen(false); setLaunch({ key: d, name: "", short: "", city: "" }); }} />
+          ) : <T size={13} color={c.muted2}>not on the list. type its email ending (like school.edu) to open it anyway.</T>
+        ) : null}
+      </Sheet>
+      <Sheet open={paySetOpen} onClose={() => setPaySetOpen(false)} title="how clubs get paid" sub={school.data?.name}>
+        <SchoolPayFields v={payForm} set={setPayForm} />
+        <Button label="save" disabled={!payReady(payForm)} onPress={async () => {
+          try { await api.setSchoolPay(payForm.on ? payForm.acct : null, payForm.on ? payForm.sid : null, payForm.on && payForm.digits ? Number(payForm.digits) : null); setPaySetOpen(false); payQ.refetch(); setup.refetch(); toast(payForm.on ? `saved · clubs can offer ${payForm.acct.trim().toLowerCase()} charges` : "saved · venmo and cash only"); }
+          catch (e) { toast(friendlyError(e)); }
+        }} />
+      </Sheet>
       <Sheet open={!!launch} onClose={() => setLaunch(null)} title="open this school" sub="everyone with this school's email can sign in from now on. everyone on the list gets an email that it's open, and the person who started the list and the top referrers become founding members.">
         <Field value={launch?.name ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, name: v })} placeholder="full name" />
         <Field value={launch?.short ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, short: v })} placeholder="short name · e.g. Cornell" maxLength={20} />
-        <Field value={launch?.city ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, city: v })} placeholder="town · e.g. Ithaca, NY" />
-        <Button label="open it" disabled={!launch || launch.name.trim().length < 2 || launch.short.trim().length < 2} onPress={async () => {
+        <Field value={launch?.city ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, city: v })} placeholder="town (found for you if blank)" />
+        <T size={14} weight="black" style={{ marginTop: 6 }}>how do clubs get paid there?</T>
+        <SchoolPayFields v={launchPay} set={setLaunchPay} />
+        <Button label="open it" disabled={!launch || launch.name.trim().length < 2 || launch.short.trim().length < 2 || !payReady(launchPay)} onPress={async () => {
           try {
-            await api.launchSchool({ key: launch!.key, name: launch!.name.trim(), short: launch!.short.trim(), city: launch!.city.trim() });
+            // where it is, looked up from its name: the campus map and "near you" start from there
+            const spot = await api.findSchoolSpot(launch!.name.trim(), launch!.city.trim());
+            const newId = await api.launchSchool({ key: launch!.key, name: launch!.name.trim(), short: launch!.short.trim(), city: launch!.city.trim() || spot?.city || "", lat: spot?.lat, lng: spot?.lng });
+            if (launchPay.on && newId) await api.setSchoolPay(launchPay.acct, launchPay.sid, launchPay.digits ? Number(launchPay.digits) : null, newId);
+            setLaunchPay({ on: false, acct: "", sid: "", digits: "" });
             const r = await api.notifyWaitlist(launch!.key);
             setLaunch(null); wl.refetch(); qc.invalidateQueries({ queryKey: ["adminSchools"] });
             toast(r.sent ? `${launch!.short.trim()} is open · emailed ${r.sent}` : `${launch!.short.trim()} is open · email isn't connected, copy the list to tell them`);
@@ -383,6 +448,31 @@ function LogPanel() {
     </View>
   );
 }
+
+/** How clubs at a school collect money. Venmo and cash work everywhere; charging a student's account at the school
+ *  needs the office's name, what the id number is called there, and how many digits it has. */
+type PayForm = { on: boolean; acct: string; sid: string; digits: string };
+function SchoolPayFields({ v, set }: { v: PayForm; set: (v: PayForm) => void }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={13} color={c.muted2} asis>venmo and cash work at every school. turn this on only if clubs here can charge a student's account at the school (at RPI, clubs send the union a sheet and the bursar bills the student).</T>
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: v.on }} onPress={() => set({ ...v, on: !v.on })} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: v.on ? 1.5 : 1, borderColor: v.on ? c.ink : c.line, backgroundColor: v.on ? c.card : "transparent" }}>
+        <T size={14.5} weight="bold" style={{ flex: 1 }}>clubs can charge student accounts here</T>
+        <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: v.on ? c.ink : c.grey2, backgroundColor: v.on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{v.on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+      </Pressable>
+      {v.on ? (
+        <>
+          <Field label="what the office is called" value={v.acct} onChangeText={(t) => set({ ...v, acct: t })} placeholder="bursar" maxLength={30} autoCapitalize="none" />
+          <Field label="what students call their id number" value={v.sid} onChangeText={(t) => set({ ...v, sid: t })} placeholder="RIN · N number · UID · student id" maxLength={20} autoCapitalize="none" />
+          <Field label="how many digits it has (blank if it varies or has letters)" value={v.digits} onChangeText={(t) => set({ ...v, digits: t.replace(/[^0-9]/g, "") })} placeholder="9" keyboardType="number-pad" maxLength={2} />
+          <T size={12} color={c.muted2} asis>students see these exact words when they pay ("charge my bursar account", "your RIN"), so use what people on campus say.</T>
+        </>
+      ) : null}
+    </View>
+  );
+}
+const payReady = (v: PayForm) => !v.on || (v.acct.trim().length >= 3 && v.sid.trim().length >= 2);
 
 /** The daily drop for this school: the next two weeks, each day with its question (filled in from the shared list),
  *  which moderators can move around or swap for their own; students' suggestions; and the shared list itself. */

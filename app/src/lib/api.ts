@@ -177,7 +177,20 @@ export const inviteLink = (code: string) => `https://rallyu.app/join?r=${code}`;
 export type WaitlistSchool = { key: string; name: string; count: number; reps: number; shares: number; referred: number; week: number; last: string; first: string; open: boolean; unnotified: number };
 export const waitlistAdmin = async () => (check(await supabase.rpc("waitlist_admin")) ?? []) as WaitlistSchool[];
 export const waitlistPeople = async (key: string) => (check(await supabase.rpc("waitlist_people", { k: key })) ?? []) as { email: string; created_at: string; shares: number; rep: boolean; rep_note: string | null; ref: string | null; brought: number; first: boolean; founding: boolean }[];
-export const launchSchool = async (a: { key: string; name: string; short: string; city?: string }) => check(await supabase.rpc("launch_school", { k: a.key, nm: a.name, short_: a.short, city_: a.city ?? null, la: null, ln: null })) as string;
+export const launchSchool = async (a: { key: string; name: string; short: string; city?: string; lat?: number | null; lng?: number | null }): Promise<string> => check(await supabase.rpc("launch_school", { k: a.key, nm: a.name, short_: a.short, city_: a.city ?? null, la: a.lat ?? null, ln: a.lng ?? null })) as string;
+export type EduHit = { key: string; name: string; domains: string[]; open: boolean };
+export const eduSearch = async (q: string) => ((await supabase.rpc("edu_search", { q })).data ?? []) as EduHit[];
+export type SchoolSetup = { name: string; city: string | null; located: boolean; banner: boolean; pay_set: boolean; acct_label: string | null; sid_label: string | null; people: number; mods: number; orgs: number; places: number; hours: number; drop_custom: number };
+export const schoolSetup = async () => ((await supabase.rpc("school_setup")).data ?? null) as SchoolSetup | null;
+/** Where a school is: looked up by its name (and town), so the map and "near campus" work from day one. */
+export async function findSchoolSpot(name: string, city?: string): Promise<{ lat: number; lng: number; city: string | null } | null> {
+  try {
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent([name, city].filter(Boolean).join(", "))}&limit=1&lang=en`).then((x) => x.json());
+    const f = r?.features?.[0]; if (!f) return null;
+    const p = f.properties ?? {};
+    return { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], city: p.city || p.town || p.county ? [p.city || p.town || p.county, p.state].filter(Boolean).join(", ") : null };
+  } catch { return null; }
+}
 export type AdminSchool = { id: string; name: string; short_name: string; home: boolean; viewing: boolean; people: number; color: string | null; city: string | null };
 export const adminSchools = async () => (check(await supabase.rpc("admin_schools")) ?? []) as AdminSchool[];
 export const adminViewSchool = async (id: string | null) => { const r = check(await supabase.rpc("admin_view_school", { s: id })); keeping = null; return r; };
@@ -713,7 +726,8 @@ export type MyCharge = { id: string; kind: "dues" | "ticket"; method: PayMethod;
 export const myCharges = async () => (check(await supabase.rpc("my_charges")) ?? []) as MyCharge[];
 export const setOrgPay = async (orgId: string, collect: string[], methods: PayMethod[], venmo: string | null, dues?: number | null, period?: "semester" | "year") =>
   check(await supabase.rpc("set_org_pay", { o: orgId, collect, methods, venmo, dues: dues ?? null, period: period ?? null }));
-export const schoolPay = async () => ((await supabase.rpc("school_pay")).data ?? null) as { acct_label: string | null; sid_label: string | null } | null;
+export const schoolPay = async () => ((await supabase.rpc("school_pay")).data ?? null) as { acct_label: string | null; sid_label: string | null; digits?: number | null } | null;
+export const setSchoolPay = async (acct: string | null, sid: string | null, digits: number | null, school?: string | null) => check(await supabase.rpc("set_school_pay", { acct: acct ?? "", sid, digits, s: school ?? null }));
 export const payStatusLabel = (m: PayMethod, s: PayStatus, acct = "bursar") => s === "paid" ? "paid" : m === "account" ? (s === "submitted" ? `on your ${acct} bill` : `going on your ${acct} bill`) : m === "venmo" ? "sent · waiting for the treasurer" : "paying in person";
 export const markDues = async (duesId: string, userId: string, paid: boolean) => check(await supabase.rpc("mark_dues", { d: duesId, uid: userId, paid }));
 export type Attendance = { event_id: string; title: string; starts_at: string; going: number; checked_in: number };
