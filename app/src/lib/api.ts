@@ -16,7 +16,7 @@ export type Org = {
   id: string; name: string; slug: string; initials: string; tagline: string | null; about: string | null;
   category: string; kind: "club" | "greek" | "official"; logo_path: string | null; color: string;
   join_policy: "open" | "request" | "invite"; listed: boolean; status: string; created_at: string;
-  money_on?: boolean; pay_methods?: PayMethod[]; venmo_handle?: string | null; money_collect?: string[]; money_dest?: "union" | "bank" | null; dues_cents?: number | null; dues_period?: "semester" | "year" | null;
+  money_on?: boolean; pay_methods?: PayMethod[]; venmo_handle?: string | null; pay_link?: string | null; pay_link_label?: string | null; money_collect?: string[]; money_dest?: "union" | "bank" | null; dues_cents?: number | null; dues_period?: "semester" | "year" | null;
 };
 export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number };
 export type EventRow = {
@@ -713,9 +713,9 @@ export async function myDues() {
   return ((r.data ?? []) as any[]).map((d) => ({ ...d, paid: (d.payments ?? []).find((p: any) => p.user_id === me_)?.paid_at ?? null }));
 }
 // ---------- paying a club: school account (bursar), venmo, or cash ----------
-export type PayMethod = "account" | "venmo" | "cash";
+export type PayMethod = "account" | "venmo" | "cash" | "link";
 export type PayStatus = "agreed" | "submitted" | "claimed" | "pending" | "paid";
-export type PayOptions = { org: { id: string; name: string }; title: string; amount_cents: number; methods: PayMethod[]; venmo: string | null; acct_label: string | null; sid_label: string; sid_end: string | null; paid_by_officer: boolean; charge: { id: string; method: PayMethod; status: PayStatus; created_at: string } | null };
+export type PayOptions = { org: { id: string; name: string }; title: string; amount_cents: number; methods: PayMethod[]; venmo: string | null; link?: string | null; link_label?: string | null; acct_label: string | null; sid_label: string; sid_end: string | null; paid_by_officer: boolean; charge: { id: string; method: PayMethod; status: PayStatus; created_at: string } | null };
 export const payOptions = async (kind: "dues" | "ticket", ref: string) => check(await supabase.rpc("pay_options", { kind_: kind, ref })) as PayOptions;
 export const payStart = async (kind: "dues" | "ticket", ref: string, method: PayMethod) => check(await supabase.rpc("pay_start", { kind_: kind, ref, method_: method })) as string;
 export const payCancel = async (charge: string) => check(await supabase.rpc("pay_cancel", { c: charge }));
@@ -727,11 +727,12 @@ export type SheetRow = { name: string; sid: string; email: string; amount_cents:
 export const orgAccountSheet = async (orgId: string, fresh: boolean) => (check(await supabase.rpc("org_account_sheet", { o: orgId, fresh })) ?? []) as SheetRow[];
 export type MyCharge = { id: string; kind: "dues" | "ticket"; method: PayMethod; status: PayStatus; amount_cents: number; dues_id: string | null; event_id: string | null; title: string | null; org: { id: string; name: string; logo_path: string | null; color: string | null } };
 export const myCharges = async () => (check(await supabase.rpc("my_charges")) ?? []) as MyCharge[];
-export const setOrgPay = async (orgId: string, collect: string[], methods: PayMethod[], venmo: string | null, dues?: number | null, period?: "semester" | "year") =>
-  check(await supabase.rpc("set_org_pay", { o: orgId, collect, methods, venmo, dues: dues ?? null, period: period ?? null }));
-export const schoolPay = async () => ((await supabase.rpc("school_pay")).data ?? null) as { acct_label: string | null; sid_label: string | null; digits?: number | null } | null;
+export const setOrgPay = async (orgId: string, collect: string[], methods: PayMethod[], venmo: string | null, dues?: number | null, period?: "semester" | "year", link?: string | null, linkLabel?: string | null) =>
+  check(await supabase.rpc("set_org_pay", { o: orgId, collect, methods, venmo, dues: dues ?? null, period: period ?? null, link: link ?? null, link_label: linkLabel ?? null }));
+export const setSchoolWays = async (ways: PayMethod[], school?: string | null) => check(await supabase.rpc("set_school_ways", { ways, s: school ?? null }));
+export const schoolPay = async () => ((await supabase.rpc("school_pay")).data ?? null) as { acct_label: string | null; sid_label: string | null; digits?: number | null; ways?: PayMethod[] } | null;
 export const setSchoolPay = async (acct: string | null, sid: string | null, digits: number | null, school?: string | null) => check(await supabase.rpc("set_school_pay", { acct: acct ?? "", sid, digits, s: school ?? null }));
-export const payStatusLabel = (m: PayMethod, s: PayStatus, acct = "bursar") => s === "paid" ? "paid" : m === "account" ? (s === "submitted" ? `on your ${acct} bill` : `going on your ${acct} bill`) : m === "venmo" ? "sent · waiting for the treasurer" : "paying in person";
+export const payStatusLabel = (m: PayMethod, s: PayStatus, acct = "bursar") => s === "paid" ? "paid" : m === "account" ? (s === "submitted" ? `on your ${acct} bill` : `going on your ${acct} bill`) : m === "venmo" ? "sent · waiting for the treasurer" : m === "link" ? "paid online · waiting for the treasurer" : "paying in person";
 export const markDues = async (duesId: string, userId: string, paid: boolean) => check(await supabase.rpc("mark_dues", { d: duesId, uid: userId, paid }));
 export type Attendance = { event_id: string; title: string; starts_at: string; going: number; checked_in: number };
 export const orgAttendance = async (orgId: string) => check(await supabase.rpc("org_attendance", { o: orgId })) as Attendance[];

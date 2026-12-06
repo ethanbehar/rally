@@ -32,6 +32,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
   const METHODS: Record<api.PayMethod, { icon: IconName; title: string; sub: string }> = {
     account: { icon: "cap", title: `charge my ${acct} account`, sub: `it goes on your ${acct} bill. nothing to pay today` },
     venmo: { icon: "phone", title: `venmo @${o?.venmo ?? ""}`, sub: "opens venmo with the amount filled in" },
+    link: { icon: "external", title: `pay on ${o?.link_label || "the school's site"}`, sub: "opens the page your club set up · come back and say you paid" },
     cash: { icon: "dollar", title: "cash, in person", sub: target?.kind === "ticket" ? "pay at the door or to an officer" : "hand it to the treasurer" },
   };
 
@@ -48,10 +49,12 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
               {o.charge.status === "paid" ? "an officer confirmed it. you're all set."
                 : o.charge.method === "account" ? (o.charge.status === "submitted" ? `the club sent it to the ${acct}'s office. it shows up on your bill.` : `the club's officers send these to the ${acct}'s office together. you're counted as paid.`)
                 : o.charge.method === "venmo" ? "the treasurer checks venmo and confirms it here. you'll get a note when they do."
+                : o.charge.method === "link" ? "the treasurer checks the payment came through and confirms it here. you'll get a note when they do."
                 : "an officer marks it once you've handed it over."}
             </T>
           </View>
           {o.charge.method === "venmo" && o.charge.status === "claimed" && venmoUrl ? <Button kind="outline" icon="external" label="open venmo again" onPress={() => Linking.openURL(venmoUrl)} /> : null}
+          {o.charge.method === "link" && o.charge.status === "claimed" && o.link ? <Button kind="outline" icon="external" label="open the payment page again" onPress={() => Linking.openURL(o.link!)} /> : null}
           {o.charge.status === "paid" || o.charge.status === "submitted" ? null : <Pressable disabled={busy} onPress={() => run(() => api.payCancel(o.charge!.id))} style={{ alignSelf: "center", paddingVertical: 6 }}><T size={13.5} weight="bold" color={c.muted2}>pay a different way</T></Pressable>}
         </View>
       ) : !o.methods.length ? (
@@ -92,6 +95,12 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
                   <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
                     <Button icon="external" label={`open venmo · ${money(o.amount_cents)}`} onPress={() => venmoUrl && Linking.openURL(venmoUrl)} />
                     <Button kind="outline" label={busy ? "one sec…" : "i sent it"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "venmo"), "thanks · the treasurer will confirm it")} />
+                  </View>
+                ) : null}
+                {on && m === "link" ? (
+                  <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
+                    <Button icon="external" label={`open the payment page · ${money(o.amount_cents)}`} onPress={() => o.link && Linking.openURL(o.link)} />
+                    <Button kind="outline" label={busy ? "one sec…" : "i paid there"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "link"), "thanks · the treasurer will confirm it")} />
                   </View>
                 ) : null}
                 {on && m === "cash" ? (

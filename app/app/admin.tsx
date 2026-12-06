@@ -55,8 +55,8 @@ export default function Admin() {
   const setup = useQuery({ queryKey: ["schoolSetup"], queryFn: api.schoolSetup, enabled: role.data === "admin" && !previewMod });
   const shortOf = (name: string) => name.split(/\s+/).filter((x) => /^[A-Z]/.test(x) && !/^(of|the|at|and)$/i.test(x)).map((x) => x[0]).join("").slice(0, 6) || name.slice(0, 12);
   const [paySetOpen, setPaySetOpen] = useState(false);
-  const [payForm, setPayForm] = useState<PayForm>({ on: false, acct: "", sid: "", digits: "" });
-  const [launchPay, setLaunchPay] = useState<PayForm>({ on: false, acct: "", sid: "", digits: "" });
+  const [payForm, setPayForm] = useState<PayForm>({ on: false, acct: "", sid: "", digits: "", ways: ALL_WAYS });
+  const [launchPay, setLaunchPay] = useState<PayForm>({ on: false, acct: "", sid: "", digits: "", ways: ALL_WAYS });
   const wlPeople = useQuery({ queryKey: ["waitlistPeople", wlPick?.key], queryFn: () => api.waitlistPeople(wlPick!.key), enabled: !!wlPick });
   const [launch, setLaunch] = useState<{ key: string; name: string; short: string; city: string } | null>(null);
   const [asCat, setAsCat] = useState<Record<string, string>>({});
@@ -167,7 +167,7 @@ export default function Admin() {
           const rows: [boolean, string, string, (() => void) | null][] = [
             [d.located, "on the map", d.located ? (d.city ?? "found") : "no location yet · reopen it or ask rally's builder", null],
             [d.banner, "banner photo", d.banner ? "set" : "add one below", null],
-            [true, "how clubs get paid", d.pay_set ? `venmo, cash and ${d.acct_label} (${d.sid_label})` : "venmo and cash · tap if clubs can charge student accounts here", () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "" }); setPaySetOpen(true); }],
+            [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
             [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : "pick a student from the team page", () => setTab("team")],
             [d.orgs > 0, "club directory", d.orgs ? `${d.orgs} orgs` : "none yet · clubs can add themselves, or send rally's builder the school's club list to import", null],
             [d.places + d.hours > 0, "places and hours", d.places + d.hours ? `${d.places} places · ${d.hours} with hours` : "none yet · needs the dining and library pages sent to rally's builder", null],
@@ -198,7 +198,7 @@ export default function Admin() {
                 qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated");
               } catch (e) { toast(friendlyError(e)); }
             }],
-            ...(isMod ? [] : [["dollar", "how clubs get paid", payQ.data?.acct_label ? `venmo, cash and ${payQ.data.acct_label} (${payQ.data.sid_label})` : "venmo and cash · no student-account charges", () => { setPayForm({ on: !!payQ.data?.acct_label, acct: payQ.data?.acct_label ?? "", sid: payQ.data?.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "" }); setPaySetOpen(true); }] as [IconName, string, string, () => void]]),
+            ...(isMod ? [] : [["dollar", "how clubs get paid", (payQ.data?.ways ?? []).map((w) => (w === "account" ? `${payQ.data?.acct_label} (${payQ.data?.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set", () => { setPayForm({ on: !!payQ.data?.acct_label, acct: payQ.data?.acct_label ?? "", sid: payQ.data?.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }] as [IconName, string, string, () => void]]),
             ["camera", "photo of the week theme", school.data && (school.data as any).potw_theme ? `now: ${(school.data as any).potw_theme}` : "anything on campus", () => setThemeOpen(true)],
             ...(isMod ? [] : [["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)]]),
           ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (
@@ -376,7 +376,7 @@ export default function Admin() {
       <Sheet open={paySetOpen} onClose={() => setPaySetOpen(false)} title="how clubs get paid" sub={school.data?.name}>
         <SchoolPayFields v={payForm} set={setPayForm} />
         <Button label="save" disabled={!payReady(payForm)} onPress={async () => {
-          try { await api.setSchoolPay(payForm.on ? payForm.acct : null, payForm.on ? payForm.sid : null, payForm.on && payForm.digits ? Number(payForm.digits) : null); setPaySetOpen(false); payQ.refetch(); setup.refetch(); toast(payForm.on ? `saved · clubs can offer ${payForm.acct.trim().toLowerCase()} charges` : "saved · venmo and cash only"); }
+          try { await api.setSchoolPay(payForm.on ? payForm.acct : null, payForm.on ? payForm.sid : null, payForm.on && payForm.digits ? Number(payForm.digits) : null); await api.setSchoolWays(payForm.ways); setPaySetOpen(false); payQ.refetch(); setup.refetch(); toast("saved"); }
           catch (e) { toast(friendlyError(e)); }
         }} />
       </Sheet>
@@ -392,7 +392,8 @@ export default function Admin() {
             const spot = await api.findSchoolSpot(launch!.name.trim(), launch!.city.trim());
             const newId = await api.launchSchool({ key: launch!.key, name: launch!.name.trim(), short: launch!.short.trim(), city: launch!.city.trim() || spot?.city || "", lat: spot?.lat, lng: spot?.lng });
             if (launchPay.on && newId) await api.setSchoolPay(launchPay.acct, launchPay.sid, launchPay.digits ? Number(launchPay.digits) : null, newId);
-            setLaunchPay({ on: false, acct: "", sid: "", digits: "" });
+            if (newId && launchPay.ways.length < ALL_WAYS.length) await api.setSchoolWays(launchPay.ways, newId);
+            setLaunchPay({ on: false, acct: "", sid: "", digits: "", ways: ALL_WAYS });
             const r = await api.notifyWaitlist(launch!.key);
             setLaunch(null); wl.refetch(); qc.invalidateQueries({ queryKey: ["adminSchools"] });
             toast(r.sent ? `${launch!.short.trim()} is open · emailed ${r.sent}` : `${launch!.short.trim()} is open · email isn't connected, copy the list to tell them`);
@@ -477,12 +478,24 @@ function LogPanel() {
 
 /** How clubs at a school collect money. Venmo and cash work everywhere; charging a student's account at the school
  *  needs the office's name, what the id number is called there, and how many digits it has. */
-type PayForm = { on: boolean; acct: string; sid: string; digits: string };
+type PayForm = { on: boolean; acct: string; sid: string; digits: string; ways: api.PayMethod[] };
+const ALL_WAYS: api.PayMethod[] = ["venmo", "cash", "link"];
 function SchoolPayFields({ v, set }: { v: PayForm; set: (v: PayForm) => void }) {
   const c = useColors();
   return (
     <View style={{ gap: 10 }}>
-      <T size={13} color={c.muted2} asis>venmo and cash work at every school. turn this on only if clubs here can charge a student's account at the school (at RPI, clubs send the union a sheet and the bursar bills the student).</T>
+      {/* some schools don't let clubs use person-to-person apps; untick what isn't allowed there */}
+      <T size={13} color={c.muted2} asis>tick the ways clubs at this school are allowed to take money. some schools (NYU, for one) don't let clubs use venmo and similar apps.</T>
+      {([["link", "on the school's own site", "a university store, engage, or a chapter's billing page"], ["venmo", "venmo", "person to person"], ["cash", "cash, in person", "at the door or to the treasurer"]] as [api.PayMethod, string, string][]).map(([k, label, sub]) => {
+        const on = v.ways.includes(k);
+        return (
+          <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set({ ...v, ways: on ? v.ways.filter((x) => x !== k) : [...v.ways, k] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: on ? c.ink : c.line }}>
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold">{label}</T><T size={12} color={c.muted2}>{sub}</T></View>
+            <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+          </Pressable>
+        );
+      })}
+      <T size={13} color={c.muted2} asis style={{ marginTop: 4 }}>turn the next one on only if clubs here can charge a student's account at the school (at RPI, clubs send the union a sheet and the bursar bills the student).</T>
       <Pressable accessibilityRole="switch" accessibilityState={{ checked: v.on }} onPress={() => set({ ...v, on: !v.on })} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: v.on ? 1.5 : 1, borderColor: v.on ? c.ink : c.line, backgroundColor: v.on ? c.card : "transparent" }}>
         <T size={14.5} weight="bold" style={{ flex: 1 }}>clubs can charge student accounts here</T>
         <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: v.on ? c.ink : c.grey2, backgroundColor: v.on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{v.on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
@@ -498,7 +511,7 @@ function SchoolPayFields({ v, set }: { v: PayForm; set: (v: PayForm) => void }) 
     </View>
   );
 }
-const payReady = (v: PayForm) => !v.on || (v.acct.trim().length >= 3 && v.sid.trim().length >= 2);
+const payReady = (v: PayForm) => (v.on || v.ways.length > 0) && (!v.on || (v.acct.trim().length >= 3 && v.sid.trim().length >= 2));
 
 /** The daily drop for this school: the next two weeks, each day with its question (filled in from the shared list),
  *  which moderators can move around or swap for their own; students' suggestions; and the shared list itself. */

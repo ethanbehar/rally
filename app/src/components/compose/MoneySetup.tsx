@@ -11,7 +11,7 @@ import { useColors } from "@/lib/theme";
 
 const KINDS: [string, string, Parameters<typeof Icon>[0]["name"]][] = [["dues", "dues", "dollar"], ["tickets", "event tickets", "star"], ["trips", "trip payments", "map"], ["merch", "merch", "box"], ["donations", "donations", "heart"]];
 
-export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: { org: { id: string; name: string; pay_methods?: api.PayMethod[]; venmo_handle?: string | null } | null; open: boolean; onClose: () => void; onDone: () => void; start?: string[] }) {
+export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: { org: { id: string; name: string; pay_methods?: api.PayMethod[]; venmo_handle?: string | null; pay_link?: string | null; pay_link_label?: string | null } | null; open: boolean; onClose: () => void; onDone: () => void; start?: string[] }) {
   const c = useColors();
   const toast = useToast();
   const [step, setStep] = useState(0);
@@ -20,9 +20,12 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
   const acct = school.data?.acct_label;   // what the school calls its student-account office ("bursar"), if rally has it
   const [methods, setMethods] = useState<api.PayMethod[]>([]);
   const [venmo, setVenmo] = useState("");
+  const [link, setLink] = useState("");
+  const [linkLabel, setLinkLabel] = useState("");
+  const ways = school.data?.ways ?? ["venmo", "cash", "link"];
   // opened again later: start from what the club already takes
-  useEffect(() => { if (open && org?.pay_methods?.length) { setMethods(org.pay_methods); setVenmo(org.venmo_handle ?? ""); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dest = methods.length && (!methods.includes("venmo") || venmo.trim().replace(/^@/, "").length >= 3) ? "ok" : null;
+  useEffect(() => { if (open && org?.pay_methods?.length) { setMethods(org.pay_methods); setVenmo(org.venmo_handle ?? ""); setLink(org.pay_link ?? ""); setLinkLabel(org.pay_link_label ?? ""); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dest = methods.length && (!methods.includes("venmo") || venmo.trim().replace(/^@/, "").length >= 3) && (!methods.includes("link") || link.trim().length >= 6) ? "ok" : null;
   const [dues, setDues] = useState(25);
   const [per, setPer] = useState<"semester" | "year">("semester");
   const [busy, setBusy] = useState(false);
@@ -32,7 +35,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
     if (!org || !dest) return;
     setBusy(true);
     try {
-      await api.setOrgPay(org.id, pick, methods, methods.includes("venmo") ? venmo : null, pick.includes("dues") ? dues * 100 : null, per);
+      await api.setOrgPay(org.id, pick, methods.filter((m) => ways.includes(m)), methods.includes("venmo") ? venmo : null, pick.includes("dues") ? dues * 100 : null, per, methods.includes("link") ? link : null, linkLabel);
       toast("money is on · members can pay from your page");
       setStep(0); onDone();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
@@ -66,12 +69,13 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
       ) : step === 1 ? (
         <>
           <T size={20} weight="display">how do people pay you?</T>
-          <T size={13} color={c.muted2} style={{ marginTop: -4 }}>pick every way you take. members choose one when they pay.</T>
+          <T size={13} color={c.muted2} style={{ marginTop: -4 }}>pick every way you take. members choose one when they pay.{ways.includes("venmo") ? "" : " your school doesn't allow venmo and similar apps for clubs, so it isn't offered here."}</T>
           {([
             ...(acct ? [["account", `charged to their ${acct} account`, `they agree with their id, and you download the sheet to send to the ${acct}'s office`] as const] : []),
+            ["link", "on your school's site", "the university store, engage, or your chapter's billing page · members pay there, you confirm"] as const,
             ["venmo", "venmo", "opens venmo with the amount filled in · you confirm when it lands"] as const,
             ["cash", "cash, in person", "at the door or to the treasurer · you mark it paid"] as const,
-          ]).map(([k, label, sub]) => {
+          ]).filter(([k]) => k === "account" || ways.includes(k as api.PayMethod)).map(([k, label, sub]) => {
             const on = methods.includes(k as api.PayMethod);
             return (
               <View key={k} style={{ borderRadius: 14, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
@@ -80,6 +84,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
                   <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
                 </Pressable>
                 {on && k === "venmo" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Field value={venmo} onChangeText={setVenmo} autoCapitalize="none" maxLength={40} placeholder="your club's venmo username" /></View> : null}
+                {on && k === "link" ? <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}><Field value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" maxLength={300} placeholder="paste the link where members pay" /><Field value={linkLabel} onChangeText={setLinkLabel} autoCapitalize="none" maxLength={40} placeholder="what it's called · e.g. nyu engage" /></View> : null}
               </View>
             );
           })}

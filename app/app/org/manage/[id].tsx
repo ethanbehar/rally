@@ -187,7 +187,7 @@ export default function ManageOrg() {
             <Row>
               <View style={{ flex: 1, gap: 2 }}>
                 <T size={15} weight="black">ways to pay</T>
-                <T size={13} color={c.muted2} asis>{(o.pay_methods ?? []).length ? (o.pay_methods ?? []).map((m) => (m === "account" ? (pay.data?.acct_label ?? "student account") : m === "venmo" ? `venmo @${o.venmo_handle ?? ""}` : "cash")).join(" · ") : "not set yet · members can't pay from the app until you pick"}</T>
+                <T size={13} color={c.muted2} asis>{(o.pay_methods ?? []).length ? (o.pay_methods ?? []).map((m) => (m === "account" ? (pay.data?.acct_label ?? "student account") : m === "venmo" ? `venmo @${o.venmo_handle ?? ""}` : m === "link" ? (o.pay_link_label || "school site") : "cash")).join(" · ") : "not set yet · members can't pay from the app until you pick"}</T>
               </View>
               <T size={13} weight="bold" color={c.muted2}>{(o.pay_methods ?? []).length ? "change" : "set up"}</T>
             </Row>
@@ -201,7 +201,7 @@ export default function ManageOrg() {
                   <Avatar name={ch.full_name} path={ch.avatar_path} id={ch.user_id} size={34} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T size={14.5} weight="bold" asis lines={1}>{ch.full_name}</T>
-                    <T size={12.5} color={c.muted2} asis lines={1}>${(ch.amount_cents / 100).toFixed(2)} · {ch.title} · {ch.method === "venmo" ? "venmo" : "cash"}</T>
+                    <T size={12.5} color={c.muted2} asis lines={1}>${(ch.amount_cents / 100).toFixed(2)} · {ch.title} · {ch.method === "venmo" ? "venmo" : ch.method === "link" ? "paid online" : "cash"}</T>
                   </View>
                   <Row gap={6}>
                     <Button small kind="outline" label="no" onPress={() => run(() => api.paySettle(ch.id, false)).then(() => { charges.refetch(); dues.refetch(); })} />
@@ -231,7 +231,7 @@ export default function ManageOrg() {
                 {openDues === d.id ? members.map((m) => (
                   <Row key={m.user.id}>
                     <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={30} />
-                    <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold" asis lines={1}>{m.user.full_name}</T>{(() => { const ch = (charges.data ?? []).find((x) => x.dues_id === d.id && x.user_id === m.user.id); return ch ? <T size={11.5} color={c.muted2} asis>{ch.method === "account" ? (pay.data?.acct_label ?? "student account") + (ch.status === "submitted" ? " · on a sheet" : " · agreed") : ch.method === "venmo" ? (ch.status === "paid" ? "venmo" : "venmo · unconfirmed") : ch.status === "paid" ? "cash" : "cash · not yet"}</T> : null; })()}</View>
+                    <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold" asis lines={1}>{m.user.full_name}</T>{(() => { const ch = (charges.data ?? []).find((x) => x.dues_id === d.id && x.user_id === m.user.id); return ch ? <T size={11.5} color={c.muted2} asis>{ch.method === "account" ? (pay.data?.acct_label ?? "student account") + (ch.status === "submitted" ? " · on a sheet" : " · agreed") : ch.method === "venmo" ? (ch.status === "paid" ? "venmo" : "venmo · unconfirmed") : ch.method === "link" ? (ch.status === "paid" ? "online" : "online · unconfirmed") : ch.status === "paid" ? "cash" : "cash · not yet"}</T> : null; })()}</View>
                     <Button small kind={paid.has(m.user.id) ? "soft" : "outline"} icon={paid.has(m.user.id) ? "check" : undefined} label={paid.has(m.user.id) ? "paid" : "mark paid"} onPress={() => run(() => api.markDues(d.id, m.user.id, !paid.has(m.user.id)))} />
                   </Row>
                 )) : null}
@@ -296,7 +296,7 @@ export default function ManageOrg() {
         <Field value={num} onChangeText={(v) => setNum(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="amount in dollars" />
         <Button label="create" disabled={text.trim().length < 2 || !(Number(num) > 0)} onPress={() => run(() => api.createDues(id, text.trim(), Math.round(Number(num) * 100)), "dues created").then((ok) => ok && setDuesOpen(false))} />
       </Sheet>
-      <MoneySetup org={{ id: o.id, name: o.name, pay_methods: o.pay_methods, venmo_handle: o.venmo_handle }} open={payOpen} start={["dues"]} onClose={() => setPayOpen(false)} onDone={() => { setPayOpen(false); qc.invalidateQueries({ queryKey: ["org", id] }); }} />
+      <MoneySetup org={{ id: o.id, name: o.name, pay_methods: o.pay_methods, venmo_handle: o.venmo_handle, pay_link: o.pay_link, pay_link_label: o.pay_link_label }} open={payOpen} start={["dues"]} onClose={() => setPayOpen(false)} onDone={() => { setPayOpen(false); qc.invalidateQueries({ queryKey: ["org", id] }); }} />
     </Screen>
   );
 }
