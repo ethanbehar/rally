@@ -16,6 +16,7 @@ import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally } from "@/components/FeedCards";
+import { TodayStrip } from "@/components/TodayStrip";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
@@ -110,7 +111,7 @@ export default function Home() {
   const depth = useRef(0);
   const [fresh, setFresh] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
-  const [sort, setSort] = useState<"you" | "clubs">("you");   // everything picked for you, or only what your own clubs are putting on
+  const [sort, setSort] = useState<"you" | "clubs" | "tasks">("you");   // everything picked for you, or only what your own clubs are putting on
   const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")] && !(i.type === "update" && hidden["event" + (i as any).update.event_id]));
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
@@ -312,7 +313,7 @@ export default function Home() {
     {todo.map((t) => (
       <Pressable key={t.key} onPress={t.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: pressed ? c.press : "transparent" })}>
         {"avatar" in t && t.avatar ? <Avatar name={t.avatar.full_name} path={t.avatar.avatar_path} id={t.avatar.id} size={40} /> : (
-          <View style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: c[(t as any).icon.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={(t as any).icon.icon} size={18} /></View>
+          <View style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: (c as any)[(t as any).icon.color] as string, alignItems: "center", justifyContent: "center" }}><Icon d={(t as any).icon.icon} size={18} /></View>
         )}
         <View style={{ flex: 1 }}>
           <T size={14.5} weight="black" asis lines={1}>{t.title}</T>
@@ -324,7 +325,7 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" };
+  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
@@ -332,8 +333,9 @@ export default function Home() {
   const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event as any).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
   // my orgs with nothing new: say so in one line, then carry on with the rest of campus rather than an empty page
   const mine_ = sort === "clubs" ? (items as api.FeedItem[]).filter(fromMyClubs) : [];
-  const rows: RowItem[] = sort === "clubs" ? (mine_.length || !items.length ? mine_ : [{ type: "clubsQuiet" } as RowItem, ...items]) : [...items];
-  if (sort === "you" && rateCard) rows.unshift({ type: "rate" });
+  // tasks: only the paid tasks people have posted, so there's one place on home to look for work
+  const tasksOnly = sort === "tasks" ? (items as api.FeedItem[]).filter((i) => i.type === "task") : [];
+  const rows: RowItem[] = sort === "tasks" ? (tasksOnly.length || !feed.data ? tasksOnly : [{ type: "tasksQuiet" } as RowItem]) : sort === "clubs" ? (mine_.length || !items.length ? mine_ : [{ type: "clubsQuiet" } as RowItem, ...items]) : [...items];
   if (sort === "you" && todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   if (sort === "you" && me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
@@ -403,27 +405,6 @@ export default function Home() {
             <View style={{ flex: 1, backgroundColor: "#f6b3bc" }} /><View style={{ flex: 1, backgroundColor: "#8fdcec" }} />
           </View>
         </View>
-        {/* the graduation check-in: once in the fall and once in the spring, "still finishing then?" */}
-        {(() => {
-          const p = me.data as any;
-          if (!p || town || p.role !== "student" || !p.class_year || p.incoming || ["away", "graduating"].includes(p.grad_status) || gradDone) return null;
-          const now = new Date(), y = now.getFullYear();
-          const since = now >= new Date(y, 7, 15) ? new Date(y, 7, 15) : now >= new Date(y, 0, 15) ? new Date(y, 0, 15) : new Date(y - 1, 7, 15);
-          if (p.grad_checked_at && new Date(p.grad_checked_at) >= since) return null;
-          // they told us this term already: they joined since it started (and picked a year then), or changed it since
-          if (new Date(p.created_at) >= since || Date.now() - new Date(p.created_at).getTime() < 30 * 864e5) return null;
-          const term = `${p.grad_month === 12 ? "december" : "may"} ${p.class_year}`;
-          return (
-            <View style={{ margin: 6, padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
-              <Row gap={10}><View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={16} color={c.ink} /></View>
-                <View style={{ flex: 1 }}><T size={15} weight="black">graduation check-in</T><T size={12.5} color={c.muted2}>still finishing in {term}?</T></View></Row>
-              <Row gap={8}>
-                <Button small kind="soft" label="change it" style={{ flex: 1 }} onPress={() => router.push("/graduating" as never)} />
-                <Button small label="yep, that's right" style={{ flex: 1.4 }} onPress={async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } }} />
-              </Row>
-            </View>
-          );
-        })()}
         {me.data?.incoming ? (
           <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: 20, backgroundColor: pressed ? c.press : c.blue, gap: 6 })}>
             <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>
@@ -436,7 +417,7 @@ export default function Home() {
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
           <View style={{ flexDirection: "row", padding: 2, borderRadius: 16, backgroundColor: c.soft }}>
-            {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => (
+            {([["you", "for you"], ["clubs", "my orgs"], ["tasks", "tasks"]] as const).map(([k, label]) => (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
                 style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
                 <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
@@ -462,8 +443,30 @@ export default function Home() {
             </Pressable>
           ))}
         </Row>
-        {(town ? [] : hosting).map((h) => (
-          <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: 18, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
+        {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
+        <TodayStrip>
+          {(() => {
+          const p = me.data as any;
+          if (!p || town || p.role !== "student" || !p.class_year || p.incoming || ["away", "graduating"].includes(p.grad_status) || gradDone) return null;
+          const now = new Date(), y = now.getFullYear();
+          const since = now >= new Date(y, 7, 15) ? new Date(y, 7, 15) : now >= new Date(y, 0, 15) ? new Date(y, 0, 15) : new Date(y - 1, 7, 15);
+          if (p.grad_checked_at && new Date(p.grad_checked_at) >= since) return null;
+          // they told us this term already: they joined since it started (and picked a year then), or changed it since
+          if (new Date(p.created_at) >= since || Date.now() - new Date(p.created_at).getTime() < 30 * 864e5) return null;
+          const term = `${p.grad_month === 12 ? "december" : "may"} ${p.class_year}`;
+          return (
+            <View style={{ padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+              <Row gap={10}><View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={16} color={c.ink} /></View>
+                <View style={{ flex: 1 }}><T size={15} weight="black">graduation check-in</T><T size={12.5} color={c.muted2}>still finishing in {term}?</T></View></Row>
+              <Row gap={8}>
+                <Button small kind="soft" label="change it" style={{ flex: 1 }} onPress={() => router.push("/graduating" as never)} />
+                <Button small label="yep, that's right" style={{ flex: 1.4 }} onPress={async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } }} />
+              </Row>
+            </View>
+          );
+        })()}
+          {(town ? [] : hosting).map((h) => (
+          <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: 18, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
             <View style={{ borderRadius: 15, borderWidth: 2, borderColor: c.card }}>
               {h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42, borderRadius: 13 }} contentFit="cover" /> : <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: c.blue }} />}
             </View>
@@ -474,12 +477,14 @@ export default function Home() {
             {h.going ? <T size={13} weight="black" color={c.muted2} style={{ paddingHorizontal: 8 }}>+{h.going}</T> : <Icon name="chevron" size={14} color={c.muted} />}
           </Pressable>
         ))}
-        {(town ? [] : checkins).map((i) => (
+          {(town ? [] : checkins).map((i) => (
           <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {
             setAnswered({ ...answered, [i.event.id]: true });
             try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? "you're going" : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
           }} />
         ))}
+          {town ? null : rateCard}
+        </TodayStrip>
         <View style={{ height: 2 }} />
       </HeroSheet>
     </View>
@@ -518,7 +523,13 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
-            {item.type === "clubsQuiet" ? (
+            {item.type === "tasksQuiet" ? (
+              <View style={{ paddingVertical: 18, gap: 12, alignItems: "center" }}>
+                <T size={16} weight="black" center>no open tasks right now</T>
+                <T size={13} color={c.muted2} center>need a hand with something? post it and name what you'll pay</T>
+                <Button small label="post a task" icon="plus" onPress={() => router.push("/compose?kind=task" as never)} />
+              </View>
+            ) : item.type === "clubsQuiet" ? (
               <View style={{ paddingVertical: 6, gap: 10 }}>
                 <Row gap={10}>
                   <View style={{ flex: 1 }}>

@@ -108,8 +108,10 @@ export default function EventScreen() {
   const set = async (st: "saved" | "going" | null) => {
     // an event that takes sign-ups asks its few questions first (and shows your spot if you already have one)
     if (e.signup_required && (st === "going" || mine === "going")) { setSignOpen(true); return; }
-    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st) maybeAskNotify(); } catch (er) { toast(friendlyError(er)); }
+    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st === "going" && owesTicket) setPayOpen(true); else if (st) maybeAskNotify(); } catch (er) { toast(friendlyError(er)); }
   };
+  // it costs money and you haven't picked how you'll pay: saying you're going carries straight on to paying
+  const owesTicket = tixOn && !!tix.data?.methods.length && !tix.data?.charge && !canEdit;
 
   return (
     <SheetScreen underHeight={coverH}
@@ -381,7 +383,7 @@ export default function EventScreen() {
       <QRBig open={!!qrBig} onClose={() => setQrBig(null)} title={e.title}
         value={qrBig === "door" && code ? `https://${domain}/event/${e.id}?code=${code}` : `https://${domain}/e/${e.id}`}
         sub={qrBig === "door" ? "scan to check in" : "scan to see it on rally"} />
-      <SignUpSheet event={e} open={signOpen} onClose={() => { setSignOpen(false); people.refetch(); }} />
+      <SignUpSheet event={e} open={signOpen} onClose={() => { setSignOpen(false); people.refetch().then((r) => { if (owesTicket && ((r.data ?? []) as any[]).some((x) => (x.user_id ?? x.user?.id) === me.data?.id && x.status === "going")) setPayOpen(true); }); }} />
       <Sheet open={more} onClose={() => setMore(false)}>
         <ActionList items={[
           ...(ended ? [] : [

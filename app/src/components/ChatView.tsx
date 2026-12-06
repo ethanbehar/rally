@@ -375,7 +375,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
           const meta = m.meta as { type?: string; poll_id?: string; event_id?: string; proof?: boolean };
           const parent = m.reply_to ? msgById.get(m.reply_to) : null;
           const counts = new Map<api.Reaction, { n: number; mine: boolean }>();
-          (m.reactions ?? []).forEach((r) => { const x = counts.get(r.reaction) ?? { n: 0, mine: false }; counts.set(r.reaction, { n: x.n + 1, mine: x.mine || r.user_id === myId }); });
+          (m.reactions ?? []).forEach((r: any) => { const x = counts.get(r.reaction) ?? { n: 0, mine: false }; counts.set(r.reaction, { n: x.n + 1, mine: x.mine || r.user_id === myId }); });
           // a message that just arrived rises into place; older ones are simply there
           const pend = (m as any).pending as undefined | "sending" | "failed";
           const fresh = !pend && Date.now() - new Date(m.created_at).getTime() < 4000;

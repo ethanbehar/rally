@@ -101,7 +101,7 @@ function Gate() {
     }
     // someone who came in on a friend's link: credit the friend once
     if (me.data?.onboarded) AsyncStorage.getItem("rally.ref").then((code) => { if (code) { AsyncStorage.removeItem("rally.ref").catch(() => {}); api.claimReferral(code).catch(() => {}); } }).catch(() => {});
-    if (me.data && !me.data.onboarded && seg[1] !== "onboarding") router.replace("/onboarding");
+    if (me.data && !me.data.onboarded && (seg as string[])[1] !== "onboarding") router.replace("/onboarding");
     else if (me.data?.onboarded && inAuth) router.replace("/");
   }, [ready, session, me.data, seg]);
 

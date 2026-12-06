@@ -24,7 +24,7 @@ export const usePhotoOfWeek = () => useQuery({ queryKey: ["photoOfWeek"], queryF
 export const useFeed = () => useQuery({ queryKey: ["feed"], queryFn: api.feed, refetchInterval: 90_000 });
 // Opening something you were just looking at in a list shouldn't show a loading screen: the list already has
 // nearly everything the page needs. These start from what's in hand and bring it up to date quietly.
-const seed = <T,>(find: () => T | null | undefined) => ({ initialData: () => find() ?? undefined, initialDataUpdatedAt: 0 });
+const seed = <T,>(find: () => T | null | undefined) => ({ initialData: (() => find() ?? undefined) as unknown as undefined, initialDataUpdatedAt: 0 });
 const inFeed = (qc: ReturnType<typeof useQueryClient>) => (qc.getQueryData<api.FeedItem[]>(["feed"]) ?? []);
 export const useEvent = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["event", id], queryFn: () => api.event(id), ...seed(() => (inFeed(qc).find((i) => i.type === "event" && i.event.id === id) as Extract<api.FeedItem, { type: "event" }> | undefined)?.event) }); };
 export const useEventPeople = (id: string) => useQuery({ queryKey: ["event", id, "people"], queryFn: () => api.eventPeople(id) });

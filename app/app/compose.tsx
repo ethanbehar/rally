@@ -487,6 +487,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [tix, setTix] = useState(false);
   const [tixPrice, setTixPrice] = useState(5);
   const [tixLink, setTixLink] = useState("");
+  const [tixWays, setTixWays] = useState<string[] | null>(null);   // which of the club's ways this event takes (null: all of them)
   const [money, setMoney] = useState(false);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const [su, setSu] = useState(false);
@@ -539,7 +540,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...(spotFor(where.place) ?? {}),
         cover_path, ...(video_path ? { video_path } : {}), org_id: host, highlights: hl,
         signup_required: su, signup_mode: suMode, capacity: su ? suCap : spots, signups_close_at: su && closeOn ? closeAt.toISOString() : null,
-        ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
+        ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
         free_note: [perks.food || perks.drinks ? food.trim() || [perks.food ? "free food" : "", perks.drinks ? "free drinks" : ""].filter(Boolean).join(" & ") : "", perks.swag ? `free swag for the first ${swagN}` : ""].filter(Boolean).join(" · ") || null,
         perks: { ...perks, food_note: food.trim() || undefined, swag_first: perks.swag ? swagN : undefined, prizes: perks.raffle ? prizes.filter((p) => p.n.trim()) : undefined },
         cohost_org_ids: co, comments_on: comments === "on", visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
@@ -658,6 +659,22 @@ function EventForm({ frame, report, restore }: FormProps) {
                 </>
               ) : <Pressable accessibilityRole="button" onPress={() => setMoneyOpen(true)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: 10, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="dollar" size={13} color={c.ink} /><T size={13} weight="bold">set up money</T></Pressable>}
             </View>
+            {/* this event can take fewer ways than the club usually does: cash at the door only, say */}
+            {tix && moneyReady && ((hostOrg as any).pay_methods ?? []).length > 1 ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingLeft: 43, paddingRight: 12, paddingBottom: 8, marginTop: -4 }}>
+                <T size={12.5} weight="bold" color={c.muted2}>people pay by</T>
+                {(((hostOrg as any).pay_methods ?? []) as string[]).map((m) => {
+                  const cur = tixWays ?? ((hostOrg as any).pay_methods as string[]);
+                  const on = cur.includes(m);
+                  return (
+                    <Pressable key={m} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? cur.filter((x) => x !== m) : [...cur, m]; if (next.length) setTixWays(next); }}
+                      style={{ height: 30, paddingHorizontal: 10, borderRadius: 9, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
+                      <T size={12.5} weight="bold" color={on ? c.bg : c.muted2}>{m === "account" ? "student account" : m === "link" ? "school site" : m === "cash" ? "cash at the door" : "venmo"}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
             {tix && moneyReady ? <View style={{ paddingLeft: 16, paddingRight: 12, marginTop: -6 }}><IconInput icon="send" label="Ticket link" value={tixLink} onChangeText={setTixLink} placeholder="selling somewhere else? paste the link" maxLength={200} /></View> : null}
           </>
         ) : null}

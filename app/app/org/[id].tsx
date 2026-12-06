@@ -1,7 +1,7 @@
 import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/track";
 import { Linking, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
@@ -21,6 +21,7 @@ import { useColors } from "@/lib/theme";
 export default function OrgScreen() {
   const c = useColors();
   const toast = useToast();
+  const qc = useQueryClient();
   const { id: orgId } = useLocalSearchParams<{ id: string }>();
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
   const admin = useIsAdmin();
@@ -33,7 +34,8 @@ export default function OrgScreen() {
   const [bTitle, setBTitle] = useState("");
   const [bBody, setBBody] = useState("");
   const { id, report, join: joinParam } = useLocalSearchParams<{ id: string; report?: string; join?: string }>();
-  const [joinOpen, setJoinOpen] = useState(joinParam === "1");
+  const [joinOpen, setJoinOpen] = useState(false);
+  const cameToJoin = useRef(joinParam === "1");
   const [leaveAsk, setLeaveAsk] = useState(false);
   const q = useOrg(id);
   const known = useKnown(id);
@@ -44,6 +46,23 @@ export default function OrgScreen() {
   const status = useQuery({ queryKey: ["org", id, "myStatus"], queryFn: () => api.myOrgStatus(id) });
   const rush = useQuery({ queryKey: ["org", id, "myRush"], queryFn: () => api.myRush(id) });
   useEffect(() => { if (id) track("org_view", { org: id }); }, [id]);   // so officers can see who's been looking
+  const joinInfo = useQuery({ queryKey: ["orgJoinInfo", id], queryFn: () => api.orgJoinInfo(id), enabled: !!id });
+  // arrived from a "join" button somewhere else: carry on as if it was tapped here
+  useEffect(() => { if (cameToJoin.current && q.data && joinInfo.isFetched && me.data && status.isFetched) { cameToJoin.current = false; if (!q.data.members.some((m) => m.user?.id === me.data!.id)) startJoin(); } });
+  // nothing to read first (anyone can join, no dues, no question): one tap and you're in. otherwise the sheet says what joining means
+  const startJoin = async () => {
+    const o2 = q.data?.org; if (!o2) return;
+    const i = joinInfo.data;
+    const simple = o2.join_policy === "open" && joinInfo.isFetched && !(i?.dues ?? []).length && !i?.question;
+    if (!simple) { setJoinOpen(true); return; }
+    setBusy(true);
+    try {
+      await api.joinOrg(o2.id, null);
+      qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgFollow", o2.id] });
+      toast(i?.chat ? "you're in · the chat is in social" : "you're in");
+      q.refetch(); status.refetch();
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
   if (!q.data) return <SheetLoading {...known} square />;
   const { org: o, members, events } = q.data;
   const mine = members.find((m) => m.user?.id === me.data?.id);
@@ -53,10 +72,10 @@ export default function OrgScreen() {
   const pg = (((o as any).page ?? {}) as api.OrgPage);
 
   const join = async () => {
+    if (!mine) { startJoin(); return; }
     setBusy(true);
     try {
-      if (mine) { await api.leaveOrg(o.id); toast("you left " + o.name); }
-      else { setJoinOpen(true); return; }
+      await api.leaveOrg(o.id); toast("you left " + o.name);
       q.refetch(); status.refetch();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

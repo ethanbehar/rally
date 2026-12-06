@@ -75,7 +75,7 @@ export async function verifyCode(email: string, token: string) {
   return check(await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" }));
 }
 export async function signInPassword(email: string, password: string) {
-  return check(await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password }));
+  return check((await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })) as any);
 }
 export async function signOut() {
   await supabase.auth.signOut();
@@ -83,7 +83,7 @@ export async function signOut() {
 
 // ---------- profile ----------
 export async function me(): Promise<Profile> {
-  return check(await supabase.from("profiles").select("*").eq("id", await uid()).single());
+  return check(await supabase.from("profiles").select("*").eq("id", await uid()).single()) as Profile;
 }
 export async function profile(id: string) {
   return check(await supabase.from("profile_cards").select("*").eq("id", id).single());
@@ -122,7 +122,7 @@ export async function friends(): Promise<Pick<Profile, "id" | "full_name" | "ava
   if (!ids.length) return [];
   const sch = await keepTo();
   const q = supabase.from("profile_cards").select(card).in("id", ids);
-  return check(await (sch ? q.eq("school_id", sch) : q));
+  return (check(await (sch ? q.eq("school_id", sch) : q)) ?? []) as any;
 }
 export async function friendRequests() {
   const sch = await keepTo();
@@ -426,6 +426,9 @@ export const joinOrg = async (id: string, note?: string | null) => check(await s
 export type JoinInfo = { question: string | null; chat: boolean; dues: { title: string; amount_cents: number; due_at: string | null }[]; pay_methods?: PayMethod[]; acct_label?: string | null; updates: number };
 export const orgJoinInfo = async (id: string) => (check(await supabase.rpc("org_join_info", { o: id })) ?? null) as JoinInfo | null;
 export const setOrgJoining = async (id: string, pol: "open" | "request" | "invite", question?: string | null) => check(await supabase.rpc("set_org_joining", { o: id, pol, question: question?.trim() || null }));
+export const moneyOfficers = async (o: string) => (check(await supabase.rpc("money_officers", { o })) ?? []) as string[];
+export const setMoneyOfficers = async (o: string, ids: string[]) => check(await supabase.rpc("set_money_officers", { o, ids }));
+export const duesRemind = async (d: string) => (check(await supabase.rpc("dues_remind", { d })) ?? 0) as number;
 export const leaveOrg = async (id: string) => check(await supabase.rpc("leave_org", { o: id }));
 export type ListingMatch = { id: string; name: string; tagline: string | null; category: string; score: number };
 export const listingMatches = async (q: string) => (check(await supabase.rpc("listing_matches", { q })) ?? []) as ListingMatch[];
@@ -581,7 +584,7 @@ export async function mailProvider(email: string): Promise<"gmail" | "outlook" |
   } catch { return null; }
 }
 async function fn<T>(name: string, body: unknown): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  const { data, error } = await supabase.functions.invoke(name, { body: body as any });
   if (error) {
     const ctx = (error as any).context;
     const msg = ctx?.json ? (await ctx.json().catch(() => null))?.error : null;

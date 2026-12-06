@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Icon } from "@/components/Icon";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { Alert, Platform, Pressable, Share, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
@@ -46,6 +47,7 @@ export default function ManageOrg() {
   const [jq, setJq] = useState<string | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const charges = useQuery({ queryKey: ["orgCharges", id], queryFn: () => api.orgCharges(id), enabled: !!id });
+  const moneyOff = useQuery({ queryKey: ["moneyOfficers", id], queryFn: () => api.moneyOfficers(id), enabled: officer });
   const pay = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay, staleTime: 3600_000 });   // the join question being edited (null: as saved)
   const all = useOrgs();
   if (!q.data || !me.data) return <Screen title="manage"><Loading /></Screen>;
@@ -192,6 +194,28 @@ export default function ManageOrg() {
               <T size={13} weight="bold" color={c.muted2}>{(o.pay_methods ?? []).length ? "change" : "set up"}</T>
             </Row>
           </Card>
+          {/* who hears about it when a member says they've paid. nobody picked: every officer does */}
+          {members.filter((m) => m.role !== "member").length > 1 ? (
+            <Card style={{ gap: 8 }}>
+              <View style={{ gap: 2 }}>
+                <T size={15} weight="black">who gets money alerts</T>
+                <T size={13} color={c.muted2}>{(moneyOff.data ?? []).length ? "only the officers you pick hear when someone says they've paid" : "every officer does right now. pick your treasurer to keep it to them"}</T>
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {members.filter((m) => m.role !== "member").map((m) => {
+                  const on = (moneyOff.data ?? []).includes(m.user.id);
+                  return (
+                    <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? (moneyOff.data ?? []).filter((x) => x !== m.user.id) : [...(moneyOff.data ?? []), m.user.id]; run(() => api.setMoneyOfficers(id, next)).then(() => moneyOff.refetch()); }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: 10, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                      <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={24} />
+                      <T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.user.full_name.split(" ")[0]}</T>
+                      {on ? <Icon name="check" size={12} color={c.bg} stroke={2.8} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Card>
+          ) : null}
           {/* people who say they've paid, or will in person: confirm as the money comes in */}
           {waitingPay.length ? (
             <Card style={{ gap: 10 }}>
@@ -227,7 +251,10 @@ export default function ManageOrg() {
             return (
               <Card key={d.id} onPress={() => setOpenDues(openDues === d.id ? null : d.id)}>
                 <Row><T size={15} weight="black" asis style={{ flex: 1 }}>{d.title}</T><T size={15} weight="black" color={c.money}>${(d.amount_cents / 100).toFixed(2)}</T></Row>
-                <T size={12.5} color={c.muted2}>{paid.size} of {members.length} paid{d.due_at ? ` · due ${new Date(d.due_at).toLocaleDateString("en", { month: "short", day: "numeric" })}` : ""}</T>
+                <Row>
+                  <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{paid.size} of {members.length} paid{d.due_at ? ` · due ${new Date(d.due_at).toLocaleDateString("en", { month: "short", day: "numeric" })}` : ""}</T>
+                  {paid.size < members.length ? <Button small kind="soft" icon="bell" label="remind" onPress={async () => { try { const n = await api.duesRemind(d.id); toast(n ? `reminded ${n} ${n === 1 ? "person" : "people"} who still owe` : "everyone has paid or is paying"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
+                </Row>
                 {openDues === d.id ? members.map((m) => (
                   <Row key={m.user.id}>
                     <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={30} />

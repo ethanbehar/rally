@@ -59,6 +59,14 @@ export default function Onboarding() {
       let n = step + 1;
       if (n === 1 && !sugg.data?.length) n = 2;
       if (n === 2 && !orgs.data?.length) n = 3;
+      // that's sign-up done. location is asked the first time you turn it on from the map, and notifications the
+      // first time you save an event or claim a task: at the moment each is useful, not three pop-ups in a row
+      if (n >= 3) {
+        await api.updateMe({ onboarded: true });
+        await qc.invalidateQueries({ queryKey: ["me"] });
+        router.replace("/");
+        return;
+      }
       setStep(n);
     } catch (e) {
       toast(friendlyError(e));

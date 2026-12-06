@@ -807,7 +807,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const c = useColors();
   const [msg, setMsg] = useState("");
   const op = useRef(new Animated.Value(0)).current;
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const show = useCallback((m: string) => {
     setMsg(m);
     clearTimeout(timer.current);
