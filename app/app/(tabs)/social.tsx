@@ -1,3 +1,5 @@
+import ChatPage from "../chat/[id]";
+import { PeekCtx } from "@/lib/peek";
 import { taskPay } from "@/lib/taskFlow";
 import { useSwiping } from "@/components/gestures";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -308,8 +310,9 @@ export default function Social() {
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
-        // what the swipe opens, sketched so it can follow the finger in: the chat's header and its message box
+        // what the swipe opens follows the finger in: the chat itself, drawn for real, so letting go changes nothing
         const d = here(); if (!d) return null;
+        if (d !== "board") return <PeekCtx.Provider value={{ params: { id: d, via: "swipe" } }}><ChatPage /></PeekCtx.Provider>;
         const t = d === "board" ? null : all.find((x) => x.id === d);
         const org = space && !isSpaceKey(space) ? spaceOrg : null;
         const isDm = !!t && !t.org_id && !t.home_id && t.kind === "dm";

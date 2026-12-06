@@ -1,3 +1,4 @@
+import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { Image } from "expo-image";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,10 @@ export default function Chat() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id, open, post: forumPost, new: forumNew, via } = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string; via?: string }>();
+  // drawn inside the social tab's swipe preview, it takes its chat from there and skips its own frame and slide-in
+  const peek = usePeek();
+  const routeParams = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string; via?: string }>();
+  const { id, open, post: forumPost, new: forumNew, via } = (peek?.params ?? routeParams) as typeof routeParams;
   const th = useThread(id);
   const me = useMe();
   const friends = useFriends();
@@ -35,13 +39,13 @@ export default function Chat() {
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const chats = (all.data ?? []).filter((x) => x.kind !== "task" && !x.org_id);
   const here = chats.findIndex((x) => x.id === id);
-  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, undefined, true);
+  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, { next: true }, true);
   const locs = useFriendLocations();
   const aboutId = (th.data as any)?.about_task as string | null | undefined;
   const about = useQuery({ queryKey: ["task", aboutId], queryFn: () => api.task(aboutId!), enabled: !!aboutId });
   // the chat slides in from the right when it opens (it used to just appear). swiped in, your finger already
   // brought it across, so it's simply there
-  useEffect(() => { if (via === "swipe") return; const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (via === "swipe" || peek || justSwipedOpen()) return; const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
   const [chan, setChan] = useState(false);
   const [pinsTick, setPinsTick] = useState(0);
@@ -99,11 +103,12 @@ export default function Chat() {
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
   const tile = { flex: 1, height: 64, borderRadius: 14, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 5 } as const;
+  const Frame = peek ? PeekFrame : Overlay;
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
   };
   return (
-    <Overlay onClose={() => (router.canGoBack() ? router.back() : router.replace("/social"))}>
+    <Frame onClose={() => (router.canGoBack() ? router.back() : router.replace("/social"))}>
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
       <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
@@ -237,6 +242,11 @@ export default function Chat() {
           </Pressable>
         )) : <T size={14} color={c.muted2}>all your friends are already here</T>}
       </Sheet>
-    </Overlay>
+    </Frame>
   );
+}
+
+// in a swipe preview: just the page, not touchable, no pop-over layer
+function PeekFrame({ children }: { children: React.ReactNode; onClose?: () => void }) {
+  return <View pointerEvents="none" style={{ flex: 1 }}>{children}</View>;
 }

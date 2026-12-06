@@ -18,6 +18,7 @@ import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
 import { Overlay } from "./Overlay";
+import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { ToastLayer } from "./ToastLayer";
 import Svg, { Path } from "react-native-svg";
 const web = Platform.OS === "web";
@@ -88,6 +89,11 @@ export function useUnsaved(dirty: boolean) {
   useEffect(() => { unsaved.dirty = dirty; return () => { unsaved.dirty = false; }; }, [dirty]);
 }
 export function SideFrame({ children, canClose = true }: { children: ReactNode; canClose?: boolean }) {
+  const peek = usePeek();
+  if (peek) return <View style={{ flex: 1, backgroundColor: useColors().bg }}>{children}</View>;   // drawn inside a swipe preview
+  return <SideFrameReal canClose={canClose}>{children}</SideFrameReal>;
+}
+function SideFrameReal({ children, canClose = true }: { children: ReactNode; canClose?: boolean }) {
   const c = useColors();
   const [asking, setAsking] = useState(false);
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -98,7 +104,7 @@ export function SideFrame({ children, canClose = true }: { children: ReactNode; 
   };
   const ctx = useRef({ close }); ctx.current.close = close;
   useEffect(() => {
-    if (Platform.OS !== "web") return;
+    if (Platform.OS !== "web" || justSwipedOpen()) return;   // swiped in: your finger already brought it across
     side.x.setValue(Dimensions.get("window").width);
     Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,6 +245,14 @@ function PushIn({ children }: { children: ReactNode }) {
 export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab, follow, peek, page, onX }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean; follow?: boolean; peek?: ReactNode; /** a page inside this tab (a campus category): changing it slides the new one in, and swipes change it in place */ page?: string; /** hands over how far the inner page is dragged, so the tab can move just that page (and keep its home underneath) */ onX?: (x: Animated.Value) => void }) {
   // swipe sideways to the page next door; at either end the page gives a little and springs back
   const sw = useSideSwipe(next, prev, swipeOff, { next: nextTab, prev: prevTab }, follow, !!peek, page !== undefined);
+  // the preview is only drawn while it's being pulled in (it can be a whole page)
+  const [peeking, setPeeking] = useState(false);
+  useEffect(() => {
+    if (!peek) return;
+    const W = Dimensions.get("window").width;
+    const id = sw.ghost.addListener(({ value }) => { const on = value < W - 0.5; setPeeking((p) => (p === on ? p : on)); });
+    return () => sw.ghost.removeListener(id);
+  }, [!!peek]);   // eslint-disable-line react-hooks/exhaustive-deps
   // tapped into a page (not swiped): it slides in from the right like a side page; back home, home comes in from the left
   useEffect(() => { onX?.(sw.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const lastPage = useRef(page);
@@ -258,7 +272,7 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
       {children}
       {/* the page a swipe left opens (a chat), coming in from the right edge under your finger */}
       {/* out of sight (and see-through) until a swipe pulls it in, so switching tabs never slides it across the screen */}
-      {peek ? (
+      {peek && peeking ? (
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "100%", zIndex: 50, transform: [{ translateX: sw.ghost }], opacity: sw.ghost.interpolate({ inputRange: [Dimensions.get("window").width - 2, Dimensions.get("window").width - 1], outputRange: [1, 0], extrapolate: "clamp" }), shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } }}>{peek}</Animated.View>
       ) : null}
     </Animated.View>

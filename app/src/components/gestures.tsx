@@ -1,4 +1,5 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
+import { markSwipeOpen } from "@/lib/peek";
 import { pagerBegin, pagerEnd, pagerMove } from "@/lib/nav";
 import { GooseRun } from "./GooseRun";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -282,7 +283,7 @@ export function DragNumber({ value, step, min, max, onChange, children }: { valu
  */
 export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
   const y = useRef(new Animated.Value(0)).current;
-  const at = useRef({ scroll: 0, start: null as number | null, d: 0 });
+  const at = useRef({ scroll: 0, start: null as number | null, d: 0, x0: 0 });
   const [down, setDown] = useState(false);
   const isDown = useRef(false);
   const cb = useRef({ onDown, onUp }); cb.current = { onDown, onUp };
@@ -295,10 +296,13 @@ export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
   };
   const touch = {
     // whichever list the finger is on (the chats or the rail) has to be at its own top for the pull to be the card's
-    onTouchStart: (e: GestureResponderEvent) => { const top = web ? touch0.top : at.current.scroll; at.current.scroll = top; at.current.start = !isDown.current && top <= 0 ? pageY(e) : null; at.current.d = 0; if (at.current.start != null) downGuard = () => !isDown.current; },
+    onTouchStart: (e: GestureResponderEvent) => { const top = web ? touch0.top : at.current.scroll; at.current.scroll = top; at.current.start = !isDown.current && top <= 0 ? pageY(e) : null; at.current.d = 0; at.current.x0 = (e.nativeEvent as any).touches?.[0]?.pageX ?? (e.nativeEvent as any).pageX ?? 0; if (at.current.start != null) downGuard = () => !isDown.current; },
     onTouchMove: (e: GestureResponderEvent) => {
       const s = at.current;
       if (s.start == null) return;
+      // a sideways swipe (to the next page) owns the touch: the card doesn't also move up and down under it
+      const dx = (((e.nativeEvent as any).touches?.[0]?.pageX ?? (e.nativeEvent as any).pageX ?? s.x0) as number) - s.x0;
+      if (swipingNow || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(pageY(e) - s.start))) { s.start = null; y.setValue(0); return; }
       s.d = pageY(e) - s.start;
       if (s.d > 0) y.setValue(Math.min(max, s.d)); else if (s.d < -6) { s.start = null; y.setValue(0); }   // going up instead: it's a scroll, let it be
     },
@@ -481,6 +485,9 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         // only toward the side the swipe started for; pulling back past the start gives a little and no more
         const toward = dx < 0 ? !!fn.current.tabs?.next : !!fn.current.tabs?.prev;
         pagerMove(toward ? dx : 0);   // never the other way: that would show bare page behind
+        // a page on top of the tabs (a chat) travels with them: it and the tab under it slide off together while
+        // the next tab comes in, instead of the chat sliding away to show the tab it was opened from
+        if (fn.current.follow) x.setValue(toward ? dx : 0);
         return;
       }
       if (fn.current.peek && fn.current.next) { const W = Dimensions.get("window").width; ghost.setValue(dx < 0 ? Math.max(0, W + dx) : W); if (dx < 0) return; }
@@ -495,6 +502,10 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         const far = Math.abs(c.dx) > W * 0.3 || (Math.abs(c.v) > 0.45 && Math.abs(c.dx) > 30 && Math.sign(c.v) === Math.sign(c.dx));
         const go = far ? (c.dx < 0 ? (fn.current.tabs?.next ? fn.current.next : null) : (fn.current.tabs?.prev ? fn.current.prev : null)) : null;
         if (go) pagerEnd(c.dx < 0 ? 1 : -1, go); else pagerEnd(0);
+        if (fn.current.follow) {
+          if (go) Animated.timing(x, { toValue: c.dx < 0 ? -W : W, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => setTimeout(() => x.setValue(0), 900));
+          else back();
+        }
         return;
       }
       const go = c.dx < -64 || (c.v < -0.45 && c.dx < -24) ? fn.current.next : c.dx > 64 || (c.v > 0.45 && c.dx > 24) ? fn.current.prev : null;
@@ -504,7 +515,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         if (!open) { Animated.timing(ghost, { toValue: W, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); return; }
         const n = fn.current.next;
         Animated.timing(ghost, { toValue: 0, duration: 170, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
-          n();
+          markSwipeOpen(); n();
           // the real page is up on top of the preview by now: put the preview back out of sight
           setTimeout(() => ghost.setValue(W), 450);
         });

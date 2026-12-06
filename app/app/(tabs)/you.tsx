@@ -1,3 +1,5 @@
+import SettingsPage from "../settings";
+import { PeekCtx } from "@/lib/peek";
 import { IgChip } from "@/components/Instagram";
 import { Scanner } from "@/components/Scanner";
 import { LinearGradient } from "expo-linear-gradient";
@@ -169,7 +171,9 @@ export default function You() {
   const openProfile = () => router.push(`/u/${p.id}`);
 
   return (
-    <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={() => router.push("/settings")}>
+    <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={() => router.push("/settings")}
+      // settings follows your finger in from the right edge, the real page, like a chat does in social
+      peek={<PeekCtx.Provider value={{}}><SettingsPage /></PeekCtx.Provider>}>
     {/* you are the title of this page: your photo and name sit where "rally" does on home, over your banner. the
         row has no bar of its own: it is drawn twice (cream over the banner, ink once the page has scrolled under it and
         a soft backdrop has faded in) and cross-faded. only the cream one takes touches. */}
