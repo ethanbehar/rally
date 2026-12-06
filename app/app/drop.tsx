@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
+import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
+import { useMe } from "@/hooks/data";
 import { Avatar, Loading, Screen, T, useToast } from "@/components/ui";
 import { useDailyDrop } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -20,10 +22,33 @@ export default function Drop() {
   const post = async (body: string) => { try { await api.answerDrop(body); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
   const d = drop.data;
   const [past, setPast] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const me = useMe();
+  const pair = useQuery({ queryKey: ["potwPair"], queryFn: api.potwPair, enabled: d?.kind === "vote" });
+  const st = d?.potw?.status ?? null;
   const friendsToday = ((d?.friends ?? []).filter((f) => f.user)) as DropFriend[];
   return (
     <Screen title="daily drop">
-      {!d ? <Loading /> : (
+      {d && (d.kind === "photo" || d.kind === "vote") ? (
+        <View style={{ padding: 18, borderRadius: 18, backgroundColor: c.butter, gap: 12 }}>
+          <T size={13} weight="display" color={c.butterInk}>photo of the week</T>
+          <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
+          {d.kind === "vote" ? (
+            <>
+              {d.theme ? <T size={13.5} color={c.butterInk} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
+              {(pair.data ?? []).length === 2 ? <PotwPair pair={pair.data as any} onDone={() => { pair.refetch(); drop.refetch(); }} height={170} />
+                : <T size={13.5} weight="bold" color={c.butterInk}>{(st?.my_votes ?? 0) > 0 ? "that's all your picks · the winner goes up monday" : "not enough photos to vote on yet"}</T>}
+            </>
+          ) : (
+            <>
+              <T size={13.5} color={c.butterInk}>one from your camera roll. send it by friday night, everyone votes this weekend, and the winner is the home banner next week.</T>
+              <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: 14, backgroundColor: st?.entered ? c.card : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+                <Icon name="camera" size={17} color={st?.entered ? c.ink : c.bg} /><T size={15} weight="bold" color={st?.entered ? c.ink : c.bg}>{st?.entered ? "swap your photo" : "pick a photo"}</T>
+              </Pressable>
+            </>
+          )}
+        </View>
+      ) : !d ? <Loading /> : (
         <View style={{ padding: 18, borderRadius: 18, backgroundColor: c.butter, gap: 12 }}>
           <T size={13} weight="display" color={c.butterInk}>today</T>
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
@@ -97,9 +122,11 @@ export default function Drop() {
       {/* today first: what your friends said (blurred until you answer) */}
       {d ? (
         <View style={{ gap: 6 }}>
-          <T size={13} weight="bold" color={c.muted2} asis>{friendsToday.length ? `${answeredLine(friendsToday)}${d.mine ? "" : " · answer to read theirs"}` : "your friends today"}</T>
-          {d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : undefined} />}
-          {d.mine && friendsToday.length ? (
+          {d.kind === "vote" ? null : <T size={13} weight="bold" color={c.muted2} asis>{friendsToday.length ? `${d.kind === "photo" ? answeredLine(friendsToday).replace("answered", "sent one") : answeredLine(friendsToday)}${(d.kind === "photo" ? st?.entered : d.mine) ? "" : d.kind === "photo" ? " · send yours to see theirs" : " · answer to read theirs"}` : "your friends today"}</T>}
+          {d.kind === "photo" ? <DropNotesRow friends={friendsToday} photo hidden={!st?.entered} mine={st?.mine && me.data ? { user_id: me.data.id, body: st.mine, user: { id: me.data.id, full_name: me.data.full_name, avatar_path: me.data.avatar_path ?? null } } : null} empty="no friends have sent one yet" />
+            : d.kind === "vote" ? null
+            : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : undefined} />}
+          {d.kind === "text" || d.kind === "pick" || d.kind === "scale" ? d.mine && friendsToday.length ? (
             <View style={{ gap: 14, marginTop: 6 }}>
               {friendsToday.map((f, i) => (
                 <Pressable key={f.user_id} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
@@ -108,7 +135,7 @@ export default function Drop() {
                 </Pressable>
               ))}
             </View>
-          ) : null}
+          ) : null : null}
         </View>
       ) : null}
       {/* the days before, folded away */}
@@ -120,9 +147,10 @@ export default function Drop() {
         <View key={w.day} style={{ padding: 12, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 3 }}>
           <T size={11.5} weight="bold" color={c.faint}>{new Date(w.date).toLocaleDateString("en", { weekday: "long" }).toLowerCase()}{w.others ? ` · ${w.others} friend${w.others > 1 ? "s" : ""} answered` : ""}</T>
           <T size={15} weight="bold" asis>{w.prompt}</T>
-          <T size={14} color={w.mine ? c.ink : c.muted2} asis>{w.mine ?? "you skipped this one"}</T>
+          <T size={14} color={w.mine ? c.ink : c.muted2} asis>{w.mine ?? (/photo of the week/.test(w.prompt) ? "photo day" : "you skipped this one")}</T>
         </View>
       )) : null}
+      <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={d?.theme ?? st?.theme} onSent={() => drop.refetch()} />
     </Screen>
   );
 }

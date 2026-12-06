@@ -975,14 +975,19 @@ export async function dailyDrop() {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
   // the day's question comes from the list rally's team keeps (the built-in list if that can't be reached)
   const pr = await supabase.rpc("drop_today", { d: day });
-  const t = (pr.data ?? null) as { prompt: string; kind: "text" | "scale" | "pick"; options: string[] | null; tally: Record<string, number> | null } | null;
+  const t = (pr.data ?? null) as { prompt: string; kind: "text" | "scale" | "pick" | "photo" | "vote"; options: string[] | null; tally: Record<string, number> | null; theme?: string | null } | null;
   const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
   const prompt = t?.prompt || DROP_PROMPTS[dayOfYear % DROP_PROMPTS.length];
-  const kind = t?.kind ?? "text", options = t?.options ?? null, tally = t?.tally ?? null;
+  const kind = t?.kind ?? "text", options = t?.options ?? null, tally = t?.tally ?? null, theme = t?.theme ?? null;
+  // photo of the week days: the "answers" are this week's photos, friends' first
+  const photo = kind === "photo" || kind === "vote" || !!theme ? await Promise.all([potwStatus(), supabase.rpc("potw_friend_entries")]) : null;
+  const potw = photo ? { status: photo[0], friends: ((photo[1].data ?? []) as { user_id: string; full_name: string; avatar_path: string | null; image_path: string }[]).filter((f) => f.user_id !== me_)
+    .map((f) => ({ user_id: f.user_id, body: f.image_path, user: { id: f.user_id, full_name: f.full_name, avatar_path: f.avatar_path } })) } : null;
+  if (kind === "photo" || kind === "vote") return { prompt, kind, options, tally, theme, potw, mine: potw?.status?.mine ?? null, friends: potw?.friends ?? [] };
   const r = await supabase.from("drop_answers").select(`user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
   if (r.error) return null;
   const rows = r.data as any[] as { user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
-  return { prompt, kind, options, tally, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
+  return { prompt, kind, options, tally, theme, potw, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
 }
 export type DropPrompt = { id: string; body: string; kind: "text" | "scale" | "pick"; options: string[] | null; last: string | null; times: number; answers: number | null };
 type Kind = { k: string; n: number; going?: number; claimed_pct?: number; avg_pay?: number };
@@ -1006,7 +1011,7 @@ export const saveDropPrompt = async (id: string | null, body: string, kind: "tex
 export const deleteDropPrompt = async (id: string) => check(await supabase.rpc("drop_prompt_delete", { i: id }));
 export async function answerDrop(body: string) { check(await supabase.from("drop_answers").insert({ body })); }
 // the weekly photo contest: send one in, vote between pairs fri–sun, the winner is next week's banner
-export type PotwStatus = { voting: boolean; entered: boolean; entries: number; my_votes: number };
+export type PotwStatus = { open?: boolean; voting: boolean; entered: boolean; entries: number; my_votes: number; theme?: string | null; mine?: string | null };
 export const potwStatus = async () => ((await supabase.rpc("potw_status")).data ?? null) as PotwStatus | null;
 export async function potwPair() { const r = await supabase.rpc("potw_pair"); return r.error ? [] : ((r.data ?? []) as { id: string; image_path: string }[]); }
 export const potwPick = async (winner: string, loser: string) => check(await supabase.rpc("potw_pick", { w: winner, l: loser }));

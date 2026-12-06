@@ -93,13 +93,10 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
     try {
       const final = Platform.OS === "web" && rect.current ? await cropOnWeb(uri, rect.current) : uri;
       const pid = await api.submitPhoto(await uploadImage("media", final, "potw"), "");
-      toast(st.data?.voting ? "you're in for next week's vote" : "you're in · voting opens friday");
+      toast("you're in · voting opens saturday");
       st.refetch(); onClose(); onSent?.(pid);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  // where the week is: sending in (mon–thu), voting (fri–sun)
-  const day = new Date().getDay();
-  const stage = st.data?.voting || day === 5 || day === 6 || day === 0 ? 1 : 0;
   const BH = Math.round(W * RATIO);
   return (
     <Sheet open={open} onClose={onClose}>
@@ -110,7 +107,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
           {!uri ? (
             <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: st.data?.entered ? c.blueTint : c.soft }}>
               {st.data?.entered ? <Icon name="check" size={11} color={c.blueInk} stroke={2.8} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.rose }} />}
-              <T size={12} weight="bold" color={st.data?.entered ? c.blueInk : c.ink}>{st.data?.entered ? "you're in" : stage ? "voting now" : "open till thursday"}</T>
+              <T size={12} weight="bold" color={st.data?.entered ? c.blueInk : c.ink}>{st.data?.entered ? "you're in" : st.data?.voting ? "voting now" : "open till friday night"}</T>
             </View>
           ) : null}
         </Row>
@@ -124,7 +121,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
         </>
       ) : (
         <>
-          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>send yours by thursday. everyone votes friday to sunday, and the winner is everyone's home banner all next week.</T>
+          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>one from your camera roll is perfect. send it by friday night, everyone votes over the weekend, and the winner is everyone's home banner all next week.</T>
           {/* the drop spot is the banner's own shape, so you can picture it up there */}
           <Pressable accessibilityLabel="Add a photo" onPress={pick} style={({ pressed }) => ({ height: Math.min(BH, 210), borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 10, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <LinearGradient colors={[c.pinkTint, c.blueTint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
@@ -132,7 +129,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: "#28140a", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}><Icon name="camera" size={22} color={c.ink} /></View>
             <View style={{ alignItems: "center", gap: 1 }}>
               <T size={15} weight="black">{st.data?.entered ? "swap in a different photo" : "add your photo"}</T>
-              <T size={12.5} color={c.muted2}>{theme ? "anything that fits the theme, taken this week" : "anything on campus, taken this week"}</T>
+              <T size={12.5} color={c.muted2}>{theme ? "anything from this semester that fits the theme" : "anything from this semester"}</T>
             </View>
           </Pressable>
           <T size={12} color={c.muted2}>one photo each · a new one replaces yours · make sure everyone in it is cool with it</T>
@@ -140,12 +137,39 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
       )}
       <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: uri ? "transparent" : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
         {uri ? <LinearGradient colors={[c.pink, c.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
-        <T size={15} weight="bold" color={uri ? c.ink : c.faint}>{busy ? "sending…" : st.data?.voting ? "send it in for next week" : "send it in"}</T>
+        <T size={15} weight="bold" color={uri ? c.ink : c.faint}>{busy ? "sending…" : st.data?.entered ? "swap it in" : "send it in"}</T>
       </Pressable>
     </Sheet>
   );
 }
 
+
+/** Two entries side by side inside the daily drop: tap the one you'd put on the banner. */
+export function PotwPair({ pair, onDone, height = 150 }: { pair: { id: string; image_path: string }[]; onDone: () => void; height?: number }) {
+  const c = useColors();
+  const toast = useToast();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [a, b] = pair;
+  useEffect(() => { setPicked(null); }, [a?.id, b?.id]);
+  if (!a || !b) return null;
+  const choose = async (w: string, l: string) => {
+    if (picked) return;
+    setPicked(w);
+    try { await api.potwPick(w, l); } catch (e) { toast(friendlyError(e)); }
+    setTimeout(onDone, 650);
+  };
+  const flag = async (id: string) => { try { await api.potwFlag(id); toast("thanks · we'll take a look"); onDone(); } catch (e) { toast(friendlyError(e)); } };
+  const tile = (me: { id: string; image_path: string }, other: { id: string; image_path: string }, tilt: number) => (
+    <Pressable accessibilityLabel="Pick this photo" onPress={() => choose(me.id, other.id)} onLongPress={() => flag(me.id)}
+      style={({ pressed }) => ({ flex: 1, padding: 5, paddingBottom: 14, borderRadius: 4, backgroundColor: "#fffdf6", opacity: picked && picked !== me.id ? 0.35 : 1, transform: [{ rotate: `${tilt}deg` }, { scale: pressed || picked === me.id ? 0.97 : 1 }], shadowColor: "#3a2a20", shadowOpacity: 0.14, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 2 })}>
+      <View style={{ height, borderRadius: 2, overflow: "hidden", backgroundColor: c.soft }}>
+        <Image source={{ uri: publicUrl("media", me.image_path)! }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+        {picked === me.id ? <View style={{ position: "absolute", right: 8, top: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={14} color="#fffdf6" stroke={2.8} /></View> : null}
+      </View>
+    </Pressable>
+  );
+  return <Row gap={12} style={{ paddingVertical: 4 }}>{tile(a, b, -1.6)}{tile(b, a, 1.4)}</Row>;
+}
 
 /** Friday to Sunday, in the feed: two entries side by side, tap the one that should be next week's banner. A few
  *  pairs each and you're done; nobody has to scroll through every entry. */

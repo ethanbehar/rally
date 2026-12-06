@@ -14,7 +14,7 @@ import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { OrgBanner } from "@/components/OrgBanner";
 import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PhotoWeekSheet, PotwVoteCard } from "@/components/PhotoWeekSheet";
+import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally } from "@/components/FeedCards";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
@@ -56,6 +56,7 @@ export default function Home() {
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [voteOpen, setVoteOpen] = useState(false);
   const [gradDone, setGradDone] = useState(false);
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
@@ -154,20 +155,62 @@ export default function Home() {
     const d = drop.data!;
     const who = d.friends.filter((f) => f.user) as DropFriend[];
     const me_ = me.data;
+    const st = d.potw?.status ?? null;
+    const photoDay = d.kind === "photo", voteDay = d.kind === "vote";
+    const answered = photoDay ? !!st?.entered : !!d.mine;
     const mineNote: DropFriend | null = d.mine && me_ ? { user_id: me_.id, body: d.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null;
+    const pairs = (pair.data ?? []) as { id: string; image_path: string }[];
+    const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
+      : <T size={13} weight="bold" color={c.butterInk}>{(st?.my_votes ?? 0) > 0 ? "that's all your picks · the winner goes up monday" : "not enough photos to vote on yet"}</T>;
+    // friday and sunday: the day's question, plus a line about photo of the week
+    const potwLine = !photoDay && !voteDay && d.theme && st ? (
+      st.open && !st.entered ? (
+        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 12, backgroundColor: pressed ? c.press : c.card })}>
+          <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
+          <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · closes tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
+          <Icon name="chevron" size={12} color={c.muted2} />
+        </Pressable>
+      ) : st.voting && pairs.length === 2 ? (
+        <View style={{ gap: 8, padding: 10, borderRadius: 12, backgroundColor: c.card }}>
+          <Pressable onPress={() => setVoteOpen(!voteOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · voting till tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
+            <T size={13} weight="black" color={c.butterInk}>{voteOpen ? "close" : "vote"}</T>
+          </Pressable>
+          {voteOpen ? votePicker : null}
+        </View>
+      ) : null
+    ) : null;
     return (
       // a sticky note taped to the feed, the goose peeking over the top
       <View style={{ marginTop: 14 }}>
         <View style={{ borderRadius: 18, backgroundColor: c.butter, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={6}>
-              <T size={13} weight="display" color={c.butterInk}>daily drop</T>
-              <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.6 }}>new one in {hoursLeft}h</T>
+              <T size={13} weight="display" color={c.butterInk}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T>
+              <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.6 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
+            {photoDay ? <T size={13} color={c.butterInk}>one from your camera roll. everyone votes this weekend, and the winner is the home banner next week.</T> : null}
+            {voteDay && d.theme ? <T size={13} color={c.butterInk} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
           </Pressable>
-          <DropNotesRow friends={who} hidden={!d.mine} mine={mineNote} />
-          {d.mine ? (
+          {voteDay ? votePicker : (
+            <DropNotesRow friends={who} photo={photoDay} hidden={!answered}
+              mine={photoDay ? (st?.mine && me_ ? { user_id: me_.id, body: st.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null) : mineNote}
+              empty={photoDay ? "no friends have sent one yet" : undefined} />
+          )}
+          {voteDay ? null : photoDay ? (
+            answered ? (
+              <Row gap={10}><T size={13} weight="bold" color={c.butterInk} asis style={{ flex: 1 }}>{who.length ? `${answeredLine(who).replace("answered", "sent one")}` : "you're in · voting opens saturday"}</T><Pressable onPress={() => setPhotoOpen(true)} hitSlop={6}><T size={13} weight="black" color={c.butterInk}>swap it</T></Pressable></Row>
+            ) : (
+              <>
+                {who.length ? <T size={13} weight="bold" color={c.butterInk} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
+                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: 14, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+                  <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
+                </Pressable>
+              </>
+            )
+          ) : d.mine ? (
             <Pressable onPress={() => router.push("/drop")} hitSlop={6}><T size={13} weight="bold" color={c.butterInk} asis>{who.length ? `${answeredLine(who)} · see all ›` : "see the campus answers ›"}</T></Pressable>
           ) : (
             <>
@@ -187,6 +230,7 @@ export default function Home() {
               )}
             </>
           )}
+          {potwLine}
         </View>
         {/* tape, and the goose looking over the edge */}
         <View pointerEvents="none" style={{ position: "absolute", top: -7, left: "50%", marginLeft: -38, width: 76, height: 20, borderRadius: 2, backgroundColor: "rgba(255,213,216,0.75)", transform: [{ rotate: "-3deg" }] }} />
@@ -278,7 +322,7 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "potw" } | { type: "rate" } | { type: "clubsQuiet" };
+  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
@@ -290,7 +334,6 @@ export default function Home() {
   if (sort === "you" && rateCard) rows.unshift({ type: "rate" });
   if (sort === "you" && todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
-  if (sort === "you" && pair.data?.length === 2) rows.unshift({ type: "potw" });
   if (sort === "you" && me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
@@ -402,7 +445,6 @@ export default function Home() {
               the switch beside it, so the two don't compete */}
           {town ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.ink, grad: null, ring: null as string | null, wave: true, go: () => router.push("/swap") },
-            { k: "photo" as const, label: "Submit a photo of the week", icon: "camera" as const, bg: c.soft, ink: c.muted2, grad: null, ring: null as string | null, wave: false, go: () => setPhotoOpen(true) },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               {b.wave ? (
@@ -486,7 +528,6 @@ export default function Home() {
                 <View style={{ height: 1, backgroundColor: c.div }} />
               </View>
             ) : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
-             item.type === "potw" ? <PotwVoteCard pair={pair.data as { id: string; image_path: string }[]} onDone={() => pair.refetch()} /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "caught" ? (
                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 6 }}>
@@ -514,7 +555,7 @@ export default function Home() {
       />
       </Animated.View>
       {titleBar}
-      <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={(school.data as any)?.potw_theme} />
+      <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data as any)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           {/* quiet: a small cream chip just under the title bar, not a dark button over the feed */}

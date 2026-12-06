@@ -1,14 +1,16 @@
 // The daily drop's look: friends' answers as little sticky notes, a bit crooked, like ones stuck on a dorm door.
 // Until you answer, the notes show who wrote them and keep the words blurred.
 import { router } from "expo-router";
+import { Image } from "expo-image";
 import { Platform, Pressable, ScrollView, View } from "react-native";
+import { publicUrl } from "@/lib/supabase";
 import { Avatar, T } from "./ui";
 import { useColors } from "@/lib/theme";
 
 export type DropFriend = { user_id: string; body: string; user: { id: string; full_name: string; avatar_path: string | null } };
 const TILT = [-2.2, 1.6, -1.1, 2.3, -1.7, 1.1];
 
-export function DropNote({ f, i, hidden, mine, width = 148 }: { f: DropFriend; i: number; hidden?: boolean; mine?: boolean; width?: number | "auto" }) {
+export function DropNote({ f, i, hidden, mine, width = 148, photo }: { f: DropFriend; i: number; hidden?: boolean; mine?: boolean; width?: number | "auto"; /** the body is a photo (photo of the week) */ photo?: boolean }) {
   const c = useColors();
   const bg = mine ? c.card : [c.pinkLight, c.blue, c.sage, c.lav, c.tan][i % 5];
   return (
@@ -20,20 +22,26 @@ export function DropNote({ f, i, hidden, mine, width = 148 }: { f: DropFriend; i
         <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} />
         <T size={12.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{mine ? "you" : f.user.full_name.split(" ")[0]}</T>
       </View>
-      <View style={hidden ? (Platform.OS === "web" ? ({ filter: "blur(5px)", userSelect: "none" } as object) : { opacity: 0.12 }) : undefined}>
-        <T size={14} asis lines={hidden ? 2 : 4} style={{ lineHeight: 18 }}>{f.body}</T>
-      </View>
+      {photo ? (
+        <View style={{ height: 96, borderRadius: 3, overflow: "hidden", backgroundColor: c.soft }}>
+          <Image source={{ uri: publicUrl("media", f.body)! }} style={[{ width: "100%", height: "100%" }, hidden ? (Platform.OS === "web" ? ({ filter: "blur(9px)" } as object) : null) : null]} contentFit="cover" blurRadius={hidden && Platform.OS !== "web" ? 24 : 0} />
+        </View>
+      ) : (
+        <View style={hidden ? (Platform.OS === "web" ? ({ filter: "blur(5px)", userSelect: "none" } as object) : { opacity: 0.12 }) : undefined}>
+          <T size={14} asis lines={hidden ? 2 : 4} style={{ lineHeight: 18 }}>{f.body}</T>
+        </View>
+      )}
     </Pressable>
   );
 }
 
 /** A row of notes you can slide through. */
-export function DropNotesRow({ friends, hidden, mine, empty }: { friends: DropFriend[]; hidden?: boolean; mine?: DropFriend | null; empty?: string }) {
+export function DropNotesRow({ friends, hidden, mine, empty, photo }: { friends: DropFriend[]; hidden?: boolean; mine?: DropFriend | null; empty?: string; photo?: boolean }) {
   const c = useColors();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 8, gap: 10, alignItems: "flex-start" }}>
-      {mine ? <DropNote f={mine} i={5} mine /> : null}
-      {friends.map((f, i) => <DropNote key={f.user_id} f={f} i={i} hidden={hidden} />)}
+      {mine ? <DropNote f={mine} i={5} mine photo={photo} /> : null}
+      {friends.map((f, i) => <DropNote key={f.user_id} f={f} i={i} hidden={hidden} photo={photo} />)}
       {!friends.length ? (
         <View style={{ width: 148, minHeight: 96, padding: 11, borderRadius: 6, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, justifyContent: "center", transform: [{ rotate: "1.4deg" }] }}>
           <T size={13} weight="bold" color={c.muted2}>{empty ?? "no friends yet today. yours could be the first note"}</T>
