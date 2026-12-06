@@ -33,7 +33,7 @@ import { fonts, heroGradient, shadow, useColors } from "@/lib/theme";
 
 type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
-const SUBS = ["events", "places", "orgs", "tasks", "people"] as const;
+const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks live on home and the map, not here
 
 export default function Campus() {
   const c = useColors();
@@ -193,6 +193,9 @@ export default function Campus() {
   const sublets = useListings("sublet");
   const sub0 = (sublets.data ?? [])[0];
   const greeks = (orgs.data ?? []).filter((o) => o.kind === "greek").slice(0, 6);
+  const greekIds = new Set((orgs.data ?? []).filter((o) => o.kind === "greek").map((o) => o.id));
+  const rush = items.filter((i: any) => i.type === "event" && greekIds.has(i.event?.org_id) && /rush|recruit|bid day|bid night/i.test(i.event?.title ?? "")
+    && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 864e5 && new Date(i.event.starts_at).getTime() < Date.now() + 21 * 864e5);
   /** A tile's top strip with which one of the trending few you're on. */
   const headN = (title: string, count: number, light: boolean, i: number, n = count, fresh = 0) => (
     <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
@@ -331,24 +334,6 @@ export default function Campus() {
             {searchBar}
           </View>
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
-          {fresh.length ? (
-            <View style={{ gap: 8, marginBottom: 12 }}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}><T size={14} weight="black" style={{ flexShrink: 0 }}>new this week</T><T size={12.5} weight="semi" color={c.muted2} style={{ marginLeft: 8, flexShrink: 0 }}>{fresh.length} new</T></View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 14, paddingBottom: 10 }}>
-                {fresh.map((f, i) => (
-                  <Bounce key={f.key} onPress={() => setFreshAt(i)} scale={0.96} style={{ width: 96, height: 120, borderRadius: 14, overflow: "hidden", shadowColor: "#28140a", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
-                    <LinearGradient colors={WASH[i % WASH.length]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={FILL} />
-                    {f.photo ? <Image source={{ uri: f.photo }} style={FILL} contentFit="cover" /> : null}
-                    <LinearGradient colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.55)"]} locations={[0.35, 1]} style={FILL} />
-                    <View style={{ flex: 1, padding: 7, paddingBottom: 9, justifyContent: "space-between" }}>
-                      <View style={{ alignSelf: "flex-start", paddingHorizontal: 6, height: 18, borderRadius: 5, backgroundColor: "rgba(255,253,246,0.88)", justifyContent: "center" }}><T size={10} weight="black" color="#4E4440" style={{ lineHeight: 12 }}>{f.tag}</T></View>
-                      <T size={12} weight="black" color={cream} asis lines={2} style={{ lineHeight: 14 }}>{f.title}</T>
-                    </View>
-                  </Bounce>
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
           <WentNudge style={{ marginBottom: 2 }} />
           <QuestBanner />
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
@@ -384,8 +369,9 @@ export default function Campus() {
                         {/* the ticket's two bites where it tears */}
                         <View style={{ position: "absolute", top: -9, left: -23, width: 16, height: 16, borderRadius: 8, backgroundColor: c.bg }} />
                         <View style={{ position: "absolute", top: -9, right: -23, width: 16, height: 16, borderRadius: 8, backgroundColor: c.bg }} />
-                        <T size={10.5} weight="black" color="#4E4440" style={{ letterSpacing: 0.8, opacity: 0.55, textTransform: "uppercase" }}>to redeem</T>
-                        <T size={12.5} weight="bold" color="#4E4440" asis lines={1}>{d.redeem}</T>
+                        {/* a student id is a given; the stub says something else worth knowing: a code if there is one, else where */}
+                        <T size={10.5} weight="black" color="#4E4440" style={{ letterSpacing: 0.8, opacity: 0.55, textTransform: "uppercase" }}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? "to redeem" : "where"}</T>
+                        <T size={12.5} weight="bold" color="#4E4440" asis lines={1}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : d.location_name ?? "in store"}</T>
                       </View>
                     </>
                   ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
@@ -446,15 +432,7 @@ export default function Campus() {
               ); }} /></View>
           </Row></Appear>
           <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={hotFor("tasks").length} height={TILE.height} bg="#DDEFF3" label="Tasks" onOpen={(i) => openAt("tasks", i)}
-              head={(i) => headN("tasks", tasks.length, false, i, hotFor("tasks").length)}
-              page={(i) => { const t = hotFor("tasks")[i]; return (
-                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
-                  <T size={26} weight="display" color={c.money}>{t ? t.tag : "$"}</T>
-                  <T size={13} weight="bold" asis lines={2}>{t?.title ?? "get paid to help out"}</T>
-                </View>
-              ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
+            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={(sublets.data ?? []).length ? 210 : 132} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
                 <>
@@ -475,24 +453,24 @@ export default function Campus() {
                   </View>
                 </>
               ) : (
-                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 8, justifyContent: "flex-end" }}>
-                  <Icon name="home" size={30} color={c.ink} />
+                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 6, justifyContent: "flex-end" }}>
+                  <Icon name="home" size={22} color={c.ink} />
                   <T size={16} weight="black">sublets, roommates & landlord reviews</T>
                   <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
                 </View>
               ); }} /></View>
           </Row></Appear>
-          <Appear delay={240}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={greeks.length} height={150} bg={c.lav} label="Greek life" onOpen={() => router.push("/greek" as never)}
-              head={(i) => headN("greek life", greeks.length, false, i)}
-              page={(i) => { const g = greeks[i]; return (
-                <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, justifyContent: "flex-end" }}>
-                  {g ? <View style={{ alignSelf: "flex-start", marginBottom: 6 }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={38} square bg={g.color} /></View> : null}
-                  <T size={g ? 16 : 26} weight={g ? "black" : "display"} asis lines={1}>{g?.name ?? "chapters"}</T>
-                  <T size={12.5} weight="bold" lines={1} asis>{g ? (g.tagline ?? "rush and events") : "rush, events and philanthropy"}</T>
-                </View>
-              ); }} /></View>
-          </Row></Appear>
+          {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
+          {rush.length ? (
+            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ flexDirection: "row" }}>{greeks.slice(0, 3).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: Math.round(34 * 0.28) + 2, borderWidth: 2, borderColor: c.lav }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={34} square bg={g.color} /></View>)}</View>
+              <View style={{ flex: 1 }}>
+                <T size={16} weight="black">rush is on</T>
+                <T size={12.5} weight="bold" color={c.muted2} asis lines={1}>{rush.length} rush {rush.length === 1 ? "event" : "events"} coming up · the schedule, chapters and the quiz</T>
+              </View>
+              <Icon name="chevron" size={13} color={c.ink} />
+            </Pressable></Appear>
+          ) : null}
           </View>
         </ScrollView>
         </Animated.View>
@@ -517,9 +495,9 @@ export default function Campus() {
           </Pressable>
         </Row>
         {q.trim() ? <View style={{ marginTop: 10 }}>{searchBar}</View> : null}
-        {listSeg === "orgs" && (orgCats.length > 1 || hasGroups) ? (
+        {listSeg === "orgs" && (orgCats.length > 1 || hasGroups || greekIds.size) ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
-            {["all", ...(hasGroups ? ["groups"] : []), ...orgCats].map((k) => (
+            {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => (
               <Pressable key={k} onPress={() => setOrgCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.line, backgroundColor: orgCat === k ? c.ink : "transparent" }}>
                 <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>
               </Pressable>
@@ -528,7 +506,7 @@ export default function Campus() {
         ) : null}
         {menu ? (
           <View style={{ position: "absolute", top: 58, left: 56, width: 220, paddingVertical: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.card }}>
-            {([...SUBS.map((k) => [k, CAT[k].title, CAT[k].sub]), ["/market?kind=sublet", "housing", "sublets and landlords"], ["/greek", "greek life", "chapters and rush"], ["/services", "services", "tutors, rides and more"]] as [string, string, string][]).map(([k, t, sub]) => (
+            {([...SUBS.map((k) => [k, CAT[k].title, CAT[k].sub]), ["/market?kind=sublet", "housing", "sublets and landlords"], ["/services", "services", "tutors, rides and more"]] as [string, string, string][]).map(([k, t, sub]) => (
               <Pressable key={k} onPress={() => { setMenu(false); setHotStart(0); if (k.startsWith("/")) router.push(k as never); else setSeg(k as Seg); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 44, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ flex: 1 }}><T size={15} weight="bold">{t}</T><T size={11.5} color={c.muted2}>{sub}</T></View>
                 {k === listSeg ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
@@ -547,7 +525,7 @@ export default function Campus() {
         </View>
       ) : (
       <FlatList
-        data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => (orgCat === "groups" ? o.student_group : o.category === orgCat)) : data) as any[]}
+        data={(listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => (orgCat === "groups" ? o.student_group : orgCat === "greek" ? o.kind === "greek" || o.category === "greek" : o.category === orgCat)) : data) as any[]}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 120 }}
         onScrollBeginDrag={() => setMenu(false)}
