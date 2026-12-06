@@ -26,12 +26,13 @@ const web = Platform.OS === "web";
 /** True for anything drawn inside a bottom popup. */
 const InSheet = createContext(false);
 /** How a banner pinned behind the top of a card moves. It never zooms: pulling the card down carries the picture
- *  down with the card, the content bouncing past its top carries it down with the content (it stays attached, like a
- *  normal picture), and scrolling the content up lets it drift up at a third of the speed and dim a touch. */
+ *  down with the card, the content bouncing past its top leaves it where it is (no gap above it), and scrolling the
+ *  content up lets it drift up at a third of the speed and dim a touch. */
 const underMove = (scroll: Animated.Value, _pull: Animated.Value) => ({
   opacity: scroll.interpolate({ inputRange: [0, 160], outputRange: [1, 0.82], extrapolate: "clamp" }),
   transform: [
-    { translateY: scroll.interpolate({ inputRange: [-400, 0, 240], outputRange: [400, 0, -70], extrapolate: "clamp" }) },
+    // past the top it holds still (the page slides down over it), so no gap ever opens above the picture
+    { translateY: scroll.interpolate({ inputRange: [-400, 0, 240], outputRange: [0, 0, -70], extrapolate: "clamp" }) },
   ],
 }) as object;
 /** The one search bar look, the same as the campus and map ones: a light raised strip with a soft shadow. */
