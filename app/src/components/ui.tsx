@@ -265,7 +265,7 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
   );
 }
 const TAB_PAGES = [
-  { path: "/", title: "rally", photo: "campus" }, { path: "/social", title: "chats", photo: null },
+  { path: "/", title: "rally", photo: "campus" }, { path: "/social", title: "social", photo: null },
   { path: "/campus", title: "campus", photo: "campus" }, { path: "/you", title: "you", photo: "profile" },
 ] as const;
 function TabGhost({ page, side }: { page: (typeof TAB_PAGES)[number]; side: "left" | "right" }) {

@@ -264,7 +264,7 @@ export default function Social() {
       onPress: () => openChat(t.id) };
   };
   const friendRow = (f: { id: string; full_name: string; avatar_path: string | null }) => ({ key: "f" + f.id, title: f.full_name, sub: "message", avatar: { name: f.full_name, path: f.avatar_path }, onPress: () => startWith(f.id) });
-  const orgItem = (o: any) => ({ key: "o" + o.id, title: o.name, sub: "open in chats", avatar: { name: o.name, path: o.logo_path, square: true, bg: o.color }, onPress: () => setSpace(o.id) });
+  const orgItem = (o: any) => ({ key: "o" + o.id, title: o.name, sub: "open in social", avatar: { name: o.name, path: o.logo_path, square: true, bg: o.color }, onPress: () => setSpace(o.id) });
   const myOrgList = (orgs.data ?? []).map((m: any) => m.org).filter(Boolean);
   const byRecent = [...all].filter((t) => !isRequest(t) && (!!t.last || !!t.org_id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
   const has = (t: string, ...xs: (string | null | undefined)[]) => xs.some((x) => (x ?? "").toLowerCase().includes(t.toLowerCase()));
@@ -353,7 +353,7 @@ export default function Social() {
         <View style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
           <Row gap={10} style={{ height: 50 }}>
             <Logo height={42} />
-            <T size={30} weight="display" style={{ flex: 1 }}>chats</T>
+            <T size={30} weight="display" style={{ flex: 1 }}>social</T>
           </Row>
           <Pressable accessibilityLabel={out.length ? `${out.length} friends out now. Open the map` : "Open the map"} onPress={() => router.push("/map")} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 34, marginTop: 4, opacity: pressed ? 0.6 : 1 })}>
             {out.length ? <View style={{ flexDirection: "row" }}>{out.slice(0, 3).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 14, borderWidth: 2, borderColor: c.bg }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} id={l.user?.id} size={24} /></View>)}</View> : <Icon name="pin" size={15} color={c.muted2} />}
@@ -378,7 +378,7 @@ export default function Social() {
           <View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Logo height={42} />
             <View style={{ flex: 1 }}>
-              <T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>chats</T>
+              <T size={30} weight="display" color="#fffdf6" style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>social</T>
               <Animated.View style={{ opacity: tuck.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }}><T size={13} weight="semi" color="#fffdf6" style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>friends, chats and orgs</T></Animated.View>
             </View>
           </View>

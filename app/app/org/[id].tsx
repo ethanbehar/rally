@@ -53,7 +53,7 @@ export default function OrgScreen() {
     setBusy(true);
     try {
       if (mine) { await api.leaveOrg(o.id); toast("you left " + o.name); }
-      else { const st = await api.joinOrg(o.id); toast(st === "requested" ? "request sent" : "you're in · the chat is in chats"); }
+      else { const st = await api.joinOrg(o.id); toast(st === "requested" ? "request sent" : "you're in · the chat is in social"); }
       q.refetch(); status.refetch();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -101,7 +101,7 @@ export default function OrgScreen() {
               <Button kind="soft" label="open your bid" onPress={() => router.push(`/bid/${o.id}`)} />
               <Row>
                 <Button kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, false); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
-                <Button label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, true); toast("welcome · the chapter chat is in chats"); q.refetch(); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, true); toast("welcome · the chapter chat is in social"); q.refetch(); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
             </>
           ) : rush.data === "invited" ? <T size={15} weight="bold" asis>you're invited to their rush events · watch for them in your feed</T>

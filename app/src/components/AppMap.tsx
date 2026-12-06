@@ -9,7 +9,7 @@ import { useColors } from "@/lib/theme";
 type F = { name: string; views: number; people: number; before: number };
 const COLS: { tab: string; label: string; icon: IconName; under: [string, string, IconName][] }[] = [
   { tab: "home feed", label: "home", icon: "home", under: [["events", "events", "cal"], ["tasks & money", "tasks", "dollar"], ["notifications", "alerts", "bell"]] },
-  { tab: "chats & friends", label: "chats", icon: "people", under: [["orgs", "orgs", "people"], ["map", "map", "map"], ["halls & class", "halls", "cap"]] },
+  { tab: "chats & friends", label: "social", icon: "people", under: [["orgs", "orgs", "people"], ["map", "map", "map"], ["halls & class", "halls", "cap"]] },
   { tab: "campus", label: "campus", icon: "pin", under: [["deals", "deals", "star"], ["services", "services", "tool"], ["housing & market", "market", "box"], ["places & passport", "places", "pin"]] },
   { tab: "profiles", label: "you", icon: "smile", under: [["schedule", "schedule", "clock"], ["posting", "posting", "edit"]] },
 ];
