@@ -317,10 +317,10 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
       {top}
       {boardOf ? <OrgLiveCard orgId={boardOf} /> : null}
       {pins.length ? (
-        <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-          <View style={{ transform: [{ rotate: "45deg" }] }}><Icon name="pin" size={14} color={c.roseInk} /></View>
+        <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 8, paddingHorizontal: 12, minHeight: 46, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
+          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "45deg" }] }}><Icon name="pin" size={13} color={c.ink} /></View>
           <View style={{ flex: 1 }}>
-            <T size={11.5} weight="black" color={c.roseInk}>pinned{pins.length > 1 ? ` · ${pins.length}` : ""}</T>
+            <T size={11.5} weight="black" color={c.muted2}>pinned{pins.length > 1 ? ` · ${pins.length}` : ""}</T>
             <T size={13.5} weight="semi" asis lines={1}>{pins[0].body ? api.plainMentions(pins[0].body, people) : pins[0].image_path ? "photo" : "message"}</T>
           </View>
         </Pressable>
@@ -337,7 +337,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
         ListEmptyComponent={msgs.isSuccess && intro ? <View>{intro}</View> : null}
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
           <View {...rest}>
-            {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 14, paddingBottom: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="bold" color={c.muted2}>{item.day}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
+            {item?.day ? <View style={{ alignItems: "center", paddingTop: 14, paddingBottom: 10 }}><View style={{ height: 24, paddingHorizontal: 11, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>{item.day}</T></View></View> : null}
             {children}
           </View>
         )}
@@ -458,8 +458,8 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
       ) : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
-        <Row gap={4} style={{ minHeight: 56, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "flex-end" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 44, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1.7, borderColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={14} color={c.muted2} stroke={2.2} /></View></Pressable> : null}
+        <Row gap={4} style={{ minHeight: 54, paddingVertical: 5, paddingLeft: 8, paddingRight: 6, borderRadius: 24, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 3 }, alignItems: "flex-end" }}>
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 44, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {/* a hidden copy of the text at the box's width: its height is how tall the box should be */}
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: boxW || undefined, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -468,7 +468,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
             <TextInput maxFontSizeMultiplier={1.3} ref={box} value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           </View>
           {/* the arrow fills in, a warm brown, once there's something to send */}
-          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 4, marginBottom: 5, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.tanInk : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
+          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 5, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : c.soft, transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
             <Icon name="arrow" size={18} color={draft.trim() ? c.bg : c.faint} stroke={2.4} />
           </Pressable>
         </Row>

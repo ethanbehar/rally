@@ -118,7 +118,7 @@ export default function Chat() {
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
       <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
-      <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 56, borderBottomWidth: 1, borderBottomColor: c.div }}>
+      <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 56 }}>
         <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name="back" size={21} color={c.ink} stroke={2.2} />
           {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center", marginLeft: -2 }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}

@@ -152,8 +152,6 @@ export default function You() {
       <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
         {/* who you are lives on the card just below; up here is only the page's name and its buttons */}
         <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
-        <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="qr" size={18} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="addfriend" size={18} color={c.ink} /></Pressable>
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
         <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
           {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
@@ -198,9 +196,14 @@ export default function You() {
             </View>
             <Icon name="chevron" size={13} color={c.muted} />
           </Row>
-          <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push("/account")} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
-            <Icon name="edit" size={14} color={c.bg} /><T size={14} weight="bold" color={c.bg}>edit profile</T>
-          </Pressable>
+          {/* edit, your code, and friends: everything about you in one place. only the gear stays up top */}
+          <Row gap={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push("/account")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+              <Icon name="edit" size={14} color={c.bg} /><T size={14} weight="bold" color={c.bg}>edit profile</T>
+            </Pressable>
+            <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="qr" size={17} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
+          </Row>
         </Pressable>
 
         {/* your balance, in the same light raised strip as the campus search bar */}

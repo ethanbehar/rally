@@ -149,12 +149,13 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
   const c = useColors();
   if (!talk?.top) return null;
   return (
-    // the first thing someone said, in a soft box of its own so it never reads as part of the post
+    // the first thing someone said, set off by a hairline instead of a box, with the way in to the rest beside it
     <Pressable accessibilityRole="button" accessibilityLabel={talk.count > 1 ? `View ${talk.count} comments` : "Open the comments"} onPress={onOpen}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 38, paddingHorizontal: 11, paddingVertical: 8, marginTop: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-      <Icon name="chat" size={14} color={c.muted2} />
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 10, marginTop: 2, borderTopWidth: 1, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+      <Avatar name={talk.top.name} size={22} />
       <T size={13.5} weight="regular" asis lines={1} style={{ flex: 1 }}><T size={13.5} weight="bold" asis>{talk.top.name.split(" ")[0]}</T>  {talk.top.body}</T>
-      {talk.count > 1 ? <T size={12.5} weight="bold" color={c.muted2}>+{talk.count - 1}</T> : null}
+      <T size={12.5} weight="bold" color={c.muted2}>{talk.count > 1 ? `all ${talk.count}` : "reply"}</T>
+      <Icon name="chevron" size={10} color={c.muted2} stroke={2.6} />
     </Pressable>
   );
 }

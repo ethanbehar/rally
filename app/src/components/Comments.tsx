@@ -6,7 +6,7 @@ import { FlagSheet, type FlagTarget } from "./FlagSheet";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors, rad } from "@/lib/theme";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, Row, T, useToast, Left } from "./ui";
 
@@ -77,15 +77,15 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
         </Row>
       ) : null}
       {quick ? (
-        <Row style={{ justifyContent: "space-between", paddingHorizontal: 6 }}>
-          {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={6} onPress={() => setDraft((d) => d + e)}><T size={22}>{e}</T></Pressable>)}
+        <Row style={{ justifyContent: "space-between" }}>
+          {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={4} onPress={() => setDraft((d) => d + e)} style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><T size={20}>{e}</T></Pressable>)}
         </Row>
       ) : null}
       <Left value={draft} max={1000} style={{ marginRight: 12, marginBottom: 2 }} />
       {/* the same box as a chat's: soft pill, text, and the round dark arrow once there's something to send */}
-      <Row gap={2} style={{ minHeight: 54, paddingVertical: 4, paddingLeft: 12, paddingRight: 8, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center" }}>
+      <Row gap={2} style={{ minHeight: 52, paddingVertical: 4, paddingLeft: 12, paddingRight: 7, borderRadius: 24, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 3 }, alignItems: "center" }}>
         <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} maxLength={1000} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} multiline numberOfLines={1} style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, lineHeight: 22, fontSize: 16, color: c.ink, fontFamily: fonts.body, textAlignVertical: "center" } as object} />
-        <Pressable accessibilityLabel="Send comment" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : "transparent" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
+        <Pressable accessibilityLabel="Send comment" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : c.soft }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
       </Row>
     </View>
   );

@@ -137,8 +137,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             // and the org's name already has it
             <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, overflow: "hidden", opacity: pressed && !swiping ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
               {/* a darker grey with a slight top-to-bottom gradient, like the glass buttons over event photos */}
-              <LinearGradient colors={["#988C84", "#7C7069"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-              <T size={11.5} weight="bold" color={fx.cream}>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
+              <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.soft }} />
+              <T size={11.5} weight="bold" color={c.muted}>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
             </Pressable>
           ) : null}
         </View>
@@ -146,10 +146,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
       {live ? (
         <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, backgroundColor: live.now ? c.pinkLight : c.pinkTint, borderWidth: 1, borderColor: live.now ? c.rose : c.dimPink, opacity: pressed && !swiping ? 0.85 : 1 })}>
-          <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: live.now ? c.rose : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? fx.cream : c.roseInk} /></View>
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, backgroundColor: live.now ? c.pinkTint : c.card, borderWidth: 1, borderColor: live.now ? c.rose : c.edge, shadowColor: fx.shadow, shadowOpacity: live.now ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, opacity: pressed && !swiping ? 0.85 : 1 })}>
+          <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: live.now ? c.rose : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? fx.cream : c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={12} weight="black" color={c.roseInk}>{live.now ? "happening now" : `starts ${when(live.event.starts_at)}`}</T>
+            <T size={12} weight="black" color={live.now ? c.roseInk : c.muted2}>{live.now ? "happening now" : `starts ${when(live.event.starts_at)}`}</T>
             <T size={14.5} weight="bold" asis lines={1}>{live.event.title}</T>
             {live.event.location_name || live.going ? <T size={12} color={c.muted2} asis lines={1}>{[live.event.location_name, live.going ? `${live.going} going` : null].filter(Boolean).join(" · ")}</T> : null}
           </View>
