@@ -1,3 +1,4 @@
+import { useSpaceMods } from "@/components/SpaceMods";
 import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { Image } from "expo-image";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -62,6 +63,7 @@ export default function Chat() {
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
   const homeId = (th.data as any)?.home_id as string | null | undefined;
   const ras = useQuery({ queryKey: ["thread", id, "ras"], queryFn: () => api.threadRAs(id), enabled: !!homeId });
+  const spaceMods = useSpaceMods(id, !!th.data && !(th.data as any).org_id && (th.data as any).kind !== "dm");
   const guides = useQuery({ queryKey: ["thread", id, "guides"], queryFn: () => api.threadGuides(id), enabled: !!(th.data as any)?.class_year });
   const [rename, setRename] = useState(false);
   const [shared, setShared] = useState(false);
@@ -95,6 +97,8 @@ export default function Chat() {
   const group = t.kind === "group" && !(t as any).class_year && !homeId;
   const raSet = new Set(ras.data ?? []);
   const guideTags = new Map((guides.data ?? []).map((g) => [g.user_id, `guide${g.class_year ? " · '" + String(g.class_year).slice(2) : ""}`]));
+  for (const mdr of spaceMods.data?.mods ?? []) guideTags.set(mdr.user_id, "moderator");
+  const iModerate = (spaceMods.data?.mods ?? []).some((mdr) => mdr.user_id === me.data!.id);
   const locked = (t as any).ra_only && !raSet.has(me.data.id) ? "only your RA posts here" : null;
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
   // every channel (an org's, your hall's, your class's) opens the same channel menu; a dm opens the person
@@ -143,7 +147,7 @@ export default function Chat() {
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>

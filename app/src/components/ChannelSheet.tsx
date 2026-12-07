@@ -1,6 +1,7 @@
 // What a channel offers: hold it in the list, or tap its name at the top of the chat. Laid out like Discord's:
 // the org's picture and #name at the top, then cards of actions. Officers also get the channel's own setup:
 // rename it, move it up or down, into another category, or delete it.
+import { SpaceModsSheet } from "./SpaceMods";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +41,8 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
   const [newCat, setNewCat] = useState("");
   const [sure, setSure] = useState(false);
   const [reorder, setReorder] = useState(false);
+  const [modsFor, setModsFor] = useState<string | null>(null);
+  const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
   // the org to reorder, kept after this sheet closes (the reorder list opens once it has)
   const reorderOrg = useRef<string | null>(null); if (ch?.org_id) reorderOrg.current = ch.org_id;
   useEffect(() => { if (!ch) { setMode(null); setSure(false); setNewCat(""); } }, [ch]);
@@ -70,6 +73,8 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
       { label: "events shared here", icon: "cal", onPress: () => go("events") },
       { label: "photos", icon: "camera", onPress: () => go("shared") },
     ],
+    // a space's chat (a class year, a hall) has student moderators instead of officers
+    ...(!ch.org_id ? [[{ label: "moderators", icon: "star", onPress: () => setTimeout(() => setModsFor(ch.id), 250) } as HoldItem]] : []),
     ...(officer && o ? [[
       { label: "rename channel", icon: "edit", keepOpen: true, onPress: () => { setName(nm); setMode("rename"); } },
       { label: "reorder channels", icon: "list", onPress: () => setReorder(true) },
@@ -107,6 +112,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
         </View>
       ) : null}
     </HoldSheet>
+    <SpaceModsSheet threadId={modsFor} open={!!modsFor} onClose={() => setModsFor(null)} team={teamRole.data === "admin" || teamRole.data === "mod"} />
     </>
   );
 }

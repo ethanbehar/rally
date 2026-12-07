@@ -169,7 +169,7 @@ const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$
 /** set when the last chat was pulled away, so the next one slides in from above */
 let cameByPull = false;
 
-export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -501,7 +501,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
           ...(picked?.body ? [{ label: "copy text", icon: "copy" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
           ...(picked?.sender_id === myId
             ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }]
-            : [...(boardOf && roles?.has(myId ?? "") ? [{ label: "remove (officer)", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.removeMessage(m.id)); } }] : []),
+            : [...((boardOf && roles?.has(myId ?? "")) || canRemove ? [{ label: boardOf ? "remove (officer)" : "remove (moderator)", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.removeMessage(m.id)); } }] : []),
                { label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
         ]} />
       </Sheet>

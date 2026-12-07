@@ -1822,3 +1822,8 @@ export const existingMatches = async (q: string) => (((await supabase.rpc("exist
 export const orgOwnerRequest = async (o: string, why?: string | null) => check(await supabase.rpc("org_owner_request", { o, why_: why ?? null })) as { asked: number; need: number; officers: number };
 export const orgReassignOwner = async (o: string, to: string) => check(await supabase.rpc("org_reassign_owner", { o, to_user: to }));
 export const removeMessage = async (m: string) => check(await supabase.rpc("remove_message", { m }));
+
+// ---------- student moderators for a space's chat ----------
+export type SpaceModRow = { user_id: string; full_name: string; avatar_path: string | null; messages?: number };
+export const spaceMods = async (t: string) => (((await supabase.rpc("space_mods_list", { t })).data ?? { mods: [], candidates: [] }) as { mods: SpaceModRow[]; candidates: SpaceModRow[] });
+export const spaceModSet = async (t: string, u: string, on: boolean) => check(await supabase.rpc("space_mod_set", { t, u, on_: on }));
