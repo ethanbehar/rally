@@ -136,7 +136,7 @@ export default function Chat() {
               {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
             </Row>
-            <T size={12} color={c.muted2} asis lines={1}>{t.kind === "dm" ? "direct message" : t.kind === "org_channel" ? `${chanOrg?.name ?? "channel"} · ${people.length} people` : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : `${people.length} people`}{muted.data ? " · muted" : ""}</T>
+            <T size={12} color={c.muted2} asis lines={1}>{/* who it is or where it lives, never a head count */}{t.kind === "dm" ? "direct message" : t.kind === "org_channel" ? (chanOrg?.name ?? "channel") : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : homeId ? "your hall" : (t as any).class_year ? "your class" : "group chat"}{muted.data ? " · muted" : ""}</T>
           </View>
         </Pressable>
         {t.org_id && boardNew ? (

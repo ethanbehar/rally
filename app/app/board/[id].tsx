@@ -72,8 +72,8 @@ export default function Board() {
             <T size={12.5} color={c.muted2} asis lines={1}>{o?.name ?? ""}</T>
           </Pressable>
           {officer ? (
-            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 14, borderRadius: rad.md, backgroundColor: c.pink, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-              <Icon name={step ? "close" : "plus"} size={14} color={c.pinkInk} stroke={2.6} /><T size={14} weight="black" color={c.pinkInk}>{step ? "close" : "post"}</T>
+            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Icon name={step ? "close" : "plus"} size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{step ? "close" : "post"}</T>
             </Pressable>
           ) : null}
         </Row>
@@ -250,7 +250,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
     </Row>
     <Row gap={10}>
       <Button kind="soft" label="cancel" style={{ flex: 1 }} onPress={() => setStep("pick")} />
-      <Button label="post save the date" style={{ flex: 2, backgroundColor: c.butter }} disabled={busy || !title.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(day)} onPress={() => go(() => api.postToBoard(orgId, { title, body, audience: home ? "all" : "members", extra: { type: "save_date", date: day + "T12:00:00", where: where.trim() || undefined, home } }), "posted to the board")} />
+      <Button label="post save the date" style={{ flex: 2 }} disabled={busy || !title.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(day)} onPress={() => go(() => api.postToBoard(orgId, { title, body, audience: home ? "all" : "members", extra: { type: "save_date", date: day + "T12:00:00", where: where.trim() || undefined, home } }), "posted to the board")} />
     </Row>
   </>);
   return card(<>
@@ -280,7 +280,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
     </Row>
     <Row gap={10} style={{ marginTop: 6 }}>
       <Button kind="soft" label="cancel" style={{ flex: 1 }} onPress={() => setStep("pick")} />
-      <Button label="post to board" style={{ flex: 2, backgroundColor: c.blue }} disabled={busy || (!title.trim() && !body.trim()) || (!!poll && poll.filter((x) => x.trim()).length < 2)} onPress={() => go(() => api.postToBoard(orgId, { title, body, audience: aud, poll: poll ? poll.map((x) => x.trim()).filter(Boolean) : null }), "posted to the board")} />
+      <Button label="post to board" style={{ flex: 2 }} disabled={busy || (!title.trim() && !body.trim()) || (!!poll && poll.filter((x) => x.trim()).length < 2)} onPress={() => go(() => api.postToBoard(orgId, { title, body, audience: aud, poll: poll ? poll.map((x) => x.trim()).filter(Boolean) : null }), "posted to the board")} />
     </Row>
   </>);
 }

@@ -1317,7 +1317,10 @@ export const answerGuest = async (id: string, reply: string) => check(await supa
 export const hideGuest = async (id: string) => check(await supabase.rpc("hide_guest_question", { q: id }));
 export const submitPhoto = async (path: string, caption: string) => check(await supabase.rpc("submit_photo", { path, caption })) as string;
 // ---------- org page designer, inbox, announcements, claiming ----------
-export type OrgPage = { instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[] };
+/** One block of an org's page. `items` are rows of up to three short fields whose meaning depends on the kind
+ *  (a question and its answer; a meeting, when, where; a label and a value). */
+export type PageSection = { id: string; kind: "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces"; title: string; body?: string; by?: string; items?: { a: string; b?: string; c?: string }[] };
+export type OrgPage = { instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string };
 export const updateOrgPage = async (orgId: string, tagline: string, about: string, page: OrgPage) => check(await supabase.rpc("update_org_page", { o: orgId, new_tagline: tagline, new_about: about, new_page: page }));
 export async function orgInbox(orgId: string) {
   const r = await supabase.from("org_inbox").select(`*, sender:profiles!org_inbox_from_user_fkey(${card})`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(50);

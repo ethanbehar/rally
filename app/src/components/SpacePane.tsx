@@ -1,6 +1,7 @@
 // A space's home inside social (your class, the incoming class, where you live), laid out like an org's: a banner
 // in the space's colour with its tile over the edge, its name and who's in it, then its channels as plain rows.
 // Tapping a channel opens it like any org channel; tapping the name opens the full space page for everything else.
+import { OrgBanner } from "./OrgBanner";
 import { useQuery } from "@tanstack/react-query";
 import { useSwiping } from "./gestures";
 import { router } from "expo-router";
@@ -76,7 +77,8 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
       <Pressable accessibilityLabel={`About ${title}`} onPress={() => setAbout(true)} onLongPress={onHoldHeader ? () => { swallowRelease(); onHoldHeader(); } : undefined} delayLongPress={300}>
         {/* the banner: the space's own colour with the same soft sheen as its tile */}
         <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: bg }}>
-          <LinearGradient colors={["rgba(255,255,255,0.45)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+          {/* the same made-for-you banner an org without one gets: its tile's colour, a few quiet shapes */}
+          {space === "@home" && !homes.data?.mine ? null : <OrgBanner org={{ id: label ?? icon ?? "space", name: label ?? title }} />}
         </View>
         <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: rad.lg, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}>
           <SpaceAvatar bg={bg} label={label} icon={icon} size={44} />

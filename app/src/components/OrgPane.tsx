@@ -1,3 +1,4 @@
+import { ShareSheet } from "./ShareSheet";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSwiping } from "./gestures";
@@ -47,6 +48,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const qc = useQueryClient();
   const toast = useToast();
   const [about, setAbout] = useState(false);
+  const [shareOrg, setShareOrg] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [people, setPeople] = useState(false);
   const friends = useFriends();
   const liveAll = useOrgLive();
@@ -69,7 +72,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const tile = (icon: IconName) => <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>;
   const copy = async (url: string) => { try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } };
   const site = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
-  const invite = () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); };
+  // sharing an org: to friends and chats here on rally first, with the link out to other apps in the same sheet
+  const invite = () => setShareOrg(true);
   const holdOrg = () => setHold({ title: o.name, sub: `${members.length} member${members.length === 1 ? "" : "s"}${mine ? ` · you're ${mine.title ?? mine.role}` : ""}`, pic: logo(), groups: [
     [{ label: "invite people", icon: "addfriend", onPress: invite }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("o", o)) }],
     [{ label: "mark the whole org as read", icon: "eye", onPress: async () => {
@@ -145,12 +149,12 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </View>
       </Pressable>
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
-      {/* a new org: say where it stands, so nobody wonders whether it worked */}
+      {/* a new org: one slim line saying where it stands; tap it for what that means */}
       {o.status === "pending" && mine && mine.role !== "member" ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 11, borderRadius: rad.md, backgroundColor: c.soft }}>
-          <Icon name="clock" size={15} color={c.muted} />
-          <View style={{ flex: 1 }}><T size={13.5} weight="bold">waiting on review</T><T size={12.5} color={c.muted2}>rally's team checks new orgs before they show in campus search. people with your link can already join.</T></View>
-        </View>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} style={({ pressed }) => ({ paddingHorizontal: 11, paddingVertical: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, gap: 4 })}>
+          <Row gap={8}><Icon name="clock" size={14} color={c.muted} /><T size={13} weight="bold" style={{ flex: 1 }}>waiting on review</T><View style={{ transform: [{ rotate: reviewOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} /></View></Row>
+          {reviewOpen ? <T size={12.5} color={c.muted2}>rally's team checks new orgs before they show in campus search. people with your link can already join.</T> : null}
+        </Pressable>
       ) : null}
       {live ? (
         <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
@@ -255,6 +259,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       </Sheet>
       <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
+      <ShareSheet item={shareOrg ? { title: o.name, link: `/org/${o.id}`, outside: api.shareLink("o", o, (me.data as any)?.ref_code) } : null} onClose={() => setShareOrg(false)} />
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
         <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} /></View>
         <View style={{ gap: 3, marginTop: -4 }}>

@@ -1,3 +1,4 @@
+import { OrgSectionsView } from "@/components/OrgSections";
 import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
@@ -165,6 +166,7 @@ export default function OrgScreen() {
       ) : null}
       <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
+      <OrgSectionsView sections={pg.sections} accent={pg.accent} />
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
       {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => Linking.openURL(pg.video_url!).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}

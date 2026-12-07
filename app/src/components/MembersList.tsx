@@ -28,6 +28,7 @@ export function MembersList({ members, isMember, isOfficer, onGo, word = "member
   const [more, setMore] = useState(1);
   const [asked, setAsked] = useState<Record<string, boolean>>({});
   const all = useMemo(() => members.filter((m) => m.user && m.user.id !== me.data?.id) as (MemberRow & { user: NonNullable<MemberRow["user"]> })[], [members, me.data?.id]);
+  const mineRow = members.find((m) => m.user && m.user.id === me.data?.id) ?? null;
   const fids = useMemo(() => new Set(((friends.data ?? []) as any[]).map((f) => f.id)), [friends.data]);
   const hit = (m: (typeof all)[number]) => !q.trim() || m.user.full_name.toLowerCase().includes(q.trim().toLowerCase());
   const known = all.filter((m) => fids.has(m.user.id)).filter(hit);
@@ -57,7 +58,15 @@ export function MembersList({ members, isMember, isOfficer, onGo, word = "member
   return (
     <View style={{ gap: 4 }}>
       {isMember && all.length > 12 ? <Field value={q} onChangeText={(v) => { setQ(v); setMore(1); }} placeholder={`search ${all.length} ${word}`} autoCapitalize="none" /> : null}
-      {known.length ? head(`people you know · ${known.length}`, true) : null}
+      {/* you're a member too: the list starts with you, so a club of one isn't an empty page */}
+      {mineRow && !q.trim() ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 4 }}>
+          <Avatar name={mineRow.user!.full_name} path={mineRow.user!.avatar_path} id={mineRow.user!.id} size={36} />
+          <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{mineRow.user!.full_name} <T size={13} color={c.muted2}>(you)</T></T>
+          {mineRow.role && mineRow.role !== "member" ? <T size={12} weight="bold" color={c.muted2}>{mineRow.title || mineRow.role}</T> : null}
+        </View>
+      ) : null}
+      {known.length ? head(`people you know · ${known.length}`, !mineRow) : null}
       {known.map((m) => row(m))}
       {isMember ? (
         <>
