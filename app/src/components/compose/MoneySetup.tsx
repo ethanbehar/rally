@@ -58,7 +58,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
               const on = pick.includes(k);
               return (
                 <Pressable key={k} accessibilityState={{ selected: on }} onPress={() => setPick(on ? pick.filter((x) => x !== k) : [...pick, k])}
-                  style={{ width: "48%", flexGrow: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
+                  style={{ width: "48%", flexGrow: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.card : "transparent" }}>
                   <Icon name={icon} size={15} color={c.ink} /><T size={13.5} weight="bold">{label}</T>
                 </Pressable>
               );
@@ -78,7 +78,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
           ]).filter(([k]) => k === "account" || ways.includes(k as api.PayMethod)).map(([k, label, sub]) => {
             const on = methods.includes(k as api.PayMethod);
             return (
-              <View key={k} style={{ borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent" }}>
+              <View key={k} style={{ borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.card : "transparent" }}>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setMethods(on ? methods.filter((x) => x !== k) : [...methods, k as api.PayMethod])} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
                   <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="bold" asis>{label}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
                   <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>

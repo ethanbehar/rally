@@ -71,7 +71,7 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
         </View>
       ) : null}
       {!online && has && !dirOpen ? (
-        <Pressable onPress={() => setDirOpen(true)} style={{ alignSelf: "flex-start", height: 32, marginTop: -8, marginBottom: 8, marginLeft: 27, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}>
+        <Pressable onPress={() => setDirOpen(true)} style={{ alignSelf: "flex-start", height: 32, marginTop: -8, marginBottom: 8, marginLeft: 27, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, justifyContent: "center" }}>
           <T size={12} weight="bold" color={c.muted2}>+ how to find it</T>
         </Pressable>
       ) : null}

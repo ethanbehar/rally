@@ -24,7 +24,7 @@ export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => voi
   Animated.timing(x, { toValue: on ? 1 : 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} hitSlop={6}
-      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: on ? c.ink : c.line }}>
+      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: on ? c.ink : c.edge }}>
       <Animated.View style={{ position: "absolute", top: 3, left: x.interpolate({ inputRange: [0, 1], outputRange: [3, 21] }), width: 20, height: 20, borderRadius: 10, backgroundColor: fx.cream }} />
     </Pressable>
   );

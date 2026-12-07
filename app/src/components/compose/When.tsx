@@ -1,16 +1,18 @@
-// "when": now, or a day from a strip (a month view for later) and a time on three small wheels. Events can also set an end.
+// "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
+// Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";
-import { T, useToast } from "@/components/ui";
+import { Sheet, T, useToast } from "@/components/ui";
 import { useColors, rad } from "@/lib/theme";
 
 const DAY = 86400e3;
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const sameDay = (a: Date, b: Date) => startOfDay(a).getTime() === startOfDay(b).getTime();
 const DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const MON_FULL = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 export const timeLabel = (d: Date) => `${d.getHours() % 12 || 12}${d.getMinutes() ? ":" + String(d.getMinutes()).padStart(2, "0") : ""} ${d.getHours() < 12 ? "am" : "pm"}`;
 export const dayLabel = (d: Date) => `${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}`;
@@ -34,30 +36,40 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   const w = useRef(new Animated.Value(later ? 1 : 0)).current;
   useEffect(() => { Animated.spring(w, { toValue: later ? 1 : 0, useNativeDriver: false, speed: 16, bounciness: 7 }).start(); }, [later, w]);
   const at = value.at;
+  const nowBtn = (
+    <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [96, 56] }), height: 48 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: !later && !value.hint }} onPress={() => { onChange({ at: null, end: null }); setOpen(false); }}
+        style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || value.hint ? c.line : c.ink, backgroundColor: later || value.hint ? "transparent" : c.ink, alignItems: "center", justifyContent: "center" }}>
+        <T size={later ? 13 : 15} weight="black" color={later || value.hint ? c.ink : c.bg}>now</T>
+      </Pressable>
+    </Animated.View>
+  );
   const sub = at ? (event && value.end ? `${timeLabel(at)}–${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : timeLabel(at)) : "";
   return (
     <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <T size={14} weight="semi">when</T>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [96, 56] }), height: 48 }}>
-            <Pressable accessibilityRole="button" accessibilityState={{ selected: !later && !value.hint }} onPress={() => { onChange({ at: null, end: null }); setOpen(false); }}
-              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || value.hint ? c.line : c.ink, backgroundColor: later || value.hint ? "transparent" : c.ink, alignItems: "center", justifyContent: "center" }}>
-              <T size={later ? 13 : 15} weight="black" color={later || value.hint ? c.ink : c.bg}>now</T>
-            </Pressable>
-          </Animated.View>
-          <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [48, event && value.end ? 150 : 132] }), height: 48 }}>
-            <Pressable accessibilityLabel="Schedule" accessibilityState={{ selected: later }} onPress={() => { if (!at) onChange({ at: nextSlot(), end: null }); setOpen(!open || !at); }}
-              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later ? c.ink : c.line, backgroundColor: later ? c.ink : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
-              <Icon name="cal" size={16} color={later ? c.bg : c.ink} />
+          {event ? null : nowBtn}
+          <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [event ? 150 : 48, event && value.end ? 150 : 132] }), height: 48 }}>
+            <Pressable accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: later }} onPress={() => { if (!at) onChange({ at: nextSlot(), end: null }); setOpen(true); }}
+              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? c.ink : c.edge, backgroundColor: later || event ? c.ink : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
+              <Icon name="cal" size={16} color={later || event ? c.bg : c.ink} />
               {at ? (
                 <View style={{ minWidth: 0 }}>
                   <T size={13} weight="black" color={c.bg} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at)}</T>
                   <T size={11} weight="bold" color={c.bg} lines={1} style={{ opacity: 0.8, lineHeight: 13 }}>{sub}</T>
                 </View>
-              ) : null}
+              ) : event ? <T size={14} weight="black" color={c.bg}>pick a date</T> : null}
             </Pressable>
           </Animated.View>
+          {/* an event right this minute is the rare case: it's the small button, after the date */}
+          {event && !at ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null })}
+              style={{ width: 56, height: 48, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}>
+              <T size={13} weight="black">now</T>
+            </Pressable>
+          ) : null}
         </View>
       </View>
       {rough && !at ? (
@@ -68,7 +80,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             const on = value.hint === k;
             return (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange({ at: null, end: null, hint: on ? null : k })}
-                style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
+                style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
                 <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{label}</T>
               </Pressable>
             );
@@ -81,7 +93,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             const on = !!at && at.getTime() === g.at.getTime();
             return (
               <Pressable key={g.label} accessibilityState={{ selected: on }} onPress={() => onChange({ at: g.at, end: g.end ?? null })}
-                style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", flexDirection: "row", alignItems: "center", gap: 5 }}>
+                style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <Icon name="clock" size={12} color={on ? c.bg : c.muted2} /><T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{g.label}</T>
               </Pressable>
             );
@@ -89,7 +101,10 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         </ScrollView>
       ) : null}
       {note && at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: -2 }}><Icon name="people" size={13} color={c.roseInk} /><T size={12.5} weight="bold" color={c.roseInk} style={{ flex: 1 }}>{note}</T></View> : null}
-      {open && at ? <SchedPanel value={value} onChange={onChange} event={event} onDone={() => setOpen(false)} /> : null}
+      {/* the calendar and the time, in a popup so the form underneath doesn't jump */}
+      <Sheet open={open && !!at} onClose={() => setOpen(false)} title={event ? "when is it?" : "when?"}>
+        {at ? <SchedPanel value={value} onChange={onChange} event={event} onDone={() => setOpen(false)} /> : null}
+      </Sheet>
     </View>
   );
 }
@@ -129,61 +144,41 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
   };
   const endOn = !!(event && value.end);
   const curDay = startOfDay(cur);
-  // the next two weeks in one strip; a day further out shows at the end once it's picked
-  const days = useMemo(() => {
-    const list = Array.from({ length: 14 }, (_, i) => new Date(today.getTime() + i * DAY));
-    if (curDay.getTime() >= today.getTime() + 14 * DAY) list.push(curDay);
-    return list;
-  }, [today.getTime(), curDay.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stripRef = useRef<ScrollView>(null);
-  useEffect(() => { const i = days.findIndex((d) => sameDay(d, curDay)); if (i > 2) setTimeout(() => stripRef.current?.scrollTo({ x: (i - 2) * 56, animated: false }), 20); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   const weekStart = new Date(today.getTime() - today.getDay() * DAY);
-  const tiles = Array.from({ length: 35 }, (_, i) => new Date(weekStart.getTime() + i * DAY));
+  const tiles = Array.from({ length: 70 }, (_, i) => { const d = new Date(weekStart); d.setDate(weekStart.getDate() + i); return d; });
+  // two weeks unless asked for more, or the picked day is further out
+  const far = Math.floor((curDay.getTime() - weekStart.getTime()) / (7 * DAY)) + 1;
+  const weeks = Math.min(10, Math.max(grid ? 6 : 2, far));
   const h = cur.getHours(), m = cur.getMinutes();
   const setHM = (hh: number, mm: number) => { const d = new Date(cur); d.setHours(hh, mm, 0, 0); setTime(d); };
   const pm = h >= 12;
   return (
-    <Animated.View style={{ marginHorizontal: -6, borderRadius: rad.lg, backgroundColor: c.soft, overflow: "hidden", opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }] }}>
-      {/* the day: one strip, one tap */}
-      <ScrollView ref={stripRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, gap: 6 }}>
-        {days.map((d, i) => {
-          const isStart = sameDay(d, at), isEnd = !!(endOn && value.end && sameDay(d, value.end) && !isStart);
-          const on = editEnd ? sameDay(d, cur) : isStart;
-          const mark = isEnd || (endOn && isStart);
-          return (
-            <Pressable key={d.toISOString()} accessibilityLabel={dayLabel(d)} accessibilityState={{ selected: on }} onPress={() => pickDay(d)}
-              style={({ pressed }) => ({ width: 50, height: 54, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : mark ? c.dimPink : pressed ? c.press : c.card })}>
-              <T size={11} weight="bold" color={on ? c.bg : i === 0 ? c.roseInk : c.muted2} style={{ lineHeight: 13 }}>{i === 0 ? "today" : i === 1 ? "tmrw" : DOW[d.getDay()]}</T>
-              <T size={17} weight="black" color={on ? c.bg : c.ink} style={{ lineHeight: 21 }}>{d.getDate()}</T>
-            </Pressable>
-          );
-        })}
-        <Pressable accessibilityLabel="Pick a later date" accessibilityState={{ expanded: grid }} onPress={() => setGrid(!grid)}
-          style={{ width: 50, height: 54, borderRadius: rad.md, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: grid ? c.card : "transparent", gap: 2 }}>
-          <Icon name="cal" size={15} color={c.ink} /><T size={10.5} weight="bold" color={c.muted2}>later</T>
-        </Pressable>
-        <View style={{ width: 6 }} />
-      </ScrollView>
-      {grid ? (
-        <View style={{ gap: 5, paddingHorizontal: 12, paddingTop: 10 }}>
-          <View style={{ flexDirection: "row", gap: 5 }}>{DOW.map((d) => <T key={d} size={11.5} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{d}</T>)}</View>
-          {[0, 1, 2, 3, 4].map((r) => (
-            <View key={r} style={{ flexDirection: "row", gap: 5 }}>
-              {tiles.slice(r * 7, r * 7 + 7).map((d) => {
-                const past = d < today, on = sameDay(d, cur);
-                return (
-                  <Pressable key={d.toISOString()} disabled={past} accessibilityLabel={dayLabel(d)} onPress={() => { pickDay(d); setGrid(false); }}
-                    style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : c.card, opacity: past ? 0.35 : 1 }}>
-                    <T size={14} weight="black" color={on ? c.bg : c.ink}>{d.getDate()}</T>
-                    {d.getDate() === 1 ? <T size={7.5} weight="black" color={on ? c.bg : c.muted2} style={{ position: "absolute", bottom: 2 }}>{MON[d.getMonth()]}</T> : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
+    <Animated.View style={{ marginHorizontal: -12, marginTop: -8, borderRadius: rad.lg, overflow: "hidden", opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }] }}>
+      {/* the day: this week and next as a calendar, the way everyone's used to reading dates. more weeks on tap */}
+      <View style={{ gap: 5, paddingHorizontal: 12, paddingTop: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <T size={13} weight="black" style={{ flex: 1 }}>{MON_FULL[tiles[0].getMonth()]}{tiles[weeks * 7 - 1].getMonth() !== tiles[0].getMonth() ? ` – ${MON_FULL[tiles[weeks * 7 - 1].getMonth()]}` : ""}</T>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setGrid(!grid)}><T size={12.5} weight="bold" color={c.muted2}>{grid ? "fewer weeks" : "more weeks"}</T></Pressable>
         </View>
-      ) : null}
+        <View style={{ flexDirection: "row", gap: 5 }}>{DOW.map((d) => <T key={d} size={11} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{d}</T>)}</View>
+        {Array.from({ length: weeks }, (_, r) => (
+          <View key={r} style={{ flexDirection: "row", gap: 5 }}>
+            {tiles.slice(r * 7, r * 7 + 7).map((d) => {
+              const past = d < today, isToday = sameDay(d, today);
+              const isStart = sameDay(d, at), isEnd = !!(endOn && value.end && sameDay(d, value.end) && !isStart);
+              const on = editEnd ? sameDay(d, cur) : isStart;
+              const mark = isEnd || (endOn && isStart);
+              return (
+                <Pressable key={d.toISOString()} disabled={past} accessibilityLabel={dayLabel(d)} accessibilityState={{ selected: on }} onPress={() => pickDay(d)}
+                  style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : mark ? c.dimPink : pressed ? c.press : c.card, opacity: past ? 0.3 : 1 })}>
+                  <T size={15} weight="black" color={on ? c.bg : c.ink}>{d.getDate()}</T>
+                  {isToday || d.getDate() === 1 ? <T size={8} weight="black" color={on ? c.bg : isToday ? c.roseInk : c.muted2} style={{ position: "absolute", bottom: 2 }}>{isToday ? "today" : MON[d.getMonth()]}</T> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
       {event ? (
         <View style={{ marginHorizontal: 12, marginTop: 10 }}>
           <View style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: rad.md, backgroundColor: c.grey3 }}>

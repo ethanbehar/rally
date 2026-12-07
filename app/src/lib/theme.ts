@@ -20,8 +20,9 @@ const light = {
   dimPink: "#f2dfdd", grey2: "#b8a99f", pinkTint: "#FFF1F2", tanTint: "#F7EEE4", blueTint: "#EAF6F8",
   glassLine: "rgba(255,255,255,0.75)", glass: "rgba(255,253,246,0.72)", ph: "#756E6A", press: "rgba(78,68,64,0.09)",
   scrim: "rgba(40,20,10,0.4)", scrimSoft: "rgba(40,20,10,0.25)",
+  // edge: the beige outline on chips and choices you tap (the pinker `line` is for cards and dividers)
   // see-through bars and round buttons that sit on a photo: they turn with the theme so the text on them still reads
-  glassBar: "rgba(255,250,240,0.82)", glassBarPress: "rgba(255,250,240,0.95)", glassBtn: "rgba(255,253,246,0.78)",
+  edge: "#E2D6C4", glassBar: "rgba(255,250,240,0.82)", glassBarPress: "rgba(255,250,240,0.95)", glassBtn: "rgba(255,253,246,0.78)",
 };
 const dark: typeof light = {
   bg: "#211a16", card: "#30271f", paper: "#2d251e", soft: "#3a3029", warm: "#352c25",
@@ -35,7 +36,7 @@ const dark: typeof light = {
   dimPink: "#4a3537", grey2: "#6b5f57", pinkTint: "#3a2a2c", tanTint: "#372d25", blueTint: "#23363a",
   glassLine: "rgba(255,255,255,0.07)", glass: "rgba(48,39,31,0.72)", ph: "#9a938f", press: "rgba(255,240,220,0.08)",
   scrim: "rgba(0,0,0,0.5)", scrimSoft: "rgba(0,0,0,0.35)",
-  glassBar: "rgba(44,36,29,0.84)", glassBarPress: "rgba(44,36,29,0.96)", glassBtn: "rgba(44,36,29,0.8)",
+  edge: "#4d4138", glassBar: "rgba(44,36,29,0.84)", glassBarPress: "rgba(44,36,29,0.96)", glassBtn: "rgba(44,36,29,0.8)",
 };
 export type Colors = typeof light;
 

@@ -24,7 +24,7 @@ import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { PinSelector } from "@/components/PinSelector";
 import { Avatar, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
-import { useBalance, useFriends, useMe, useMyOrgs, useOrgs } from "@/hooks/data";
+import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { currentSpot } from "@/lib/location";
 import { paymentsAvailable, useStripe } from "@/lib/pay";
@@ -172,6 +172,16 @@ function DraftList({ drafts, kind, onBack, onPick, onDelete }: { drafts: Draft[]
   );
 }
 
+const NO_RING = (Platform.OS === "web" ? { outlineStyle: "none" } : null) as object | null;
+/** The little circle on a pickable chip: empty until it's picked, so the chip never changes size. */
+function Tick({ on, plus }: { on: boolean; plus?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+      {on ? <Icon name="check" size={9} color={c.bg} stroke={3.4} /> : plus ? <Icon name="plus" size={8} color={c.muted2} stroke={3} /> : null}
+    </View>
+  );
+}
 // quick picks for an event's highlight tags (free food and the like have their own switches further down)
 const HL_IDEAS = ["beginners welcome", "bring a friend", "live music", "prizes", "no experience needed", "outdoors", "snacks", "free merch", "free coffee", "21+", "bring your id", "dress up"];
 /** "posting as" you or one of the clubs you run, as a card that opens into a list. */
@@ -207,7 +217,7 @@ function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { host?: str
 /** The title line and the rich details under it, with bold and bullets (and highlights on events). */
 function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra }: { title: string; setTitle: (v: string) => void; body: string; setBody: (v: string) => void; ask: string; detailsPh: string; id: string; extra?: ReactNode }) {
   const c = useColors();
-  const tool = { width: 32, height: 30, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center" as const, justifyContent: "center" as const };
+  const tool = { width: 32, height: 30, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center" as const, justifyContent: "center" as const };
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const beat = (to: number, ms: number) => Animated.timing(glow, { toValue: to, duration: ms, useNativeDriver: false });
@@ -337,11 +347,11 @@ function TaskForm({ frame, report, restore }: FormProps) {
           <View style={{ paddingHorizontal: 12, paddingBottom: 10, gap: 8 }}>
             <PlaceMap start={spotFor(where.place) ?? hereAt ?? CAMPUS_AT} onMove={setPinAt} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={132} />
 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              <Pressable accessibilityRole="button" onPress={() => { setRemote(true); setDrop(null); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable accessibilityRole="button" onPress={() => { setRemote(true); setDrop(null); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
               <Icon name="globe" size={13} color={c.ink} /><T size={13} weight="bold">from anywhere</T>
             </Pressable>
               {drop === null ? (
-                <Pressable accessibilityRole="button" onPress={() => setDrop("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+                <Pressable accessibilityRole="button" onPress={() => setDrop("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
                   <Icon name="plus" size={12} color={c.ink} stroke={2.8} /><T size={13} weight="bold">add a drop-off</T>
                 </Pressable>
               ) : null}
@@ -369,7 +379,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, height: 74, paddingLeft: 16, paddingRight: 12 }}>
             <View style={{ alignItems: "flex-start", gap: 6 }}>
               <T size={14} weight="semi">{other ? "you give" : "you pay"}</T>
-              <Pressable onPress={() => setOther(!other)} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 5 }}>
+              <Pressable onPress={() => setOther(!other)} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <T size={12} weight="bold" color={c.muted2}>{other ? "use $ instead" : "or something else"}</T>
               </Pressable>
             </View>
@@ -380,7 +390,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
           </View>
           <View style={{ height: 1, marginTop: 4, marginHorizontal: 16, backgroundColor: c.div }} />
           <Pressable accessibilityLabel="Add photos" onPress={async () => { const got = await pickPhotos(6 - photos.length); if (got.length) setPhotos([...photos, ...got].slice(0, 6)); }}
-            style={{ flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: 12, marginTop: 14, marginBottom: 12, minHeight: 84, paddingHorizontal: 14, paddingVertical: 10, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: c.bg }}>
+            style={{ flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: 12, marginTop: 14, marginBottom: 12, minHeight: 84, paddingHorizontal: 14, paddingVertical: 10, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, backgroundColor: c.bg }}>
             <View style={{ width: 58, height: 58 }}>
               <View style={{ position: "absolute", left: 0, top: 4, width: 46, height: 50, borderRadius: rad.sm, overflow: "hidden", borderWidth: 2, borderColor: fx.cream, transform: [{ rotate: "-8deg" }], backgroundColor: c.tan }}>
                 <Image source={photos[0] ? { uri: photos[0] } : require("../assets/banner-campus.jpg")} style={{ flex: 1 }} contentFit="cover" />
@@ -456,7 +466,6 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [title, setTitle] = useState(restore?.kind === "event" ? restore.title : "");
   const [body, setBody] = useState(restore?.kind === "event" ? restore.body : "");
   const [hl, setHl] = useState<string[]>([]);
-  const [hlAdding, setHlAdding] = useState(false);
   const [hlDraft, setHlDraft] = useState("");
   const [hlMore, setHlMore] = useState(false);
   const [meet, setMeet] = useState<string | null>(null);   // where people gather first, when that isn't where it happens
@@ -525,7 +534,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const moneyReady = !!hostOrg && (hostOrg.money_on || money);
   // an event needs a when: without one it would show as starting the moment it was posted
   const ready = title.trim().length >= 2 && !!when.at;
-  const addHl = () => { const v = hlDraft.trim().toLowerCase(); if (v && !hl.includes(v) && hl.length < 3) setHl([...hl, v]); setHlDraft(""); setHlAdding(false); };
+  const addHl = () => { const v = hlDraft.trim().toLowerCase(); if (v && !hl.includes(v) && hl.length < 3) setHl([...hl, v]); setHlDraft(""); };
 
   const post = async () => {
     { const bad = await api.textProblem(title, body).catch(() => null); if (bad) { toast(bad); return; } }
@@ -586,24 +595,24 @@ function EventForm({ frame, report, restore }: FormProps) {
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}><T size={13} weight="semi">highlights</T><T size={12} color={c.muted2}>tags on the post · up to 3</T></View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {[...new Set([...hl, ...HL_IDEAS])].slice(0, hlMore ? 20 : 6).map((h) => {
-              const on = hl.includes(h), ix = hl.indexOf(h);
+              const on = hl.includes(h);
               return (
                 <Pressable key={h} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => (on ? setHl(hl.filter((x) => x !== h)) : hl.length < 3 ? setHl([...hl, h]) : toast("three is plenty · take one off first"))}
-                  style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1.5, borderColor: on ? "transparent" : c.line, backgroundColor: on ? [c.butter, c.blue, c.pink][ix % 3] : "transparent" }}>
-                  {on ? <Icon name="check" size={11} color={c.ink} stroke={3} /> : null}
+                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
+                  <Tick on={on} />
                   <T size={13} weight="bold" color={on ? c.ink : c.muted2}>{h}</T>
                 </Pressable>
               );
             })}
-            {hlAdding ? (
-              <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your own highlight" value={hlDraft} onChangeText={(v) => setHlDraft(v.slice(0, 16).toLowerCase())} onSubmitEditing={addHl} onBlur={addHl} autoFocus placeholder="your own…" placeholderTextColor={c.ph}
-                style={{ height: 30, minWidth: 110, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, fontSize: 14, fontFamily: fonts.bodySemi, color: c.ink }} />
-            ) : (
-              <>
-                {hlMore ? null : <Pressable onPress={() => setHlMore(true)} style={{ height: 30, paddingHorizontal: 8, justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>more</T></Pressable>}
-                <Pressable onPress={() => (hl.length < 3 ? setHlAdding(true) : toast("three is plenty · take one off first"))} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="plus" size={11} color={c.muted2} stroke={2.8} /><T size={13} weight="bold" color={c.muted2}>your own</T></Pressable>
-              </>
-            )}
+            {/* your own: the same chip, you just type in it */}
+            {hl.length < 3 ? (
+              <View style={{ height: 30, paddingLeft: 7, paddingRight: 6, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge }}>
+                <Tick on={false} plus />
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your own highlight" value={hlDraft} onChangeText={(v) => setHlDraft(v.slice(0, 16).toLowerCase())} onSubmitEditing={addHl} onBlur={addHl} returnKeyType="done" placeholder="your own" placeholderTextColor={c.muted2}
+                  style={[{ height: 28, width: Math.max(64, hlDraft.length * 8 + 14), padding: 0, fontSize: 12.5, fontFamily: fonts.bodyBold, color: c.ink }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]} />
+              </View>
+            ) : null}
+            <Pressable accessibilityRole="button" onPress={() => setHlMore(!hlMore)} style={{ height: 30, paddingHorizontal: 8, justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>{hlMore ? "fewer" : "more"}</T></Pressable>
           </View>
         </View>
         <Hair />
@@ -615,7 +624,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         {!online && where.place.trim() ? (
           meet === null ? (
             <View style={{ flexDirection: "row", paddingLeft: 16, paddingRight: 12, paddingBottom: 10 }}>
-              <Pressable accessibilityRole="button" onPress={() => setMeet("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable accessibilityRole="button" onPress={() => setMeet("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
                 <Icon name="plus" size={12} color={c.ink} stroke={2.8} /><T size={13} weight="bold">add a meet-up spot</T>
               </Pressable>
             </View>
@@ -635,8 +644,8 @@ function EventForm({ frame, report, restore }: FormProps) {
             {virt !== null ? <T size={11} weight="semi" color={c.muted} style={{ marginLeft: 27 }}>the link only goes to people who rsvp</T> : null}
             {virt === null || rain === null ? (
               <View style={{ flexDirection: "row", gap: 8 }}>
-                {virt === null ? <Pressable onPress={() => setVirt("")} style={{ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="eye" size={13} color={c.ink} /><T size={13} weight="semi">virtual option</T></Pressable> : null}
-                {rain === null ? <Pressable onPress={() => setRain("")} style={{ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="home" size={13} color={c.ink} /><T size={13} weight="semi">rain location</T></Pressable> : null}
+                {virt === null ? <Pressable onPress={() => setVirt("")} style={{ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="eye" size={13} color={c.ink} /><T size={13} weight="semi">virtual option</T></Pressable> : null}
+                {rain === null ? <Pressable onPress={() => setRain("")} style={{ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="home" size={13} color={c.ink} /><T size={13} weight="semi">rain location</T></Pressable> : null}
               </View>
             ) : null}
           </View>
@@ -651,14 +660,14 @@ function EventForm({ frame, report, restore }: FormProps) {
                 <>
                   {tix ? (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <Pressable accessibilityLabel="Less" onPress={() => setTixPrice(Math.max(1, tixPrice - 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="black">−</T></Pressable>
+                      <Pressable accessibilityLabel="Less" onPress={() => setTixPrice(Math.max(1, tixPrice - 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><T size={14} weight="black">−</T></Pressable>
                       <T size={16} weight="black" color={c.money} center style={{ minWidth: 36 }}>${tixPrice}</T>
-                      <Pressable accessibilityLabel="More" onPress={() => setTixPrice(Math.min(200, tixPrice + 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="black">+</T></Pressable>
+                      <Pressable accessibilityLabel="More" onPress={() => setTixPrice(Math.min(200, tixPrice + 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><T size={14} weight="black">+</T></Pressable>
                     </View>
                   ) : null}
                   <Toggle on={tix} onPress={() => setTix(!tix)} label="Sell tickets" />
                 </>
-              ) : <Pressable accessibilityRole="button" onPress={() => setMoneyOpen(true)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="dollar" size={13} color={c.ink} /><T size={13} weight="bold">set up money</T></Pressable>}
+              ) : <Pressable accessibilityRole="button" onPress={() => setMoneyOpen(true)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="dollar" size={13} color={c.ink} /><T size={13} weight="bold">set up money</T></Pressable>}
             </View>
             {/* this event can take fewer ways than the club usually does: cash at the door only, say */}
             {tix && moneyReady && ((hostOrg as any).pay_methods ?? []).length > 1 ? (
@@ -669,7 +678,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                   const on = cur.includes(m);
                   return (
                     <Pressable key={m} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? cur.filter((x) => x !== m) : [...cur, m]; if (next.length) setTixWays(next); }}
-                      style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
+                      style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
                       <T size={12.5} weight="bold" color={on ? c.bg : c.muted2}>{m === "account" ? "student account" : m === "link" ? "school site" : m === "cash" ? "cash at the door" : "venmo"}</T>
                     </Pressable>
                   );
@@ -693,7 +702,7 @@ function EventForm({ frame, report, restore }: FormProps) {
             </View>
             <View style={{ flexDirection: "row", gap: 6 }}>
               {([["first", "first come"], ["pick", "you pick"]] as const).map(([k, l]) => (
-                <Pressable key={k} onPress={() => setSuMode(k)} style={{ flex: 1, height: 34, borderRadius: rad.sm, borderWidth: 1.5, borderColor: suMode === k ? c.ink : c.line, backgroundColor: suMode === k ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+                <Pressable key={k} onPress={() => setSuMode(k)} style={{ flex: 1, height: 34, borderRadius: rad.sm, borderWidth: 1.5, borderColor: suMode === k ? c.ink : c.edge, backgroundColor: suMode === k ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
                   <T size={12} weight="bold" color={suMode === k ? c.bg : c.ink}>{l}</T>
                 </Pressable>
               ))}
@@ -753,8 +762,8 @@ function EventForm({ frame, report, restore }: FormProps) {
                 ) : null}
                 <View><T size={14} weight="semi">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</T>{cover || clip ? <T size={11} weight="semi" color={c.muted}>{coverIsFlyer ? "tap flyer to edit it" : "shows on the event"}</T> : null}</View>
               </View>
-              <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="bold">flyer</T></Pressable>
-              <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="bold">photo/video</T></Pressable>
+              <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="bold">flyer</T></Pressable>
+              <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="bold">photo/video</T></Pressable>
             </View>
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="bold" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
             <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: c.div, marginHorizontal: -2 }}>
@@ -786,7 +795,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                         const count = n || Math.min(16, Math.floor((ends.getTime() - first.getTime()) / (7 * 864e5)));
                         setDates(Array.from({ length: count }, (_, k) => ({ at: new Date(first.getTime() + (k + 1) * 7 * 864e5), t: title.trim() || "weekly meeting" })));
                         toast(`added ${count} weekly dates · edit or remove any of them`);
-                      }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
+                      }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
                         <T size={12.5} weight="bold">{label}</T>
                       </Pressable>
                     ))}
@@ -815,9 +824,9 @@ function EventForm({ frame, report, restore }: FormProps) {
               <View style={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
                 <View><T size={14} weight="semi">perks at the door</T><T size={11} weight="semi" color={c.muted}>optional · the #1 reason people actually show up</T></View>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{PERKS.map(([k, l]) => <Chip key={k} label={l} on={!!perks[k]} onPress={() => setPerks({ ...perks, [k]: !perks[k] })} />)}</View>
-                {perks.food || perks.drinks ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What food or drinks" value={food} onChangeText={(v) => setFood(v.slice(0, 50))} placeholder="what? · e.g. pizza, boba, dinosaur bbq" placeholderTextColor={c.ph} style={{ height: 44, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} /> : null}
+                {perks.food || perks.drinks ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What food or drinks" value={food} onChangeText={(v) => setFood(v.slice(0, 50))} placeholder="what? · e.g. pizza, boba, dinosaur bbq" placeholderTextColor={c.ph} style={{ height: 44, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} /> : null}
                 {perks.swag ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
                     <T size={14} style={{ flex: 1 }}>first people through the door</T>
                     <Stepper label="people" value={String(swagN)} onMinus={() => setSwagN(Math.max(5, swagN - 5))} onPlus={() => setSwagN(Math.min(500, swagN + 5))} />
                   </View>
@@ -825,12 +834,12 @@ function EventForm({ frame, report, restore }: FormProps) {
                 {perks.raffle ? (
                   <View style={{ gap: 8 }}>
                     {prizes.map((p, i) => (
-                      <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line }}>
+                      <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
                         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Prize" value={p.n} onChangeText={(v) => setPrizes(prizes.map((x, k) => (k === i ? { ...x, n: v.slice(0, 40) } : x)))} placeholder="prize · e.g. airpods, a club hoodie" placeholderTextColor={c.ph} style={{ flex: 1, minWidth: 0, height: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
                         <Stepper label="winners" width={22} value={String(p.c)} onMinus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.max(1, x.c - 1) } : x)))} onPlus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.min(20, x.c + 1) } : x)))} />
                       </View>
                     ))}
-                    <Pressable onPress={() => setPrizes([...prizes, { n: "", c: 1 }])} style={{ alignSelf: "flex-start", height: 32, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold">+ add a prize</T></Pressable>
+                    <Pressable onPress={() => setPrizes([...prizes, { n: "", c: 1 }])} style={{ alignSelf: "flex-start", height: 32, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.edge, justifyContent: "center" }}><T size={13} weight="bold">+ add a prize</T></Pressable>
                     <T size={12} color={c.muted2}>anyone can enter for free from your post. you draw winners at the event, and only people who checked in at the door can win. prizes come from you or your sponsors.</T>
                   </View>
                 ) : null}
@@ -853,7 +862,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                 <Pressable key={o.id} onPress={() => { if (co.length >= 4) { toast("up to 4 co-hosts per event"); return; } setCo([...co, o.id]); setCoQ(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.div }}>
                   <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
                   <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
-                  <View style={{ width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={13} color={c.ink} /></View>
+                  <View style={{ width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={13} color={c.ink} /></View>
                 </Pressable>
               ))}
               {coQ.trim().length > 1 && !coRes.length ? <T size={13} color={c.muted} style={{ paddingVertical: 10 }}>nothing called that yet. co-hosts need to be on rally.</T> : null}
@@ -896,7 +905,7 @@ function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]; onPic
         const reached = i <= idx;
         return (
           <Pressable key={l} accessibilityState={{ selected: i === idx }} onPress={() => onPick(i)} style={{ flex: 1, alignItems: "center", gap: 9, paddingBottom: 2 }}>
-            <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: reached ? c.ink : c.card, borderWidth: reached ? 0 : 2, borderColor: c.line }} />
+            <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: reached ? c.ink : c.card, borderWidth: reached ? 0 : 2, borderColor: c.edge }} />
             <T size={12} weight={i === idx ? "black" : "semi"} color={reached ? c.ink : c.muted} lines={1}>{l}</T>
           </Pressable>
         );
@@ -944,8 +953,9 @@ function PostForm({ frame, report, restore }: FormProps) {
             const on = tag === t.key;
             return (
               <Pressable key={t.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setTag(t.key)}
-                style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
-                <T size={13.5} weight="bold" color={on ? c.bg : c.ink}>{t.label}</T>
+                style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
+                <Tick on={on} />
+                <T size={13} weight="bold" color={on ? c.ink : c.muted2}>{t.label}</T>
               </Pressable>
             );
           })}
@@ -954,10 +964,10 @@ function PostForm({ frame, report, restore }: FormProps) {
       </View>
       <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Headline" value={title} onChangeText={(v) => setTitle(v.slice(0, 100))} placeholder={PH[tag]} placeholderTextColor={c.ph}
-          style={{ minHeight: 50, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
+          style={[{ minHeight: 50, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }, NO_RING]} />
         <Hair />
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Details" value={body} onChangeText={(v) => setBody(v.slice(0, 1000))} placeholder="add details (optional)" placeholderTextColor={c.ph} multiline
-          style={{ minHeight: 96, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }} />
+          style={[{ minHeight: 96, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
         {photo ? (
           <View style={{ alignSelf: "flex-start", marginLeft: 16, marginTop: 2, marginBottom: 10 }}>
             <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md }} />
@@ -989,8 +999,18 @@ function PinForm({ frame, report, restore }: FormProps) {
   const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const pk: PinKind = stop === "lf" ? lf : stop;
+  const school = useSchool();
+  const [guess, setGuess] = useState(false);   // couldn't find you: the map opened on campus
   const [start, setStart] = useState<{ lat: number; lng: number } | null>(null);   // where the map opens; `spot` is where the pin ends up
-  useEffect(() => { currentSpot().then((s) => { setStart(s); setSpot(s); }).catch(() => {}); }, []);
+  // where you are if the phone will say; if it won't (or takes more than a few seconds) the map opens on campus and you move the pin yourself
+  useEffect(() => {
+    let done = false;
+    const campus = { lat: (school.data as any)?.lat ?? 42.7302, lng: (school.data as any)?.lng ?? -73.6788 };
+    const use = (s: { lat: number; lng: number } | null, real: boolean) => { if (done && !real) return; if (!s) { if (!done) { done = true; setStart(campus); setSpot(campus); setGuess(true); } return; } done = true; setStart(s); setSpot(s); setGuess(!real); };
+    const t = setTimeout(() => use(null, false), 4000);
+    currentSpot().then((s) => use(s, !!s)).catch(() => use(null, false));
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setMins(DEFAULT_MINUTES[pk]); }, [pk]);
   useEffect(() => { report({ title: body, body: "" }); }, [body, report]);
   const COL: Record<string, string> = { food: c.butter, hang: c.blue, need: c.pinkLight, alert: "#ffd8b8", lf: c.tan };
@@ -1011,7 +1031,7 @@ function PinForm({ frame, report, restore }: FormProps) {
     <>
       {/* a pin is always from you */}
       <HostMenu fixed />
-      {start ? <PlaceMap start={start} onMove={setSpot} color={COL[stop]} label={place.trim() || "where you are now"} />
+      {start ? <PlaceMap start={start} onMove={setSpot} color={COL[stop]} label={place.trim() || (guess ? "drag the map to the spot" : "where you are now")} />
         : <View style={{ height: 150, borderRadius: rad.lg, backgroundColor: c.map, alignItems: "center", justifyContent: "center" }}><T size={13} color={fx.cream}>finding you…</T></View>}
       <PinSelector value={stop} onChange={setStop} />
       {stop === "lf" ? <Slide options={[["lost", "i lost something"], ["found", "i found something"]] as const} value={lf} onChange={setLf} /> : null}
