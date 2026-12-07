@@ -26,16 +26,19 @@ const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
 /** True for anything drawn inside a bottom popup. */
 const InSheet = createContext(false);
-/** How a banner pinned behind the top of a card moves. It never zooms: pulling the card down carries the picture
- *  down with the card, the content bouncing past its top leaves it where it is (no gap above it), and scrolling the
- *  content up lets it drift up at a third of the speed and dim a touch. */
-const underMove = (scroll: Animated.Value, _pull: Animated.Value) => ({
-  opacity: scroll.interpolate({ inputRange: [0, 160], outputRange: [1, 0.82], extrapolate: "clamp" }),
-  transform: [
-    // past the top it holds still (the page slides down over it), so no gap ever opens above the picture
-    { translateY: scroll.interpolate({ inputRange: [-400, 0, 240], outputRange: [0, 0, -70], extrapolate: "clamp" }) },
-  ],
-}) as object;
+/** How a banner pinned behind the top of a card moves. Pulled past the top, it grows from its top edge by exactly as
+ *  much as the page has come down, so the picture always meets the page (no strip of blank card between them).
+ *  Scrolling up, it drifts up at a third of the speed and dims a touch. `h` is the banner's own height. */
+const underMove = (scroll: Animated.Value, h: number) => {
+  const H = Math.max(h, 1), P = 500;
+  return {
+    opacity: scroll.interpolate({ inputRange: [0, 160], outputRange: [1, 0.82], extrapolate: "clamp" }),
+    transform: [
+      { translateY: scroll.interpolate({ inputRange: [-P, 0, 240], outputRange: [P / 2, 0, -70], extrapolate: "clamp" }) },
+      { scale: scroll.interpolate({ inputRange: [-P, 0], outputRange: [1 + P / H, 1], extrapolate: "clamp" }) },
+    ],
+  } as object;
+};
 /** The one search bar look, the same as the campus and map ones: a light raised strip with a soft shadow. */
 export const SEARCH_BOX = { height: 44, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: "rgba(255,250,240,0.82)", shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(web ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
 /** How far a floating popup sits off the bottom: a small gap, a little more on phones with a home bar (but not the whole bar's height, which leaves it stranded). */
@@ -171,6 +174,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(close);
   const sy = useRef(new Animated.Value(0)).current;   // how far the content has scrolled
+  const [underH, setUnderH] = useState(underHeight ?? 150);
   useEffect(() => { Animated.timing(up, { toValue: 1, duration: 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); }, [up]);
   return (
     // in its own top layer on the web, like side pages, so opening one from a side page puts it on top
@@ -180,18 +184,18 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
-        {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, drag.y)]}>{under}</Animated.View> : null}
+        {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
         <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
             <View style={{ flexGrow: 1 }} {...drag.body}>
-              {/* pulled past the top, the page slides down; the host row and the x hold their place at the top of the card */}
-              <Animated.View style={{ height: underHeight, zIndex: 2, transform: [{ translateY: sy.interpolate({ inputRange: [-400, 0, 1], outputRange: [-400, 0, 0] }) }] }}>{over}</Animated.View>
+              {/* a clear gap the height of the picture; what rides on the picture is drawn above the scroller, below */}
+              <View style={{ height: underHeight }} />
               <View style={{ backgroundColor: c.bg, padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }}>{children}</View>
             </View>
           ) : <View style={{ padding: pad ? 16 : 0, paddingTop: pad ? 30 : 0, gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>}
         </ScrollView>
         {/* buttons that ride on the banner: they scroll away with it, and hold still when the page bounces down */}
-        {over && !underHeight ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, transform: [{ translateY: sy.interpolate({ inputRange: [-1, 0, 400], outputRange: [0, 0, -400] }) }] }}>{over}</Animated.View> : null}
+        {over ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: underHeight, transform: [{ translateY: sy.interpolate({ inputRange: [-1, 0, 400], outputRange: [0, 0, -400] }) }] }}>{over}</Animated.View> : null}
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: pad ? c.line : "rgba(255,253,246,0.85)" }} />
@@ -774,7 +778,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
         <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
-          {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, drag.y)]}>{under}</Animated.View> : null}
+          {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, 110)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: under ? "rgba(255,253,246,0.85)" : c.line }} />

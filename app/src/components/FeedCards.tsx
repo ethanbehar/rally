@@ -26,7 +26,17 @@ import { maybeAskNotify } from "./NotifyPrompt";
 import { MapWindow } from "./MiniMap";
 import { placed } from "@/lib/places";
 
-function Author({ name, path, square, verified, sub, onPress, right, end, under }: { name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
+/** When it was posted: a small dot and "6d", right after who posted it. The same on every card. */
+function Posted({ at, color }: { at: string; color?: string }) {
+  const c = useColors();
+  return (
+    <>
+      <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: color ?? c.muted2, opacity: 0.7, marginHorizontal: -1 }} />
+      <T size={12.5} weight="semi" color={color ?? c.muted2} style={{ opacity: color ? 0.8 : 1 }}>{ago(at)}</T>
+    </>
+  );
+}
+function Author({ name, path, square, verified, sub, onPress, right, end, under, at }: { /** when it was posted */ at?: string; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
   const c = useColors();
   return (
     <Row gap={7}>
@@ -35,6 +45,7 @@ function Author({ name, path, square, verified, sub, onPress, right, end, under 
         <Row gap={6}>
           <T size={14} weight="black" asis lines={1} onPress={onPress} style={{ flexShrink: 1 }}>{name}</T>
           {verified ? <VerifiedBadge /> : null}
+          {at ? <Posted at={at} /> : null}
           {right}
         </Row>
         {sub ? <T size={12} weight="semi" color={c.muted2}>{sub}</T> : null}
@@ -179,8 +190,10 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
     <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingTop: 12, paddingBottom: 12, gap: 10 }}>
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
         <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
-        <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flex: 1 }}>{hostName}</T>
+        <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
         {e.org?.kind === "official" ? <OfficialTag /> : null}
+        <Posted at={item.at < e.created_at ? item.at : e.created_at} />
+        <View style={{ flex: 1 }} />
         <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
       {w ? (
@@ -241,7 +254,6 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         ))}
         {dates.length > 3 ? <Pressable onPress={open} style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderColor: c.div }}><T size={12.5} weight="bold" color={c.roseInk}>+{dates.length - 3} more</T></Pressable> : null}
       </View>
-      <T size={12} color={c.faint} style={{ paddingHorizontal: 12 }}>{agoLabel(item.at < e.created_at ? item.at : e.created_at)}</T>
     </View>
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
     </>
@@ -302,8 +314,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
             {e.org?.kind === "official" ? <OfficialTag /> : null}
             {/* when it was posted, next to who posted it */}
             {/* the dot sits exactly between the name and the time: the same gap on both sides */}
-            <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: cream, opacity: 0.7, marginHorizontal: -1 }} />
-            <T size={12.5} weight="semi" color={cream} style={{ opacity: 0.8 }}>{agoLabel(e.created_at)}</T>
+            <Posted at={e.created_at} color={cream} />
             <View style={{ flex: 1 }} />
             <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
           </Row>
@@ -377,7 +388,8 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
           <Avatar name={name} path={task.poster?.avatar_path} size={34} />
-          <T size={15} weight="bold" asis lines={1}>{name}</T>
+          <T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{name}</T>
+          <Posted at={task.created_at} />
         </Pressable>
         {onMenu ? <Pressable accessibilityLabel="More options" hitSlop={12} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} /></Pressable> : null}
       </Row>
@@ -415,7 +427,6 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       {task.details ? <T size={14.5} lines={3} asis><Name>{name}</Name> {task.details.replace(/==|\*\*/g, "")}</T> : null}
-      <T size={12} color={c.muted}>{agoLabel(task.created_at)}</T>
       </View>
       </View>
     </Card>
@@ -449,7 +460,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
       <Row gap={10} style={{ paddingHorizontal: 4, paddingBottom: 2 }}>
         <View style={{ flex: 1 }}>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
-          <T size={12.5} color={c.muted2} asis lines={1}>{agoLabel(post.created_at)} · {name}</T>
+          <Row gap={6}><T size={12.5} color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{name}</T><Posted at={post.created_at} /></Row>
         </View>
         {post.org ? (
           <Pressable accessibilityLabel={remind ? "Reminder on" : "Remind me about the next one"} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: remind ? c.ink : "transparent", justifyContent: "center" }}>
@@ -474,7 +485,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
           </View>
         </View>
       ) : img ? <Cover path={img} h={180} /> : null}
-      <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"}
+      <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at}
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))}
         under={post.interest ? (
           // which interest's board it's from, tucked under the name like a reply: a little hooked line, then the name
@@ -504,8 +515,6 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
       <Row gap={8}>
         {isNewOrg ? null : <Upvote postId={post.id} />}
         {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft }}><Icon name="chat" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>comment</T></Pressable>}
-        {isNewOrg ? null : <View style={{ flex: 1 }} />}
-        <T size={12} color={c.muted}>{agoLabel(post.created_at)}</T>
       </Row>
     </Card>
   );
@@ -520,7 +529,7 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
       <Row>
         <Avatar name={host} path={ev?.org?.logo_path} size={34} square />
         <View style={{ flex: 1 }}>
-          <T size={14} weight="black" asis lines={1}>{host}</T>
+          <Row gap={6}><T size={14} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{host}</T><Posted at={update.created_at} /></Row>
           <T size={12} weight="bold" color={c.muted2}>event update</T>
         </View>
       </Row>
@@ -533,7 +542,6 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
         </View>
         <View style={{ paddingHorizontal: 12, height: 32, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="black" color={c.bg}>view</T></View>
       </Pressable>
-      <T size={12} color={c.muted}>{agoLabel(update.created_at)}</T>
     </Card>
   );
 }

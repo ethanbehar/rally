@@ -527,7 +527,7 @@ export default function Home() {
               <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
                 <Logo height={40} />
                 <T size={16} weight="bold">you're all caught up</T>
-                <T size={13} color={c.muted2} center>that's everything at {school.data?.short_name ?? "your school"} right now</T>
+                <T size={13} color={c.muted2} center>that's everything on rally right now</T>
                 <T size={12.5} color={c.faint} center style={{ marginTop: 4 }}>“{quoteFor("caught-up")}”</T>
                 <Pressable onPress={toTop} style={({ pressed }) => ({ marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>

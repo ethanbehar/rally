@@ -137,7 +137,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, overflow: "hidden", opacity: pressed && !swiping ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
               {/* a darker grey with a slight top-to-bottom gradient, like the glass buttons over event photos */}
               <LinearGradient colors={["#988C84", "#7C7069"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-              <T size={11.5} weight="bold" color={fx.cream} asis>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
+              <T size={11.5} weight="bold" color={fx.cream}>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
             </Pressable>
           ) : null}
         </View>

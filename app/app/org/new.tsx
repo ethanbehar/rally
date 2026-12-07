@@ -80,7 +80,7 @@ export default function NewOrg() {
       <Row gap={14}>
         <Pressable onPress={pick} accessibilityLabel="Add a logo">
           <View>
-            <Avatar name={name || "?"} uri={logo} size={76} square />
+            <Avatar name={name || "?"} uri={logo} size={76} square id="new-org" />
             <View style={{ position: "absolute", right: -5, bottom: -5, width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: c.bg, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={12} color={c.bg} /></View>
           </View>
         </Pressable>
@@ -117,7 +117,7 @@ export default function NewOrg() {
       </View>
       <T size={13} weight="bold" color={c.muted2}>who can join</T>
       <Segmented options={[["open", "anyone"], ["request", "request"], ["invite", "invite only"]]} value={join} onChange={setJoin} />
-      <Field value={title} onChangeText={setTitle} placeholder="your role · e.g. president" />
+      <Field label="your role" value={title} onChangeText={(v) => setTitle(v.toLowerCase())} autoCapitalize="none" placeholder="e.g. president" />
       {!me.data?.verified ? <T size={12.5} color={c.muted2}>running an org needs the verified check · it takes about 30 seconds</T> : null}
       <Button label={me.data?.verified ? "create" : "get verified to create"} onPress={create} loading={busy} disabled={name.trim().length < 2} />
     </Screen>

@@ -414,11 +414,23 @@ if (web && typeof document !== "undefined") {
     const t = e.touches[0];
     if (downGuard && t && touch0.top <= 0 && t.clientY - touch0.y > 0 && t.clientY - touch0.y >= Math.abs(t.clientX - touch0.x) && downGuard()) e.preventDefault();
   }, { passive: false, capture: true });
-  const free = () => { sideLock = false; downGuard = null; };
+  const free = () => { freeScroll(); downGuard = null; };
   document.addEventListener("touchend", free, { capture: true }); document.addEventListener("touchcancel", free, { capture: true });
 }
-function holdScroll(_e?: GestureResponderEvent) { sideLock = true; }
-function freeScroll() { sideLock = false; }
+// Once the browser has started scrolling a list it won't let a touch move be cancelled, so the first-move guard above
+// isn't enough: a page sliding sideways could still drift up and down. So the list under the finger is frozen
+// outright (its overflow switched off) for as long as the sideways slide lasts, then put back.
+let frozen: { el: HTMLElement; was: string }[] = [];
+function holdScroll(e?: GestureResponderEvent) {
+  sideLock = true;
+  if (!web || typeof window === "undefined" || frozen.length) return;
+  let el = ((e?.nativeEvent as any)?.target ?? null) as HTMLElement | null;
+  for (let i = 0; el && el !== document.body && i < 40; i++, el = el.parentElement) {
+    const st = window.getComputedStyle(el);
+    if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) { frozen.push({ el, was: el.style.overflowY }); el.style.overflowY = "hidden"; }
+  }
+}
+function freeScroll() { sideLock = false; for (const f of frozen) f.el.style.overflowY = f.was; frozen = []; }
 /** A sideways swipe ends with the finger lifting over whatever is under it; the browser would read that as a tap
  *  and open it (a chat, an org) behind the page change. Eat the click that follows. */
 function swallowTap() {
