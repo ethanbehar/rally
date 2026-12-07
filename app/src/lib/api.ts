@@ -261,11 +261,19 @@ export async function howWasIt(id: string, score: 0 | 1 | 2 | 3) {
 export const eventFeedbackTotals = async (id: string) => ((await supabase.rpc("event_feedback_totals", { e: id })).data ?? null) as { loved: number; ok: number; no: number } | null;
 export const extendTask = async (id: string, hint: string) => check(await supabase.rpc("extend_task", { t: id, hint })) as string;
 
+/** Has this event finished? Its end time if it has one, otherwise two hours after it started. A series with a date
+ *  still to come isn't over. */
+export function eventOver(e: { starts_at: string; ends_at?: string | null; dates?: { starts_at?: string; ends_at?: string | null }[] | null }, now = Date.now()): boolean {
+  const end = e.ends_at ? new Date(e.ends_at).getTime() : new Date(e.starts_at).getTime() + 2 * 3600e3;
+  if (end > now) return false;
+  return !(e.dates ?? []).some((d) => d.starts_at && new Date(d.ends_at ?? d.starts_at).getTime() + (d.ends_at ? 0 : 2 * 3600e3) > now);
+}
+
 export async function feed(): Promise<FeedItem[]> {
   const me_ = await uid();
   const [ev, tasks, posts, updates, rsvps, fr] = await Promise.all([
     supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`)
-      .gte("starts_at", new Date(Date.now() - 3 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(60),
+      .gte("starts_at", new Date(Date.now() - 12 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(60),
     supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card})`).eq("status", "open").order("created_at", { ascending: false }).limit(30),
     supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card}), org:orgs(${orgCard})`).is("deleted_at", null).order("created_at", { ascending: false }).limit(40),
     supabase.from("event_updates").select(`*, event:events(id, title, starts_at, location_name, cover_path, org:orgs(${orgCard}))`).order("created_at", { ascending: false }).limit(20),
@@ -350,6 +358,7 @@ export async function feed(): Promise<FeedItem[]> {
   };
   const fresh: FeedItem[] = [], resting: FeedItem[] = [];
   for (const e of (ev.data ?? []) as EventRow[]) {
+    if (eventOver(e as any)) continue;   // it ended (or started over two hours ago with no end time): it's not "today" any more
     const b = byEvent.get(e.id) ?? { saved: [], savedIds: [], total: 0, mine: null };
     const at = eventAt(e, !!b.mine);
     (at ? fresh : resting).push({ type: "event", at: at ?? e.created_at, event: e, ...b, talk: talk.get("event:" + e.id) });

@@ -52,6 +52,9 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const { pin, task: taskIn } = useLocalSearchParams<{ pin?: string; task?: string }>();
+  // the start times under event pins ease in and out with the pull
+  const timesIn = useRef(new Animated.Value(times ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(timesIn, { toValue: times ? 1 : 0, duration: times ? 220 : 160, useNativeDriver: Platform.OS !== "web" }).start(); }, [times, timesIn]);
   const embeddedRef = useRef(!!embedded); embeddedRef.current = !!embedded;
   const dragRef = useRef<{ move?: (p: number) => void; end?: (close: boolean) => void }>({}); dragRef.current = { move: onBackDrag, end: onBackEnd };
   const winRef = useRef(390);
@@ -252,7 +255,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       <View style={{ position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: rad.sm, backgroundColor: fx.ink, borderWidth: 2, borderColor: fx.cream, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{n}</T></View>
     </View>
   );
-  const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
+  const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && !api.eventOver(i.event) && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
   const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name));
   const selectedPin = (pins.data ?? []).find((p) => p.id === pinSel);
   const selectedTask = tasks.find((t) => t.id === taskSel);
@@ -338,7 +341,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : nearEv === e.id ? 50 : 4}>
             <View style={{ alignItems: "center", transform: [{ scale: nearEv === e.id ? 1.12 : 1 }] }}>
               <View style={{ borderRadius: 14, borderWidth: nearEv === e.id ? 2.5 : 0, borderColor: c.rose, shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
-              {times ? <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></View> : null}
+              <Animated.View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)", opacity: timesIn, transform: [{ scale: timesIn.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></Animated.View>
             </View>
           </Marker>
         )))}
@@ -446,9 +449,18 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         );
       }) : null}
       {ready && !away && !hintGone && (hidden || !spot) ? (
-        <View style={{ position: "absolute", left: 14, right: 14, top: insets.top + 64, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14, paddingRight: 6, minHeight: 44, borderRadius: 14, backgroundColor: "rgba(255,253,246,0.96)", shadowColor: fx.black, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
-          <Pressable style={{ flex: 1, paddingVertical: 8 }} onPress={() => { dropHint(); setSeeOpen(true); }}><T size={13} weight="bold" color={fx.inkDark}>friends only see you if you turn this on</T></Pressable>
-          <Pressable accessibilityLabel="Dismiss" hitSlop={8} onPress={dropHint} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={fx.inkDark} stroke={2.4} /></Pressable>
+        // a small callout that points at the sharing button beside it, so "this" is never a mystery
+        <View style={{ position: "absolute", right: 66, left: 14, top: insets.top + 74, justifyContent: "flex-end", flexDirection: "row", alignItems: "center" }}>
+          <View style={{ flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 10, paddingRight: 4, minHeight: 42, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.96)", shadowColor: fx.black, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
+            <Icon name="eye" size={16} color="#9A565C" />
+            <Pressable accessibilityRole="button" style={{ flexShrink: 1, paddingVertical: 6 }} onPress={() => { dropHint(); setSeeOpen(true); }}>
+              <T size={13} weight="bold" color={fx.inkDark}>friends can't see you</T>
+              <T size={12} color={fx.inkSoft}>tap for options</T>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Turn on location sharing with friends" onPress={() => { dropHint(); share("friends", null); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: fx.ink, justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><T size={12.5} weight="bold" color={fx.cream}>turn on</T></Pressable>
+            <Pressable accessibilityLabel="Dismiss" hitSlop={8} onPress={dropHint} style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} color={fx.inkDark} stroke={2.4} /></Pressable>
+          </View>
+          <View style={{ width: 0, height: 0, borderTopWidth: 6, borderBottomWidth: 6, borderLeftWidth: 8, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "rgba(255,253,246,0.96)" }} />
         </View>
       ) : null}
       {ready && away ? (

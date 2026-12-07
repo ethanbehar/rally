@@ -148,6 +148,7 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
   org: O; on: boolean; n: number; dot: boolean; live: "now" | "soon" | null; shift: number; lifted: boolean; dragY: Animated.Value; epoch: number;
   onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void; onMenuClose: () => void;
 }) {
+  const c = useColors();
   const box = useRef<View>(null);
   const s = useRef(new Animated.Value(1)).current;
   const sh = useRef(new Animated.Value(0)).current;
@@ -212,7 +213,7 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
         {lifted ? null : <Pill on={on} dot={dot || !!n} />}
         <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
           {/* a rounded square, the way orgs look everywhere else in rally (people are the round ones) */}
-          <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: org.color, ...RAIL_SHADOW }}>
+          <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.warm, ...RAIL_SHADOW }}>
             <View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
           </View>
           <Count n={n} dot={dot} />

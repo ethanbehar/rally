@@ -77,7 +77,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     [{ label: `about the ${orgWord(o as any)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o as any)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
     ...(mine && mine.role !== "owner" ? [[{ label: "leave the org", icon: "close", danger: true, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } } as HoldItem]] : []),
   ] });
-  const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 3600e3).slice(0, 6);
+  const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => !api.eventOver(e)).slice(0, 6);
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const label = { paddingHorizontal: 10, paddingTop: 16, paddingBottom: 4 };
   const head = (k: string, title: string, extra: HoldItem[] = []) => {

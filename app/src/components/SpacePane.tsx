@@ -11,7 +11,7 @@ import * as api from "@/lib/api";
 import { pastelFor, useColors, rad } from "@/lib/theme";
 import { useState } from "react";
 import { Icon, type IconName } from "./Icon";
-import { Row, Sheet, SpaceAvatar, T } from "./ui";
+import { Avatar, Row, Sheet, SpaceAvatar, T } from "./ui";
 import { swallowRelease } from "./gestures";
 
 export type SpaceKey = "@class" | "@inc" | "@home";
@@ -33,6 +33,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
   const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes, enabled: space === "@home" });
   const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace, enabled: space === "@inc" });
   const [about, setAbout] = useState(false);
+  const [people, setPeople] = useState(false);
 
   let title = "", sub = "", bg = c.blue, label: string | undefined, icon: IconName | undefined, page = "/class";
   let chans: Chan[] = [];
@@ -43,7 +44,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     label = yr ? "'" + String(yr).slice(2) : "yr";
     title = yr ? `class of ${yr}` : "your class";
     const n = (mates.data?.people ?? []).length;
-    sub = n ? `${n} on rally` : "";
+    sub = n ? `${n} member${n === 1 ? "" : "s"}` : "";
     chans = [
       ...(cls.data ? [{ id: cls.data, name: "class-chat", icon: "chat" as IconName }] : []),
       ...(threadsId.data ? [{ id: threadsId.data, name: "threads", icon: "layers" as IconName, note: "one topic each" }] : []),
@@ -62,7 +63,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     const mine = homes.data?.mine ?? null;
     bg = mine ? c.sage : c.soft; icon = mine?.kind === "off" ? "pin" : "home"; page = "/home-space";
     title = mine ? (mine.kind === "off" ? "off campus" : mine.name) : "where you live";
-    sub = mine ? `${mine.people} ${mine.people === 1 ? "person" : "people"}${mine.ra ? ` · ra ${mine.ra.full_name.split(" ")[0].toLowerCase()}` : mine.i_am_ra ? " · you're the ra" : ""}` : "";
+    sub = mine ? `${mine.people} ${mine.people === 1 ? "member" : "members"}${mine.ra ? ` · ra ${mine.ra.full_name.split(" ")[0].toLowerCase()}` : mine.i_am_ra ? " · you're the ra" : ""}` : "";
     chans = (mine?.channels ?? []).map((ch) => ({ id: ch.id, name: ch.name, icon: (ch.ra_only ? "megaphone" : mine?.kind === "off" && ch.name === mine.area ? "home" : "chat") as IconName, unread: ch.unread, note: ch.ra_only ? "from your ra" : undefined }));
     if (homes.isSuccess && !mine) empty = { text: "pick your hall and you're in its space with everyone who lives there", action: "pick where you live", go: () => router.push("/home-space") };
   }
@@ -83,8 +84,24 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
           <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{title}</T>
           <Icon name="chevron" size={13} color={c.muted2} stroke={2.6} />
         </Row>
-        {sub ? <T size={12.5} color={c.muted2} asis style={{ paddingHorizontal: 8, paddingTop: 4 }}>{sub}</T> : null}
       </Pressable>
+      {/* who's in it: the same line an org has, and it opens the same way */}
+      {sub ? (
+        <Pressable accessibilityLabel={`${sub}, see who`} onPress={() => (space === "@class" && (mates.data?.people ?? []).length ? setPeople(true) : router.push(page as never))}
+          style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", marginLeft: 2, marginTop: 2, paddingHorizontal: 6, height: 26, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+          <T size={12.5} color={c.muted2} asis>{sub}</T>
+        </Pressable>
+      ) : null}
+      <Sheet open={people} onClose={() => setPeople(false)} title={title} sub={sub}>
+        <View style={{ gap: 2 }}>
+          {((mates.data?.people ?? []) as any[]).map((p) => (
+            <Pressable key={p.id} onPress={() => { setPeople(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={38} />
+              <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis lines={1}>{p.full_name}</T>{p.major ? <T size={12.5} color={c.muted2} asis lines={1}>{p.major}</T> : null}</View>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 12 }} />
       {empty ? (
         <View style={{ margin: 8, marginTop: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 8 }}>

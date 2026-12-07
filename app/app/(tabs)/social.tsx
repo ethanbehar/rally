@@ -419,8 +419,8 @@ export default function Social() {
         </Animated.View>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.warm, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
         {/* a grab bar: the card can be pulled down to the map behind it, and this is the hint that it can */}
-        <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 0, right: 0, alignItems: "center", zIndex: 30, elevation: 30 }}>
-          <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: fx.cream, borderWidth: 0.5, borderColor: "rgba(60,40,30,0.25)", shadowColor: fx.shadow, shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 }} />
+        <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30 }}>
+          <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
         <ScrollView scrollEnabled={!railLock} style={{ width: 64, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
