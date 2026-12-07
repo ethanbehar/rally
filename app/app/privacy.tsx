@@ -9,7 +9,15 @@ import { useColors } from "@/lib/theme";
 // If the app changes (a new provider, ads, analytics, a new kind of data), this page has to change with it.
 // Not legal advice: have a lawyer read it before a wide launch.
 type Part = string | string[];
-const UPDATED = "December 6, 2026";
+const UPDATED = "December 7, 2026";
+
+// The three things people ask first, set large above the policy. Each one is also stated in the sections below
+// (short version, 1, 2, 3 and 4); if one stops being true, change both places.
+const PROMISES: [string, string][] = [
+  ["no outside analytics companies", "Rally keeps its own record of how the app is used. it stays in Rally's database and isn't sent to an analytics or advertising company."],
+  ["no ads", "Rally doesn't show ads, and we don't use your information to show you ads."],
+  ["never sold", "we don't sell your information or share it for targeted advertising."],
+];
 
 const SECTIONS: { title: string; parts: Part[] }[] = [
   { title: "the short version", parts: [[
@@ -135,6 +143,14 @@ export default function Privacy() {
         <T size={16.5} color={c.muted2} asis style={body}>
           this policy explains what {COMPANY} ("Rally", "we") collects when you use the Rally app and rallyu.app, why, who can see it, and the choices you have. if you don't agree with it, please don't use Rally. questions: {CONTACT}.
         </T>
+      </View>
+      <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, borderRadius: 18, padding: 20, gap: 14 }}>
+        {PROMISES.map(([big, small]) => (
+          <View key={big} style={{ gap: 2 }}>
+            <T size={22} weight="display" style={{ lineHeight: 27 }}>{big}</T>
+            <T size={15.5} color={c.muted2} asis style={{ lineHeight: 22 }}>{small}</T>
+          </View>
+        ))}
       </View>
       {SECTIONS.map((s) => (
         <View key={s.title} style={{ gap: 10 }}>
