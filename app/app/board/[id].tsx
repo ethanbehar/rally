@@ -5,6 +5,7 @@ import { markBoardSeen } from "@/lib/boardSeen";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
+import { usePeek } from "@/lib/peek";
 import { useEffect, useState } from "react";
 import { Animated, Dimensions, Easing, FlatList, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,12 +25,17 @@ import { fonts, useColors, rad, fx } from "@/lib/theme";
 const EMOJI = ["👍", "❤️", "😂", "🔥", "🎉", "😮", "👀", "🙌"];
 type Kind = "announcement" | "save_date";
 
+const Bare = ({ children }: { children: import("react").ReactNode; onClose?: () => void }) => <View style={{ flex: 1 }}>{children}</View>;
+
 export default function Board() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
-  const { id, post: focus, via } = useLocalSearchParams<{ id: string; post?: string; via?: string }>();
+  // drawn inside the social tab's swipe preview it takes its org from there and skips its own frame, like a chat does
+  const peek = usePeek();
+  const routeParams = useLocalSearchParams<{ id: string; post?: string; via?: string }>();
+  const { id, post: focus, via } = (peek?.params ?? routeParams) as typeof routeParams;
   const me = useMe();
   const org = useOrg(id);
   const q = useQuery({ queryKey: ["boardPosts", id], queryFn: () => api.boardPosts(id), enabled: !!id });
@@ -39,7 +45,7 @@ export default function Board() {
   const officer = !!mine && mine.role !== "member";
   const roleOf = (uid?: string) => { const m = members.find((x) => x.user?.id === uid); return m ? (m.title || (m.role === "member" ? "member" : m.role === "owner" ? "owner" : "officer")).toLowerCase() : null; };
   // the board counts as seen once you've opened it (the channel's "N new" goes away)
-  useEffect(() => { if (id) markBoardSeen(id); }, [id]);
+  useEffect(() => { if (id && !peek) markBoardSeen(id); }, [id, peek]);
   const close = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   // swipe left again: on to campus, the same as from a chat; right goes back to the org's channels
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, close, false, undefined, true);
@@ -52,9 +58,10 @@ export default function Board() {
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast(friendlyError(e)); } };
 
   const posts = q.data ?? [];
+  const Wrap = peek ? Bare : Overlay;
   return (
-    <Overlay onClose={close}>
-      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
+    <Wrap onClose={close}>
+      <Animated.View {...(peek ? {} : side.handlers)} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: peek ? undefined : [{ translateX: side.x }] }}>
         {/* the header, like a channel's: the org, "board", and posting for officers */}
         <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: 60, borderBottomWidth: 1, borderBottomColor: c.div }}>
           <Pressable accessibilityLabel="Back" onPress={close} hitSlop={6} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, justifyContent: "center", borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="back" size={21} color={c.ink} stroke={2.2} /></Pressable>
@@ -92,7 +99,7 @@ export default function Board() {
           </View>
         </Sheet>
       </Animated.View>
-    </Overlay>
+    </Wrap>
   );
 }
 

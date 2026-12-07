@@ -1,4 +1,5 @@
 import ChatPage from "../chat/[id]";
+import BoardPage from "../board/[id]";
 import { PeekCtx } from "@/lib/peek";
 import { taskPay } from "@/lib/taskFlow";
 import { useSwiping } from "@/components/gestures";
@@ -315,6 +316,7 @@ export default function Social() {
         // what the swipe opens follows the finger in: the chat itself, drawn for real, so letting go changes nothing
         const d = here(); if (!d) return null;
         if (d !== "board") return <PeekCtx.Provider value={{ params: { id: d, via: "swipe" } }}><ChatPage /></PeekCtx.Provider>;
+        if (space && !isSpaceKey(space)) return <PeekCtx.Provider value={{ params: { id: space, via: "swipe" } }}><BoardPage /></PeekCtx.Provider>;   // the board itself, posts and all
         const t = d === "board" ? null : all.find((x) => x.id === d);
         const org = space && !isSpaceKey(space) ? spaceOrg : null;
         const isDm = !!t && !t.org_id && !t.home_id && t.kind === "dm";

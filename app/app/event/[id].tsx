@@ -17,7 +17,7 @@ import { QR } from "@/components/QR";
 import { QRBig } from "@/components/QRBig";
 import { Rich } from "@/components/Rich";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX } from "@/components/ui";
-import { useComments, useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks } from "@/hooks/data";
+import { useComments, useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks, useCloseness } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
@@ -41,6 +41,8 @@ export default function EventScreen() {
   const invite = useQuery({ queryKey: ["guestInvite", guestRow], queryFn: () => api.guestInvite(guestRow!), enabled: !!guestRow });
   const qcEv = useQueryClient();
   const ev = useEvent(id);
+  const closeTo = useCloseness();
+  const [seeIn, setSeeIn] = useState(false);
   const people = useEventPeople(id);
   const tixOn = !!(ev.data as any)?.org_id && ((ev.data as any)?.ticket_cents ?? 0) > 0;
   const tix = useQuery({ queryKey: ["payOptions", "ticket", (ev.data as any)?.id], queryFn: () => api.payOptions("ticket", (ev.data as any).id), enabled: tixOn });
@@ -99,7 +101,8 @@ export default function EventScreen() {
   const ended = (e.ends_at ? new Date(e.ends_at).getTime() : new Date(e.starts_at).getTime() + 2 * 3600e3) < Date.now() && !(e.dates?.length && api.sortedDates(e).some((d) => new Date(d.starts_at).getTime() > Date.now()));
   const liveNow = started && !ended;
   const checkinOpen = !!(e as any).checkin_open;
-  const going = rows.filter((r) => r.status === "going");
+  // the faces and names shown first are the people you're closest to
+  const going = api.byCloseness(rows.filter((r) => r.status === "going"), (r: any) => r.user?.id, closeTo);
   const canEdit = !!isHost.data;
   const series = (e.dates?.length ?? 0) > 1;
   const nextDate = series ? (api.sortedDates(e).find((d) => new Date(d.starts_at).getTime() > Date.now() - 3 * 3600e3) ?? null) : null;
@@ -344,23 +347,36 @@ export default function EventScreen() {
               <T size={12} color={c.muted2}>or let them scan this with their camera · tap it to fill the screen</T>
             </View>
           ) : null}
-          <Row>
-            <Button small kind={checkinOpen ? "outline" : "ink"} icon="check" label={checkinOpen ? (code ? "close check-in" : "show code") : "open check-in"} style={{ flex: 1 }} onPress={async () => {
-              try {
-                if (checkinOpen && code) { await api.closeCheckin(e.id); setCode(null); } else setCode(await api.openCheckin(e.id));
-                ev.refetch(); checkedIn.refetch();
-              } catch (er) { toast(friendlyError(er)); }
-            }} />
-            <Button small kind="soft" icon="megaphone" label="post an update" style={{ flex: 1 }} onPress={() => setUpd(true)} />
+          {/* the one thing you do at the door gets the button; everything else is a small tile, four across */}
+          <Button small kind={checkinOpen ? "outline" : "ink"} icon="check" label={checkinOpen ? (code ? "close check-in" : "show the door code") : "open check-in"} onPress={async () => {
+            try {
+              if (checkinOpen && code) { await api.closeCheckin(e.id); setCode(null); } else setCode(await api.openCheckin(e.id));
+              ev.refetch(); checkedIn.refetch();
+            } catch (er) { toast(friendlyError(er)); }
+          }} />
+          <Row gap={8}>
+            {([
+              { icon: "megaphone", label: "update", go: () => setUpd(true) },
+              { icon: "share", label: "flyer", go: () => router.push(`/flyer/${e.id}`) },
+              { icon: "poll", label: "live vote", go: () => { setVq(""); setVopts(["", ""]); setVoteOpen(true); } },
+              { icon: "camera", label: "album", go: () => router.push(`/recap/${e.id}`) },
+            ] as const).map((t) => (
+              <Pressable key={t.label} accessibilityRole="button" accessibilityLabel={t.label} onPress={t.go} style={({ pressed }) => ({ flex: 1, height: 62, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+                <Icon name={t.icon} size={18} color={c.ink} /><T size={12} weight="bold" lines={1}>{t.label}</T>
+              </Pressable>
+            ))}
           </Row>
-
-          <Button small kind="soft" icon="share" label="make a flyer" onPress={() => router.push(`/flyer/${e.id}`)} />
-          <Button small kind="soft" icon="camera" label="see the recap album" onPress={() => router.push(`/recap/${e.id}`)} />
-          <Button small kind="soft" icon="poll" label="start a live vote" onPress={() => { setVq(""); setVopts(["", ""]); setVoteOpen(true); }} />
-          <T size={12.5} color={c.muted2}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>
-          {(checkedIn.data ?? []).slice(0, 30).map((p) => (
-            <Row key={p.user_id}><Avatar name={p.full_name} path={p.avatar_path} id={p.user_id} size={28} /><T size={14} weight="bold" asis>{p.full_name}</T></Row>
-          ))}
+          {/* who's in: a count and a few faces. the full list opens only if you ask for it */}
+          {(checkedIn.data?.length ?? 0) || summary.data?.ratings ? (
+            <Pressable disabled={!(checkedIn.data?.length)} onPress={() => setSeeIn(!seeIn)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}>
+              {checkedIn.data?.length ? <Faces names={checkedIn.data.slice(0, 3).map((x) => x.full_name)} paths={checkedIn.data.slice(0, 3).map((x) => x.avatar_path)} size={24} /> : null}
+              <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>
+              {checkedIn.data?.length ? <T size={12.5} weight="bold" color={c.muted2}>{seeIn ? "hide" : "see who"}</T> : null}
+            </Pressable>
+          ) : <T size={12.5} color={c.muted2}>nobody's checked in yet</T>}
+          {seeIn ? (checkedIn.data ?? []).slice(0, 60).map((x) => (
+            <Row key={x.user_id}><Avatar name={x.full_name} path={x.avatar_path} id={x.user_id} size={28} /><T size={14} weight="bold" asis>{x.full_name}</T></Row>
+          )) : null}
         </Card>
       ) : null}
       {inlineC && !toComments ? <Comments type="event" id={e.id} /> : null}

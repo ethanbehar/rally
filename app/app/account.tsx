@@ -169,19 +169,19 @@ export default function Account() {
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
         <SuggestField label="major" saved={ok("major", d.major ?? "", p.major ?? "")} value={d.major ?? ""} onChange={(v) => { touch("major"); setD({ ...d, major: v.slice(0, 60) }); }} options={MAJORS} placeholder="start typing · e.g. business analytics" />
         <View style={{ gap: 6 }}>
-          <Row>
-            <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>class year</T>
-            {/* graduating early or late, grad school, time off: a small button at the right of the label */}
+          <T size={13} weight="bold" color={c.muted2}>class year</T>
+          {/* the year on the left, and beside it (not tucked in a corner) when and how you're finishing: early or late,
+              grad school, time off */}
+          <Row gap={8} style={{ alignItems: "stretch" }}>
+            <View style={{ flex: 1, minWidth: 0 }}><YearStrip year={year} onPick={setYear} chip={chip} /></View>
             {(p as any).role !== "alum" ? (
-              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingLeft: 9, paddingRight: 7, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
-                <Icon name="cap" size={13} color={c.muted} />
-                <T size={12.5} weight="bold">{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
-                <Icon name="chevron" size={10} color={c.muted} />
+              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
+                <Icon name="cap" size={15} color={c.muted} />
+                <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `grad ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
+                <Icon name="chevron" size={11} color={c.muted} />
               </Pressable>
             ) : null}
           </Row>
-          {/* a strip you drag through: a few years at a time, yours in the middle */}
-          <YearStrip year={year} onPick={setYear} chip={chip} />
         </View>
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>pronouns · pick any that fit</T>

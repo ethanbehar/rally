@@ -150,12 +150,64 @@ export type ContactMatch = { id: string; full_name: string; avatar_path: string 
 export const matchContacts = async (hashes: string[]) => (check(await supabase.rpc("match_contacts", { hashes })) ?? []) as ContactMatch[];
 export const removeFriend = async (id: string) => check(await supabase.rpc("remove_friend", { other: id }));
 export const blockUser = async (id: string) => check(await supabase.rpc("block_user", { other: id }));
-export async function suggestions() {
-  // classmates you're not friends with yet; ranks people with a photo first
+// ---------- who you're closest to ----------
+// One score per person, from things you actually do with them: close friends you picked, how lately the two of you
+// messaged, small group chats you share. It orders every "which friends" list (who's going, who's out on the map,
+// who a suggestion knows) so the names you see first are the ones that mean most to you. Worked out on this phone
+// from data it already has; nothing new is stored or shown to anyone.
+let closeAt = 0, closeMap: Map<string, number> = new Map(), closeFor = "";
+export async function closeness(): Promise<Map<string, number>> {
   const me_ = await uid();
-  const fr = new Set((await friends()).map((f) => f.id));
-  const rows = check(await supabase.from("profile_cards").select(card + ", class_year, major").neq("id", me_).eq("role", "student").limit(40)) as any[];   // alumni aren't suggested to students
-  return rows.filter((r) => !fr.has(r.id)).sort((a, b) => Number(!!b.avatar_path) - Number(!!a.avatar_path)).slice(0, 12);
+  if (closeFor === me_ && Date.now() - closeAt < 5 * 60_000) return closeMap;
+  const m = new Map<string, number>();
+  const add = (id: string | undefined, n: number) => { if (id && id !== me_) m.set(id, (m.get(id) ?? 0) + n); };
+  try {
+    const [ts, gs, fr] = await Promise.all([
+      threads().catch(() => [] as ThreadRow[]), shareGroups().catch(() => [] as ShareGroup[]),
+      supabase.from("friendships").select("requester_id, addressee_id, close").eq("status", "accepted").eq("requester_id", me_).eq("close", true).then((r) => (r.data ?? []) as { addressee_id: string }[], () => []),
+    ]);
+    for (const f of fr) add(f.addressee_id, 60);
+    for (const g of gs as any[]) if ((g.name ?? "").toLowerCase() === "close friends") for (const x of g.members ?? []) add(x.user_id, 60);
+    for (const t of ts) {
+      if (t.org_id || t.home_id || t.task_id) continue;
+      const days = (Date.now() - new Date(t.last_message_at).getTime()) / 864e5;
+      const fresh = Math.max(0, 1 - days / 45);   // fades to nothing over six weeks
+      const others = t.members.map((x) => x.user.id).filter((id) => id !== me_);
+      if (t.kind === "dm") for (const id of others) add(id, 8 + 40 * fresh);
+      else if (others.length <= 8) for (const id of others) add(id, 3 + 14 * fresh);
+    }
+  } catch { /* no ranking, lists keep their order */ }
+  closeMap = m; closeAt = Date.now(); closeFor = me_;
+  return m;
+}
+/** Order people by how close you are to them (closest first), keeping the order they came in for ties. */
+export function byCloseness<X>(xs: X[], id: (x: X) => string | undefined, score: Map<string, number>): X[] {
+  return xs.map((x, i) => ({ x, i, s: score.get(id(x) ?? "") ?? 0 })).sort((a, b) => b.s - a.s || a.i - b.i).map((r) => r.x);
+}
+
+export async function suggestions() {
+  // people you might know. first the friends of your friends, weighed by how close you are to the friend in
+  // between; then classmates, people with a photo first
+  const me_ = await uid();
+  const [frs, score] = await Promise.all([friends(), closeness()]);
+  const fr = new Set(frs.map((f) => f.id));
+  const nameOf = new Map(frs.map((f) => [f.id, f.full_name]));
+  let fof: { id: string; via: string[] }[] = [];
+  try { fof = ((await supabase.rpc("friends_of_friends")).data ?? []) as typeof fof; } catch { /* older server */ }
+  const weight = new Map(fof.map((f) => [f.id, f.via.reduce((n, v) => n + 1 + Math.min(3, (score.get(v) ?? 0) / 30), 0)]));
+  const viaOf = new Map(fof.map((f) => [f.id, byCloseness(f.via, (v) => v, score)]));
+  const [known, rows] = await Promise.all([
+    fof.length ? supabase.from("profile_cards").select(card + ", class_year, major").in("id", fof.map((f) => f.id)).eq("role", "student").then((r) => (r.data ?? []) as any[], () => []) : Promise.resolve([] as any[]),
+    supabase.from("profile_cards").select(card + ", class_year, major").neq("id", me_).eq("role", "student").limit(40).then((r) => (r.data ?? []) as any[], () => []),   // alumni aren't suggested to students
+  ]);
+  const seen = new Set<string>();
+  const all = [...known, ...rows].filter((r) => r.id !== me_ && !fr.has(r.id) && !seen.has(r.id) && seen.add(r.id));
+  return all.map((r) => {
+    const via = viaOf.get(r.id) ?? [];
+    // "friends with Maya + 2 more": the friend you're closest to is the one named
+    const first = via.length ? (nameOf.get(via[0]) ?? "").split(" ")[0] : "";
+    return { ...r, mutual: via.length, why: first ? `friends with ${first}${via.length > 1 ? ` + ${via.length - 1} more` : ""}` : null };
+  }).sort((a, b) => (weight.get(b.id) ?? 0) - (weight.get(a.id) ?? 0) || Number(!!b.avatar_path) - Number(!!a.avatar_path)).slice(0, 12);
 }
 
 /** The school the app is showing: your own, or the one an admin switched to (`home` says which). */
@@ -324,6 +376,14 @@ export async function feed(): Promise<FeedItem[]> {
     else if (friendIds.has(r.user_id)) { e.saved.push(friendIds.get(r.user_id)!); e.savedIds.push(r.user_id); }
     byEvent.set(r.event_id, e);
   }
+  // the friends named on a card are the ones you're closest to, not whoever saved it first
+  try {
+    const score = await closeness();
+    for (const v of byEvent.values()) if (v.savedIds.length > 1) {
+      const order = byCloseness(v.savedIds.map((id, i) => ({ id, name: v.saved[i] })), (x) => x.id, score);
+      v.savedIds = order.map((x) => x.id); v.saved = order.map((x) => x.name);
+    }
+  } catch { /* keep the order they saved in */ }
   const mySaved = new Set([...byEvent.entries()].filter(([, v]) => v.mine).map(([k]) => k));
   // ---- a line of the conversation on some cards. one comment shows when a friend said something, or when a few
   // people have (two or more): a lone comment from a stranger isn't a conversation yet.

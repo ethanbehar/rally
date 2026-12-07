@@ -81,7 +81,7 @@ export default function Friends() {
           <T size={13} weight="bold" color={c.muted2}>people you may know</T>
           {maybe.map((u) => row(u, (
             <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={async () => { setSent({ ...sent, [u.id]: true }); try { await api.requestFriend(u.id); toast("request sent"); out.refetch(); qc.invalidateQueries({ queryKey: ["friendLinks"] }); } catch (e) { toast(friendlyError(e)); } }} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
-          ), u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
+          ), u.why ?? u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
         </View>
       ) : null}
     </Screen>

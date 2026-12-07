@@ -16,7 +16,7 @@ import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners } from 
 import { nearName, placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
-import { useFeed, useFriendLocations, useMe, usePins, useShareGroups } from "@/hooks/data";
+import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useCloseness } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useRecents } from "@/lib/recents";
 import { ago, firstName, when } from "@/lib/format";
@@ -246,7 +246,12 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const nearTask = near?.startsWith("t:") && idle ? near.slice(2) : null;
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
-  const shown = out.filter(inGroup);
+  const closeTo = useCloseness();
+  const isAway = (l: any) => Math.hypot((l.lat - CAMPUS.latitude) * 111, (l.lng - CAMPUS.longitude) * 81.5) > 2.2;
+  // the people you're closest to come first; anyone off campus goes to the end of the row, faded
+  const shown = api.byCloseness(out.filter(inGroup), (l: any) => l.user_id, closeTo).sort((a, b) => Number(isAway(a)) - Number(isAway(b)));
+  const [allOut, setAllOut] = useState(false);
+  const ROW_MAX = 10;
   // zoomed out, things near each other (of the same kind) merge into one bubble with a count; tapping it zooms in
   // until they come apart. what you've picked, and you, are never merged.
   // how close (in map degrees) two things can be before they share a bubble: about a pin and a half on screen
@@ -658,7 +663,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                   <T size={19} weight="display" asis>{group ? ((groups.data ?? []) as any[]).find((g) => g.id === group)?.name ?? "group" : "all friends"}</T>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View>
                 </Pressable>
-                <T size={13} weight="bold" color={c.muted2}>{shown.length} out</T>
+                {allOut && !group ? <Pressable hitSlop={10} onPress={() => setAllOut(false)}><T size={13} weight="bold" color={c.muted2}>show fewer</T></Pressable> : <T size={13} weight="bold" color={c.muted2}>{shown.length} out</T>}
               </View>
               {groupMenu ? (
                 <View style={{ borderRadius: 18, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
@@ -673,21 +678,27 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 </View>
               ) : null}
               {shown.length ? (
-                group ? shown.map((l) => (
-                  <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }}>
+                group || allOut ? shown.map((l) => (
+                  <Pressable key={l.user_id} onPress={() => (isAway(l) ? jumpTo(l) : openFriend(l))} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, opacity: isAway(l) ? 0.6 : 1 }}>
                     <Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={48} />
-                    <View style={{ flex: 1 }}><T size={16} weight="bold" asis>{l.user?.full_name}</T><T size={13.5} color={c.muted2} asis lines={1}>{l.place_name ? `at ${l.place_name}` : "on campus"}</T></View>
+                    <View style={{ flex: 1 }}><T size={16} weight="bold" asis>{l.user?.full_name}</T><T size={13.5} color={c.muted2} asis lines={1}>{isAway(l) ? "off campus" : l.place_name ? `at ${l.place_name}` : "on campus"}</T></View>
                     <T size={13} weight="bold" color={c.muted2}>{ago(l.updated_at)}</T>
                   </Pressable>
                 )) : (
                   <ScrollView horizontal scrollEnabled={!vdrag} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 14 }}>
-                    {shown.map((l) => (
-                      <Pressable key={l.user_id} onPress={() => openFriend(l)} style={{ width: 70, alignItems: "center", gap: 2 }}>
+                    {shown.slice(0, ROW_MAX).map((l) => (
+                      <Pressable key={l.user_id} onPress={() => (isAway(l) ? jumpTo(l) : openFriend(l))} style={{ width: 70, alignItems: "center", gap: 2, opacity: isAway(l) ? 0.55 : 1 }}>
                         <View style={{ borderRadius: 36, borderWidth: 3, borderColor: "#f3e6d6" }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={58} /></View>
                         <T size={13} weight="bold" asis lines={1}>{firstName(l.user?.full_name)}</T>
-                        <T size={11.5} color={c.muted2} asis lines={1}>{whereText(l)}</T>
+                        <T size={11.5} color={c.muted2} asis lines={1}>{isAway(l) ? "off campus" : whereText(l)}</T>
                       </Pressable>
                     ))}
+                    {shown.length > ROW_MAX ? (
+                      <Pressable accessibilityLabel="See everyone who's out" onPress={() => { setAllOut(true); snap(true); }} style={{ width: 70, alignItems: "center", gap: 2 }}>
+                        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="black">+{shown.length - ROW_MAX}</T></View>
+                        <T size={13} weight="bold" lines={1}>see all</T>
+                      </Pressable>
+                    ) : null}
                   </ScrollView>
                 )
               ) : <T size={14} color={c.muted2}>{hidden ? "you're in ghost mode · friends who share will still show here" : "nobody's sharing right now"}</T>}

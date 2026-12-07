@@ -1,6 +1,6 @@
 // React Query hooks + realtime. Keys are short arrays so screens can invalidate each other.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import * as api from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "./session";
@@ -87,6 +87,14 @@ export const useService = (id: string) => useQuery({ queryKey: ["service", id], 
 export const usePoll = (id: string) => useQuery({ queryKey: ["poll", id], queryFn: () => api.poll(id) });
 export const useChecklist = (id: string) => useQuery({ queryKey: ["checklist", id], queryFn: () => api.checklist(id) });
 
+/** How close you are to each person (see api.closeness). Kept out of the saved cache: it is a Map, and cheap to redo. */
+export function useCloseness(): Map<string, number> {
+  const [m, setM] = useState<Map<string, number>>(() => new Map());
+  useEffect(() => { let live = true; api.closeness().then((x) => { if (live) setM(x); }).catch(() => {}); return () => { live = false; }; }, []);
+  return m;
+}
+
+let chanSeq = 0;
 /** Messages in a thread, kept live with a realtime subscription. With `read` (the chat itself, not a side panel),
  * the chat counts as read the moment it opens: the list loses its bold and dot right away, before the server answers,
  * and anything that arrives while you're looking at it is read too. */
@@ -96,7 +104,7 @@ export function useMessages(threadId: string | null | undefined, read = true) {
   useEffect(() => {
     if (!threadId) return;
     const ch = supabase
-      .channel("thread:" + threadId)
+      .channel("thread:" + threadId + ":" + ++chanSeq)   // its own channel each time: the same chat can be on screen twice (sliding in over its preview)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${threadId}` }, (p) => {
         qc.setQueryData<api.Message[]>(["messages", threadId], (old) => (old?.some((m) => m.id === (p.new as api.Message).id) ? old : [...(old ?? []), p.new as api.Message]));
         if (read) seen();
@@ -128,7 +136,7 @@ export function useLiveTask(id: string) {
   const q = useTask(id);
   useEffect(() => {
     const ch = supabase
-      .channel("task:" + id)
+      .channel("task:" + id + ":" + ++chanSeq)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tasks", filter: `id=eq.${id}` }, () => {
         qc.invalidateQueries({ queryKey: ["task", id] });
         qc.invalidateQueries({ queryKey: ["activeTasks"] });
