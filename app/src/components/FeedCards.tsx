@@ -271,9 +271,8 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
 /** A tag on a picture: frosted and see-through, cream text. */
 export function GlassTag({ label }: { label: string }) {
   return (
-    <View style={[{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.24)" },
-      Platform.OS === "web" ? ({ backdropFilter: "blur(10px) saturate(1.3)", WebkitBackdropFilter: "blur(10px) saturate(1.3)" } as object) : null]}>
-      <T size={11.5} weight="black" color={fx.cream} style={{ letterSpacing: 0.2 }}>{label}</T>
+    <View style={[{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.9)" }]}>
+      <T size={11.5} weight="black" color={fx.ink} style={{ letterSpacing: 0.2 }}>{label}</T>
     </View>
   );
 }

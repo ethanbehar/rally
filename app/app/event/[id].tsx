@@ -135,7 +135,6 @@ export default function EventScreen() {
             </Pressable>
             {/* sending lives at the bottom of the card; report and the rarer things sit behind the dots */}
             <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="more" size={18} color={fx.creamWarm} stroke={3} /></Pressable>
-            <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
           </Row>
           {e.free_note ? <View style={{ position: "absolute", left: 14, bottom: 14, paddingHorizontal: 9, paddingVertical: 4, borderRadius: rad.sm, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
         </>
@@ -152,7 +151,7 @@ export default function EventScreen() {
               <Icon name={mine === "going" ? "check" : "save"} size={13} color={mine ? c.bg : c.ink} stroke={2.4} /><T size={13} weight="bold" color={mine ? c.bg : c.ink}>{mine === "going" ? "going" : mine ? "saved" : "save"}</T>
             </Pressable>
           )}
-          <CloseX size={34} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+          <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="more" size={17} color={c.ink} stroke={3} /></Pressable>
         </Row>
       }>
       {/* opened from the comment button on a card: the conversation comes first */}

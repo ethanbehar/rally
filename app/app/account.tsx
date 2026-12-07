@@ -4,13 +4,13 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { igHandle } from "@/components/Instagram";
 import { HomePicker } from "@/components/HomePicker";
 import { HometownField, MAJORS, SuggestField } from "@/components/Suggest";
 import { ProgramsEditor } from "@/components/Programs";
-import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch, SheetScreen, SheetLoading, CloseX, VerifiedBadge } from "@/components/ui";
+import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch, SheetScreen, SheetLoading, VerifiedBadge, Sheet, ActionList } from "@/components/ui";
 import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { shortName } from "@/lib/names";
@@ -60,9 +60,7 @@ export default function Account() {
   const [touched, setTouched] = useState<string[]>([]);
   const saveRef = useRef<null | (() => Promise<void>)>(null);
   const sig = JSON.stringify([d, pro, ints, year, alt]);
-  useEffect(() => { const t = setTimeout(() => saveRef.current?.(), 900); return () => clearTimeout(t); }, [sig]);
-  // leaving mid-edit: whatever is waiting goes in now
-  useEffect(() => () => { saveRef.current?.(); }, []);
+  const [menu, setMenu] = useState(false);
   const [offCampus, setOffCampus] = useState(false);
   const [hallQ, setHallQ] = useState("");
   // what you've typed is filled in once, when your profile first arrives. it is never refilled after that, so
@@ -109,7 +107,15 @@ export default function Account() {
       await refresh(); setSavedAt(Date.now());
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  saveRef.current = dirty && !igBad && !mailBad ? saveAll : null;
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/you"));
+  // leaving with changes: save them or drop them, your call
+  const tryClose = () => {
+    if (!dirty) return leave();
+    Alert.alert("you have unsaved changes", "save them before you go?", [
+      { text: "discard", style: "destructive", onPress: leave },
+      { text: "save", onPress: async () => { if (igBad || mailBad) { toast("fix the highlighted field first"); return; } await saveAll(); leave(); } },
+    ]);
+  };
   // a box you've typed in this time shows a small tick once what's in it is saved
   const ok = (k: string, now: string, saved: string) => touched.includes(k) && !busy && now.trim() === saved.trim();
   const touch = (k: string) => { if (!touched.includes(k)) setTouched([...touched, k]); };
@@ -123,19 +129,19 @@ export default function Account() {
   const activity = fromActivity(likes.data?.categories ?? []).filter((n) => !ints.includes(n)).slice(0, 6);
 
   return (
-    <SheetScreen>
-      {/* what this is, whether it's saved, and a look at it the way other people see it */}
-      <Row gap={8} style={{ marginTop: -6 }}>
-        <T size={22} weight="display" style={{ flex: 1 }}>edit profile</T>
-        {busy || (dirty && !igBad && !mailBad) ? <T size={12.5} weight="bold" color={c.muted2}>saving…</T> : savedAt && !dirty ? <Row gap={4}><Icon name="check" size={12} color={c.muted2} stroke={2.6} /><T size={12.5} weight="bold" color={c.muted2}>saved</T></Row> : null}
-        <Pressable accessibilityLabel="See your profile as others do" onPress={() => router.push(`/u/${p.id}`)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
-          <Icon name="eye" size={14} color={c.ink} /><T size={13.5} weight="bold">view</T>
-        </Pressable>
-        <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/you"))} size={34} />
-      </Row>
+    <SheetScreen pad={false} onClose={tryClose}
+      // stays put while the page scrolls under it: what this is, save (only when something changed), and the menu
+      header={
+        <Row gap={8}>
+          <T size={20} weight="display" style={{ flex: 1 }}>edit profile</T>
+          {dirty ? <Pressable accessibilityRole="button" accessibilityLabel="Save" disabled={busy || igBad || mailBad} onPress={saveAll} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: pressed ? fx.inkDeep : c.ink, opacity: busy || igBad || mailBad ? 0.5 : 1 })}><T size={13.5} weight="bold" color={c.bg}>{busy ? "saving…" : "save"}</T></Pressable>
+            : savedAt ? <Row gap={4}><Icon name="check" size={12} color={c.muted2} stroke={2.6} /><T size={12.5} weight="bold" color={c.muted2}>saved</T></Row> : null}
+          <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMenu(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="more" size={17} color={c.ink} stroke={3} /></Pressable>
+        </Row>
+      }>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
-      <View style={{ marginTop: -4 }}>
-        <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 112, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
+      <View>
+        <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 132, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ flex: 1 }} contentFit="cover" />
           <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="camera" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>{photoBusy === "banner" ? "saving…" : "banner"}</T>
@@ -148,12 +154,13 @@ export default function Account() {
         {p.avatar_path ? <Pressable hitSlop={8} onPress={async () => { try { await api.updateMe({ avatar_path: null }); await refresh(); toast("photo removed · showing your initials"); } catch (e) { toast(friendlyError(e)); } }} style={{ position: "absolute", left: 116, bottom: 6 }}><T size={12.5} weight="bold" color={c.muted2}>remove photo</T></Pressable> : null}
       </View>
       {/* your name and line, the same as at the top of your profile, so you see what you're changing */}
-      <View style={{ marginTop: -6, paddingHorizontal: 4, gap: 2 }}>
+      <View style={{ marginTop: -8, paddingHorizontal: 16, gap: 2 }}>
         <Row gap={6}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
         <T size={13} color={c.muted2} asis lines={1}>{[year ? `class of '${String(year).slice(2)}` : null, d.major || null, pro.length ? pro.join("/") : null].filter(Boolean).join(" · ") || "add your year and major below"}</T>
+        <T size={12.5} color={c.muted2} asis>friends see your full name. everyone else sees {shortName(p.full_name)}</T>
       </View>
 
-      <Head title="on your profile" sub="students at your school can see these" />
+      <View style={{ paddingHorizontal: 16, gap: 14, paddingBottom: 56 }}>
       <View style={box}>
         {/* your name: locked until you ask to change it, because changing it has rules */}
         <View style={{ gap: 6 }}>
@@ -174,24 +181,23 @@ export default function Account() {
               <T size={12.5} weight="bold" color={c.muted2}>{daysLeft > 0 ? `locked ${daysLeft}d` : "change"}</T>
             </Pressable>
           )}
-          <T size={12} color={c.muted2} asis>friends see {p.full_name}. everyone else sees {shortName(p.full_name)}.</T>
         </View>
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
         <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p as any).grad_month} grad={!!(p as any).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>class year</T>
-          {/* the year on the left, and beside it (not tucked in a corner) when and how you're finishing: early or late,
+          {/* the year across the full width, then one clear row for when and how you're finishing: early or late,
               grad school, time off */}
-          <Row gap={8} style={{ alignItems: "stretch" }}>
-            <View style={{ flex: 1, minWidth: 0 }}><YearStrip year={year} onPick={setYear} chip={chip} /></View>
+          <View style={{ gap: 8 }}>
+            <YearStrip year={year} onPick={setYear} chip={chip} />
             {(p as any).role !== "alum" ? (
-              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
+              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
                 <Icon name="cap" size={15} color={c.muted} />
-                <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `grad ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
+                <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `graduating ${(p as any).grad_month === 12 ? "december" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
                 <Icon name="chevron" size={11} color={c.muted} />
               </Pressable>
             ) : null}
-          </Row>
+          </View>
         </View>
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>pronouns · pick any that fit</T>
@@ -288,6 +294,13 @@ export default function Account() {
         </View>
       </View>
 
+      </View>
+      <Sheet open={menu} onClose={() => setMenu(false)}>
+        <ActionList items={[
+          { label: "view full profile", icon: "eye" as const, onPress: () => { setMenu(false); router.push(`/u/${p.id}`); } },
+          { label: "close", icon: "close" as const, onPress: () => { setMenu(false); tryClose(); } },
+        ]} />
+      </Sheet>
     </SheetScreen>
   );
 }
