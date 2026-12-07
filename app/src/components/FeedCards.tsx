@@ -271,7 +271,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
 /** A tag on a picture: frosted and see-through, cream text. */
 export function GlassTag({ label }: { label: string }) {
   return (
-    <View style={[{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.9)" }]}>
+    <View style={[{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(245,232,208,0.95)" }]}>
       <T size={11.5} weight="black" color={fx.ink} style={{ letterSpacing: 0.2 }}>{label}</T>
     </View>
   );

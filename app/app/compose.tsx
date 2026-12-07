@@ -448,7 +448,7 @@ function useRallyAccount(mine: any[] | undefined) {
   const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
   useEffect(() => {
     if ((teamRole.data !== "admin" && teamRole.data !== "mod") || !mine) return;
-    if (mine.some((m) => m.org?.name === "Rally" && m.role !== "member")) return;
+    if (mine.some((m) => (m.org?.name ?? "").toLowerCase() === "rally" && m.role !== "member")) return;
     api.rallyOrg().then(() => qc.invalidateQueries({ queryKey: ["myOrgs"] })).catch(() => {});
   }, [teamRole.data, !!mine]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
