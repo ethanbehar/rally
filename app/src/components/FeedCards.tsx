@@ -32,7 +32,7 @@ function Posted({ at, color }: { at: string; color?: string }) {
   const c = useColors();
   return (
     <T size={12.5} weight="semi" color={color ?? c.muted2} style={{ opacity: color ? 0.8 : 1 }}>
-      <T size={11} color={color ?? c.muted2} style={{ opacity: 0.55 }}>{"·  "}</T>{ago(at)}
+      <T size={14} weight="black" color={color ?? c.muted2} style={{ opacity: 0.6 }}>{"· "}</T>{ago(at)}
     </T>
   );
 }
