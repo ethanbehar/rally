@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { BulkInviteCard } from "@/components/BulkInvite";
+import { TeamsCard } from "@/components/Teams";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { Alert, Platform, Pressable, Share, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
@@ -114,6 +115,7 @@ export default function ManageOrg() {
         <>
           {/* the fastest way to fill a club: the email list officers already have */}
           <BulkInviteCard org={{ id: o.id, name: o.name }} compact={members.length > 8} />
+          <TeamsCard orgId={o.id} members={members as any} officer meId={me.data?.id} />
           {/* the owner is graduating: pass it on before the logins leave with them */}
           {handoff ? (
             <Card style={{ gap: 8, borderColor: c.roseInk }}>
@@ -313,7 +315,13 @@ export default function ManageOrg() {
       </Sheet>
       <Sheet open={titleOpen} onClose={() => setTitleOpen(false)} title="title" sub={picked?.user.full_name}>
         <Field value={text} onChangeText={setText} placeholder="e.g. treasurer" maxLength={30} />
-        <Button label="save" onPress={() => run(() => api.setMember(id, picked!.user.id, picked!.role, text.trim() || null)).then((ok) => { if (ok) { setTitleOpen(false); setPicked(null); } })} />
+        {/* a label, nothing more: it shows next to their name and on the org's page */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {["president", "vice president", "treasurer", "secretary", "social chair", "project lead", "team lead", "committee member"].map((t) => (
+            <Pressable key={t} onPress={() => setText(t)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1.5, borderColor: c.edge, backgroundColor: text === t ? c.soft : "transparent", justifyContent: "center" }}><T size={12.5} weight="bold" color={text === t ? c.ink : c.muted2}>{t}</T></Pressable>
+          ))}
+        </View>
+        <Button label={text.trim() ? "save" : "save with no title"} onPress={() => run(() => api.setMemberTitle(id, picked!.user.id, text.trim() || null)).then((ok) => { if (ok) { setTitleOpen(false); setPicked(null); } })} />
       </Sheet>
       <Sheet open={pointsOpen} onClose={() => setPointsOpen(false)} title="give points" sub={picked?.user.full_name}>
         <Field value={num} onChangeText={(v) => setNum(v.replace(/[^0-9-]/g, "").slice(0, 4))} keyboardType="numbers-and-punctuation" placeholder="points (use - to take away)" />

@@ -208,10 +208,24 @@ export async function myWeek() {
     supabase.from("events").select(`id, title, starts_at, location_name, cover_path, created_by, org:orgs(${orgCard})`).eq("created_by", me_).gte("starts_at", from.toISOString()),
     supabase.from("tasks").select("id, title, pay_cents, due_at, location_name, status, poster_id, claimer_id").or(`poster_id.eq.${me_},claimer_id.eq.${me_}`).in("status", ["open", "claimed", "proof", "review"]),
   ]);
+  // an event is yours to run if you posted it, or you're an officer of the org hosting or co-hosting it
+  let orgHosted: any[] = [];
+  try {
+    const mine = ((await supabase.from("org_members").select("org_id").eq("user_id", me_).eq("status", "active").neq("role", "member")).data ?? []).map((r: any) => r.org_id as string);
+    if (mine.length) {
+      const sel = `id, title, starts_at, location_name, cover_path, created_by`;
+      const [a1, a2] = await Promise.all([
+        supabase.from("events").select(sel).in("org_id", mine).neq("status", "cancelled").gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()),
+        supabase.from("events").select(sel).overlaps("cohost_org_ids", mine).neq("status", "cancelled").gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()),
+      ]);
+      orgHosted = [...((a1.data ?? []) as any[]), ...((a2.data ?? []) as any[])];
+    }
+  } catch { /* just your own, then */ }
   type Item = WeekItem;
   type _I = { key: string; kind: "event" | "hosting" | "task"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
   const out = new Map<string, Item>();
   for (const e of (hosted.data ?? []) as any[]) out.set(e.id, { key: "e" + e.id, kind: "hosting", id: e.id, title: e.title, at: e.starts_at, where: e.location_name, cover: e.cover_path });
+  for (const e of orgHosted) if (!out.has(e.id)) out.set(e.id, { key: "e" + e.id, kind: "hosting", id: e.id, title: e.title, at: e.starts_at, where: e.location_name, cover: e.cover_path });
   for (const r of (rs.data ?? []) as any[]) if (r.event && !out.has(r.event.id)) out.set(r.event.id, { key: "e" + r.event.id, kind: r.event.created_by === me_ ? "hosting" : "event", id: r.event.id, title: r.event.title, at: r.event.starts_at, where: r.event.location_name, cover: r.event.cover_path });
   for (const t of (tasks.data ?? []) as any[]) if (t.due_at) out.set(t.id, { key: "t" + t.id, kind: "task", id: t.id, title: t.title, at: t.due_at, where: t.location_name, cover: null, pay: t.pay_cents });
   return [...out.values()].filter((i) => new Date(i.at) >= from && new Date(i.at) < to).sort((a, b) => a.at.localeCompare(b.at));
@@ -1700,3 +1714,10 @@ export const classChats = async () => ((await supabase.rpc("class_chats")).data 
 export const classChatJoin = async (title: string) => check(await supabase.rpc("class_chat_join", { title_: title })) as string;
 export const gooseQuotes = async () => (((await supabase.rpc("goose_quotes")).data ?? []) as string[]);
 export const setGooseQuotes = async (lines: string[]) => check(await supabase.rpc("set_goose_quotes", { lines })) as number;
+
+// ---------- teams and titles ----------
+export type OrgTeam = { id: string; name: string; thread_id: string | null; lead: { id: string; full_name: string; avatar_path: string | null } | null; members: { id: string; full_name: string; avatar_path: string | null }[] };
+export const orgTeams = async (o: string) => (((await supabase.rpc("org_teams", { o })).data ?? []) as OrgTeam[]);
+export const orgTeamSave = async (o: string, t: string | null, name: string, lead: string | null, ids: string[], chat = true) => check(await supabase.rpc("org_team_save", { o, t, nm: name, lead, ids, chat })) as string;
+export const orgTeamDelete = async (t: string) => check(await supabase.rpc("org_team_delete", { t }));
+export const setMemberTitle = async (o: string, uid: string, title: string | null) => check(await supabase.rpc("set_member_title", { o, uid, title_: title ?? "" }));

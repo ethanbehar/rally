@@ -149,6 +149,7 @@ const i=eq(qs,'id');if(i){const e=events.find(e=>e.id===i);return single?e||null
   case 'rpc/money_officers': return [];
   case 'rpc/org_email_invites_list': return [{email:'a@rpi.edu',joined:true,created_at:new Date().toISOString()},{email:'b@rpi.edu',joined:false,created_at:new Date().toISOString()}];
   case 'rpc/campus_suggestions_list': return [{id:'s1',kind:'deal_ended',body:"Stacks Espresso Bar · 10% off didn't work",ref:null,by:'Maya',created_at:new Date(Date.now()-3600e3).toISOString()},{id:'s2',kind:'place',body:'the bagel place on 4th street is missing',ref:null,by:'Jordan',created_at:new Date(Date.now()-86400e3).toISOString()}];
+  case 'rpc/org_teams': return [{id:'t1',name:'Mechanical',thread_id:null,lead:{id:id(2),full_name:'Maya R.',avatar_path:null},members:[{id:id(2),full_name:'Maya R.',avatar_path:null},{id:id(3),full_name:'Jordan L.',avatar_path:null},{id:id(4),full_name:'Sam K.',avatar_path:null}]},{id:'t2',name:'Outreach',thread_id:null,lead:null,members:[{id:id(5),full_name:'Priya S.',avatar_path:null}]}];
   case 'rpc/my_role': return process.env.ADMIN?'admin':null;
   case 'rpc/is_admin': return process.env.ADMIN?true:false;
   case 'rpc/is_event_host': return false;

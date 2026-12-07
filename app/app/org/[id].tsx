@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
 import { MembersList } from "@/components/MembersList";
+import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
 import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
@@ -155,6 +156,7 @@ export default function OrgScreen() {
           )}
         </Card>
       ) : null}
+      <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
@@ -188,14 +190,6 @@ export default function OrgScreen() {
         <Field value={bBody} onChangeText={setBBody} placeholder="what do you want people to know?" maxLength={2000} multiline />
         <Button label="post" disabled={!bBody.trim()} onPress={async () => { try { await api.postToOrg(o.id, bTitle, bBody); setBTitle(""); setBBody(""); setBoardOpen(false); board.refetch(); toast("posted to the board"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
-      <T size={13} weight="black" color={c.muted2}>officers</T>
-      {officers.map((m) => (
-        <Pressable key={m.user.id} onPress={() => router.push(`/u/${m.user.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={36} />
-          <T size={15} weight="bold" asis style={{ flex: 1 }}>{m.user.full_name}</T>
-          <T size={12.5} color={c.muted2}>{m.title ?? m.role}</T>
-        </Pressable>
-      ))}
       </View>
       </View>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
