@@ -1848,3 +1848,7 @@ export async function friendsInOrgs(): Promise<Record<string, { id: string; full
 }
 
 export const adminSchoolFocus = async (s: string, focus: "clubs" | "events" | null) => check(await supabase.rpc("admin_school_focus", { s, focus_: focus ?? "" }));
+
+// ---------- founding badges, given by the team ----------
+export const foundingLeft = async () => (((await supabase.rpc("founding_left")).data ?? null) as { used: number; cap: number } | null);
+export const foundingSet = async (u: string, on: boolean) => check(await supabase.rpc("founding_set", { u, on_: on })) as { used: number; cap: number };

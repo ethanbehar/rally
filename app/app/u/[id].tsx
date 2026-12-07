@@ -38,6 +38,7 @@ export default function ProfileScreen() {
   const known = useKnown(id);
   const me = useMe();
   const school = useSchool();
+  const founding = useQuery({ queryKey: ["foundingLeft"], queryFn: api.foundingLeft, staleTime: 60_000 });
   const spotted = useQuery({ queryKey: ["spotted", id], queryFn: () => api.spottedCount(id as string), enabled: !!id, staleTime: 300_000 });
   const friends = useFriends();
   const links = useFriendLinks();
@@ -289,6 +290,7 @@ export default function ProfileScreen() {
         <ActionList items={[
           { label: note.data?.nickname || note.data?.note ? "edit nickname and note" : "add a nickname or note", icon: "edit" as const, onPress: () => { setMenu(false); setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); } },
           { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); Share.share({ message: `${u.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}` }).catch(() => {}); } },
+          ...(founding.data ? [{ label: (u as any).founding ? "take back the founding badge" : `make a founding member · ${Math.max(0, founding.data.cap - founding.data.used)} of ${founding.data.cap} left`, icon: "star" as const, onPress: async () => { setMenu(false); try { await api.foundingSet(u.id, !(u as any).founding); founding.refetch(); p.refetch(); toast((u as any).founding ? "badge removed" : "founding member · they've been told"); } catch (e) { toast(friendlyError(e)); } } }] : []),
           { label: "report", icon: "flag" as const, onPress: () => { setMenu(false); setRep(true); } },
           { label: "block", icon: "close" as const, danger: true, onPress: async () => { setMenu(false); try { await api.blockUser(u.id); toast("blocked · they can't see you or message you"); router.back(); } catch (e) { toast(friendlyError(e)); } } },
         ]} />

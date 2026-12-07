@@ -21,7 +21,7 @@ import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { shortName } from "@/lib/names";
 import { useSuggestions } from "@/hooks/data";
 import { dollars } from "@/lib/taskFlow";
-import { onNavScroll, onStatusTap } from "@/lib/nav";
+import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
 import { useColors, rad, fx } from "@/lib/theme";
 
 const DAY = 864e5;
@@ -181,6 +181,13 @@ export default function You() {
       opacity: pageY.interpolate({ inputRange: [30, 110], outputRange: [1, 0], extrapolate: "clamp" }),
       transform: [{ translateY: pageY.interpolate({ inputRange: [0, 140], outputRange: [0, -140], extrapolate: "clamp" }) }] }}>
       {head(false)}
+    </Animated.View>
+    {/* further down, scrolling back up brings a slim bar with the same title and gear (as home does); it's gone
+        again as soon as you head down */}
+    <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.div,
+      opacity: Animated.multiply(pageY.interpolate({ inputRange: [150, 210], outputRange: [0, 1], extrapolate: "clamp" }), navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
+      transform: [{ translateY: Animated.add(navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -HEAD_H] }), pageY.interpolate({ inputRange: [149, 150], outputRange: [-HEAD_H - 40, 0], extrapolate: "clamp" })) }] }}>
+      {head(true)}
     </Animated.View>
     {/* the banner holds still behind the page, like campus: the page slides up over it, pulling down never shows
         a gap above it, and nothing moves it frame by frame while you scroll (that stopped flings on iphones) */}
