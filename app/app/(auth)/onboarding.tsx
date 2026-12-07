@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, Row, Screen, T, useToast } from "@/components/ui";
 import { useOrgs, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { hashPhone } from "@/lib/contacts";
 import { registerForPush } from "@/lib/push";
 import { askForLocation } from "@/lib/location";
 import { shortName } from "@/lib/names";
@@ -25,6 +26,7 @@ export default function Onboarding() {
   const [major, setMajor] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [added, setAdded] = useState<Record<string, boolean>>({});
+  const [phone, setPhone] = useState("");
   const [joined, setJoined] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const sugg = useSuggestions();
@@ -45,7 +47,11 @@ export default function Onboarding() {
         const avatar_path = photo ? await uploadImage("avatars", photo) : undefined;
         await api.updateMe({ class_year: year, major: major.trim() || null, ...(avatar_path ? { avatar_path } : {}) });
       }
-      if (step === 1) await Promise.all(Object.keys(added).filter((k) => added[k]).map((id) => api.requestFriend(id)));
+      if (step === 1) {
+        await Promise.all(Object.keys(added).filter((k) => added[k]).map((id) => api.requestFriend(id)));
+        // optional: a number so friends who have it saved find you. only a one-way code of it is kept
+        if (phone.trim()) { const h = await hashPhone(phone); if (!h) { toast("that doesn't look like a phone number"); return; } await api.setPhone(h).catch(() => {}); }
+      }
       if (step === 2) await Promise.all(Object.keys(joined).filter((k) => joined[k]).map((id) => api.joinOrg(id)));
       if (step === 3) await askForLocation().catch(() => {});
       if (step === 4) {
@@ -138,6 +144,11 @@ export default function Onboarding() {
             </Row>
           ))}
           {!sugg.data?.length ? <T size={14} color={c.muted2}>you're early · invite friends from your profile once you're in</T> : null}
+          <View style={{ gap: 6, marginTop: 4 }}>
+            <T size={13} weight="bold" color={c.muted2}>your number, so friends who have it saved can find you</T>
+            <Field value={phone} onChangeText={setPhone} placeholder="(518) 555-0123" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+            <T size={12} color={c.muted2}>optional. it's never shown, and rally keeps a scrambled code, not the number.</T>
+          </View>
           {addedAny && !photo ? (
             <Pressable onPress={() => pick(true)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
               <Avatar name={name} size={36} />

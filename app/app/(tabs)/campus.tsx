@@ -28,7 +28,7 @@ import { dollars, taskPay } from "@/lib/taskFlow";
 import { useQuery } from "@tanstack/react-query";
 import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
 import { MAP_ON_CAMPUS } from "@/lib/flags";
-import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
+import { SearchPanel, type SearchFrom, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
 import { MapPane } from "../map";
 import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
@@ -109,7 +109,7 @@ export default function Campus() {
   const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem("rally.searches", JSON.stringify(list)).catch(() => {}); };
   const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1 && t !== recent[0]) track("search", { q: t.slice(0, 60) }); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
   const pageRef = useRef<ScrollView>(null);
-  useEffect(() => { onCampusSearch(() => setFinding(true)); return () => onCampusSearch(null); }, []);
+  useEffect(() => { onCampusSearch(() => { setFrom(null); setFinding(true); }); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
 
   const data = useMemo(() => {
@@ -239,11 +239,15 @@ export default function Campus() {
   const nextOf = (orgId: string) => items.filter((x: any) => x.type === "event" && x.event.org?.id === orgId && new Date(x.event.starts_at).getTime() > Date.now()).map((x: any) => x.event).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))[0];
   const deal0 = (deals.data ?? [])[0];
 
+  // the search page grows out of the bar that was tapped
+  const barRef = useRef<View>(null);
+  const [from, setFrom] = useState<SearchFrom | null>(null);
+  const openSearch = () => { const b = barRef.current; if (!b?.measureInWindow) { setFrom(null); setFinding(true); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); setFinding(true); }); };
   const searchBar = (
     <View style={{ gap: 8 }}>
-    <View style={{ height: 48, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
+    <View ref={barRef} style={{ height: 48, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>
       <Icon name="search" size={18} color={c.muted2} />
-      <Pressable accessibilityRole="search" accessibilityLabel="Search campus" onPress={() => setFinding(true)} style={{ flex: 1, height: 48, justifyContent: "center" }}>
+      <Pressable accessibilityRole="search" accessibilityLabel="Search campus" onPress={openSearch} style={{ flex: 1, height: 48, justifyContent: "center" }}>
         <T size={16} color={c.ph} lines={1}>search events, orgs, places</T>
       </Pressable>
       <Pressable accessibilityLabel={hoursAlert() ? "Hours on campus, hours may change soon" : "Hours on campus"} onPress={() => setHoursOpen(true)} hitSlop={6}><Icon name="clock" size={18} color={c.ink} />{hoursAlert() ? <View style={{ position: "absolute", top: -2, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: fx.gold, borderWidth: 1.5, borderColor: cream }} /> : null}</Pressable>
@@ -333,7 +337,7 @@ export default function Campus() {
   return (
     <WentHost>
     <>
-    <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search events, orgs, people, places" store="rally.searches" suggest={suggest} results={results} />
+    <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search events, orgs, people, places" store="rally.searches" suggest={suggest} results={results} from={from} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={MAP_ON_CAMPUS && mapOpen}
       next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
       prev={seg === "home" ? () => router.navigate("/social") : () => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"} page={seg} onX={setPageX}>

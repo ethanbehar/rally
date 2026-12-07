@@ -98,7 +98,7 @@ export default function Compose() {
         <Pressable accessibilityLabel={`Drafts${drafts.length ? `, ${drafts.length}` : ""}`} onPress={() => setShowDrafts(!showDrafts)}
           style={{ width: 52, minHeight: 48, borderRadius: rad.md, backgroundColor: showDrafts ? c.grey1 : c.soft, alignItems: "center", justifyContent: "center" }}>
           <Icon name="folder" size={19} color={c.ink} />
-          {drafts.length ? <View style={{ position: "absolute", top: 5, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.white} style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
+          {drafts.length ? <View style={{ position: "absolute", top: 5, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.white} style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
         </Pressable>
         <View style={{ flex: 1, flexDirection: "row", borderRadius: rad.md, overflow: "hidden" }}>
           <Pressable accessibilityRole="button" disabled={!bar.ready || bar.busy} onPress={bar.onPost} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: bar.ready ? c.ink : c.soft, paddingHorizontal: 8 }}>

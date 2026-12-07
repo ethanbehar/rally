@@ -124,7 +124,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     <View>
       {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
-        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>
+        <View style={{ height: 104, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>
         <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: Math.round(44 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /></View>
         {/* the name (opens about the org) and the members line (opens who's in it) each light up under a finger */}
         <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", marginTop: 4, marginHorizontal: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
@@ -201,7 +201,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
           <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
-          {waiting ? <View style={{ minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View> : null}
+          {waiting ? <View style={{ minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View> : null}
         </Pressable>
       ) : null}
       {fam.data?.parent ? (
@@ -255,7 +255,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew || boardOn ? c.ink : c.muted} /></View>
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
-        {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
+        {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}
       <PaySheet target={pay} onClose={() => setPay(null)} onDone={() => { dues.refetch(); charges.refetch(); }} />
       <Sheet open={people} onClose={() => setPeople(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>

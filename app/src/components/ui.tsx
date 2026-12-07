@@ -367,7 +367,7 @@ export function Badge({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
   return (
     <Pop style={style}>
       {/* how many people are waiting on you: chats with friends, and anyone who @mentioned you */}
-      <View accessibilityLabel={`${n} unread`} style={{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.roseDeep, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.cream} style={{ lineHeight: 12 }}>{n > 9 ? "9+" : n}</T></View>
+      <View accessibilityLabel={`${n} unread`} style={{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.alert, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.cream} style={{ lineHeight: 12 }}>{n > 9 ? "9+" : n}</T></View>
     </Pop>
   );
 }
@@ -750,7 +750,7 @@ export function Faces({ names, paths, size = 22 }: { names: string[]; paths?: (s
   return (
     <View style={{ flexDirection: "row" }}>
       {names.slice(0, 3).map((n, i) => (
-        <View key={n + i} style={{ marginLeft: i ? -size * 0.3 : 0, borderRadius: size, borderWidth: 2, borderColor: c.card }}>
+        <View key={n + i} style={{ marginLeft: i ? -size * 0.3 : 0, borderRadius: size, borderWidth: 1.25, borderColor: c.card }}>
           <Avatar name={n} path={paths?.[i]} size={size} />
         </View>
       ))}

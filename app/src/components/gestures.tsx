@@ -384,6 +384,21 @@ export function useSlidePick(n: number, index: number, onPick: (i: number) => vo
 
 /** True when a touch began inside something that scrolls sideways (a row of cards, a week strip), so a sideways
  *  swipe there belongs to that row and not to the page. Web only; elsewhere it answers no. */
+/** A sideways row that hands the swipe on once it has nowhere left to go (the calendar's days: at the first day a
+ *  swipe right moves the page instead). Answers which way is free to pass: 1 = dragging right, -1 = dragging left,
+ *  0 = neither (the row is mid-way, or isn't one of these). Web only. */
+function edgePass(e: GestureResponderEvent): number | null {
+  if (!web || typeof window === "undefined") return null;
+  let el = (e.nativeEvent as any).target as HTMLElement | null;
+  for (let i = 0; el && el !== document.body && i < 30; i++, el = el.parentElement) {
+    if (el.dataset?.edgepass) {
+      if (el.scrollLeft <= 1) return 1;
+      if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 1) return -1;
+      return 0;
+    }
+  }
+  return null;
+}
 function inSideScroller(e: GestureResponderEvent) {
   if (!web || typeof window === "undefined") return false;
   let el = (e.nativeEvent as any).target as HTMLElement | null;
@@ -481,14 +496,17 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
   const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0, dir: 0 });
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
+  const only = useRef(0);
   const handlers = {
-    onTouchStart: (e: GestureResponderEvent) => { const p = px(e); g.current = { x0: p, y0: pageY(e), ok: !fn.current.off && !inSideScroller(e) && Date.now() - swipeEndedAt > 450, on: false, dx: 0, pager: false, last: p, lastT: Date.now(), v: 0, dir: 0 }; },
+    onTouchStart: (e: GestureResponderEvent) => { const p = px(e); const pass = edgePass(e); only.current = pass ?? 0; g.current = { x0: p, y0: pageY(e), ok: !fn.current.off && (pass ? true : !inSideScroller(e)) && Date.now() - swipeEndedAt > 450, on: false, dx: 0, pager: false, last: p, lastT: Date.now(), v: 0, dir: 0 }; },
     onTouchMove: (e: GestureResponderEvent) => {
       const c = g.current; if (!c.ok) return;
       const p = px(e), dx = p - c.x0, dy = pageY(e) - c.y0;
       if (!c.on) {
         if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; }
         if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+        // began on a row at one of its ends: only the direction the row can't go belongs to the page
+        if (only.current && (dx < 0 ? -1 : 1) !== only.current) { c.ok = false; return; }
         c.on = true; c.dir = dx < 0 ? -1 : 1; setSwiping(true);
         holdScroll(e);   // the page under the finger stops scrolling up and down while it slides sideways
         // toward another tab: the two pages travel together under the finger. anywhere else: this page just leans.

@@ -14,6 +14,8 @@ const light = {
   pink: "#ffd5d8", pinkInk: "#9C3D52", roseInk: "#9A565C", rose: "#c8878b", roseSoft: "#c8878b", roseDeep: "#9A565C", pinkLight: "#ffd5d8", pinkLightInk: "#9C3D52",
   blue: "#b9f0f9", blueInk: "#46717B", butter: "#FFF0C4", butterInk: "#8A5A12",
   tan: "#EBD7C3", tanInk: "#94603B", sage: "#DCE5D2", lav: "#e3d9f3",
+  // coral: the soft one is a default tile colour; alert is the faded terracotta every unread count and dot uses
+  coral: "#F6C6B8", alert: "#C4614F",
   money: "#3d7480", danger: "#b0565c", map: "#3f4a5c",
   // the prototype's finer tokens
   tile: "#ffffff", stone: "#EEE1CF", sageInk: "#4F6B45", btnGray: "#5E5651", btnGrayFg: "#fffdf6", btnTan: "#B8875F",
@@ -31,6 +33,7 @@ const dark: typeof light = {
   pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#c8878b", roseSoft: "#c8878b", roseDeep: "#9A565C", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
   blue: "#22434A", blueInk: "#9ADCE8", butter: "#3D3220", butterInk: "#F2CF85",
   tan: "#45382e", tanInk: "#D9A67D", sage: "#2C3A28", lav: "#3b3346",
+  coral: "#4E332B", alert: "#D0715F",
   money: "#8FCAD6", danger: "#EDA3AA", map: "#2b2f38",
   tile: "#3a3029", stone: "#3a3330", sageInk: "#B5D1A8", btnGray: "#D9D1C7", btnGrayFg: "#241F1B", btnTan: "#D9A67D",
   dimPink: "#4a3537", grey2: "#6b5f57", pinkTint: "#3a2a2c", tanTint: "#372d25", blueTint: "#23363a",
@@ -75,7 +78,9 @@ export const fonts = {
 
 /** Pastel used for a tile when there's no photo, stable per name. */
 export function pastelFor(seed: string, c: Colors): string {
-  const opts = [c.pinkLight, c.blue, c.butter, c.tan, c.sage, c.lav];   // the soft colours (pink here is the old light one)
+  // pink is left out on purpose (pink means "look here": unread, the + button) and so is lavender, the one colour
+  // that belonged to nothing else. coral takes their place
+  const opts = [c.blue, c.butter, c.tan, c.sage, c.coral];
   let h = 7;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return opts[h % opts.length];

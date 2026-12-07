@@ -557,7 +557,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         </View>
         <Pressable accessibilityLabel="Choose what shows on the map" onPress={() => setLayerOpen(true)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "rgba(78,68,64,0.16)" : "rgba(78,68,64,0.08)" })}>
           <Icon name="layers" size={19} color={c.ink} />
-          {Object.values(layers).every(Boolean) ? null : <View style={{ position: "absolute", top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} />}
+          {Object.values(layers).every(Boolean) ? null : <View style={{ position: "absolute", top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} />}
         </Pressable>
         </Animated.View>
         </View>

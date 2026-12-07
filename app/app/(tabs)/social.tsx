@@ -274,6 +274,8 @@ export default function Social() {
 
   // the search panel: friends, recent chats and your orgs while it's empty; chats, people and orgs as you type
   const [finding, setFinding] = useState(false);
+  const barRef = useRef<View>(null);
+  const [from, setFrom] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const chatRow = (t: api.ThreadRow) => {
     const org = t.org_id ? (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === t.org_id) : null;
     const who = avatarOf(t);
@@ -323,7 +325,7 @@ export default function Social() {
       closed={catFor ? (shut[space ?? ""] ?? []).includes(catFor) : undefined}
       onToggle={catFor && space ? () => toggleCat(space, catFor) : undefined}
       onClose={() => { setCatFor(null); setCatTop(false); }} />
-    <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} />
+    <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} from={from} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
         // what the swipe opens follows the finger in: the chat itself, drawn for real, so letting go changes nothing
@@ -417,9 +419,9 @@ export default function Social() {
         {/* inside an org the search line folds away and the card takes its place */}
         <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
-          <View style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
+          <View ref={barRef} style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
-            <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={() => setFinding(true)} style={{ flex: 1, minWidth: 0, height: 42, justifyContent: "center" }}><T size={16} color={c.ph} lines={1}>search</T></Pressable>
+            <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={() => { const b = barRef.current; if (!b?.measureInWindow) { setFinding(true); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); setFinding(true); }); }} style={{ flex: 1, minWidth: 0, height: 42, justifyContent: "center" }}><T size={16} color={c.ph} lines={1}>search</T></Pressable>
             {/* the orgs you run live inside the search bar: a few logos tucked together and a dropdown for the rest */}
             {run.length ? (
               <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
@@ -513,7 +515,7 @@ export default function Social() {
           showsVerticalScrollIndicator={false}
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const n = e.nativeEvent; const u = y > 2 && (n.contentSize?.height ?? 1e9) > (n.layoutMeasurement?.height ?? 0) + 6; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
-          contentContainerStyle={{ padding: 4, paddingBottom: 96, ...BOUNCE }}
+          contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 96, ...BOUNCE }}
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : null}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
@@ -531,7 +533,7 @@ export default function Social() {
                   <Icon name="folder" size={17} color={c.ink} />
                   <T size={14.5} weight="black">projects</T>
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{projects.length}</T>
-                  {projects.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                  {projects.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                   <View style={{ transform: [{ rotate: projOpen ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} color={c.muted2} stroke={2.4} /></View>
                 </Pressable>
                 {projOpen ? (
@@ -546,7 +548,7 @@ export default function Social() {
                             <T size={15} weight={t.unread || on ? "bold" : "semi"} color={c.ink} asis lines={1}>{t.name}</T>
                             {t.last ? <T size={12.5} color={c.muted2} asis lines={1}>{preview(t)}</T> : null}
                           </View>
-                          {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                          {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                         </Pressable>
                       );
                     })}
@@ -561,7 +563,7 @@ export default function Social() {
                   <Icon name="folder" size={17} color={c.ink} />
                   <T size={14.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{f}</T>
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{inside.length}</T>
-                  {inside.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                  {inside.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                   <Icon name="chevron" size={12} color={c.muted2} stroke={2.4} />
                 </Pressable>
               );
@@ -574,7 +576,7 @@ export default function Social() {
                   <T size={14.5} weight="black">message requests</T>
                   <T size={13} color={c.muted2} asis lines={1}>{requests.length ? <>{firstName(requests[0].members.find((m) => m.user.id !== myId)?.user.full_name)}{requests.length > 1 ? ` and ${requests.length - 1} other${requests.length > 2 ? "s" : ""}` : ""} want{requests.length > 1 ? "" : "s"} to message you</> : `${waiting.length} you sent ${waiting.length === 1 ? "hasn't" : "haven't"} been answered`}</T>
                 </View>
-                {requests.length ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11.5} weight="black" color={fx.cream}>{requests.length}</T></View> : null}
+                {requests.length ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.alert, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><T size={11.5} weight="black" color={fx.cream}>{requests.length}</T></View> : null}
               </Pressable>
             ) : null}
             {!space && live.length ? (
@@ -655,7 +657,7 @@ export default function Social() {
                 </Row>
                 <Row gap={6}>
                   <T size={13.5} weight="regular" asis lines={1} color={c.muted2} style={{ flex: 1, marginTop: 1 }}>{preview(t)}</T>
-                  {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                  {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                 </Row>
               </View>
             </Pressable>

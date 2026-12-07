@@ -153,10 +153,10 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
     // the first thing someone said, set off by a hairline instead of a box, with the way in to the rest beside it
     <Pressable accessibilityRole="button" accessibilityLabel={talk.count > 1 ? `View ${talk.count} comments` : "Open the comments"} onPress={onOpen}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 10, marginTop: 2, borderTopWidth: 1, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
-      <Avatar name={talk.top.name} size={22} />
       <T size={13.5} weight="regular" asis lines={1} style={{ flex: 1, minWidth: 0 }}><T size={13.5} weight="bold" asis>{talk.top.name.split(" ")[0]}</T>  {talk.top.body}</T>
-      <T size={12.5} weight="bold" color={c.muted2}>{talk.count > 1 ? talk.count : "reply"}</T>
-      <Icon name="chevron" size={10} color={c.muted2} stroke={2.6} />
+      {/* a speech bubble, not an arrow: arrows on a card mean "this goes somewhere else" (an interest's board) */}
+      <Icon name="chat" size={13} color={c.muted2} />
+      {talk.count > 1 ? <T size={12.5} weight="bold" color={c.muted2}>{talk.count}</T> : null}
     </Pressable>
   );
 }

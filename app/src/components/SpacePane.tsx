@@ -76,7 +76,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     <View>
       <Pressable accessibilityLabel={`About ${title}`} onPress={() => setAbout(true)} onLongPress={onHoldHeader ? () => { swallowRelease(); onHoldHeader(); } : undefined} delayLongPress={300}>
         {/* the banner: the space's own colour with the same soft sheen as its tile */}
-        <View style={{ height: 104, marginHorizontal: -4, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: bg }}>
+        <View style={{ height: 104, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: bg }}>
           {/* the same made-for-you banner an org without one gets: its tile's colour, a few quiet shapes */}
           {space === "@home" && !homes.data?.mine ? null : <OrgBanner org={{ id: label ?? icon ?? "space", name: label ?? title }} />}
         </View>
@@ -116,7 +116,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
             <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <T size={18} color={strong ? c.ink : c.muted}>#</T> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
             {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}
-            {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+            {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
           </Pressable>
         );
       })}

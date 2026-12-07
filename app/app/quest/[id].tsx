@@ -109,7 +109,7 @@ function Quest() {
                 {s.friends.length ? <T size={12} color={c.roseInk} asis lines={1}>{s.friends[0].name}{s.friends[0].score ? ` gave it ${s.friends[0].score}` : " went"}{s.friends.length > 1 ? ` · +${s.friends.length - 1}` : ""}</T> : null}
               </View>
               {s.done ? (
-                <Pressable accessibilityLabel={rating ? `You gave ${s.name} ${s.my_score}. Change it` : `${s.name}, done`} disabled={!rating || over} onPress={() => open(s)} style={{ minWidth: 46, height: 46, borderRadius: 23, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
+                <Pressable accessibilityLabel={rating ? `You gave ${s.name} ${s.my_score}. Change it` : `${s.name}, done`} disabled={!rating || over} onPress={() => open(s)} style={{ minWidth: 46, height: 46, borderRadius: 23, backgroundColor: c.alert, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
                   {rating ? <T size={18} weight="display" color={fx.cream}>{s.my_score}</T> : <Icon name="check" size={18} color={fx.cream} stroke={3} />}
                 </Pressable>
               ) : over ? null : (

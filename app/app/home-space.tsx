@@ -100,7 +100,7 @@ export default function HomeSpace() {
               <View style={{ width: 18, alignItems: "center" }}><Icon name={ch.ra_only ? "megaphone" : home ? "home" : "chat"} size={16} color={c.muted2} /></View>
               <T size={15.5} weight={ch.unread ? "black" : "regular"} asis={mine.kind === "off" && ch.name !== "general"} style={{ flex: 1 }}>{ch.name}</T>
               {ch.ra_only ? <T size={12} color={c.muted2}>from your ra</T> : home ? <T size={12} color={c.muted2}>your area</T> : null}
-              {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+              {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
             </Pressable>
           );
         })}

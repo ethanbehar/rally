@@ -129,7 +129,7 @@ export default function Admin() {
                 const on = x.k === cur.k;
                 return (
                   <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.tabs[0][0])} style={{ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", ...(on ? { shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}) }}>
-                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color={fx.cream} style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
+                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color={fx.cream} style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
                     <T size={11.5} weight="bold" color={on ? c.ink : c.muted2}>{x.label}</T>
                   </Pressable>
                 );

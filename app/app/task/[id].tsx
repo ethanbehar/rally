@@ -111,7 +111,7 @@ export default function TaskScreen() {
         <Card>
           <T size={18} weight="display" asis>{t.title}</T>
           <T size={13} color={c.muted2}>{pay} held · released only when you confirm it's done</T>
-          <Row><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /><T size={14} weight="bold">finding someone nearby</T></Row>
+          <Row><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /><T size={14} weight="bold">finding someone nearby</T></Row>
         </Card>
         {/* an unclaimed task comes down on its own; the poster can give it longer */}
         <Card>

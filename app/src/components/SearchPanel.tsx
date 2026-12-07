@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestRow } from "./SuggestSheet";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Animated, Dimensions, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Row, T } from "@/components/ui";
@@ -23,7 +23,12 @@ export type SearchItem = {
 /** `faces`: a row of round photos (people) rather than a list. `chips`: small words to search for. */
 export type SearchSection = { title: string; items: SearchItem[]; faces?: boolean; chips?: boolean };
 
-export function SearchPanel({ open, onClose, placeholder, store, suggest, results, initial = "" }: {
+export type SearchFrom = { x: number; y: number; w: number; h: number };
+
+export function SearchPanel({ open, onClose, placeholder, store, suggest, results, initial = "", from }: {
+  /** where the bar that was tapped sits on screen: the search field starts there and rises to the top, so the bar
+   *  itself seems to grow into the search page (the way Maps does it) */
+  from?: SearchFrom | null;
   open: boolean;
   onClose: () => void;
   placeholder: string;
@@ -44,12 +49,12 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
   useEffect(() => {
     if (open) {
       setShown(true); setQ(initial); up.setValue(0);
-      Animated.timing(up, { toValue: 1, duration: 260, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }).start();
+      Animated.timing(up, { toValue: 1, duration: from ? 340 : 260, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: false }).start();
       // the keyboard comes up with the panel
       const t = setTimeout(() => input.current?.focus(), Platform.OS === "web" ? 30 : 120);
       return () => clearTimeout(t);
     }
-    Animated.timing(up, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
+    Animated.timing(up, { toValue: 0, duration: from ? 240 : 180, easing: from ? Easing.bezier(0.4, 0, 0.6, 1) : Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
   }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem(store, JSON.stringify(list)).catch(() => {}); };
@@ -104,19 +109,35 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
   );
 
   if (!shown) return null;
+  const W = Dimensions.get("window").width;
+  const top = Math.max(insets.top, 10) + 6;   // where the field ends up
+  const f = from && from.w > 60 ? from : null;
+  // the field travels from the tapped bar to the top, taking the bar's width and height with it
+  const fieldMove = f ? {
+    transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [f.y - top, 0] }) }],
+    marginLeft: up.interpolate({ inputRange: [0, 1], outputRange: [f.x - 12, 0] }),
+    marginRight: up.interpolate({ inputRange: [0, 1], outputRange: [W - f.x - f.w - 12 - 44, 0] }),
+    height: up.interpolate({ inputRange: [0, 1], outputRange: [f.h, 46] }),
+  } : { height: 46 };
+  const rest = f ? up.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, 1] }) : 1;   // what's under the field arrives a beat after it sets off
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <Animated.View style={{ flex: 1, backgroundColor: c.bg, opacity: up }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+      <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, opacity: f ? up.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.96, 1] }) : up }} />
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, paddingTop: Math.max(insets.top, 10) }}>
-          <Animated.View style={{ flex: 1, transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
-            <Row gap={10} style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 }}>
-              <View style={{ flex: 1, height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+          <Animated.View style={{ flex: 1, opacity: f ? 1 : up, transform: [{ translateY: f ? 0 : up.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
+            <Row gap={10} style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, zIndex: 2 }}>
+              <Animated.View style={[{ flex: 1, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }, fieldMove]}>
                 <Icon name="search" size={17} color={c.muted2} />
                 <TextInput maxFontSizeMultiplier={1.3} ref={input} value={q} onChangeText={setQ} placeholder={placeholder} placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => remember()} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
                 {q ? <Pressable accessibilityLabel="Clear" onPress={() => { setQ(""); input.current?.focus(); }} hitSlop={8} style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.card} stroke={3} /></Pressable> : null}
-              </View>
-              <Pressable accessibilityLabel="Cancel" onPress={() => { remember(); onClose(); }} hitSlop={8}><T size={15} weight="bold">cancel</T></Pressable>
+              </Animated.View>
+              {/* a round x beside the field closes it */}
+              <Animated.View style={{ opacity: rest }}>
+                <Pressable accessibilityLabel="Cancel" onPress={() => { remember(); onClose(); }} hitSlop={8} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="close" size={13} color={c.ink} stroke={2.6} /></Pressable>
+              </Animated.View>
             </Row>
+            <Animated.View style={{ flex: 1, opacity: rest, transform: [{ translateY: f ? up.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) : 0 }] }}>
             <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: 40 + insets.bottom }}>
               {term ? (
                 found.length ? found.map(section) : (
@@ -145,9 +166,10 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                 </>
               )}
             </ScrollView>
+            </Animated.View>
           </Animated.View>
         </KeyboardAvoidingView>
-      </Animated.View>
+      </View>
     </Modal>
   );
 }

@@ -125,7 +125,7 @@ export default function Chat() {
       <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 56 }}>
         <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name="back" size={21} color={c.ink} stroke={2.2} />
-          {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center", marginLeft: -2 }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}
+          {unreadElse ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, alignItems: "center", justifyContent: "center", marginLeft: -2 }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{unreadElse > 9 ? "9+" : unreadElse}</T></View> : null}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}, details`} onPress={openInfo} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 4, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
@@ -191,7 +191,7 @@ export default function Chat() {
               {t.org_id ? (
                 <Pressable accessibilityRole="button" onPress={() => { setSw(false); router.replace(`/board/${t.org_id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
                   <Icon name="save" size={16} color={c.muted} /><T size={15.5} weight="semi" style={{ flex: 1 }}>board</T>
-                  {boardNew ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: c.roseDeep, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{boardNew > 9 ? "9+" : boardNew}</T></View> : null}
+                  {boardNew ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{boardNew > 9 ? "9+" : boardNew}</T></View> : null}
                 </Pressable>
               ) : null}
               {siblings.map((x) => {
@@ -200,7 +200,7 @@ export default function Chat() {
                   <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSw(false); if (!on) router.replace(`/chat/${x.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
                     {(x as any).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x as any).forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>}
                     <T size={15.5} weight={x.unread && !on ? "black" : "semi"} asis lines={1} style={{ flex: 1 }}>{x.name ?? "general"}</T>
-                    {x.unread && !on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.rose }} /> : null}
+                    {x.unread && !on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                   </Pressable>
                 );
               })}

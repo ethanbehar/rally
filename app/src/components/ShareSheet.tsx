@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Platform, Pressable, Share, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Dimensions, Easing, Platform, Pressable, Share, TextInput, View } from "react-native";
 import { useFriends, useMe, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -22,6 +22,11 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  // searching: the popup grows to nearly the full screen as the keyboard comes up, and shows more people
+  const [seeking, setSeeking] = useState(false);
+  const grow = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(grow, { toValue: seeking ? 1 : 0, duration: 300, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: false }).start(); }, [seeking, grow]);
+  useEffect(() => { if (!item) setSeeking(false); }, [item]);
   // outside the app an event goes out as its public page (/e/…), which anyone can open and which carries the
   // title, time and picture for the preview; the in-app address would just ask them to sign in
   const url = item ? item.outside ?? `https://${process.env.EXPO_PUBLIC_DOMAIN}${item.link.replace(/^\/event\//, "/e/")}` : "";
@@ -37,7 +42,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   const chosen = all.filter((r) => picked[r.key]);
   // nothing typed: the 5 most recent, plus anyone already ticked. typed: everyone who matches
   const rows = find ? all.filter((r) => r.name.toLowerCase().includes(find)).slice(0, 12)
-    : [...chosen, ...all.filter((r) => !picked[r.key])].slice(0, Math.max(5, chosen.length));
+    : [...chosen, ...all.filter((r) => !picked[r.key])].slice(0, Math.max(seeking ? 12 : 5, chosen.length));
   const n = chosen.length;
   const close = () => { setPicked({}); setQ(""); onClose(); };
   const send = async () => {
@@ -61,14 +66,14 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
     close();
   };
   return (
-    <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title} max="72%">
+    <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title} max={seeking ? "92%" : "72%"}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false}
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} onFocus={() => setSeeking(true)} onBlur={() => { if (!q.trim()) setSeeking(false); }}
           style={{ flex: 1, minWidth: 0, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
         {q ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={13} color={c.muted2} /></Pressable> : null}
       </View>
-      {!find && rows.length ? <T size={12.5} weight="bold" color={c.muted2}>recent</T> : null}
+      {!find && rows.length ? <T size={12.5} weight="bold" color={c.muted2}>{seeking ? "friends and chats" : "recent"}</T> : null}
       {rows.length ? (
         <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {rows.map((r, i) => {
@@ -94,6 +99,8 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
           </Pressable>
         ) : null}
       </View>
+      {/* room for the popup to grow into while searching */}
+      <Animated.View style={{ height: grow.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(Dimensions.get("window").height * 0.3)] }) }} />
     </Sheet>
   );
 }

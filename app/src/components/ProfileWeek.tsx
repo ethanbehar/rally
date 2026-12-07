@@ -110,6 +110,8 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
         {...(snap ? snap : { snapToInterval: colW + 6, snapToAlignment: "start" as const, scrollEventThrottle: 16 })}
         // no css scroll-snap here: on iphones a snapping row stops the page's own up-and-down fling dead
         // whenever a swipe crosses it. it settles onto a day once it stops moving instead
+        // at the first or last day there's nowhere left to go, so that swipe moves the page (to campus, to settings)
+        {...(Platform.OS === "web" ? ({ dataSet: { edgepass: "1" } } as object) : {})}
         style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
         contentContainerStyle={{ paddingLeft: 12, paddingRight: 16 }}>
       <View style={{ gap: 10 }}>
