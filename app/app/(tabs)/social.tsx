@@ -201,7 +201,7 @@ export default function Social() {
   const spaceDefault = (k: string | null) => k === "@class" ? clsId
     : k === "@inc" ? inc.data?.channels?.[0]?.id ?? null
     : k === "@home" ? (all.filter((t) => t.home_id).sort((a, b) => Number(b.name === "general") - Number(a.name === "general"))[0]?.id ?? null) : null;
-  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space); if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? null; };
+  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space); if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? (space ? "board" : null); };   // an org with no chats yet opens on its board
   const lastOpen = space ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
   const peekId = (() => { const d = here(); return d && d !== "board" ? d : null; })();
   const peekMsgs = useQuery({ queryKey: ["messages", peekId], queryFn: () => api.messages(peekId!), enabled: !!peekId, staleTime: 30_000 });
