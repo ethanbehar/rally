@@ -47,9 +47,11 @@ export default function Social() {
   const { height: winH } = useWindowDimensions();
   // pulled down, the card leaves the screen and the map behind it takes over; the tab bar slides away with it
   const [mapOpen, setMapOpen] = useState(false);
+  const [pulled, setPulled] = useState(false);   // the card has started coming down: the map's time labels come back
   const FULL = (winH || 800) - (Math.max(insets.top - 12, 6) + 122) + 40;
   const gone = (to: number) => Animated.timing(navGone, { toValue: to, duration: 320, useNativeDriver: false }).start();
   const drop = useDrop(FULL, () => { setMapOpen(true); gone(1); }, () => { setMapOpen(false); gone(0); });
+  useEffect(() => { const id = drop.y.addListener(({ value }) => setPulled((p) => (value > 16) === p ? p : value > 16)); return () => drop.y.removeListener(id); }, [drop.y]);
   useEffect(() => () => navGone.setValue(0), []);
   const dropRef = useRef(drop); dropRef.current = drop;
   useFocusEffect(useCallback(() => () => { if (dropRef.current.down) dropRef.current.raise(); navGone.setValue(0); }, []));
@@ -367,7 +369,7 @@ export default function Social() {
       ) : (<>
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map, overflow: "hidden" }}>
         <Animated.View style={{ flex: 1, transform: [{ translateY: drop.y.interpolate({ inputRange: [0, FULL], outputRange: [bandMid - (winH || 800) / 2, 0] }) }] }}>
-          <MapPane embedded open={mapOpen} reveal={drop.y.interpolate({ inputRange: [0, FULL * 0.55, FULL], outputRange: [0, 0, 1] })} onClose={() => drop.raise()} onBackDrag={drop.drag} onBackEnd={(close) => drop.settle(close)} />
+          <MapPane embedded open={mapOpen} times={mapOpen || pulled} reveal={drop.y.interpolate({ inputRange: [0, FULL * 0.55, FULL], outputRange: [0, 0, 1] })} onClose={() => drop.raise()} onBackDrag={drop.drag} onBackEnd={(close) => drop.settle(close)} />
         </Animated.View>
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 190, opacity: drop.y.interpolate({ inputRange: [0, FULL * 0.5], outputRange: [1, 0], extrapolate: "clamp" }) }}>
           <LinearGradient colors={["rgba(30,20,15,0.42)", "rgba(30,20,15,0)"]} style={{ flex: 1 }} />
@@ -417,8 +419,8 @@ export default function Social() {
         </Animated.View>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.warm, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
         {/* a grab bar: the card can be pulled down to the map behind it, and this is the hint that it can */}
-        <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 0, right: 0, alignItems: "center", zIndex: 5 }}>
-          <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(60,40,30,0.22)" }} />
+        <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 0, right: 0, alignItems: "center", zIndex: 30, elevation: 30 }}>
+          <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: fx.cream, borderWidth: 0.5, borderColor: "rgba(60,40,30,0.25)", shadowColor: fx.shadow, shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 }} />
         </View>
         <ScrollView scrollEnabled={!railLock} style={{ width: 64, flexGrow: 0 }} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}

@@ -46,7 +46,7 @@ export default function MapScreen() { return <MapPane />; }
 
 /** The friends map. On its own it is the /map page; the social tab also keeps one behind its chats (`embedded`)
  *  and uncovers it in place when the chats card is pulled down, so nothing is reloaded and nothing jumps. */
-export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, onBackEnd }: { embedded?: boolean; open?: boolean; reveal?: Animated.AnimatedInterpolation<number> | Animated.Value; onClose?: () => void; onBackDrag?: (p: number) => void; onBackEnd?: (close: boolean) => void }) {
+export function MapPane({ embedded, open = true, times = true, reveal, onClose, onBackDrag, onBackEnd }: { embedded?: boolean; open?: boolean; /** show the start times under event pins. off while the map is only a strip behind the chats */ times?: boolean; reveal?: Animated.AnimatedInterpolation<number> | Animated.Value; onClose?: () => void; onBackDrag?: (p: number) => void; onBackEnd?: (close: boolean) => void }) {
   const c = useColors();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -338,7 +338,7 @@ export function MapPane({ embedded, open = true, reveal, onClose, onBackDrag, on
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : nearEv === e.id ? 50 : 4}>
             <View style={{ alignItems: "center", transform: [{ scale: nearEv === e.id ? 1.12 : 1 }] }}>
               <View style={{ borderRadius: 14, borderWidth: nearEv === e.id ? 2.5 : 0, borderColor: c.rose, shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
-              <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></View>
+              {times ? <View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)" }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></View> : null}
             </View>
           </Marker>
         )))}

@@ -142,23 +142,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ) : null}
         </View>
       </Pressable>
-      {(() => {
-        // dues i haven't settled: tap to pay the way the club takes (bursar, venmo, cash), or see where mine stands
-        const mineCh = new Map((charges.data ?? []).filter((x) => x.dues_id).map((x) => [x.dues_id as string, x]));
-        const open = (dues.data ?? []).filter((d) => !d.payments.some((p) => p.user_id === me.data?.id) || (mineCh.get(d.id) && mineCh.get(d.id)!.status !== "paid" && mineCh.get(d.id)!.method !== "account"));
-        if (!open.length) return null;
-        const d = open[0], ch = mineCh.get(d.id);
-        return (
-          <Pressable accessibilityLabel={`Pay ${d.title}`} onPress={() => setPay({ kind: "dues", ref: d.id })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, backgroundColor: c.butter, opacity: pressed && !swiping ? 0.85 : 1 })}>
-            <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={16} color={c.butterInk} /></View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={12} weight="black" color={c.butterInk}>{ch ? api.payStatusLabel(ch.method, ch.status) : `dues owed${d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}`}</T>
-              <T size={14.5} weight="bold" asis lines={1}>${(d.amount_cents / 100).toFixed(d.amount_cents % 100 ? 2 : 0)} · {d.title}</T>
-            </View>
-            {ch ? <Icon name="chevron" size={12} color={c.muted2} /> : <View style={{ height: 32, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>pay</T></View>}
-          </Pressable>
-        );
-      })()}
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
       {live ? (
         <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
@@ -172,6 +155,20 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
       ) : null}
+      {(() => {
+        // dues i haven't settled: one slim line under whatever is happening, tap to pay the way the club takes (bursar, venmo, cash), or see where mine stands
+        const mineCh = new Map((charges.data ?? []).filter((x) => x.dues_id).map((x) => [x.dues_id as string, x]));
+        const open = (dues.data ?? []).filter((d) => !d.payments.some((p) => p.user_id === me.data?.id) || (mineCh.get(d.id) && mineCh.get(d.id)!.status !== "paid" && mineCh.get(d.id)!.method !== "account"));
+        if (!open.length) return null;
+        const d = open[0], ch = mineCh.get(d.id);
+        return (
+          <Pressable accessibilityLabel={`Pay ${d.title}`} onPress={() => setPay({ kind: "dues", ref: d.id })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 4, marginTop: 8, height: 40, paddingLeft: 12, paddingRight: 5, borderRadius: rad.md, backgroundColor: c.butter, opacity: pressed && !swiping ? 0.85 : 1 })}>
+            <Icon name="dollar" size={14} color={c.butterInk} />
+            <T size={13.5} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>${(d.amount_cents / 100).toFixed(d.amount_cents % 100 ? 2 : 0)} {d.title.toLowerCase()}<T size={12.5} color={c.butterInk} asis>{ch ? ` · ${api.payStatusLabel(ch.method, ch.status)}` : d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T></T>
+            {ch ? <View style={{ paddingRight: 7 }}><Icon name="chevron" size={12} color={c.muted2} /></View> : <View style={{ height: 30, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>pay</T></View>}
+          </Pressable>
+        );
+      })()}
       {/* search the org's chats, invite someone, see what's coming up: one slim row, like Discord's */}
       <Row gap={6} style={{ paddingHorizontal: 4, paddingTop: 10 }}>
         <Pressable onPress={() => findBox.current?.focus()} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : c.soft, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10 })}>
