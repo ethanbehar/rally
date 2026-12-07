@@ -482,7 +482,8 @@ export default function Social() {
           </RailItem>
         </ScrollView>
         {/* the title stays put while the chats scroll under it */}
-        <View style={{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: rad.lg, overflow: "hidden" }}>
+        {/* safari forgets a rounded corner on anything that scrolls inside it; the mask makes it keep clipping to the curve */}
+        <View style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: rad.lg, overflow: "hidden" }, Platform.OS === "web" ? ({ WebkitMaskImage: "-webkit-radial-gradient(white, black)", isolation: "isolate" } as object) : null]}>
         {space ? null : (
           <Row style={{ paddingHorizontal: 10, height: 48, backgroundColor: c.bg, zIndex: 2, borderBottomWidth: 1, borderBottomColor: under ? c.div : "transparent" }}>
             <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>messages</T>

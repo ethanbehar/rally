@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { Icon, type IconName } from "@/components/Icon";
 import { UsagePanel } from "@/components/UsagePanel";
+import { OrgReviewGuide } from "@/components/OrgReviewGuide";
 import { QuotesPanel, SuggestionsPanel } from "@/components/SuggestionsPanel";
 import { GroupsPanel } from "@/components/GroupsPanel";
 import { ContentPanel } from "@/components/ContentPanel";
@@ -288,7 +289,9 @@ export default function Admin() {
           </Card>
         ))
       ) : (
-        orgs.isLoading ? <Loading /> : !orgs.data?.length ? <Empty quiet title="no orgs waiting" /> : orgs.data.map((o) => (
+        <>
+        <OrgReviewGuide />
+        {orgs.isLoading ? <Loading /> : !orgs.data?.length ? <Empty quiet title="no orgs waiting" /> : orgs.data.map((o) => (
           <Card key={o.id}>
             <Row>
               <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />
@@ -301,7 +304,8 @@ export default function Admin() {
               <Button small label="approve" style={{ flex: 1 }} onPress={() => run(() => api.modReviewOrg(o.id, true), `${o.name} is live`)} />
             </Row>
           </Card>
-        ))
+        ))}
+        </>
       )}
       <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked ? REASON[picked.reason] : ""} sub={picked?.summary ?? undefined}>
         <ActionList items={[
