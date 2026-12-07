@@ -58,6 +58,7 @@ export default function Campus() {
   const hotRef = useRef<ScrollView>(null);
   const [orgCat, setOrgCat] = useState("all");
   const friendsIn = useQuery({ queryKey: ["friendsInOrgs"], queryFn: api.friendsInOrgs, staleTime: 300_000 });
+  const boardOn = useQuery({ queryKey: ["feature", "orgboard"], queryFn: () => api.featureOn("orgboard"), staleTime: 600_000 });
   const mineOrgs = useMyOrgs();
   const meQ = useMe();
   const [evDay, setEvDay] = useState<number | null>(null);   // events: a day of the coming week (0 = today), or everything
@@ -314,6 +315,8 @@ export default function Campus() {
   const catRow = (
     <View style={{ backgroundColor: c.bg, marginHorizontal: -12, paddingVertical: 8 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
+        {/* this month's board, once a school has enough orgs for one */}
+        {boardOn.data ? <Pressable accessibilityRole="button" accessibilityLabel="Most active orgs this month" onPress={() => router.push("/org-board" as never)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butter }}><Icon name="star" size={13} color={c.butterInk} /><T size={13} weight="bold" color={c.butterInk}>most active</T></Pressable> : null}
         {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: orgCat === k }} onPress={() => setOrgCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.edge, backgroundColor: orgCat === k ? c.ink : c.card }}>
             <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>

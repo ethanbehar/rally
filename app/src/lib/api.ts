@@ -1852,3 +1852,8 @@ export const adminSchoolFocus = async (s: string, focus: "clubs" | "events" | nu
 // ---------- founding badges, given by the team ----------
 export const foundingLeft = async () => (((await supabase.rpc("founding_left")).data ?? null) as { used: number; cap: number } | null);
 export const foundingSet = async (u: string, on: boolean) => check(await supabase.rpc("founding_set", { u, on_: on })) as { used: number; cap: number };
+
+// ---------- most active orgs this month ----------
+export type BoardRow = { id: string; name: string; logo_path: string | null; color: string | null; category: string | null; greek: boolean; events: number; checkins: number; joined: number; members: number; score: number };
+export const orgBoard = async (greek: boolean | null) => (((await supabase.rpc("org_board", { greek_: greek })).data ?? []) as BoardRow[]);
+export const featureOn = async (k: string) => { try { return (await supabase.rpc("feature_on", { k })).data !== false; } catch { return true; } };
