@@ -456,9 +456,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             <Icon name="eye" size={16} color="#9A565C" />
             <Pressable accessibilityRole="button" style={{ flexShrink: 1, paddingVertical: 6 }} onPress={() => { dropHint(); setSeeOpen(true); }}>
               <T size={13} weight="bold" color={fx.inkDark}>friends can't see you</T>
-              <T size={12} color={fx.inkSoft}>tap for options</T>
+              <T size={12} color={fx.inkSoft}>tap the pin to share where you are</T>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Turn on location sharing with friends" onPress={() => { dropHint(); share("friends", null); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: fx.ink, justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><T size={12.5} weight="bold" color={fx.cream}>turn on</T></Pressable>
             <Pressable accessibilityLabel="Dismiss" hitSlop={8} onPress={dropHint} style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} color={fx.inkDark} stroke={2.4} /></Pressable>
           </View>
           <View style={{ width: 0, height: 0, borderTopWidth: 6, borderBottomWidth: 6, borderLeftWidth: 8, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "rgba(255,253,246,0.96)" }} />

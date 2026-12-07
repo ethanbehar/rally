@@ -125,10 +125,10 @@ function Caption({ name, text, lines, onComments }: { name: string; text: string
   return (
     <View>
       <View onLayout={(e) => setCut(e.nativeEvent.layout.height)}>
-        <T size={14} weight="regular" lines={open ? undefined : lines} asis onPress={onComments}><Name>{name}</Name> {text}</T>
+        <T size={14.5} weight="regular" lines={open ? undefined : lines} asis onPress={onComments} style={{ lineHeight: 20 }}>{text}</T>
       </View>
       <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View onLayout={(e) => setFull(e.nativeEvent.layout.height)}><T size={14} weight="regular" asis><Name>{name}</Name> {text}</T></View>
+        <View onLayout={(e) => setFull(e.nativeEvent.layout.height)}><T size={14.5} weight="regular" asis style={{ lineHeight: 20 }}>{text}</T></View>
       </View>
       {long && !open ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Open the whole post and comments" onPress={onComments} hitSlop={6} style={{ position: "absolute", right: 0, bottom: 0, flexDirection: "row" }}>
@@ -144,19 +144,13 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
   const c = useColors();
   if (!talk?.top) return null;
   return (
-    // a hairline above: the post's own words end here and other people's start, so a bold name below never reads as the caption
-    <View style={{ gap: 8, marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.div }}>
-      <Pressable accessibilityLabel="Open the comments" onPress={onOpen} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-        <T size={13.5} weight="regular" asis lines={2}><Name>{talk.top.name}</Name> {talk.top.body}</T>
-      </Pressable>
-      {/* a real button, with room above it, rather than a faint line of text */}
-      {talk.count > 1 ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`View ${talk.count} comments`} onPress={onOpen} hitSlop={4}
-          style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 28, opacity: pressed ? 0.6 : 1 })}>
-          <T size={13} weight="bold" color={c.muted2}>view {talk.count} comments</T>
-        </Pressable>
-      ) : null}
-    </View>
+    // the first thing someone said, in a soft box of its own so it never reads as part of the post
+    <Pressable accessibilityRole="button" accessibilityLabel={talk.count > 1 ? `View ${talk.count} comments` : "Open the comments"} onPress={onOpen}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 38, paddingHorizontal: 11, paddingVertical: 8, marginTop: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+      <Icon name="chat" size={14} color={c.muted2} />
+      <T size={13.5} weight="regular" asis lines={1} style={{ flex: 1 }}><T size={13.5} weight="bold" asis>{talk.top.name.split(" ")[0]}</T>  {talk.top.body}</T>
+      {talk.count > 1 ? <T size={12.5} weight="bold" color={c.muted2}>+{talk.count - 1}</T> : null}
+    </Pressable>
   );
 }
 
@@ -272,9 +266,9 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
 /** A tag on a picture: frosted and see-through, cream text. */
 export function GlassTag({ label }: { label: string }) {
   return (
-    <View style={[{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.2)", borderWidth: 1, borderColor: "rgba(255,255,255,0.38)" },
+    <View style={[{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.24)" },
       Platform.OS === "web" ? ({ backdropFilter: "blur(10px) saturate(1.3)", WebkitBackdropFilter: "blur(10px) saturate(1.3)" } as object) : null]}>
-      <T size={12.5} weight="bold" color={fx.cream}>{label}</T>
+      <T size={11.5} weight="black" color={fx.cream} style={{ letterSpacing: 0.2 }}>{label}</T>
     </View>
   );
 }
@@ -347,7 +341,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
             <T size={21} weight="display" color={cream} asis lines={3} style={{ lineHeight: 26 }}>{e.title}</T>
             <Row gap={16} style={{ flexWrap: "wrap" }}>
               <Row gap={6}><Icon name="cal" size={14} color={cream} /><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
-              {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><Icon name="pin" size={14} color={cream} /><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e as any).meet_at ? ` · meet at ${(e as any).meet_at}` : ""}</T></Row> : null}
+              {e.location_name ? <Row gap={4} style={{ flexShrink: 1 }}><View style={{ marginTop: -1, marginLeft: -1 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e as any).meet_at ? ` · meet at ${(e as any).meet_at}` : ""}</T></Row> : null}
             </Row>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
@@ -402,7 +396,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
       ) : (
         <>
           <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} who={{ name, path: task.poster?.avatar_path ?? null }} />
-          <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={({ pressed }) => ({ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: pressed ? "rgba(255,253,246,0.12)" : "transparent" })} />
         </>
       )}
       <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
@@ -431,11 +425,12 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           </View>
         )}
       </Row>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4, marginTop: -3 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3 }}>
         <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task as any)}</T></Row>
-        {place ? <Row gap={6}><Icon name="pin" size={14} color={c.muted2} /><T size={14} weight="semi" asis lines={1}>{place}</T></Row> : null}
+        {place ? <Row gap={4} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: -1, marginLeft: -1 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
         {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}
       </View>
+      {task.details ? <T size={14.5} color={c.muted2} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
       <Row gap={8}>
         {mine ? (
           <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>yours · waiting for someone</T></View>
@@ -449,7 +444,6 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
         <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
-      {task.details ? <T size={14.5} lines={3} asis><Name>{name}</Name> {task.details.replace(/==|\*\*/g, "")}</T> : null}
       </View>
       </View>
     </Card>
@@ -517,6 +511,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
           <Pressable accessibilityLabel={`Open ${post.interest}`} hitSlop={6} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginLeft: 2 }}>
             <View style={{ width: 10, height: 8, marginTop: -6, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderBottomLeftRadius: 5, borderColor: c.grey2 }} />
             <T size={12} weight="bold" color={c.muted2} asis>in {post.interest}</T>
+            <Icon name="chevron" size={9} color={c.muted2} stroke={2.8} />
           </Pressable>
         ) : kindLine ? (
           // what kind of post it is (a type, news, a new org), in the same spot under the name

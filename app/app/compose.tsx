@@ -229,7 +229,7 @@ function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra }:
   return (
     <>
       <Animated.View style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next"
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next" autoCapitalize="sentences"
           style={{ flex: 1, minHeight: 52, paddingTop: 4, paddingLeft: 12, paddingRight: 36, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
         {!title.trim() ? <T size={18} weight="bold" color={c.roseInk} style={{ position: "absolute", right: 14, top: 18 }}>*</T> : null}
       </Animated.View>
