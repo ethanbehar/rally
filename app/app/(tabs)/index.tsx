@@ -284,7 +284,9 @@ export default function Home() {
   // what you went to, small (it's a look back, not a new event to go to), then one tap. hold it for more
   const [rateMenu, setRateMenu] = useState(false);
   const dealCheck = useDealCheck();
-  const alert = useQuery({ queryKey: ["adminAlert"], queryFn: api.adminAlert, enabled: !!isAdmin.data, refetchInterval: 5 * 60_000 });
+  // moderators get the notes about their own school (a milestone is close, or reached); errors stay with admins
+  const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
+  const alert = useQuery({ queryKey: ["adminAlert"], queryFn: api.adminAlert, enabled: !!isAdmin.data || teamRole.data === "mod", refetchInterval: 5 * 60_000 });
   const rateCard = noteCard ?? (toRate.data ? (() => {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
@@ -450,8 +452,8 @@ export default function Home() {
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}
         {alert.data ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/admin?tab=errors" as never)} style={{ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.roseInk }}>
-            <Icon name="flag" size={16} color={c.roseInk} />
+          <Pressable accessibilityRole="button" onPress={() => router.push(((alert.data as any).kind === "milestone" ? "/admin?tab=milestones" : "/admin?tab=errors") as never)} style={{ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.roseInk }}>
+            <Icon name={(alert.data as any).kind === "milestone" ? "star" : "flag"} size={16} color={c.roseInk} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={14} weight="black" color={c.roseInk}>{alert.data.title}</T>
               {alert.data.body ? <T size={12.5} color={c.muted2} asis lines={1}>{alert.data.body}</T> : null}

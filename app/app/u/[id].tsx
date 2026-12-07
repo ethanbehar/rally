@@ -12,7 +12,8 @@ import { Icon } from "@/components/Icon";
 import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen, SheetLoading } from "@/components/ui";
-import { useFriendLinks, useFriends, useKnown, useMe, useProfile } from "@/hooks/data";
+import { useFriendLinks, useFriends, useKnown, useMe, useProfile, useSchool } from "@/hooks/data";
+import { ProgramLines } from "@/components/Programs";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { supabase, friendlyError, publicUrl } from "@/lib/supabase";
@@ -36,6 +37,7 @@ export default function ProfileScreen() {
   const p = useProfile(id);
   const known = useKnown(id);
   const me = useMe();
+  const school = useSchool();
   const friends = useFriends();
   const links = useFriendLinks();
   const qc = useQueryClient();
@@ -107,6 +109,7 @@ export default function ProfileScreen() {
         </View>
         {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
         {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : null}
+        <ProgramLines userId={u.id} schoolName={school.data?.name} />
         {pills.length || u.instagram ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
             {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}

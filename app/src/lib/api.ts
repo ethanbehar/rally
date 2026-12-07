@@ -469,7 +469,7 @@ export async function createEvent(e: Partial<EventRow> & { title: string; starts
   track("event_created", { org: !!e.org_id, cover: !!e.cover_path, video: !!e.video_path });
   const me_ = await uid();
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();
-  return check(await supabase.from("events").insert({ ...e, school_id: p!.school_id, created_by: me_, host_user_id: e.org_id ? null : me_ }).select().single());
+  return check(await supabase.from("events").insert({ ...e, school_id: (e as any).school_id ?? p!.school_id, created_by: me_, host_user_id: e.org_id ? null : me_ }).select().single());
 }
 export async function eventUpdatesFor(eventId: string) {
   return ((await supabase.from("event_updates").select("id, body, created_at").eq("event_id", eventId).order("created_at", { ascending: false }).limit(10)).data ?? []) as { id: string; body: string; created_at: string }[];
@@ -1091,6 +1091,9 @@ export async function postRecap(a: { event_id?: string | null; org_id?: string |
 export const DROP_PROMPTS = ["best thing you ate on campus this week", "where are you studying tonight", "one event everyone should go to", "your comfort show right now", "best spot on campus nobody knows about", "what are you avoiding doing", "song on repeat", "hot take about the dining hall", "what would you teach a class on", "the last thing that made you laugh", "who should we be following", "what's your friday plan", "one thing you'd change about campus", "what are you proud of this week"];
 /** Today's prompt (rotates daily), my answer, and friends' answers once I've answered. */
 export async function dailyDrop() {
+  // the drop stays out of sight at a school until enough people are active there to answer it (rally's team sets
+  // that number; see the admin page). older servers have no such switch and show it as before
+  try { const on = await supabase.rpc("feature_on", { k: "drop" }); if (on.data === false) return null; } catch { /* show it */ }
   const now = new Date();
   const me_ = await uid();
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
@@ -1781,3 +1784,26 @@ export const orgTeams = async (o: string) => (((await supabase.rpc("org_teams", 
 export const orgTeamSave = async (o: string, t: string | null, name: string, lead: string | null, ids: string[], chat = true) => check(await supabase.rpc("org_team_save", { o, t, nm: name, lead, ids, chat })) as string;
 export const orgTeamDelete = async (t: string) => check(await supabase.rpc("org_team_delete", { t }));
 export const setMemberTitle = async (o: string, uid: string, title: string | null) => check(await supabase.rpc("set_member_title", { o, uid, title_: title ?? "" }));
+
+// ---------- milestones, the Rally account, programs ----------
+export type Milestone = { key: string; label: string; kind: "members" | "active"; goal: number; unlocks: string | null; note: string | null; position: number };
+export type MilestoneBoard = { can_edit: boolean; milestones: Milestone[]; schools: { id: string; name: string; members: number; active: number; state: Record<string, { near_at: string | null; reached_at: string | null }> }[] };
+export const adminMilestones = async () => check(await supabase.rpc("admin_milestones")) as MilestoneBoard;
+export const adminMilestoneSet = async (k: string, goal: number, label?: string | null, note?: string | null) => check(await supabase.rpc("admin_milestone_set", { k, goal_: goal, label_: label ?? null, note_: note ?? null }));
+export const adminMilestoneForce = async (s: string, k: string, on: boolean) => check(await supabase.rpc("admin_milestone_force", { s, k, on_: on }));
+/** The Rally account at this school (team only). Asking for it also makes you one of the people who can post as it. */
+export const rallyOrg = async () => check(await supabase.rpc("rally_org")) as string;
+
+export const LEVELS = [["bachelors", "bachelor's"], ["masters", "master's"], ["phd", "phd"], ["other", "other"]] as const;
+export type Program = { id?: string; school_id?: string | null; school_name: string; level: (typeof LEVELS)[number][0]; majors: string[]; grad_year: number | null; grad_month: 5 | 12; current: boolean };
+export async function programs(userId?: string): Promise<Program[]> {
+  const r = await supabase.from("profile_programs").select("id, school_id, school_name, level, majors, grad_year, grad_month, current").eq("user_id", userId ?? (await uid())).order("position");
+  return (r.data ?? []) as Program[];   // an older server has no such table: no programs, the profile shows the single major
+}
+export const setPrograms = async (rows: Program[]) => check(await supabase.rpc("set_programs", { rows_: rows.map((r) => ({ school_name: r.school_name, level: r.level, majors: r.majors, grad_year: r.grad_year, grad_month: r.grad_month, current: r.current })) }));
+/** "bs business analytics + finance · '26" for one program. */
+export function programLine(p: Program, withSchool: boolean): string {
+  const lvl = p.level === "bachelors" ? "bachelor's" : p.level === "masters" ? "master's" : p.level === "phd" ? "phd" : "";
+  const what = p.majors.length ? p.majors.join(" + ") : lvl || "program";
+  return [p.majors.length && lvl ? `${lvl} · ${what}` : what, withSchool ? p.school_name : null, p.grad_year ? `'${String(p.grad_year).slice(2)}` : null].filter(Boolean).join(" · ");
+}

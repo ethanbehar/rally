@@ -442,6 +442,17 @@ function TaskForm({ frame, report, restore }: FormProps) {
   return <>{frame(body_, { label: !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }
 
+/** Rally's team can post as the Rally account at this school: asking for it (once) puts it in the "post as" list. */
+function useRallyAccount(mine: any[] | undefined) {
+  const qc = useQueryClient();
+  const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
+  useEffect(() => {
+    if ((teamRole.data !== "admin" && teamRole.data !== "mod") || !mine) return;
+    if (mine.some((m) => m.org?.name === "Rally" && m.role !== "member")) return;
+    api.rallyOrg().then(() => qc.invalidateQueries({ queryKey: ["myOrgs"] })).catch(() => {});
+  }, [teamRole.data, !!mine]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 // ---------- event ----------
 const PERKS: [string, string][] = [["food", "free food"], ["drinks", "free drinks"], ["swag", "free swag"], ["raffle", "raffle"]];
 function EventForm({ frame, report, restore }: FormProps) {
@@ -452,6 +463,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const allOrgs = useOrgs();
   const friends = useFriends();
   const me = useMe();
+  useRallyAccount(myOrgs.data as any[] | undefined);
   const officerOrgs = ((myOrgs.data ?? []) as any[]).filter((m) => m.role !== "member").map((m) => m.org as api.Org);
   // from your club by default when you run one (you can still switch to yourself)
   const picked = useRef(false);

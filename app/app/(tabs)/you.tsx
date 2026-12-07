@@ -156,7 +156,7 @@ export default function You() {
         <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="addfriend" size={18} color={c.ink} /></Pressable>
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
         <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
-          {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="arrow" size={18} color={c.bg} stroke={2.4} /></View>}
+          {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
         </Pressable>
       </View>
     );

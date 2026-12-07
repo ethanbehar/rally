@@ -116,14 +116,18 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
 /** A card's caption. Short ones just sit there; a long one is cut at the end of its last line with a quiet
  *  "… more", the way Instagram does it. A tap anywhere on it opens the post with its comments, where the whole
  *  caption is. Whether it's long is measured, not guessed: a hidden copy of the full text is laid out alongside. */
-function Caption({ name, text, lines, onComments }: { name: string; text: string; lines: number; onComments: () => void }) {
+/** `lead` is a small picture of who wrote it, at the start of the words: under a photo the description otherwise
+ *  starts from nothing. `indent` lines the words up under the name when the header is right above. */
+function Caption({ name, text, lines, onComments, lead, indent }: { name: string; text: string; lines: number; onComments: () => void; lead?: import("react").ReactNode; indent?: number }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(0);
   const [cut, setCut] = useState(0);
   const long = full > cut + 2;
   return (
-    <View>
+    <View style={{ flexDirection: "row", gap: 8, paddingLeft: indent ?? 0 }}>
+    {lead ? <View style={{ paddingTop: 1 }}>{lead}</View> : null}
+    <View style={{ flex: 1, minWidth: 0 }}>
       <View onLayout={(e) => setCut(e.nativeEvent.layout.height)}>
         <T size={14.5} weight="regular" lines={open ? undefined : lines} asis onPress={onComments} style={{ lineHeight: 20 }}>{text}</T>
       </View>
@@ -136,6 +140,7 @@ function Caption({ name, text, lines, onComments }: { name: string; text: string
           <View style={{ backgroundColor: c.card, paddingLeft: 4, paddingRight: 10 }}><T size={14} weight="semi" color={c.muted2}>more</T></View>
         </Pressable>
       ) : null}
+    </View>
     </View>
   );
 }
@@ -242,7 +247,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 5 }}>
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <Caption name={hostName} text={e.description} lines={2} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} lead={<Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={20} square={!!e.org} bg={(e.org as any)?.color} />} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
       <View style={{ marginHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.bg, paddingVertical: 4 }}>
@@ -359,7 +364,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
       </View>
       {proof || e.description || item.talk?.top ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <Caption name={hostName} text={e.description} lines={2} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} lead={<Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={20} square={!!e.org} bg={(e.org as any)?.color} />} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View> : null}
     </Bounce>

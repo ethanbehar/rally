@@ -139,6 +139,21 @@ export default function EventScreen() {
           </Row>
           {e.free_note ? <View style={{ position: "absolute", left: 14, bottom: 14, paddingHorizontal: 9, paddingVertical: 4, borderRadius: rad.sm, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
         </>
+      }
+      // once the picture has scrolled away: what this is, and the one thing you came to do
+      pinned={
+        <Row gap={10}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={15.5} weight="black" asis lines={1}>{e.title}</T>
+            <T size={12} color={c.muted2} asis lines={1}>{host}</T>
+          </View>
+          {ended ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel={mine ? "Saved" : "Save"} onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: mine ? c.ink : pressed ? c.press : c.soft })}>
+              <Icon name={mine === "going" ? "check" : "save"} size={13} color={mine ? c.bg : c.ink} stroke={2.4} /><T size={13} weight="bold" color={mine ? c.bg : c.ink}>{mine === "going" ? "going" : mine ? "saved" : "save"}</T>
+            </Pressable>
+          )}
+          <CloseX size={34} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+        </Row>
       }>
       {/* opened from the comment button on a card: the conversation comes first */}
       {toComments ? <Comments type="event" id={e.id} /> : null}

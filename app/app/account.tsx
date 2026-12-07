@@ -9,8 +9,9 @@ import { Icon } from "@/components/Icon";
 import { igHandle } from "@/components/Instagram";
 import { HomePicker } from "@/components/HomePicker";
 import { HometownField, MAJORS, SuggestField } from "@/components/Suggest";
+import { ProgramsEditor } from "@/components/Programs";
 import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch, SheetScreen, SheetLoading, CloseX, VerifiedBadge } from "@/components/ui";
-import { useMe } from "@/hooks/data";
+import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { shortName } from "@/lib/names";
 import { pickPhoto } from "@/lib/pickPhoto";
@@ -73,6 +74,7 @@ export default function Account() {
     setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p as any).instagram ?? "" });
     setPro(proParse(p.pronouns ?? "")); setInts(p.interests ?? []); setYear(p.class_year ?? null); setAlt(p.personal_email ?? ""); setNameDraft(p.full_name);
   }, [me.data]);
+  const school = useSchool();
   if (!me.data) return <SheetLoading />;
   const p = me.data;
   const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
@@ -175,7 +177,7 @@ export default function Account() {
           <T size={12} color={c.muted2} asis>friends see {p.full_name}. everyone else sees {shortName(p.full_name)}.</T>
         </View>
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
-        <SuggestField label="major" saved={ok("major", d.major ?? "", p.major ?? "")} value={d.major ?? ""} onChange={(v) => { touch("major"); setD({ ...d, major: v.slice(0, 60) }); }} options={MAJORS} placeholder="start typing · e.g. business analytics" />
+        <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p as any).grad_month} grad={!!(p as any).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>class year</T>
           {/* the year on the left, and beside it (not tucked in a corner) when and how you're finishing: early or late,

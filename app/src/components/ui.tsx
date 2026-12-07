@@ -167,7 +167,7 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
 /** `under` is pinned to the top of the sheet behind the content (a banner): it stays put while the page scrolls over it. */
 /** With `underHeight` the sheet lays the page out around the pinned picture itself: a clear gap that tall (with `over`
  *  drawn on it: a host row, a tag), then the rest on the card's own colour so it slides up over the picture. */
-export function SheetScreen({ children, pad = true, under, underHeight, over }: { children: ReactNode; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode }) {
+export function SheetScreen({ children, pad = true, under, underHeight, over, pinned }: { children: ReactNode; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -196,6 +196,9 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
         </ScrollView>
         {/* buttons that ride on the banner: they scroll away with it, and hold still when the page bounces down */}
         {over ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: underHeight, transform: [{ translateY: sy.interpolate({ inputRange: [-1, 0, 400], outputRange: [0, 0, -400] }) }] }}>{over}</Animated.View> : null}
+        {pinned && underHeight ? (
+          <PinnedBar sy={sy} at={underHeight}>{pinned}</PinnedBar>
+        ) : null}
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: pad ? c.line : "rgba(255,253,246,0.85)" }} />
@@ -203,6 +206,19 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
       </Animated.View>
     </View>
     </Overlay>
+  );
+}
+
+function PinnedBar({ sy, at, children }: { sy: Animated.Value; at: number; children: ReactNode }) {
+  const c = useColors();
+  const [on, setOn] = useState(false);
+  useEffect(() => { const id = sy.addListener(({ value }) => setOn(value > at - 70)); return () => sy.removeListener(id); }, [sy, at]);
+  return (
+    <Animated.View pointerEvents={on ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, paddingTop: 22, paddingBottom: 9, paddingHorizontal: 14, backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.div,
+      opacity: sy.interpolate({ inputRange: [at - 90, at - 50], outputRange: [0, 1], extrapolate: "clamp" }),
+      transform: [{ translateY: sy.interpolate({ inputRange: [at - 90, at - 50], outputRange: [-8, 0], extrapolate: "clamp" }) }] }}>
+      {children}
+    </Animated.View>
   );
 }
 
