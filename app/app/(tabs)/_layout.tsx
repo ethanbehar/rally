@@ -47,6 +47,8 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
   tabNow.index = index;   // the swipe gesture needs to know which page it starts from
   useEffect(() => { onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the white pill glides to the chosen tab on the prototype's curve
+  // going to or from social the bar changes size as the pill travels, in one move, instead of jumping once the page lands
+  useEffect(() => { if (picked !== null) setNavPinned(TABS[picked]?.name === "social"); }, [picked]);
   useEffect(() => { Animated.timing(x, { toValue: shown, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); }, [shown, x]);
   // tucked: 74 in from each side, 40 tall buttons, no labels
   const side = navHide.interpolate({ inputRange: [0, 1], outputRange: [14, 74] });

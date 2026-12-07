@@ -84,12 +84,12 @@ function loadApple(): Promise<any> {
 const zoomFor = (r: Region) => Math.max(3, Math.min(19, Math.round(Math.log2(360 / (r.longitudeDelta || 0.012))) + 1));
 
 export const MapView = forwardRef(function MapView(
-  { style, children, initialRegion, region, scrollEnabled, zoomEnabled, dark, onRegionChangeComplete, onMapReady, keepTo, mapPadding }: { mapPadding?: { top?: number; right?: number; bottom?: number; left?: number }; keepTo?: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null; style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; dark?: boolean; onRegionChangeComplete?: (r: Region) => void; onMapReady?: () => void; [k: string]: unknown },
+  { style, children, initialRegion, region, scrollEnabled, zoomEnabled, dark, onRegionChangeComplete, onRegionChange, onMapReady, keepTo, mapPadding }: { mapPadding?: { top?: number; right?: number; bottom?: number; left?: number }; keepTo?: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number } | null; style?: any; children?: ReactNode; initialRegion?: Region; region?: Region; scrollEnabled?: boolean; zoomEnabled?: boolean; dark?: boolean; onRegionChange?: (r: Region) => void; onRegionChangeComplete?: (r: Region) => void; onMapReady?: () => void; [k: string]: unknown },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
-  const cb = useRef<{ move?: (r: Region) => void; ready?: () => void }>({});
-  cb.current = { move: onRegionChangeComplete, ready: onMapReady };
+  const cb = useRef<{ move?: (r: Region) => void; moving?: (r: Region) => void; ready?: () => void }>({});
+  cb.current = { move: onRegionChangeComplete, moving: onRegionChange, ready: onMapReady };
   const [ctx, setCtx] = useState<Ctx>(null);
   const start = region ?? initialRegion ?? { latitude: 42.7302, longitude: -73.6788, longitudeDelta: 0.012 };
 
@@ -118,6 +118,11 @@ export const MapView = forwardRef(function MapView(
       // and keep Apple's logo clear of the sheet at the bottom
       try { if (dark) map.pointOfInterestFilter = mk.PointOfInterestFilter.excludingAllCategories; } catch { /* older MapKit */ }
       try { if (mapPadding) map.padding = new mk.Padding(mapPadding.top ?? 0, mapPadding.right ?? 0, mapPadding.bottom ?? 0, mapPadding.left ?? 0); } catch { /* older MapKit */ }
+      // Apple only says when a move starts and ends, so while one is under way the middle is read a few times a second
+      let tick: ReturnType<typeof setInterval> | null = null;
+      const stopTick = () => { if (tick) { clearInterval(tick); tick = null; } };
+      map.addEventListener("region-change-start", () => { stopTick(); if (!cb.current.moving) return; tick = setInterval(() => { if (dead) return stopTick(); const r = map.region; cb.current.moving?.({ latitude: r.center.latitude, longitude: r.center.longitude, latitudeDelta: r.span.latitudeDelta, longitudeDelta: r.span.longitudeDelta }); }, 90); });
+      map.addEventListener("region-change-end", stopTick);
       map.addEventListener("region-change-end", () => { const r = map.region; cb.current.move?.({ latitude: r.center.latitude, longitude: r.center.longitude, latitudeDelta: r.span.latitudeDelta, longitudeDelta: r.span.longitudeDelta }); });
       setTimeout(() => cb.current.ready?.(), 350);
       setCtx({ mk, map });
@@ -165,6 +170,8 @@ export const MapView = forwardRef(function MapView(
         });
         ro.observe(host.current);
       }
+      let lastMove = 0;
+      map.on("move", () => { if (!cb.current.moving || Date.now() - lastMove < 90) return; lastMove = Date.now(); const cc = map.getCenter(), b = map.getBounds(); cb.current.moving({ latitude: cc.lat, longitude: cc.lng, latitudeDelta: b.getNorth() - b.getSouth(), longitudeDelta: b.getEast() - b.getWest() }); });
       map.on("moveend", () => { const cc = map.getCenter(), b = map.getBounds(); cb.current.move?.({ latitude: cc.lat, longitude: cc.lng, latitudeDelta: b.getNorth() - b.getSouth(), longitudeDelta: b.getEast() - b.getWest() }); });
       setTimeout(() => cb.current.ready?.(), 350);
       setCtx({ L, map });

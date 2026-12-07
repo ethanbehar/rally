@@ -12,9 +12,9 @@ export function MapTaskPin({ price, on, size = 50, count }: { price?: string; on
   const cash = !price || price.startsWith("$");
   const r = Math.round(size * 0.28);
   return (
-    <View style={[{ alignItems: "center", transform: [{ scale: on ? 1.12 : 1 }] }, { transitionProperty: "transform", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object]}>
+    <View style={[{ alignItems: "center", transform: [{ scale: on ? 1.12 : 1 }] }, { transitionProperty: "transform", transitionDuration: "240ms", transitionTimingFunction: "cubic-bezier(.3,1.2,.5,1)" } as object]}>
       <View style={{ borderRadius: r, shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
-        <View style={{ width: size, height: size, borderRadius: r, overflow: "hidden", backgroundColor: cash ? fx.butter : "#EBD7C3", alignItems: "center", justifyContent: "center", borderWidth: on ? 2.5 : 0, borderColor: fx.rose }}>
+        <View style={{ width: size, height: size, borderRadius: r, overflow: "hidden", backgroundColor: cash ? fx.butter : "#EBD7C3", alignItems: "center", justifyContent: "center", borderWidth: 2.5, borderColor: on ? fx.rose : "transparent", transitionProperty: "border-color", transitionDuration: "240ms" } as object}>
           {cash ? <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), color: fx.butterInk, includeFontPadding: false } as object}>$</Text>
             : <Icon name="handshake" size={Math.round(size * 0.5)} color={fx.tanInk} stroke={2} />}
         </View>

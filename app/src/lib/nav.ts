@@ -13,15 +13,15 @@ let flippedAt = 0;
 export const navIsHidden = () => hidden;
 /** A page that wants the small bar the whole time it's open (social: the chats need the room). */
 let pinned = false;
-export function setNavPinned(on: boolean) { pinned = on; if (on) setNavHidden(true, true); else setNavHidden(false, true); }
+export function setNavPinned(on: boolean) { pinned = on; setNavHidden(on, true, 440); }
 
-export function setNavHidden(h: boolean, force?: boolean) {
+export function setNavHidden(h: boolean, force?: boolean, ms = 300) {
   if (pinned && !force) return;
   if (h === hidden) return;
   hidden = h;
   flippedAt = Date.now();
   acc = 0;
-  Animated.timing(navHide, { toValue: h ? 1 : 0, duration: 300, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }).start();
+  Animated.timing(navHide, { toValue: h ? 1 : 0, duration: ms, easing: ms > 300 ? Easing.bezier(0.4, 0, 0.2, 1) : Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }).start();
 }
 
 export function onNavScroll(e: NativeSyntheticEvent<NativeScrollEvent>, loose?: boolean) {

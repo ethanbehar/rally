@@ -128,6 +128,7 @@ function Gate() {
         <Stack.Screen name="board/[id]" options={sheetOpts} />
         {/* side pages (the Screen component): they slide in over the page they came from and drag away to the right */}
         {SIDE_PAGES.map((n) => <Stack.Screen key={n} name={n} options={sheetOpts} />)}
+        <Stack.Screen name="map" options={sheetOpts} />
         <Stack.Screen name="verify" options={{ presentation: "modal" }} />
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>
@@ -148,14 +149,15 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     track("error", { message: String(error?.message ?? error).slice(0, 200), stack: String(error?.stack ?? "").slice(0, 600), fatal: true, boundary: true });
     void flush();
   }, [error]);
-  const fresh = () => { clearCache(); if (Platform.OS === "web" && typeof location !== "undefined") location.replace("/"); else void retry(); };
+  // one way out, and it goes home. "try again" used to redraw the page that broke on top of nothing (the composer
+  // over a blank screen), so it's gone: home is reloaded clean instead
+  const home = () => { clearCache(); if (Platform.OS === "web" && typeof location !== "undefined") location.replace("/"); else { try { router.replace("/"); } catch { /* no router yet */ } void retry(); } };
   const btn = { height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: fx.paper, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
       <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 22, fontWeight: "800", color: fx.ink }}>something broke</Text>
-      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15, color: fx.inkFaint, textAlign: "center", maxWidth: 320 }}>we've been told. starting fresh usually fixes it.</Text>
-      <Pressable onPress={fresh} style={[btn, { backgroundColor: fx.ink, marginTop: 8, alignSelf: "stretch", maxWidth: 320 }]}><Text maxFontSizeMultiplier={1.3} style={{ color: fx.paper, fontSize: 16, fontWeight: "700" }}>start fresh</Text></Pressable>
-      <Pressable onPress={() => void retry()} style={[btn, { alignSelf: "stretch", maxWidth: 320 }]}><Text maxFontSizeMultiplier={1.3} style={{ color: fx.ink, fontSize: 15, fontWeight: "700" }}>try again</Text></Pressable>
+      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15, color: fx.inkFaint, textAlign: "center", maxWidth: 320 }}>we've been told what happened. head back and carry on.</Text>
+      <Pressable onPress={home} style={[btn, { backgroundColor: fx.ink, marginTop: 8, alignSelf: "stretch", maxWidth: 320 }]}><Text maxFontSizeMultiplier={1.3} style={{ color: fx.paper, fontSize: 16, fontWeight: "700" }}>go back</Text></Pressable>
       <Text maxFontSizeMultiplier={1.3} selectable style={{ fontSize: 11, color: "#a8968a", textAlign: "center", maxWidth: 340, marginTop: 10 }}>{String(error?.message ?? error).slice(0, 160)}</Text>
     </View>
   );

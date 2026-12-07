@@ -2,8 +2,8 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Easing, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { Row, Sheet, T, useToast } from "@/components/ui";
@@ -60,10 +60,12 @@ export function snapAfter(step: number, get: () => { scrollTo: (o: { x: number; 
       // real sideways move, and leave the bounce at either end to the browser
       if (x <= 0 || x >= max - 1 || Math.abs(x - settled) < step * 0.15 || Math.abs(x - Math.round(x / step) * step) < 8) return;
       t = setTimeout(() => {
-        const to = Math.min(max, Math.round(x / step) * step);
+        // a real flick carries on to the next day in the direction it was going; a small nudge falls back
+        const part = x / step, went = x - settled;
+        const to = Math.max(0, Math.min(max, (Math.abs(went) > step * 0.18 ? (went > 0 ? Math.ceil(part - 0.12) : Math.floor(part + 0.12)) : Math.round(part)) * step));
         settled = to;
         if (Math.abs(to - x) > 1) get()?.scrollTo({ x: to, animated: true });
-      }, 160);
+      }, 70);
     },
   };
 }
@@ -80,7 +82,10 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
   // both weeks sit inside ONE sideways scroller, so they are one piece and can't drift apart as you drag
   const scroller = useRef<any>(null);
   const snap = useMemo(() => (Platform.OS === "web" ? snapAfter(colW + 6, () => scroller.current) : null), [colW]);
-  const [ys, setYs] = useState<Record<number, number>>({});
+  // each label sits at the top of its week. the second one's place comes from the first week's height (a week that
+  // grows is told about; a week that only moves is not), so it never ends up under the days above it
+  const [wh, setWh] = useState<Record<number, number>>({});
+  const ys: Record<number, number | undefined> = { 0: 0, 1: wh[0] === undefined ? undefined : wh[0] + 10 };
   const todayIdx0 = Math.round((today.getTime() - weekStart.getTime()) / DAY);
   const first0 = Math.max(0, Math.min(4, todayIdx0));
   const label = (k: number) => (k === 0 ? "this week" : k === 1 ? "next week" : "week of " + new Date(weekStart.getTime() + k * 7 * DAY).toLocaleDateString("en", { month: "short", day: "numeric" }));
@@ -99,7 +104,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
         const mon = new Date(weekStart.getTime() + k * 7 * DAY);
         // both weeks open on the same days of the week (today's, in this week), so monday sits over monday
         return (
-          <View key={k} onLayout={(e) => { const y0 = Math.round(e.nativeEvent.layout.y); if (ys[wk] !== y0) setYs((v) => ({ ...v, [wk]: y0 })); }} style={{ paddingTop: 20 }}>
+          <View key={k} onLayout={(e) => { const h0 = Math.round(e.nativeEvent.layout.height); if (wh[wk] !== h0) setWh((v) => ({ ...v, [wk]: h0 })); }} style={{ paddingTop: 20 }}>
             <View style={{ flexDirection: "row", gap: 6, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
               {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                 const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
@@ -112,8 +117,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                 const inner = colW - 8;
                 return (
                   <Pressable key={i} accessibilityLabel={`Open ${key}`} onPress={() => onDay(d)} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > (hs[`${k}`] ?? 0) && h !== rowH) setHs((x) => ({ ...x, [`${k}`]: Math.max(x[`${k}`] ?? 0, h) })); }} style={{ width: colW, minHeight: rowH, ...(Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : {}), gap: 6, paddingTop: 5, paddingHorizontal: 4, paddingBottom: 6, opacity: past ? 0.5 : 1,
-                    // today: a soft raised patch behind the whole column, so your eye lands on now first
-                    ...(isToday ? { borderRadius: 14, backgroundColor: c.card, shadowColor: fx.shadow, shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } } : {}) }}>
+                  }}>
                     {({ pressed }) => (<>
                     {/* the whole column is the button; only the date circle lights up */}
                     <View style={{ alignItems: "center", gap: 1 }}>
@@ -166,8 +170,24 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
   const qc = useQueryClient();
   const feed = useFeed();
   const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const { height: winH } = useWindowDimensions();
+  const tall = useRef(0);
+  const [minH, setMinH] = useState(0);
+  useEffect(() => { if (!day) { tall.current = 0; setMinH(0); } }, [day]);
+  const [stripW, setStripW] = useState(0);
+  const slotOf = day ? (day.getDay() + 6) % 7 : 0;
+  const slot = useRef(new Animated.Value(slotOf)).current;
+  const wasDay = useRef(false);
+  useEffect(() => {
+    if (!day) { wasDay.current = false; return; }
+    if (!wasDay.current) { wasDay.current = true; slot.setValue(slotOf); return; }   // opening: already on the day
+    Animated.timing(slot, { toValue: slotOf, duration: 240, easing: Easing.bezier(0.3, 0.9, 0.3, 1), useNativeDriver: false }).start();
+  }, [day, slotOf, slot]);
   if (!day) return <Sheet open={false} onClose={() => setDay(null)}>{null}</Sheet>;
   const mon = sod(new Date(day.getTime() - ((day.getDay() + 6) % 7) * DAY + 36e5 * 3));
+  const thisMon = today.getTime() - ((today.getDay() + 6) % 7) * DAY;
+  const weeksOn = Math.round((mon.getTime() - thisMon) / (7 * DAY));
+  const canBack = weeksOn > 0, canOn = weeksOn < 5;
   const cls = classesOn(day);
   const list = itemsOn(day);
   const mine = new Set(list.map((w) => w.id));
@@ -184,21 +204,30 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
   const blocks = cls.length;
   return (
     <Sheet open onClose={() => setDay(null)} title={day.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}>
+      {/* one height for the whole week: stepping from a busy day to an empty one doesn't make the card jump */}
+      <View onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > tall.current) { tall.current = h; setMinH(h); } }} style={{ gap: 12, minHeight: Math.max(minH, Math.round(winH * 0.56)) }}>
       <Row gap={0} style={{ paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, alignItems: "flex-end" }}>
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => {
-          const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
-          const on = d.getTime() === day.getTime();
-          const isToday = d.getTime() === today.getTime();
-          const busy = classesOn(d).length + itemsOn(d).length > 0;
-          return (
-            <Pressable key={i} accessibilityLabel={d.toDateString()} onPress={() => setDay(d)} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-              <T size={10} weight="black" color={c.roseInk} style={{ height: 12, lineHeight: 12 }}>{d.getDate() === 1 ? d.toLocaleDateString("en", { month: "short" }) : ""}</T>
-              <T size={11} weight="black" color={c.muted}>{d.toLocaleDateString("en", { weekday: "narrow" })}</T>
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: on ? c.ink : isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={16} weight="black" color={on ? c.bg : isToday ? c.pinkInk : c.ink}>{d.getDate()}</T></View>
-              <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: busy ? c.rose : "transparent" }} />
-            </Pressable>
-          );
-        })}
+        {/* a week back (never before this one) and a week on */}
+        <Pressable accessibilityLabel="Previous week" disabled={!canBack} hitSlop={8} onPress={() => setDay(sod(new Date(Math.max(today.getTime(), day.getTime() - 7 * DAY) + 36e5 * 3)))} style={({ pressed }) => ({ width: 26, height: 43, alignItems: "flex-start", justifyContent: "center", opacity: !canBack ? 0.25 : pressed ? 0.5 : 1 })}><Icon name="back" size={16} color={c.muted} /></Pressable>
+        <View onLayout={(e) => setStripW(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: "row", alignItems: "flex-end" }}>
+          {/* the dark circle glides to the day you pick */}
+          {stripW ? <Animated.View pointerEvents="none" style={{ position: "absolute", bottom: 9, left: (stripW / 7 - 34) / 2, width: 34, height: 34, borderRadius: 17, backgroundColor: c.ink, transform: [{ translateX: Animated.multiply(slot, stripW / 7) }] }} /> : null}
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+            const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
+            const on = d.getTime() === day.getTime();
+            const isToday = d.getTime() === today.getTime();
+            const busy = classesOn(d).length + itemsOn(d).length > 0;
+            return (
+              <Pressable key={i} accessibilityLabel={d.toDateString()} onPress={() => setDay(d)} style={{ flex: 1, alignItems: "center", gap: 4 }}>
+                <T size={10} weight="black" color={c.roseInk} style={{ height: 12, lineHeight: 12 }}>{d.getDate() === 1 || i === 0 ? d.toLocaleDateString("en", { month: "short" }) : ""}</T>
+                <T size={11} weight="black" color={c.muted}>{d.toLocaleDateString("en", { weekday: "narrow" })}</T>
+                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: !on && isToday ? c.pink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={16} weight="black" color={on ? c.bg : isToday ? c.pinkInk : c.ink} style={Platform.OS === "web" ? ({ transitionProperty: "color", transitionDuration: "180ms" } as object) : undefined}>{d.getDate()}</T></View>
+                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: busy ? c.rose : "transparent" }} />
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable accessibilityLabel="Next week" disabled={!canOn} hitSlop={8} onPress={() => setDay(sod(new Date(day.getTime() + 7 * DAY + 36e5 * 3)))} style={({ pressed }) => ({ width: 26, height: 43, alignItems: "flex-end", justifyContent: "center", opacity: !canOn ? 0.25 : pressed ? 0.5 : 1 })}><Icon name="chevron" size={16} color={c.muted} /></Pressable>
       </Row>
       <Row style={{ justifyContent: "space-between", marginTop: 2 }}>
         <T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>{rows.length ? `${blocks ? `${blocks} ${blocks === 1 ? "block" : "blocks"} busy` : `${rows.length} ${rows.length === 1 ? "thing" : "things"} on`} · rest of the day is free` : "nothing on · the whole day is free"}</T>
@@ -226,6 +255,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
         );
       })}
       <Pressable onPress={() => go("/campus?seg=events")} style={{ height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold">everything on campus ›</T></Pressable>
+      </View>
     </Sheet>
   );
 }

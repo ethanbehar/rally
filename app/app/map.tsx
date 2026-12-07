@@ -42,7 +42,22 @@ function stayed(l: any) {
   const m = Math.max(1, Math.round((Date.now() - new Date(since).getTime()) / 60000));
   return m < 60 ? `${m}m` : m < 60 * 24 ? `${Math.floor(m / 60)}h${m % 60 >= 10 && m < 600 ? ` ${m % 60}m` : ""}` : `${Math.floor(m / 1440)}d`;
 }
-export default function MapScreen() { return <MapPane />; }
+// what's nearest the middle of the map grows and gains its ring over a moment instead of popping
+const EASE_FOCUS = Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "240ms", transitionTimingFunction: "cubic-bezier(.3,1.2,.5,1)" } as object) : null;
+
+/** The map as its own page (from a task card, a chat): it slides in from the right over the page you were on and
+ *  slides back out when you leave, the same as every other side page. */
+export default function MapScreen() {
+  const { width } = useWindowDimensions();
+  const x = useRef(new Animated.Value(1)).current;
+  const leaving = useRef(false);
+  useEffect(() => { Animated.timing(x, { toValue: 0, duration: 300, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }).start(); }, [x]);
+  const close = () => {
+    if (leaving.current) return; leaving.current = true;
+    Animated.timing(x, { toValue: 1, duration: 240, easing: Easing.bezier(0.4, 0, 0.6, 1), useNativeDriver: false }).start(() => (router.canGoBack() ? router.back() : router.replace("/social")));
+  };
+  return <Animated.View style={{ flex: 1, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, width || 390] }) }] }}><MapPane onClose={close} /></Animated.View>;
+}
 
 /** The friends map. On its own it is the /map page; the social tab also keeps one behind its chats (`embedded`)
  *  and uncovers it in place when the chats card is pulled down, so nothing is reloaded and nothing jumps. */
@@ -195,9 +210,16 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const live = useLive(locs.data as any[] | undefined);
   const out = (live as any[]).filter((l) => l.user_id !== me.data?.id);
   // like Life360: as you move the map, whoever is nearest the middle comes into focus
-  const [near, setNear] = useState<string | null>(null);
-  const onMoved = (r: { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number }) => {
-    if (r.longitudeDelta) setSpan(r.longitudeDelta);
+  const [nearRaw, setNear] = useState<string | null>(null);
+  const openRef = useRef(open); openRef.current = open;
+  // closing the map lets go of whatever was in focus or picked, so nothing is left ringed on the strip behind the chats
+  const near = open ? nearRaw : null;
+  const wasOpen = useRef(open);
+  useEffect(() => { if (wasOpen.current && !open && embedded) { setNear(null); setWho(null); setEv(null); setPinSel(null); setTaskSel(null); } wasOpen.current = open; }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const onMoved = (r: { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number }, moving?: boolean) => {
+    // while your finger is still dragging only the focus follows; the zoom-dependent grouping waits until you let go
+    if (r.longitudeDelta && !moving) setSpan(r.longitudeDelta);
+    if (!openRef.current) return;
     if (Date.now() - flying.current < 1200) return;
     const reach = Math.max(0.0004, (r.longitudeDelta ?? 0.008) * 0.16);
     // people, events and tasks all take part: whichever is nearest the middle comes into focus
@@ -301,7 +323,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   return (
     <View style={{ flex: 1, backgroundColor: fx.slate }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
-      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={onMoved} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={(r: any) => onMoved(r)} onRegionChange={(r: any) => onMoved(r, true)} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
         {bunch((layers.friends ? shown : []).filter((l) => !mixed || who?.user_id === l.user_id), (l) => l, (l) => who?.user_id === l.user_id).map((grp) => {
           if (grp.length > 1) return (
             <Marker key={"fg" + grp[0].user_id} coordinate={mid(grp)} zIndex={2} onPress={() => zoomInto(grp)}>
@@ -313,7 +335,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           return (
             <Marker key={l.user_id} coordinate={{ latitude: l.lat, longitude: l.lng }} onPress={() => openFriend(l)} zIndex={focus ? 50 : 1}>
               <View style={{ alignItems: "center" }}>
-                <View style={[{ borderRadius: 28, borderWidth: focus ? 2.5 : 0, borderColor: c.rose, shadowColor: fx.shadowDeep, shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.3,1.3,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={44} /></View>
+                <View style={[{ borderRadius: 28, borderWidth: 2.5, borderColor: focus ? c.rose : "transparent", shadowColor: fx.shadowDeep, shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, transform: [{ scale: focus ? 1.16 : 1 }] }, Platform.OS === "web" ? ({ transitionProperty: "transform, border-color", transitionDuration: "240ms", transitionTimingFunction: "cubic-bezier(.3,1.2,.5,1)" } as object) : null]}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={44} /></View>
                 {open ? label(firstName(l.user?.full_name)) : null}
                 {open && focus ? (
                   <View style={[{ marginTop: 3, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }, Platform.OS === "web" ? ({ animationName: "rl-fadein", animationDuration: "220ms" } as object) : null]}>
@@ -340,8 +362,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           </Marker>
         ) : grp.map((e) => (
           <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : nearEv === e.id ? 50 : 4}>
-            <View style={{ alignItems: "center", transform: [{ scale: nearEv === e.id ? 1.12 : 1 }] }}>
-              <View style={{ borderRadius: 14, borderWidth: nearEv === e.id ? 2.5 : 0, borderColor: c.rose, shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
+            <View style={[{ alignItems: "center", transform: [{ scale: nearEv === e.id ? 1.12 : 1 }] }, EASE_FOCUS]}>
+              <View style={[{ borderRadius: 14.5, borderWidth: 2.5, borderColor: nearEv === e.id ? c.rose : "transparent", shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }, EASE_FOCUS]}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
               <Animated.View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)", opacity: timesIn, transform: [{ scale: timesIn.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></Animated.View>
             </View>
           </Marker>
