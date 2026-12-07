@@ -55,7 +55,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     if (!yr) empty = { text: "add your class year and your year's space opens up", action: "open settings", go: () => router.push("/settings?edit=1") };
   } else if (space === "@inc") {
     const d = inc.data;
-    bg = c.lav; page = "/class?incoming=1";
+    bg = c.coral; page = "/class?incoming=1";
     label = d ? "'" + String(d.year).slice(2) : "";
     title = d ? `class of ${d.year}` : "incoming class";
     sub = d ? `${d.admitted} admitted${d.guides ? ` · ${d.guides} guides` : ""}` : "";

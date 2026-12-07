@@ -465,7 +465,7 @@ export default function Social() {
             <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
           {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)), inc.data.guide ? () => setSpaceHold("@inc") : undefined,
             <View style={{ width: 50, height: 50 }}>
-              <SpaceAvatar bg={c.lav} label={incYY} />
+              <SpaceAvatar bg={c.coral} label={incYY} />
               {!inc.data.guide ? (
                 // the + drawn as two bars, so it sits dead centre in its circle
                 <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
@@ -795,7 +795,7 @@ export default function Social() {
       </Sheet>
       <Sheet open={guideOpen} onClose={() => setGuideOpen(false)}>
         <View style={{ gap: 12 }}>
-          <SpaceAvatar bg={c.lav} label={incYY} size={56} />
+          <SpaceAvatar bg={c.coral} label={incYY} size={56} />
           <T size={24} weight="display">help the class of {incYY}</T>
           <T size={14} color={c.muted2}>incoming students have their own class chat. guides hang out in #ask-upperclassmen and answer what they can. no dms, no schedule.</T>
           <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, gap: 8 }}>

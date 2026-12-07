@@ -14,7 +14,7 @@ const TILT = [-2.2, 1.6, -1.1, 2.3, -1.7, 1.1];
 
 export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold }: { f: DropFriend; i: number; hidden?: boolean; mine?: boolean; width?: number | "auto"; /** the body is a photo (photo of the week) */ photo?: boolean; onHold?: () => void }) {
   const c = useColors();
-  const bg = mine ? c.card : [c.pinkLight, c.blue, c.sage, c.lav, c.tan][i % 5];
+  const bg = mine ? c.card : [c.coral, c.blue, c.sage, c.butter, c.tan][i % 5];
   return (
     <Pressable disabled={hidden || mine} onPress={() => router.push(`/u/${f.user_id}`)} delayLongPress={320} onLongPress={onHold}
       style={({ pressed }) => ({ width: width === "auto" ? undefined : width, minHeight: 96, padding: 11, gap: 7, borderRadius: 6, backgroundColor: bg,
