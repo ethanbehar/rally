@@ -47,16 +47,18 @@ export function WelcomeCard() {
   const me = useMe();
   const sugg = useSuggestions();
   const look = useHomeLook();
+  const fwq = useQuery({ queryKey: ["firstWeekQuest"], queryFn: api.firstWeekQuest, staleTime: 10 * 60_000 });
   const [off, setOff] = useState<boolean | null>(null);
   const [asked, setAsked] = useState<Record<string, boolean>>({});
   useEffect(() => { AsyncStorage.getItem("rally.welcomeOff").then((v) => setOff(v === "1")).catch(() => setOff(false)); }, []);
   const made = (me.data as any)?.created_at as string | undefined;
-  if (off !== false || !me.data || !made || Date.now() - new Date(made).getTime() > 4 * DAY) return null;
+  if (off !== false || !me.data || !made || Date.now() - new Date(made).getTime() > 8 * DAY) return null;
   const people = ((sugg.data ?? []) as any[]).slice(0, 8);
   const close = () => { setOff(true); AsyncStorage.setItem("rally.welcomeOff", "1").catch(() => {}); };
   const add = async (id: string) => { setAsked((a) => ({ ...a, [id]: true })); try { await api.requestFriend(id); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { setAsked((a) => ({ ...a, [id]: false })); toast(friendlyError(e)); } };
   const first = (me.data.full_name ?? "").split(" ")[0];
-  const steps: { label: string; icon: "people" | "save" | "edit"; go: () => void }[] = [
+  const steps: { label: string; icon: "people" | "save" | "edit" | "compass"; go: () => void }[] = [
+    ...(fwq.data ? [{ label: `start here: ${fwq.data.title}${fwq.data.stops ? ` · ${fwq.data.mine} of ${fwq.data.stops}` : ""}`, icon: "compass" as const, go: () => router.push(`/quest/${fwq.data!.id}` as never) }] : []),
     { label: "find an org", icon: "people", go: () => router.navigate("/campus?seg=orgs" as never) },
     { label: "save something this week", icon: "save", go: () => router.navigate("/campus?seg=events" as never) },
     ...(look.data && !look.data.wall ? [{ label: "leave your mark on the wall", icon: "edit" as const, go: () => router.push("/wall" as never) }] : []),
@@ -114,5 +116,59 @@ export function MilestoneCard({ school }: { school?: string | null }) {
       </View>
       <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => { setSeen(p.key); AsyncStorage.setItem("rally.partySeen", p.key).catch(() => {}); }} style={{ position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.85)" }}><Icon name="close" size={11} color={c.ink} stroke={2.6} /></Pressable>
     </View>
+  );
+}
+
+/** A goal the whole school is moving, as a bar. Shows the newest one that's still running. */
+export function GoalCard() {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
+  const g = (q.data ?? []).find((x) => x.live && (!x.ends_at || new Date(x.ends_at).getTime() > Date.now()));
+  if (!g) return null;
+  const pct = Math.max(0.02, Math.min(1, g.count / g.target));
+  return (
+    <View style={{ marginHorizontal: 14, marginBottom: 10, padding: 12, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+      <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>{g.title}</T><T size={12.5} weight="bold" color={c.muted2}>{g.count.toLocaleString()} of {g.target.toLocaleString()}</T></Row>
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 10, borderRadius: 5, backgroundColor: g.count >= g.target ? c.sageInk : c.blueInk }} /></View>
+      <T size={12.5} color={c.muted2} asis>{g.count >= g.target ? "done. everyone here did that" : g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one")}</T>
+    </View>
+  );
+}
+
+/** A moment album that's open: the day's name, a few of the photos, and the way in. */
+export function MomentCard() {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
+  const m = (q.data ?? []).find((x) => x.open);
+  if (!m) return null;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${m.title}: add your photos`} onPress={() => router.push(`/moment/${m.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 14, marginBottom: 10, padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
+      <Row gap={2} style={{ width: 86, height: 56, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.blue }}>
+        {m.covers.slice(0, 2).map((p) => <Image key={p} source={{ uri: publicUrl("media", p)! }} style={{ flex: 1, height: 56 }} contentFit="cover" />)}
+        {!m.covers.length ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={18} color={c.blueInk} /></View> : null}
+      </Row>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T size={15.5} weight="black" asis lines={1}>{m.title}</T>
+        <T size={12.5} color={c.muted2} asis lines={1}>{m.n ? `${m.n} photo${m.n === 1 ? "" : "s"} so far · add yours` : m.blurb ?? "one album for everyone · add the first photo"}</T>
+      </View>
+      <Icon name="chevron" size={13} color={c.muted2} />
+    </Pressable>
+  );
+}
+
+/** The last weeks of a semester: your recap is ready, and it's made to be shared. */
+export const recapSeason = (d = new Date()) => { const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 7) || (m === 3 && day >= 25) || m === 4; };
+export function RecapCard() {
+  const c = useColors();
+  const [off, setOff] = useState<boolean | null>(null);
+  const key = "rally.recapOff." + new Date().getFullYear() + (new Date().getMonth() > 6 ? "f" : "s");
+  useEffect(() => { AsyncStorage.getItem(key).then((v) => setOff(v === "1")).catch(() => setOff(false)); }, [key]);
+  if (!recapSeason() || off !== false) return null;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Your semester on rally" onPress={() => router.push("/wrapped" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 14, marginBottom: 10, padding: 12, borderRadius: rad.lg, backgroundColor: c.blue, opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="star" size={18} color={c.blueInk} /></View>
+      <View style={{ flex: 1 }}><T size={15.5} weight="black">your semester on rally</T><T size={12.5} color={c.blueInk}>where you went, who with, what you joined</T></View>
+      <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => { setOff(true); AsyncStorage.setItem(key, "1").catch(() => {}); }}><Icon name="close" size={12} color={c.blueInk} /></Pressable>
+    </Pressable>
   );
 }

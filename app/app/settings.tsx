@@ -1,5 +1,6 @@
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
+import { recapSeason } from "@/components/HomeExtras";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -125,7 +126,7 @@ export default function Settings() {
           <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the campus mod view</T>
         </Pressable>
       ) : null}
-      {role.data === "admin" ? <Group rows={[{ icon: "star", title: "your year on rally", sub: "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}
+      {role.data === "admin" || recapSeason() ? <Group rows={[{ icon: "star", title: "your year on rally", sub: recapSeason() ? "events, tasks and people, wrapped up" : "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}
 
 
       <Group rows={[

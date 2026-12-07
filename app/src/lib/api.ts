@@ -250,7 +250,7 @@ export type AdminSchool = { id: string; name: string; short_name: string; home: 
 export const adminSchools = async () => (check(await supabase.rpc("admin_schools")) ?? []) as AdminSchool[];
 export const adminViewSchool = async (id: string | null) => { const r = check(await supabase.rpc("admin_view_school", { s: id })); keeping = null; return r; };
 /** Everything on my calendar: events I'm going to or saved, events I host, tasks I'm doing. */
-export type WeekItem = { key: string; kind: "event" | "hosting" | "task"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
+export type WeekItem = { key: string; kind: "event" | "hosting" | "task" | "plan"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
 export async function myWeek() {
   const me_ = await uid();
   const from = new Date(); from.setHours(0, 0, 0, 0);
@@ -280,6 +280,10 @@ export async function myWeek() {
   for (const e of orgHosted) if (!out.has(e.id)) out.set(e.id, { key: "e" + e.id, kind: "hosting", id: e.id, title: e.title, at: e.starts_at, where: e.location_name, cover: e.cover_path });
   for (const r of (rs.data ?? []) as any[]) if (r.event && !out.has(r.event.id)) out.set(r.event.id, { key: "e" + r.event.id, kind: r.event.created_by === me_ ? "hosting" : "event", id: r.event.id, title: r.event.title, at: r.event.starts_at, where: r.event.location_name, cover: r.event.cover_path });
   for (const t of (tasks.data ?? []) as any[]) if (t.due_at) out.set(t.id, { key: "t" + t.id, kind: "task", id: t.id, title: t.title, at: t.due_at, where: t.location_name, cover: null, pay: t.pay_cents });
+  // plans you made or said yes to are on your calendar like anything else you're going to
+  try {
+    for (const p of ((await supabase.rpc("plans_mine")).data ?? []) as any[]) if (p && !p.cancelled && (p.mine || p.me === "in")) out.set("plan" + p.id, { key: "pl" + p.id, kind: "plan", id: p.id, title: p.what, at: p.at, where: p.place, cover: null });
+  } catch { /* no plans on this server yet */ }
   return [...out.values()].filter((i) => new Date(i.at) >= from && new Date(i.at) < to).sort((a, b) => a.at.localeCompare(b.at));
 }
 
@@ -1895,3 +1899,38 @@ export const planMake = async (v: { what: string; place?: string | null; at: str
   check(await supabase.rpc("plan_make", { what_: v.what, place_: v.place ?? null, at_: v.at, seats_: v.seats, ask: v.ask, everyone_: v.everyone, from_chat: v.fromChat ?? null })) as string;
 export const planAnswer = async (id: string, yes: boolean) => check(await supabase.rpc("plan_answer", { p: id, in_: yes })) as "in" | "out";
 export const planCancel = async (id: string) => check(await supabase.rpc("plan_cancel", { p: id }));
+
+// ---------- campus life: regular spots, moments, goals, shoutouts, traditions, borrowing, the first-week quest ----------
+const rj = async <T,>(fn: string, args?: Record<string, unknown>) => (check(await supabase.rpc(fn, args as never)) as T);
+export type SpotPerson = { id: string; full_name: string; avatar_path: string | null; friend: boolean };
+export const spotsMine = () => rj<{ place: string; key: string; people: SpotPerson[] }[]>("spots_mine").then((x) => x ?? []);
+export const spotsPopular = () => rj<{ place: string; n: number }[]>("spots_popular").then((x) => x ?? []);
+export const spotSet = (place: string, on: boolean) => rj<void>("spot_set", { place_: place, on_: on });
+export type Moment = { id: string; title: string; blurb: string | null; closes_at: string | null; live: boolean; created_at: string; open: boolean; n: number; covers: string[] };
+export type MomentPhoto = { id: string; image_path: string; caption: string | null; created_at: string; user_id: string; name: string; mine: boolean };
+export const momentsList = () => rj<Moment[]>("moments_list").then((x) => x ?? []);
+export const momentPhotos = (id: string) => rj<MomentPhoto[]>("moment_photos_list", { m: id }).then((x) => x ?? []);
+export const momentAdd = (id: string, path: string, caption?: string | null) => rj<string>("moment_add", { m: id, path_: path, caption_: caption ?? null });
+export const momentPhotoRemove = (id: string) => rj<void>("moment_photo_remove", { ph: id });
+export const momentSave = (w: { id?: string; title: string; blurb?: string | null; closes_at?: string | null; live?: boolean }) => rj<string>("moment_save", { w });
+export const momentDelete = (id: string) => rj<void>("moment_delete", { m: id });
+export type Goal = { id: string; title: string; blurb: string | null; kind: "visits" | "checkins" | "manual"; place: string | null; target: number; count: number; manual_count: number; starts_at: string; ends_at: string | null; live: boolean };
+export const goalsList = () => rj<Goal[]>("goals_list").then((x) => x ?? []);
+export const goalSave = (w: Partial<Goal> & { title: string; target: number }) => rj<string>("goal_save", { w });
+export const goalDelete = (id: string) => rj<void>("goal_delete", { g: id });
+export type Shoutout = { id: string; to_name: string; to_where: string | null; body: string; created_at: string; from_id: string; from_name: string; from_path: string | null; mine: boolean; hearts: number; hearted: boolean };
+export const shoutoutsList = () => rj<Shoutout[]>("shoutouts_list").then((x) => x ?? []);
+export const shoutoutPost = (to: string, where: string | null, body: string) => rj<string>("shoutout_post", { to_name_: to, to_where_: where, body_: body });
+export const shoutoutHeart = (id: string) => rj<boolean>("shoutout_heart", { s: id });
+export const shoutoutRemove = (id: string) => rj<void>("shoutout_remove", { s: id });
+export type Tradition = { id: string; title: string; body: string | null; when_text: string | null; position: number; done: boolean; people: number };
+export const traditionsList = () => rj<Tradition[]>("traditions_list").then((x) => x ?? []);
+export const traditionMark = (id: string, on: boolean) => rj<void>("tradition_mark", { t: id, on_: on });
+export const traditionSave = (w: { id?: string; title: string; body?: string | null; when_text?: string | null }) => rj<string>("tradition_save", { w });
+export const traditionDelete = (id: string) => rj<void>("tradition_delete", { t: id });
+export type Borrow = { id: string; kind: "need" | "have"; what: string; note: string | null; created_at: string; user_id: string; full_name: string; avatar_path: string | null; mine: boolean; friend: boolean };
+export const borrowsList = () => rj<Borrow[]>("borrows_list").then((x) => x ?? []);
+export const borrowPost = (kind: "need" | "have", what: string, note?: string | null) => rj<string>("borrow_post", { kind_: kind, what_: what, note_: note ?? null });
+export const borrowClose = (id: string) => rj<void>("borrow_close", { b: id });
+export const questFirstWeek = (id: string, on: boolean) => rj<void>("quest_first_week", { q: id, on_: on });
+export const firstWeekQuest = async () => (((await supabase.rpc("first_week_quest")).data ?? null) as { id: string; title: string; blurb: string | null; stops: number; mine: number } | null);

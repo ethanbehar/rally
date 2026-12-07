@@ -26,9 +26,9 @@ type Lookups = { today: Date; classesOn: (d: Date) => api.ClassBlock[]; itemsOn:
 
 /** A photo card for an event, or the warm wash for a paid task. */
 function Tile({ w, height, big, onPress }: { w: api.WeekItem; height: number; big?: boolean; onPress?: () => void }) {
-  const cover = w.kind === "task" ? null : publicUrl("media", w.cover);
+  const cover = w.kind === "task" || w.kind === "plan" ? null : publicUrl("media", w.cover);
   const t = new Date(w.at);
-  const kicker = w.kind === "task" ? (w.pay ? `${dollars(w.pay)} task` : "task") : w.kind === "hosting" ? "hosting" : null;
+  const kicker = w.kind === "plan" ? "plan" : w.kind === "task" ? (w.pay ? `${dollars(w.pay)} task` : "task") : w.kind === "hosting" ? "hosting" : null;
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={{ height, borderRadius: big ? 18 : 12, overflow: "hidden", backgroundColor: fx.washSlate, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
       <LinearGradient colors={(w.kind === "task" ? TASK_WASH : EVENT_WASH) as unknown as [string, string, string]} style={FILL} />
@@ -215,7 +215,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
         <View style={{ flex: 1 }}><T size={15} weight="black" asis>{b.title}</T><T size={12.5} color={c.muted2} asis>{b.location ?? `${minLabel(b.start_min)} – ${minLabel(b.end_min)}`}</T></View>
         <View style={{ paddingHorizontal: 8, height: 22, borderRadius: rad.sm, backgroundColor: b.busy ? c.grey3 : c.blueTint, justifyContent: "center" }}><T size={11} weight="black" color={b.busy ? c.muted2 : c.blueInk}>{b.busy ? "busy" : "class"}</T></View>
       </Row>) })),
-    ...list.map((w) => { const t = new Date(w.at); return { key: w.key, min: t.getHours() * 60 + t.getMinutes(), time: hour(t), el: <View style={{ flex: 1 }}><Tile w={w} big height={206} onPress={() => go(w.kind === "task" ? `/task/${w.id}` : `/event/${w.id}`)} /></View> }; }),
+    ...list.map((w) => { const t = new Date(w.at); return { key: w.key, min: t.getHours() * 60 + t.getMinutes(), time: hour(t), el: <View style={{ flex: 1 }}><Tile w={w} big height={206} onPress={() => go(w.kind === "plan" ? `/plan/${w.id}` : w.kind === "task" ? `/task/${w.id}` : `/event/${w.id}`)} /></View> }; }),
   ].sort((x, y) => x.min - y.min);
   const blocks = cls.length;
   return (

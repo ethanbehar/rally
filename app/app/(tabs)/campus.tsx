@@ -538,6 +538,15 @@ export default function Campus() {
             </Pressable></Appear>
           ) : null}
           <WallRow />
+          <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden" }}>
+            {([["moments", "camera", "moments", "shared albums for the days everyone had"], ["shoutouts", "heart", "shoutouts", "thank someone out loud"], ["traditions", "star", "traditions", "what this school does every year"], ["borrow", "handshake", "borrow & lend", "a ladder, a calculator, a drill"], ["regulars", "pin", "regular spots", "see who else is always where you are"]] as [string, IconName, string, string][]).map(([to, icon, title, sub], i) => (
+              <Pressable key={to} accessibilityRole="button" accessibilityLabel={title} onPress={() => router.push(`/${to}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+                <View style={{ width: 22, alignItems: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
+                <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
+                <Icon name="chevron" size={13} color={c.muted2} />
+              </Pressable>
+            ))}
+          </View>
           <SuggestRow label="something missing, broken, or an idea for rally? tell us" start="idea" />
           </View>
         </ScrollView>

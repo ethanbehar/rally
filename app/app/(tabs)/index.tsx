@@ -21,7 +21,7 @@ import { TodayStrip } from "@/components/TodayStrip";
 import { DrawField } from "@/components/DrawField";
 import { PlansRow } from "@/components/Plans";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
-import { DrawWeekCard, MilestoneCard, WelcomeCard, useHomeLook } from "@/components/HomeExtras";
+import { DrawWeekCard, GoalCard, MilestoneCard, MomentCard, RecapCard, WelcomeCard, useHomeLook } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
@@ -501,6 +501,9 @@ export default function Home() {
         <MilestoneCard school={school.data?.short_name ?? school.data?.name} />
         <WelcomeCard />
         <DrawWeekCard />
+        <RecapCard />
+        <MomentCard />
+        <GoalCard />
         <PlansRow />
         <TodayStrip>
           {(() => {

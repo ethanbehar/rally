@@ -1,3 +1,4 @@
+import { recapSeason } from "@/components/HomeExtras";
 import { LinearGradient } from "expo-linear-gradient";
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
@@ -20,7 +21,8 @@ export default function Wrapped() {
   const [i, setI] = useState(0);
   // not open to everyone yet: admins can look at it while it's being finished
   const admin = useIsAdmin();
-  if (admin.data === false) return <Redirect href="/" />;
+  // open to everyone in the last weeks of a semester; the team can look any time
+  if (admin.data === false && !recapSeason()) return <Redirect href="/" />;
   if (q.isLoading || !me.data) return <View style={{ flex: 1, backgroundColor: fx.washSea }}><SafeAreaView><Loading /></SafeAreaView></View>;
   const w = q.data;
   const pages: { big: string; line: string; sub?: string }[] = w ? [
