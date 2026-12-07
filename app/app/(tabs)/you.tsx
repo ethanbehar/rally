@@ -65,7 +65,7 @@ function WeekStrip({ labels, at, onAt }: { labels: string[]; at: number; onAt: (
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 40, justifyContent: "center" }}>
       {w ? (
-        <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item} decelerationRate="fast" scrollEventThrottle={16} style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
+        <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={item} decelerationRate="fast" scrollEventThrottle={16} onTouchStart={snap.onTouchStart} onTouchEnd={snap.onTouchEnd} onTouchCancel={snap.onTouchCancel} style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
           onScroll={(e) => { snap.onScroll(e); const i = Math.max(0, Math.min(labels.length - 1, Math.round(e.nativeEvent.contentOffset.x / item))); if (i !== mine.current) { mine.current = i; onAt(i); } }}
           contentContainerStyle={{ paddingHorizontal: side }}>
           {labels.map((l, i) => (

@@ -31,7 +31,7 @@ function Count({ n, dot }: { n: number; dot?: boolean }) {
   // the dot keeps its small size, but sits where the + on the incoming class sits (same middle) with the same ring
   if (!n && dot) return <View style={{ position: "absolute", right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: c.warm }} />;
   if (!n) return null;
-  return <View style={{ position: "absolute", right: -4, bottom: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.roseDeep, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><T size={9} weight="bold" color={fx.white} style={{ lineHeight: 11 }}>{n > 9 ? "9+" : n}</T></View>;
+  return <View style={{ position: "absolute", right: -3, bottom: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: c.roseDeep, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center", paddingHorizontal: 2 }}><T size={8.5} weight="black" color={fx.white} style={{ lineHeight: 10 }}>{n > 9 ? "9+" : n}</T></View>;
 }
 
 /** An event on now (filled) or starting within the hour (outlined): a small calendar on the org's corner. */

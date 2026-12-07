@@ -502,7 +502,7 @@ export default function Social() {
         {space ? null : (
           <Row style={{ paddingHorizontal: 10, height: 48, backgroundColor: c.bg, zIndex: 2, borderBottomWidth: 1, borderBottomColor: under ? c.div : "transparent" }}>
             <T size={18} weight="black" asis style={{ flex: 1, letterSpacing: 0.2 }} lines={1}>messages</T>
-            <Pressable accessibilityLabel="New message" hitSlop={6} onPress={() => setPicker(true)} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="compose" size={18} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel="New message" hitSlop={6} onPress={() => setPicker(true)} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}><Icon name="compose" size={23} color={c.ink} /></Pressable>
           </Row>
         )}
         <FlatList

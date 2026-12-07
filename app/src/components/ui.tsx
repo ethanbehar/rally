@@ -781,7 +781,7 @@ export function OfficialTag() {
 
 // ---------- sheets ----------
 /** `max` caps how far up the screen it can reach (a short list shouldn't fill the phone). */
-export function Sheet({ onMore, open, onClose, children, title, sub, max = "92%", footer, under }: { /** dots in the corner instead of the x: opens the rest of what you can do (the popup still closes by dragging down or tapping outside) */ onMore?: () => void; open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string; max?: `${number}%`; /** drawn behind the top of the card, edge to edge (a banner) */ under?: ReactNode; /** stays put under the scrolling part (a comment box) */ footer?: ReactNode }) {
+export function Sheet({ more, onMore, open, onClose, children, title, sub, max = "92%", footer, under }: { /** dots in the corner instead of the x, opening a small menu right beside them (the popup's own contents stay put) */ more?: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[]; /** dots in the corner instead of the x: opens the rest of what you can do (the popup still closes by dragging down or tapping outside) */ onMore?: () => void; open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string; max?: `${number}%`; /** drawn behind the top of the card, edge to edge (a banner) */ under?: ReactNode; /** stays put under the scrolling part (a comment box) */ footer?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   // the backdrop fades while the sheet itself springs up from the bottom
@@ -811,7 +811,7 @@ export function Sheet({ onMore, open, onClose, children, title, sub, max = "92%"
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: under ? "rgba(255,253,246,0.85)" : c.line }} />
-            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2} asis>{sub}</T> : null}</View>{onMore ? <Pressable accessibilityLabel="More" hitSlop={8} onPress={onMore} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="more" size={17} color={c.ink} stroke={3} /></Pressable> : <CloseX onPress={onClose} size={34} />}</View> : null}
+            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2} asis>{sub}</T> : null}</View>{more?.length ? <DotsMenu items={more} /> : onMore ? <Pressable accessibilityLabel="More" hitSlop={8} onPress={onMore} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="more" size={17} color={c.ink} stroke={3} /></Pressable> : <CloseX onPress={onClose} size={34} />}</View> : null}
           </View>
           <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}><InSheet.Provider value={true}>{children}</InSheet.Provider></View></ScrollView>
           {footer}
@@ -819,6 +819,34 @@ export function Sheet({ onMore, open, onClose, children, title, sub, max = "92%"
       </KeyboardAvoidingView>
       </View>
     </Modal>
+  );
+}
+
+/** The three dots, and the small menu that drops from them right where they are (the page or popup behind stays as it is). */
+export function DotsMenu({ items, size = 34, tone = "soft" }: { items: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[]; size?: number; /** "glass" sits over a photo */ tone?: "soft" | "glass" }) {
+  const c = useColors();
+  const btn = useRef<View>(null);
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const show = () => btn.current?.measureInWindow((x, y, w, h) => { const W = Dimensions.get("window").width; setAt({ top: y + h + 6, right: Math.max(8, W - (x + w)) }); });
+  return (
+    <>
+      <Pressable ref={btn} accessibilityLabel="More" hitSlop={8} onPress={show} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: tone === "glass" ? c.glassBtn : pressed || at ? c.press : c.soft })}><Icon name="more" size={size / 2} color={c.ink} stroke={3} /></Pressable>
+      <Modal visible={!!at} transparent animationType="fade" onRequestClose={() => setAt(null)}>
+        <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+          <Pressable accessibilityLabel="Close menu" onPress={() => setAt(null)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          {at ? (
+            <View style={{ position: "absolute", top: at.top, right: at.right, minWidth: 210, maxWidth: 290, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
+              {items.map((it, i) => (
+                <Pressable key={it.label} onPress={() => { setAt(null); it.onPress(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 44, paddingHorizontal: 13, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+                  {it.icon ? <Icon name={it.icon} size={16} color={it.danger ? c.danger : c.ink} /> : null}
+                  <T size={14.5} weight="bold" asis lines={1} color={it.danger ? c.danger : c.ink} style={{ flex: 1 }}>{it.label}</T>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+    </>
   );
 }
 

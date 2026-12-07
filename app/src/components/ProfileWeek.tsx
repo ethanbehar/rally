@@ -49,23 +49,37 @@ function Tile({ w, height, big, onPress }: { w: api.WeekItem; height: number; bi
 export function snapAfter(step: number, get: () => { scrollTo: (o: { x: number; animated?: boolean }) => void } | null | undefined) {
   let t: ReturnType<typeof setTimeout> | null = null;
   let settled = 0;
+  let touching = false, lastX = 0, lastT = 0, v = 0, max = 0, going = 0;
+  const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+  const land = (x: number) => {
+    if (t) { clearTimeout(t); t = null; }
+    // a real flick carries on to the next day in the direction it was going; a small nudge falls back
+    const part = x / step, went = x - settled;
+    const to = Math.max(0, Math.min(max, (Math.abs(went) > step * 0.18 ? (went > 0 ? Math.ceil(part - 0.12) : Math.floor(part + 0.12)) : Math.round(part)) * step));
+    settled = to;
+    if (Math.abs(to - x) > 1) { going = now(); get()?.scrollTo({ x: to, animated: true }); }
+  };
   return {
     scrollEventThrottle: 16,
+    onTouchStart: () => { touching = true; going = 0; if (t) { clearTimeout(t); t = null; } },
+    onTouchEnd: () => { touching = false; },
+    onTouchCancel: () => { touching = false; },
     onScroll: (e: any) => {
-      const n = e.nativeEvent, x = n.contentOffset.x as number;
-      const max = Math.max(0, (n.contentSize?.width ?? 0) - (n.layoutMeasurement?.width ?? 0));
-      if (t) clearTimeout(t);
+      const n = e.nativeEvent, x = n.contentOffset.x as number, at = now();
+      max = Math.max(0, (n.contentSize?.width ?? 0) - (n.layoutMeasurement?.width ?? 0));
+      if (lastT && at > lastT) v = v * 0.4 + ((x - lastX) / (at - lastT)) * 0.6;
+      lastX = x; lastT = at;
+      if (t) { clearTimeout(t); t = null; }
+      // our own glide onto a day is under way: let it finish
+      if (going && at - going < 450) return;
+      going = 0;
       // an up-and-down swipe across the row nudges it sideways a hair, or bounces it at an end. snapping after that
       // would be a programmatic scroll, and on iphones that stops the page's own fling dead. only settle after a
       // real sideways move, and leave the bounce at either end to the browser
       if (x <= 0 || x >= max - 1 || Math.abs(x - settled) < step * 0.15 || Math.abs(x - Math.round(x / step) * step) < 8) return;
-      t = setTimeout(() => {
-        // a real flick carries on to the next day in the direction it was going; a small nudge falls back
-        const part = x / step, went = x - settled;
-        const to = Math.max(0, Math.min(max, (Math.abs(went) > step * 0.18 ? (went > 0 ? Math.ceil(part - 0.12) : Math.floor(part + 0.12)) : Math.round(part)) * step));
-        settled = to;
-        if (Math.abs(to - x) > 1) get()?.scrollTo({ x: to, animated: true });
-      }, 70);
+      // the finger is off and the coast has slowed to a drift: land now, not after the long tail of the fling
+      if (!touching && Math.abs(v) < 0.55) { land(x); return; }
+      t = setTimeout(() => land(x), touching ? 140 : 60);
     },
   };
 }
