@@ -19,6 +19,7 @@ import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
 import { TodayStrip } from "@/components/TodayStrip";
 import { DrawField } from "@/components/DrawField";
+import { PlansRow } from "@/components/Plans";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
 import { DrawWeekCard, MilestoneCard, WelcomeCard, useHomeLook } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
@@ -161,6 +162,9 @@ export default function Home() {
   const sceneSwap = look.data?.art?.[gooseSceneKey()];
   const ride = (look.data?.ride ?? seasonRide()) as Ride | "none";
   const winW = Dimensions.get("window").width;
+  // how many are going together to each event on screen, for the line on its card
+  const evIds = useMemo(() => items.filter((i) => i.type === "event").map((i: any) => i.event.id as string).slice(0, 40), [items]);
+  const pods = useQuery({ queryKey: ["podCounts", evIds.join(",")], queryFn: () => api.podCounts(evIds), enabled: evIds.length > 0, staleTime: 2 * 60_000 });
   useEffect(() => { const t = setTimeout(() => { rodeOnce = true; }, 2600); return () => clearTimeout(t); }, []);
   const hosting = (week.data ?? []).filter((w) => w.kind === "hosting").slice(0, 2).map((h) => {
     const it = items.find((i) => i.type === "event" && i.event.id === h.id) as Extract<api.FeedItem, { type: "event" }> | undefined;
@@ -497,6 +501,7 @@ export default function Home() {
         <MilestoneCard school={school.data?.short_name ?? school.data?.name} />
         <WelcomeCard />
         <DrawWeekCard />
+        <PlansRow />
         <TodayStrip>
           {(() => {
           const p = me.data as any;
@@ -606,7 +611,7 @@ export default function Home() {
                  <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
                </View>
              ) :
-             item.type === "event" ? <EventCard item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
+             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>

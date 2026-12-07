@@ -301,11 +301,11 @@ export function washFor(id: string): [string, string, string] {
   return WASHES[h % WASHES.length];
 }
 
-export function EventCard(props: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
+export function EventCard(props: { /** people going together to it, if any */ pod?: { groups: number; people: number }; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   // an event with several dates gets the series layout
   return (props.item.event.dates?.length ?? 0) > 1 ? <SeriesCard {...props} /> : <OneEventCard {...props} />;
 }
-function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
+function OneEventCard({ item, onSave, onMenu, onShare, pod }: { pod?: { groups: number; people: number }; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   const c = useColors();
   const e = item.event;
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
@@ -373,9 +373,17 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
           </View>
         </View>
       </View>
-      {proof || e.description || item.talk?.top ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
+      {proof || e.description || item.talk?.top || (pod && pod.people > 0) ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
         <SpottedBy event={e} />
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
+        {pod && pod.people > 0 ? (
+          // going together is on the post itself, not only inside it: it's the thing that gets someone to come
+          <Pressable accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+            <Icon name="people" size={13} color={c.ink} />
+            <T size={12.5} weight="bold" asis>{pod.groups > 1 ? `${pod.groups} groups going · join one` : `${pod.people} going together · join them`}</T>
+            <T size={12} color={c.muted2}>going alone?</T>
+          </Pressable>
+        ) : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View> : null}

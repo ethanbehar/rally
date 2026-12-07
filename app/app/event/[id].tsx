@@ -67,6 +67,8 @@ export default function EventScreen() {
   const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: more });
   const pod = useQuery({ queryKey: ["eventPod", id], queryFn: () => api.eventPod(id), enabled: !!id });
   const [podBusy, setPodBusy] = useState(false);
+  const [spotOpen, setSpotOpen] = useState(false);
+  const [spot, setSpot] = useState("");
   const [cal, setCal] = useState(false);
   const [whoOpen, setWhoOpen] = useState(false);
   const vote = useQuery({ queryKey: ["event", id, "vote"], queryFn: () => api.liveVote(id), refetchInterval: 8000 });
@@ -274,9 +276,17 @@ export default function EventScreen() {
       {!past ? (
         <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           <View style={{ gap: 1 }}>
-            <T size={15} weight="black">meet up before</T>
-            <T size={12} color={c.muted2}>{pod.data?.thread_id ? "your group's chat · leave anytime" : pod.data?.people ? `${pod.data.people} ${pod.data.people === 1 ? "person is" : "people are"} in a small group already · up to 6 each` : "going solo? get matched with a few others going · up to 6"}</T>
+            {/* what's already happening comes first: people going together catches the eye more than an offer to join */}
+            <T size={15} weight="black">{pod.data?.thread_id ? "your group" : (pod.data?.groups ?? 0) > 1 ? `${pod.data!.groups} groups going · join one` : pod.data?.people ? `${pod.data.people} ${pod.data.people === 1 ? "person is" : "people are"} going together · join them` : "going alone? go with a group"}</T>
+            <T size={12} color={c.muted2}>{pod.data?.thread_id ? "a chat just for getting there. it closes after the event" : pod.data?.people ? "no one to go with? we'll put you with them. up to 6 a group, and you meet up first" : "we'll put you with a few others going. up to 6, a spot to meet, and a chat until it's over"}</T>
           </View>
+          {pod.data?.thread_id && (pod.data.meet_spot || pod.data.meet_at) ? (
+            <Pressable accessibilityLabel="Change where the group meets" onPress={() => { setSpot(pod.data?.meet_spot ?? ""); setSpotOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+              <Icon name="pin" size={15} color={c.ink} />
+              <T size={13.5} weight="bold" asis style={{ flex: 1 }}>meet {pod.data.meet_spot ?? "up"}{pod.data.meet_at ? ` at ${new Date(pod.data.meet_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "")}` : ""}</T>
+              <T size={12.5} weight="bold" color={c.muted2}>change</T>
+            </Pressable>
+          ) : null}
           {pod.data?.thread_id ? (
             <Row gap={10}>
               <Faces names={pod.data.members.map((m) => m.full_name)} paths={pod.data.members.map((m) => m.avatar_path)} size={30} />
@@ -287,7 +297,7 @@ export default function EventScreen() {
           ) : (
             <Pressable accessibilityRole="button" disabled={podBusy} onPress={async () => { setPodBusy(true); try { await api.joinEventPod(e.id); await pod.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); toast("you're in a group · say hi in the chat"); } catch (er) { toast(friendlyError(er)); } finally { setPodBusy(false); } }}
               style={({ pressed }) => ({ height: 36, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
-              <T size={13} weight="bold">join a small group</T>
+              <T size={13} weight="bold">{pod.data?.people ? "join them" : "find me a group"}</T>
             </Pressable>
           )}
         </View>
@@ -434,6 +444,10 @@ export default function EventScreen() {
             ))}
           </View>
         ) : null}
+      </Sheet>
+      <Sheet open={spotOpen} onClose={() => setSpotOpen(false)} title="where the group meets" sub="somewhere public and easy to find. everyone in the group is told">
+        <Field value={spot} onChangeText={setSpot} placeholder="the union steps" maxLength={80} />
+        <Button label="save" onPress={async () => { try { await api.podMeetSet(e.id, spot); setSpotOpen(false); pod.refetch(); toast("moved · the group's been told"); } catch (er) { toast(friendlyError(er)); } }} />
       </Sheet>
       <ReportSheet target={rep ? { type: "event", id: e.id } : null} onClose={() => setRep(false)} />
       <PaySheet target={payOpen ? { kind: "ticket", ref: e.id } : null} onClose={() => setPayOpen(false)} onDone={() => tix.refetch()} />

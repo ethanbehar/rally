@@ -1,3 +1,4 @@
+import { PlanSheet } from "@/components/Plans";
 import { useSpaceMods } from "@/components/SpaceMods";
 import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { Image } from "expo-image";
@@ -48,6 +49,7 @@ export default function Chat() {
   // brought it across, so it's simply there
   useEffect(() => { if (via === "swipe" || peek || justSwipedOpen()) return; const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [chan, setChan] = useState(false);
   const [sw, setSw] = useState(false);
   const [pinsTick, setPinsTick] = useState(0);
@@ -220,6 +222,7 @@ export default function Chat() {
       </Sheet>
       <ChannelSheet channel={chan ? { id: t.id, name: t.name, org_id: t.org_id, officers_only: (t as any).officers_only } : null} onClose={() => setChan(false)}
         onPins={() => setPinsTick((n) => n + 1)} onEvents={() => setEvents(true)} onShared={() => setShared(true)} />
+      <PlanSheet open={planning} onClose={() => setPlanning(false)} fromChat={group ? { id: t.id, name: title, count: people.length } : null} />
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <View style={{ alignItems: "center", gap: 6, paddingTop: 2 }}>
           <Row gap={0}>{(group ? people.slice(0, 3) : people.slice(0, 1)).map((p, i) => <View key={p.id} style={{ marginLeft: i ? -16 : 0, borderRadius: 34, borderWidth: 3, borderColor: c.bg }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={60} /></View>)}</Row>
@@ -228,6 +231,7 @@ export default function Chat() {
         </View>
         <Row gap={8}>
           {group ? <Pressable onPress={() => { setMenu(false); setAdding(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={19} color={c.ink} /><T size={12.5} weight="bold">add friends</T></Pressable> : null}
+          {group ? <Pressable onPress={() => { setMenu(false); setPlanning(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={19} color={c.ink} /><T size={12.5} weight="bold">make a plan</T></Pressable> : null}
           {group ? <Pressable onPress={async () => { try { const code = await api.groupInviteCode(t.id); const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/g/${code}`; if (Platform.OS === "web" && navigator.clipboard) { await navigator.clipboard.writeText(url); toast("invite link copied · anyone at your school can join with it"); } else await Share.share({ message: url }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="link" size={19} color={c.ink} /><T size={12.5} weight="bold">invite link</T></Pressable> : null}
           <Pressable onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="bell" size={19} color={c.ink} /><T size={12.5} weight="bold">{muted.data ? "muted" : "notifications"}</T></Pressable>
           <Pressable onPress={() => { setMenu(false); setShared(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="camera" size={19} color={c.ink} /><T size={12.5} weight="bold">shared</T></Pressable>

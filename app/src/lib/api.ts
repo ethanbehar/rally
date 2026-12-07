@@ -590,7 +590,7 @@ export const orgActivity = async (o: string) => check(await supabase.rpc("org_ac
 export const shareLink = (kind: "e" | "v" | "o", e: { id: string; share_code?: string | null }, ref?: string | null) =>
   `https://${process.env.EXPO_PUBLIC_DOMAIN}/${kind}/${e.share_code ?? e.id}${ref ? `?s=${ref}` : ""}`;
 /** "Meet up before": a small group (up to 6) of people going to the same event, with a chat. */
-export type EventPod = { thread_id: string | null; members: { id: string; full_name: string; avatar_path: string | null }[]; groups: number; people: number };
+export type EventPod = { thread_id: string | null; meet_spot?: string | null; meet_at?: string | null; members: { id: string; full_name: string; avatar_path: string | null }[]; groups: number; people: number };
 export const eventPod = async (id: string) => check(await supabase.rpc("event_pod", { e: id })) as EventPod | null;
 export const joinEventPod = async (id: string) => check(await supabase.rpc("join_event_pod", { e: id })) as string;
 export const leaveEventPod = async (id: string) => check(await supabase.rpc("leave_event_pod", { e: id }));
@@ -1883,3 +1883,15 @@ export const bannerSet = async (id: string, v: { active?: boolean; position?: nu
 export const bannerDelete = async (id: string) => check(await supabase.rpc("banner_delete", { id_: id }));
 export const schoolGoose = async (ride: string | null) => check(await supabase.rpc("school_goose", { ride_: ride ?? "" }));
 export const artSet = async (key: string, path: string | null) => check(await supabase.rpc("art_set", { key_: key, path_: path ?? "" }));
+
+// ---------- going together: event groups' meetup, and plans with friends ----------
+export const podMeetSet = async (eventId: string, spot: string, at?: string | null) => check(await supabase.rpc("pod_meet_set", { e: eventId, spot_: spot, at_: at ?? null }));
+export const podCounts = async (ids: string[]) => (ids.length ? (((await supabase.rpc("pod_counts", { ids })).data ?? {}) as Record<string, { groups: number; people: number }>) : {});
+export type PlanPerson = { id: string; full_name: string; avatar_path: string | null; status: "asked" | "in" | "out" };
+export type Plan = { id: string; what: string; place: string | null; at: string; seats: number; everyone: boolean; thread_id: string | null; cancelled: boolean; mine: boolean; host: { id: string; full_name: string; avatar_path: string | null }; me: PlanPerson["status"] | null; people: PlanPerson[] };
+export const plansMine = async () => (((await supabase.rpc("plans_mine")).data ?? []) as Plan[]).filter(Boolean);
+export const planGet = async (id: string) => (check(await supabase.rpc("plan_get", { p: id })) as Plan | null);
+export const planMake = async (v: { what: string; place?: string | null; at: string; seats: number; ask: string[]; everyone: boolean; fromChat?: string | null }) =>
+  check(await supabase.rpc("plan_make", { what_: v.what, place_: v.place ?? null, at_: v.at, seats_: v.seats, ask: v.ask, everyone_: v.everyone, from_chat: v.fromChat ?? null })) as string;
+export const planAnswer = async (id: string, yes: boolean) => check(await supabase.rpc("plan_answer", { p: id, in_: yes })) as "in" | "out";
+export const planCancel = async (id: string) => check(await supabase.rpc("plan_cancel", { p: id }));
