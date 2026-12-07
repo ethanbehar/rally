@@ -252,7 +252,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const bubble = (n: number, inner: React.ReactNode) => (
     <View style={{ alignItems: "center", justifyContent: "center", minWidth: 50, height: 50, paddingHorizontal: 8, borderRadius: 25, backgroundColor: "rgba(255,253,246,0.96)", borderWidth: 2, borderColor: "rgba(78,68,64,0.12)", shadowColor: fx.shadowDeep, shadowOpacity: 0.32, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
       {inner}
-      <View style={{ position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: rad.sm, backgroundColor: fx.ink, borderWidth: 2, borderColor: fx.cream, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{n}</T></View>
+      {/* the count rides with the time labels: hidden while the map is only a strip, back as you pull */}
+      <Animated.View style={{ opacity: timesIn, position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: rad.sm, backgroundColor: fx.ink, borderWidth: 2, borderColor: fx.cream, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{n}</T></Animated.View>
     </View>
   );
   const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && !api.eventOver(i.event) && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
