@@ -32,7 +32,7 @@ persistCache(qc);
 // pages anyone can open on the website without an account
 const PUBLIC = new Set(["e", "o", "v", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "for-businesses", "safety", "about", "contact"]);
 
-const SIDE_PAGES = ["account", "admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "graduating", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]", "interest/[name]"];
+const SIDE_PAGES = ["admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "graduating", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]", "interest/[name]"];
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
 
 function Gate() {
@@ -129,6 +129,8 @@ function Gate() {
         {/* side pages (the Screen component): they slide in over the page they came from and drag away to the right */}
         {SIDE_PAGES.map((n) => <Stack.Screen key={n} name={n} options={sheetOpts} />)}
         <Stack.Screen name="map" options={sheetOpts} />
+        {/* editing your profile rises from the bottom, over your profile */}
+        <Stack.Screen name="account" options={sheetOpts} />
         <Stack.Screen name="verify" options={{ presentation: "modal" }} />
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>

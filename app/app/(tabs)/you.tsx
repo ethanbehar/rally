@@ -150,13 +150,8 @@ export default function You() {
     const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: ink ? c.soft : c.glassBtn, alignItems: "center", justifyContent: "center" } as const;
     return (
       <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Pressable accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.75 : 1 })}>
-          <View style={{ borderRadius: 25, borderWidth: 2, borderColor: ink ? "transparent" : fx.cream }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} /></View>
-          <View style={{ flex: 1 }}>
-            <Row gap={5}><T size={22} weight="display" asis lines={1} color={col} style={[{ flexShrink: 1 }, glow]}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
-            <Row gap={3}><T size={12.5} weight="bold" color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} style={glow}>your profile</T><Icon name="chevron" size={10} color={ink ? c.muted2 : "rgba(255,253,246,0.9)"} stroke={2.6} /></Row>
-          </View>
-        </Pressable>
+        {/* who you are lives on the card just below; up here is only the page's name and its buttons */}
+        <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
         <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="qr" size={18} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => [round, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="addfriend" size={18} color={c.ink} /></Pressable>
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
@@ -192,6 +187,22 @@ export default function You() {
     </BannerBack>
     <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
+        {/* you, as a card: tap it to see your profile the way others do, or edit it from the button */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ padding: 14, gap: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
+          <Row gap={12}>
+            <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={60} />
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Row gap={5}><T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
+              <T size={13} color={c.muted2} asis lines={1}>{pills.slice(0, 2).join(" · ") || "add your year and major"}</T>
+              {p.bio ? <T size={13} asis lines={1}>{p.bio}</T> : null}
+            </View>
+            <Icon name="chevron" size={13} color={c.muted} />
+          </Row>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push("/account")} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+            <Icon name="edit" size={14} color={c.bg} /><T size={14} weight="bold" color={c.bg}>edit profile</T>
+          </Pressable>
+        </Pressable>
+
         {/* your balance, in the same light raised strip as the campus search bar */}
         <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
           <Icon name="dollar" size={18} color={c.muted2} />

@@ -9,7 +9,7 @@ import { Icon } from "@/components/Icon";
 import { igHandle } from "@/components/Instagram";
 import { HomePicker } from "@/components/HomePicker";
 import { HometownField, MAJORS, SuggestField } from "@/components/Suggest";
-import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch } from "@/components/ui";
+import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch, SheetScreen, SheetLoading, CloseX, VerifiedBadge } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { shortName } from "@/lib/names";
@@ -73,7 +73,7 @@ export default function Account() {
     setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p as any).instagram ?? "" });
     setPro(proParse(p.pronouns ?? "")); setInts(p.interests ?? []); setYear(p.class_year ?? null); setAlt(p.personal_email ?? ""); setNameDraft(p.full_name);
   }, [me.data]);
-  if (!me.data) return <Screen title="you"><Loading /></Screen>;
+  if (!me.data) return <SheetLoading />;
   const p = me.data;
   const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
   const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
@@ -121,13 +121,16 @@ export default function Account() {
   const activity = fromActivity(likes.data?.categories ?? []).filter((n) => !ints.includes(n)).slice(0, 6);
 
   return (
-    <Screen title="you" right={<Row gap={8} style={{ marginRight: 6 }}>
-      {busy || (dirty && !igBad && !mailBad) ? <T size={12.5} weight="bold" color={c.muted2}>saving…</T> : savedAt && !dirty ? <Row gap={4}><Icon name="check" size={12} color={c.muted2} stroke={2.6} /><T size={12.5} weight="bold" color={c.muted2}>saved</T></Row> : null}
-      {/* your profile the way other people see it */}
-      <Pressable accessibilityLabel="See your profile as others do" onPress={() => router.push(`/u/${p.id}`)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
-        <Icon name="eye" size={14} color={c.ink} /><T size={13.5} weight="bold">view</T>
-      </Pressable>
-    </Row>}>
+    <SheetScreen>
+      {/* what this is, whether it's saved, and a look at it the way other people see it */}
+      <Row gap={8} style={{ marginTop: -6 }}>
+        <T size={22} weight="display" style={{ flex: 1 }}>edit profile</T>
+        {busy || (dirty && !igBad && !mailBad) ? <T size={12.5} weight="bold" color={c.muted2}>saving…</T> : savedAt && !dirty ? <Row gap={4}><Icon name="check" size={12} color={c.muted2} stroke={2.6} /><T size={12.5} weight="bold" color={c.muted2}>saved</T></Row> : null}
+        <Pressable accessibilityLabel="See your profile as others do" onPress={() => router.push(`/u/${p.id}`)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="eye" size={14} color={c.ink} /><T size={13.5} weight="bold">view</T>
+        </Pressable>
+        <CloseX onPress={() => (router.canGoBack() ? router.back() : router.replace("/you"))} size={34} />
+      </Row>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
       <View style={{ marginTop: -4 }}>
         <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 112, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
@@ -141,6 +144,11 @@ export default function Account() {
           <View style={{ position: "absolute", right: 0, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: c.ink, borderWidth: 3, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={13} color={c.bg} /></View>
         </Pressable>
         {p.avatar_path ? <Pressable hitSlop={8} onPress={async () => { try { await api.updateMe({ avatar_path: null }); await refresh(); toast("photo removed · showing your initials"); } catch (e) { toast(friendlyError(e)); } }} style={{ position: "absolute", left: 116, bottom: 6 }}><T size={12.5} weight="bold" color={c.muted2}>remove photo</T></Pressable> : null}
+      </View>
+      {/* your name and line, the same as at the top of your profile, so you see what you're changing */}
+      <View style={{ marginTop: -6, paddingHorizontal: 4, gap: 2 }}>
+        <Row gap={6}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
+        <T size={13} color={c.muted2} asis lines={1}>{[year ? `class of '${String(year).slice(2)}` : null, d.major || null, pro.length ? pro.join("/") : null].filter(Boolean).join(" · ") || "add your year and major below"}</T>
       </View>
 
       <Head title="on your profile" sub="students at your school can see these" />
@@ -278,7 +286,7 @@ export default function Account() {
         </View>
       </View>
 
-    </Screen>
+    </SheetScreen>
   );
 }
 
