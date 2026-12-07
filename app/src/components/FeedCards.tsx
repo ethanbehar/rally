@@ -154,8 +154,8 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
     <Pressable accessibilityRole="button" accessibilityLabel={talk.count > 1 ? `View ${talk.count} comments` : "Open the comments"} onPress={onOpen}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 10, marginTop: 2, borderTopWidth: 1, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
       <Avatar name={talk.top.name} size={22} />
-      <T size={13.5} weight="regular" asis lines={1} style={{ flex: 1 }}><T size={13.5} weight="bold" asis>{talk.top.name.split(" ")[0]}</T>  {talk.top.body}</T>
-      <T size={12.5} weight="bold" color={c.muted2}>{talk.count > 1 ? `all ${talk.count}` : "reply"}</T>
+      <T size={13.5} weight="regular" asis lines={1} style={{ flex: 1, minWidth: 0 }}><T size={13.5} weight="bold" asis>{talk.top.name.split(" ")[0]}</T>  {talk.top.body}</T>
+      <T size={12.5} weight="bold" color={c.muted2}>{talk.count > 1 ? talk.count : "reply"}</T>
       <Icon name="chevron" size={10} color={c.muted2} stroke={2.6} />
     </Pressable>
   );
@@ -250,7 +250,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       <View style={{ paddingHorizontal: 12, gap: 5 }}>
         <SpottedBy event={e} />
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <Caption name={hostName} text={e.description} lines={2} lead={<Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={20} square={!!e.org} bg={(e.org as any)?.color} />} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} lead={<View style={{ paddingTop: 2 }}><Icon name="list" size={15} color={c.muted2} /></View>} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
       <View style={{ marginHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.bg, paddingVertical: 4 }}>
@@ -367,7 +367,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
       {proof || e.description || item.talk?.top ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
         <SpottedBy event={e} />
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={6}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <Caption name={hostName} text={e.description} lines={2} lead={<Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={20} square={!!e.org} bg={(e.org as any)?.color} />} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} lead={<View style={{ paddingTop: 2 }}><Icon name="list" size={15} color={c.muted2} /></View>} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View> : null}
     </Bounce>

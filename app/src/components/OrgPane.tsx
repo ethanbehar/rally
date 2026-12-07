@@ -145,6 +145,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </View>
       </Pressable>
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
+      {/* a new org: say where it stands, so nobody wonders whether it worked */}
+      {o.status === "pending" && mine && mine.role !== "member" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 11, borderRadius: rad.md, backgroundColor: c.soft }}>
+          <Icon name="clock" size={15} color={c.muted} />
+          <View style={{ flex: 1 }}><T size={13.5} weight="bold">waiting on review</T><T size={12.5} color={c.muted2}>rally's team checks new orgs before they show in campus search. people with your link can already join.</T></View>
+        </View>
+      ) : null}
       {live ? (
         <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, backgroundColor: live.now ? c.pinkTint : c.card, borderWidth: 1, borderColor: live.now ? c.rose : c.edge, shadowColor: fx.shadow, shadowOpacity: live.now ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, opacity: pressed && !swiping ? 0.85 : 1 })}>

@@ -226,6 +226,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const near = open ? nearRaw : null;
   const wasOpen = useRef(open);
   useEffect(() => { if (wasOpen.current && !open && embedded) { setNear(null); setWho(null); setEv(null); setPinSel(null); setTaskSel(null); } wasOpen.current = open; }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const cand = useRef<{ id: string | null; since: number }>({ id: null, since: 0 });
   const onMoved = (r: { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number }, moving?: boolean) => {
     // while your finger is still dragging only the focus follows; the zoom-dependent grouping waits until you let go
     if (r.longitudeDelta && !moving) setSpan(r.longitudeDelta);
@@ -238,7 +239,11 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
     if (layers.friends) for (const l of out) consider("f:" + l.user_id, l.lat, l.lng);
     if (layers.events) for (const e of today) consider("e:" + e.id, e.lat, e.lng);
     if (layers.tasks) for (const t of tasks) consider("t:" + t.id, t.lat, t.lng);
-    setNear(best);
+    if (!moving) { cand.current = { id: best, since: Date.now() }; setNear(best); return; }
+    // while dragging, the focus only moves to something the middle has stayed near for a beat: sweeping across a
+    // crowd doesn't flick through every face, but slowing over one still picks it up before you let go
+    if (cand.current.id !== best) { cand.current = { id: best, since: Date.now() }; return; }
+    if (Date.now() - cand.current.since >= 320) setNear(best);
   };
   // the map stays on campus and the town around it. friends sharing from further away are counted on a chip;
   // tapping it lifts the limit and fits them in, and "back to campus" brings you home.

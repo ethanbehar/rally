@@ -108,7 +108,7 @@ export default function OrgScreen() {
         <View style={{ borderRadius: Math.round(76 * 0.28) + 4, borderWidth: 4, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={76} square bg={o.color} /></View>
         <View style={{ flex: 1, height: 50, justifyContent: "flex-end" }}>
           <Row gap={6}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
-          <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · in review" : ""}</T>
+          <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
         </View>
       </Row>
       {o.tagline ? <T size={15} asis>{o.tagline}</T> : null}
