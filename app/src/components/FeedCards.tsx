@@ -194,7 +194,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
           ) : (
             <Pressable key={sl.d.id} onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.blue }}>
               {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
-                : <LinearGradient colors={[fx.washSlate, fx.washSage, fx.washTan]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+                : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
                 <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(30,20,15,0.4)" }}><T size={12} weight="bold" color={cream}>{sl.i + 1} of {dates.length}</T></View>
@@ -248,6 +248,19 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   );
 }
 
+/** The wash behind an event with no photo: one of five in rally's colours, always the same one for the same event. */
+const WASHES: [string, string, string][] = [
+  ["#6F9DB5", "#8DBBCB", "#A9D3DB"],   // blue
+  ["#C48A93", "#D9A3A8", "#E8BDBC"],   // pink
+  ["#7FA08C", "#9AB7A0", "#B7CBB0"],   // sage
+  ["#B58F6E", "#C9A888", "#DCC3A4"],   // tan
+  ["#8E8BB5", "#A7A3C6", "#C2BCD6"],   // lavender
+];
+export function washFor(id: string): [string, string, string] {
+  let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0;
+  return WASHES[h % WASHES.length];
+}
+
 export function EventCard(props: { item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   // an event with several dates gets the series layout
   return (props.item.event.dates?.length ?? 0) > 1 ? <SeriesCard {...props} /> : <OneEventCard {...props} />;
@@ -280,8 +293,8 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
       <View style={{ height: uri ? 470 : undefined, backgroundColor: c.blue }}>
         {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : e.org ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}><OrgBanner org={e.org as any} /></View>
-          : <LinearGradient colors={[fx.washSlate, fx.washSage, fx.washTan]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-        <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(30,20,15,0.3)", "rgba(30,20,15,0.42)", "rgba(30,20,15,0.6)", "rgba(30,20,15,0.72)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          : <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+        <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(30,20,15,0.16)", "rgba(30,20,15,0.2)", "rgba(30,20,15,0.32)", "rgba(30,20,15,0.46)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
           <Row gap={7}>
             <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
