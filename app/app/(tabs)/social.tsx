@@ -1,5 +1,6 @@
 import ChatPage from "../chat/[id]";
 import BoardPage from "../board/[id]";
+import { onOpenSpace } from "@/lib/openSpace";
 import { PeekCtx } from "@/lib/peek";
 import { taskPay } from "@/lib/taskFlow";
 import { useSwiping } from "@/components/gestures";
@@ -83,6 +84,8 @@ export default function Social() {
   const incYY = inc.data ? "'" + String(inc.data.year).slice(2) : "";
   const [proj, setProj] = useState<{ name: string; people: string[]; orgs: string[] } | null>(null);
   const [space, setSpace] = useState<string | null>(null);
+  // joining an org lands you in it here
+  useEffect(() => { onOpenSpace((id) => { setSpace(id); setQ(""); }); return () => onOpenSpace(null); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // the chat you opened last stays highlighted in the list, the way Discord marks the channel you're in
   // where you last were in each space (messages, or an org's channel or board): it's highlighted, and swiping in
   // goes back there. an org you haven't been into yet points at its first channel, like Discord
@@ -228,6 +231,8 @@ export default function Social() {
   };
 
   const spaceOrg = (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === space);
+  // you left the org you were looking at (here or from its page): back to messages, not a pane for a club you're not in
+  useEffect(() => { if (space && !isSpaceKey(space) && orgs.data && !orgs.isFetching && !spaceOrg) setSpace(null); }, [space, orgs.data, orgs.isFetching, spaceOrg]);   // eslint-disable-line react-hooks/exhaustive-deps
   // an org's channels under their categories, like Discord: channels with no category first (under "channels"),
   // then each category's header and, unless you've folded it away, its channels
   type CatRow = { cat: string; n: number; unread: boolean };

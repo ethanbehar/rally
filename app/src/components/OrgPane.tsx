@@ -76,7 +76,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
     [{ label: `about the ${orgWord(o as any)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o as any)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
-    ...(mine && mine.role !== "owner" ? [[{ label: "leave the org", icon: "close", danger: true, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } } as HoldItem]] : []),
+    ...(mine && mine.role !== "owner" ? [[{ label: "leave the org", icon: "close", danger: true, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); qcAll.invalidateQueries({ queryKey: ["threads"] }); qcAll.invalidateQueries({ queryKey: ["org", o.id] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } } as HoldItem]] : []),
   ] });
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => !api.eventOver(e)).slice(0, 6);
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;

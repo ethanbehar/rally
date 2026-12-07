@@ -1,3 +1,4 @@
+import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -65,8 +66,11 @@ export default function OrgScreen() {
     try {
       await api.joinOrg(o2.id, null);
       qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgFollow", o2.id] });
-      toast(i?.chat ? "you're in · the chat is in social" : "you're in");
       q.refetch(); status.refetch();
+      // straight into the org: its channels and board, in social
+      await qc.refetchQueries({ queryKey: ["myOrgs"] }).catch(() => {});
+      openSpace(o2.id);
+      router.dismissAll?.(); router.navigate("/social");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   if (!q.data) return <SheetLoading {...known} square />;
@@ -83,6 +87,7 @@ export default function OrgScreen() {
     try {
       await api.leaveOrg(o.id); toast("you left " + o.name);
       q.refetch(); status.refetch();
+      qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["feed"] });
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
