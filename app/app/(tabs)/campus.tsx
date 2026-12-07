@@ -2,6 +2,7 @@ import { OrgListCard } from "@/components/OrgListCard";
 import { SuggestRow } from "@/components/SuggestSheet";
 import { searchInterests } from "@/lib/interests";
 import { found } from "@/lib/fold";
+import { useHomeLook } from "@/components/HomeExtras";
 import { Image } from "expo-image";
 import { shortName, swapSoon } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
@@ -40,6 +41,23 @@ const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks live on
 
 /** Is this time on the day that's `d` days from today? */
 const sameDay = (iso: string, d: number) => { const a = new Date(iso), b = new Date(Date.now() + d * 864e5); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
+
+/** The way in to the school's wall of marks, with a few of them showing. */
+function WallRow() {
+  const c = useColors();
+  const look = useHomeLook();
+  const n = look.data?.wall_n ?? 0;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
+      <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={18} color={c.butterInk} /></View>
+      <View style={{ flex: 1 }}>
+        <T size={15} weight="bold">the wall</T>
+        <T size={12.5} color={c.muted2}>{n ? `${n} mark${n === 1 ? "" : "s"} from people here${look.data?.wall ? "" : " · add yours"}` : "one mark from everyone here. leave the first"}</T>
+      </View>
+      <Icon name="chevron" size={14} color={c.muted2} />
+    </Pressable>
+  );
+}
 
 export default function Campus() {
   const c = useColors();
@@ -519,6 +537,7 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
+          <WallRow />
           <SuggestRow label="something missing, broken, or an idea for rally? tell us" start="idea" />
           </View>
         </ScrollView>

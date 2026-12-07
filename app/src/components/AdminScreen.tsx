@@ -1,3 +1,5 @@
+import { DrawPanel } from "@/components/DrawPanel";
+import { LookPanel } from "@/components/LookPanel";
 import { router, useLocalSearchParams } from "expo-router";
 import { ErrorsPanel } from "@/components/ErrorsPanel";
 import { Icon, type IconName } from "@/components/Icon";
@@ -40,6 +42,7 @@ export default function Admin() {
   const admin = useIsAdmin();
   const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const tips = useQuery({ queryKey: ["tips"], queryFn: api.tipsList });
+  const waitingDraw = useQuery({ queryKey: ["drawingsPending"], queryFn: api.drawingsPending });
   const schoolQ = useSchool();
   const [mapOpen, setMapOpen] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -51,7 +54,7 @@ export default function Admin() {
   const [modAddr, setModAddr] = useState("");
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips">(tabIn && ["tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as never) : "reports");
+  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing">(tabIn && ["look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as never) : "reports");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -117,7 +120,7 @@ export default function Admin() {
         const inbox = reports.length + (orgs.data?.length ?? 0) + openNews + (ras.data?.length ?? 0);
         const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
           { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["reports", "reports", reports.length], ["automod", "automod"], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
-          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ["potw", "photo of the week"], ["ideas", "suggestions"], ["quotes", "goose quotes"], ["import", "add events"], ["tips", "tips", tips.data?.length]] },
+          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ["potw", "photo of the week"], ["ideas", "suggestions"], ["quotes", "goose quotes"], ["import", "add events"], ["tips", "tips", tips.data?.length], ["look", "banner"], ["drawing", "drawing", waitingDraw.data?.length]] },
           { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"]] : [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"], ["errors", "errors"]]) as [typeof tab, string][] },
           { k: "school", label: "school", icon: "cap" as IconName, tabs: (isMod ? [["tools", "tools"], ["log", "my log"]] : [["tools", "tools"], ["team", "team"], ["log", "log"], ["schools", "new schools"]]) as [typeof tab, string][] },
         ];
@@ -223,7 +226,7 @@ export default function Admin() {
           ))}
         </View>
         </>
-      ) : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <Button kind="soft" icon="plus" label="open a school" onPress={() => { setEduQ(""); setEduOpen(true); }} />

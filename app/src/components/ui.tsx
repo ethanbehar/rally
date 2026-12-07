@@ -633,6 +633,8 @@ export const GOOSE_SCENES = {
   beach: require("../../assets/goose/beach.jpg") as number, city: require("../../assets/goose/city.jpg") as number,
   fireworks: require("../../assets/goose/fireworks.jpg") as number,
 };
+/** Which scene the season calls for, by name (the name is also the key an uploaded replacement is kept under). */
+export function gooseSceneKey(d = new Date()): keyof typeof GOOSE_SCENES { const m = d.getMonth(); return m === 11 || m < 2 ? "snow" : m < 5 ? "parachute" : m < 8 ? "beach" : "city"; }
 export function gooseScene(d = new Date()): number {
   const m = d.getMonth();   // dec–feb snow, mar–may the parachute, jun–aug the beach, sep–nov the city
   return m === 11 || m < 2 ? GOOSE_SCENES.snow : m < 5 ? GOOSE_SCENES.parachute : m < 8 ? GOOSE_SCENES.beach : GOOSE_SCENES.city;

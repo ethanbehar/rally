@@ -3,7 +3,7 @@
 const A = require('./lib');
 const U = '00000000-0000-0000-0000-0000000001';
 const pages = ['/', '/social', '/campus', '/you', '/compose?kind=event', '/compose?kind=task', '/compose?kind=pin', '/compose?kind=post', '/notifications', '/friends',
-  '/settings', '/account', '/money', '/deals', '/market', '/services', '/schedule', '/list', '/passport', '/town', '/study', '/opportunities', '/greek', '/swap',
+  '/settings', '/wall', '/draw', '/account', '/money', '/deals', '/market', '/services', '/schedule', '/list', '/passport', '/town', '/study', '/opportunities', '/greek', '/swap',
   '/class', '/guide', '/safety', '/support', '/verify', '/org/' + U + '03', '/org/new', '/history', '/alumni', '/cash-out', '/home-space', '/rep', '/drop'];
 const quiet = (e) => /41[89]|406|Failed to load|net::ERR|favicon|ERR_FAILED/.test(e);
 const flows = [

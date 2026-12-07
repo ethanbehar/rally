@@ -35,7 +35,7 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
     [
       "your account: your school email address, and a personal email if you add one to keep your account after you graduate. you sign in with a one-time code, so there is no password.",
       "your profile: your name, and whichever of these you choose to add: a photo and banner, class year, major, pronouns, hometown, dorm, a short bio and your interests.",
-      "what you post and do: events, posts, photos, comments, map pins, tasks, listings, reviews, photo of the week entries, RSVPs and votes, the orgs you join and your roles in them, classes and busy times you add, places you save, and your friends and groups.",
+      "what you post and do: events, posts, photos, comments, map pins, tasks, listings, reviews, photo of the week entries, drawings and the mark you leave on your school's wall, RSVPs and votes, the orgs you join and your roles in them, classes and busy times you add, places you save, and your friends and groups.",
       "messages: what you send in chats with people and orgs, including photos.",
       "what you send us: emails to support, and reports you file about content or people.",
       "your student id number, only if you choose to pay an org through your school account (the bursar at RPI). it's saved so you don't retype it. the only people who see it are the officers of an org you agreed to be charged by, on the sheet they send to the school's office. you can change it whenever you pay, and it's deleted with your account.",

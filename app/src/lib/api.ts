@@ -1857,3 +1857,29 @@ export const foundingSet = async (u: string, on: boolean) => check(await supabas
 export type BoardRow = { id: string; name: string; logo_path: string | null; color: string | null; category: string | null; greek: boolean; events: number; checkins: number; joined: number; members: number; score: number };
 export const orgBoard = async (greek: boolean | null) => (((await supabase.rpc("org_board", { greek_: greek })).data ?? []) as BoardRow[]);
 export const featureOn = async (k: string) => { try { return (await supabase.rpc("feature_on", { k })).data !== false; } catch { return true; } };
+
+// ---------- the top of home: school photos, the riding goose, replaceable graphics ----------
+export type Stroke = { c: string; w: number; p: number[] };   // colour, width, points (x, y, x, y… on a 0–1000 square)
+export type Mark = { id: string; kind: "draw" | "sticker"; strokes: Stroke[] | null; sticker: string | null; color: string | null; status: "pending" | "approved" | "removed"; user_id: string; name: string; avatar_path: string | null; founding: boolean; votes: number; voted: boolean; friend: boolean; mine: boolean };
+export type DrawWeek = { id: string; prompt: string; blurb: string | null; scene: string; opens_at: string; closes_at: string; banner_from: string; banner_until: string; open: boolean; showing: boolean; n: number; mine: Mark["status"] | null };
+export type HomeLook = { banners: { id: string; path: string; credit: string | null }[]; ride: string | null; art: Record<string, string>; week: DrawWeek | null; wall: Mark["status"] | null; wall_n: number; party: { key: string; goal: number; reached_at: string } | null };
+export const homeLook = async () => (((await supabase.rpc("home_look")).data ?? null) as HomeLook | null);
+export const drawField = async (week: string | null) => ((check(await supabase.rpc("draw_field", { week_: week })) ?? []) as Mark[]);
+export const drawingSubmit = async (week: string | null, d: { kind: "draw"; strokes: Stroke[] } | { kind: "sticker"; sticker: string; color: string }) =>
+  check(await supabase.rpc("drawing_submit", { week_: week, kind_: d.kind, strokes_: d.kind === "draw" ? d.strokes : null, sticker_: d.kind === "sticker" ? d.sticker : null, color_: d.kind === "sticker" ? d.color : null })) as Mark["status"];
+export const drawingMineRemove = async (week: string | null) => check(await supabase.rpc("drawing_mine_remove", { week_: week }));
+export const drawingVote = async (id: string) => check(await supabase.rpc("drawing_vote", { d: id })) as boolean;
+export type PendingDrawing = { id: string; kind: "draw" | "sticker"; strokes: Stroke[] | null; sticker: string | null; color: string | null; name: string; user_id: string; created_at: string; where: string };
+export const drawingsPending = async () => ((check(await supabase.rpc("drawings_pending")) ?? []) as PendingDrawing[]);
+export const drawingReview = async (id: string, ok: boolean) => check(await supabase.rpc("drawing_review", { d: id, ok }));
+export type DrawWeekRow = { id: string; school_id: string | null; prompt: string; blurb: string | null; scene: string; opens_at: string; closes_at: string; banner_from: string; banner_until: string; live: boolean; n: number };
+export const drawWeeksList = async () => ((check(await supabase.rpc("draw_weeks_list")) ?? []) as DrawWeekRow[]);
+export const drawWeekSave = async (w: { id?: string; prompt: string; blurb?: string | null; scene: string; opens_at: string; closes_at: string; banner_from: string; banner_until: string; live?: boolean; every?: boolean }) => check(await supabase.rpc("draw_week_save", { w })) as string;
+export const drawWeekDelete = async (id: string) => check(await supabase.rpc("draw_week_delete", { id_: id }));
+export type BannerRow = { id: string; path: string; credit: string | null; active: boolean; position: number };
+export const bannersList = async () => ((check(await supabase.rpc("banners_list")) ?? []) as BannerRow[]);
+export const bannerAdd = async (path: string, credit?: string | null) => check(await supabase.rpc("banner_add", { path_: path, credit_: credit ?? null })) as string;
+export const bannerSet = async (id: string, v: { active?: boolean; position?: number; credit?: string }) => check(await supabase.rpc("banner_set", { id_: id, active_: v.active ?? null, position_: v.position ?? null, credit_: v.credit ?? null }));
+export const bannerDelete = async (id: string) => check(await supabase.rpc("banner_delete", { id_: id }));
+export const schoolGoose = async (ride: string | null) => check(await supabase.rpc("school_goose", { ride_: ride ?? "" }));
+export const artSet = async (key: string, path: string | null) => check(await supabase.rpc("art_set", { key_: key, path_: path ?? "" }));

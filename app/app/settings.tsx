@@ -138,6 +138,7 @@ export default function Settings() {
       <Group label="yours" rows={[
         { icon: "dollar", title: "balance & payouts", sub: "your bank, cards and what you've earned", onPress: () => router.push("/money") },
         { icon: "clock", title: "history", sub: "events, tasks and posts from before", onPress: () => router.push("/history") },
+        { icon: "edit", title: "your mark on the wall", sub: "add it, change it, or see everyone's", onPress: () => router.push("/wall" as never) },
         { icon: "download", title: "download your data", sub: "a copy of everything rally holds about you", onPress: () => setOpen("data") },
       ]} />
 

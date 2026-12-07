@@ -405,7 +405,7 @@ function inSideScroller(e: GestureResponderEvent) {
   for (let i = 0; el && el !== document.body && i < 30; i++, el = el.parentElement) {
     const st = window.getComputedStyle(el);
     if ((st.overflowX === "auto" || st.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 4) return true;
-    if (el.classList?.contains("leaflet-container") || el.getAttribute?.("role") === "slider") return true;
+    if (el.classList?.contains("leaflet-container") || el.getAttribute?.("role") === "slider" || el.dataset?.noswipe) return true;
   }
   return false;
 }

@@ -1,3 +1,4 @@
+import { MarkMaker } from "@/components/MarkMaker";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -39,6 +40,12 @@ export default function Onboarding() {
     if (!r.canceled) setPhoto(r.assets[0].uri);
   };
 
+  // done: straight onto home, where tonight's events and the welcome card are waiting
+  const finish = async () => {
+    setBusy(true);
+    try { await api.updateMe({ onboarded: true }); await qc.invalidateQueries({ queryKey: ["me"] }); router.replace("/"); }
+    catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
   const next = async () => {
     setBusy(true);
     try {
@@ -56,9 +63,7 @@ export default function Onboarding() {
       if (step === 3) await askForLocation().catch(() => {});
       if (step === 4) {
         await registerForPush().catch(() => {});
-        await api.updateMe({ onboarded: true });
-        await qc.invalidateQueries({ queryKey: ["me"] });
-        router.replace("/");
+        setStep(5);   // last: the wall
         return;
       }
       // nobody to add or nothing to join yet (a brand-new campus): don't show an empty page
@@ -198,9 +203,19 @@ export default function Onboarding() {
         </View>
       )}
 
-      <Button label={step === 4 ? "turn on notifications" : step === 3 ? "turn on location" : step === 1 && !addedAny ? "skip" : step === 2 && !Object.values(joined).some(Boolean) ? "skip" : "continue"} onPress={next} loading={busy} disabled={!canNext} />
+      {step === 5 && (
+        <View style={{ gap: 12 }}>
+          <T size={28} weight="display">leave your mark</T>
+          <T size={14} color={c.muted2}>everyone at your school adds one small mark to the wall when they join. pick one in a tap, or draw your own.</T>
+          <MarkMaker week={null} label="add it and go to rally" onDone={finish} />
+          <T size={13} weight="bold" color={c.muted2} center onPress={finish}>skip for now</T>
+          <T size={12} color={c.muted2} center>you can add or change it later from settings.</T>
+        </View>
+      )}
+
+      {step === 5 ? null : <Button label={step === 4 ? "turn on notifications" : step === 3 ? "turn on location" : step === 1 && !addedAny ? "skip" : step === 2 && !Object.values(joined).some(Boolean) ? "skip" : "continue"} onPress={next} loading={busy} disabled={!canNext} />}
       {step === 3 ? <T size={13} weight="bold" color={c.muted2} center onPress={() => setStep(4)}>not now</T> : null}
-      {step === 4 ? <T size={13} weight="bold" color={c.muted2} center onPress={async () => { await api.updateMe({ onboarded: true }); await qc.invalidateQueries({ queryKey: ["me"] }); router.replace("/"); }}>not now</T> : null}
+      {step === 4 ? <T size={13} weight="bold" color={c.muted2} center onPress={() => setStep(5)}>not now</T> : null}
     </Screen>
   );
 }

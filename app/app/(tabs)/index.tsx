@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, FlatList, Platform, Pressable, RefreshControl, Share, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, FlatList, Platform, Pressable, RefreshControl, Share, Text, TextInput, View } from "react-native";
 import { usePull } from "@/components/gestures";
 import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -18,10 +18,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
 import { TodayStrip } from "@/components/TodayStrip";
+import { DrawField } from "@/components/DrawField";
+import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
+import { DrawWeekCard, MilestoneCard, WelcomeCard, useHomeLook } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
-import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
+import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when, shortName, swapSoon } from "@/lib/format";
@@ -39,6 +42,8 @@ import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { dollars } from "@/lib/taskFlow";
 
 
+// the goose rides in the first time home is shown, then just sits there
+let rodeOnce = false;
 export default function Home() {
   const c = useColors();
   const toast = useToast();
@@ -143,8 +148,20 @@ export default function Home() {
   // the banner is the photo of the week, with whoever took it credited; until there is one, the school's own banner
   const potw = usePhotoOfWeek();
   const pair = useQuery({ queryKey: ["potwPair"], queryFn: api.potwPair, staleTime: 5 * 60_000 });
-  const covers = potw.data?.image_path ? [potw.data.image_path] : school.data?.banner_path ? [school.data.banner_path] : [];
+  // what the banner shows, in order: a drawing week's field while it's up, the photo of the week, one of the
+  // school's own photos (a different one each day), and last the goose out in the season
+  const look = useHomeLook();
+  const dweek = look.data?.week?.showing ? look.data.week : null;
+  const field = useQuery({ queryKey: ["drawField", dweek?.id], queryFn: () => api.drawField(dweek!.id), enabled: !!dweek, staleTime: 2 * 60_000 });
+  const showField = !!dweek && (field.data?.length ?? 0) >= 3;
+  const ownPhotos = look.data?.banners ?? [];
+  const todays = ownPhotos.length ? ownPhotos[Math.floor(Date.now() / 86_400_000) % ownPhotos.length] : null;
+  const covers = potw.data?.image_path ? [potw.data.image_path] : todays ? [todays.path] : school.data?.banner_path ? [school.data.banner_path] : [];
   const heroCover = covers[0];
+  const sceneSwap = look.data?.art?.[gooseSceneKey()];
+  const ride = (look.data?.ride ?? seasonRide()) as Ride | "none";
+  const winW = Dimensions.get("window").width;
+  useEffect(() => { const t = setTimeout(() => { rodeOnce = true; }, 2600); return () => clearTimeout(t); }, []);
   const hosting = (week.data ?? []).filter((w) => w.kind === "hosting").slice(0, 2).map((h) => {
     const it = items.find((i) => i.type === "event" && i.event.id === h.id) as Extract<api.FeedItem, { type: "event" }> | undefined;
     return { ...h, going: it?.total ?? 0 };
@@ -363,12 +380,26 @@ export default function Home() {
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }}>
-      <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : publicUrl("media", heroCover) ?? gooseScene()}>
+      <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : showField ? null : publicUrl("media", heroCover) ?? (sceneSwap ? publicUrl("media", sceneSwap) : null) ?? gooseScene()}
+        background={!town && showField ? <DrawField marks={field.data ?? []} scene={dweek!.scene} width={winW} height={290 + insets.top} floor={112} ceil={insets.top + 64} /> : undefined}>
       </Hero>
+      {/* on a photo, the goose rides in along the bottom once (the drawn scenes already have their goose) */}
+      {!town && !showField && heroCover && ride !== "none" ? <View pointerEvents="none" style={{ position: "absolute", left: 16, top: insets.top + 92 }}><GooseRide ride={ride} height={52} play={!rodeOnce} /></View> : null}
+      {!town && showField ? (
+        <Pressable accessibilityLabel={`${dweek!.prompt}: see every drawing`} onPress={() => router.push(`/draw?week=${dweek!.id}` as never)} style={{ position: "absolute", right: 12, top: insets.top + 54, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,253,246,0.85)" }}>
+          <Icon name="edit" size={11} color={c.ink} /><T size={11.5} weight="bold" asis lines={1}>{dweek!.prompt}</T>
+        </Pressable>
+      ) : null}
+      {!town && !showField && !potw.data?.image_path && todays?.credit ? (
+        <View accessibilityLabel={todays.credit} style={{ position: "absolute", right: 14, top: insets.top + 160, flexDirection: "row", alignItems: "center", gap: 4, opacity: 0.9 }}>
+          <Icon name="camera" size={10} color={fx.cream} />
+          <T size={11} weight="bold" color={fx.cream} asis lines={1} style={{ textShadowColor: "rgba(20,14,10,0.7)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{todays.credit}</T>
+        </View>
+      ) : null}
       {/* whose photo it is: pinned to the photo just under where the card's top edge rests, so it's tucked behind the
           card until you pull the card down */}
       {town ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(214,140,60,0.42)" }} /> : null}
-      {!town && potw.data?.image_path ? (
+      {!town && !showField && potw.data?.image_path ? (
         // whose photo it is: small and quiet in the corner of the picture, always in view (it's there every day, so it shouldn't shout)
         <View accessibilityLabel={`Photo by ${potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}`} style={{ position: "absolute", right: 14, top: insets.top + 160, flexDirection: "row", alignItems: "center", gap: 4, opacity: 0.9 }}>
           <Icon name="camera" size={10} color={fx.cream} />
@@ -463,6 +494,9 @@ export default function Home() {
             <Pressable accessibilityLabel="Dismiss" hitSlop={10} onPress={async () => { const id = alert.data!.id; qc.setQueryData(["adminAlert"], null); try { await api.clearAdminAlert(id); } catch { /* shows again */ } }}><Icon name="close" size={13} color={c.roseInk} /></Pressable>
           </Pressable>
         ) : null}
+        <MilestoneCard school={school.data?.short_name ?? school.data?.name} />
+        <WelcomeCard />
+        <DrawWeekCard />
         <TodayStrip>
           {(() => {
           const p = me.data as any;
