@@ -501,7 +501,8 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
           ...(picked?.body ? [{ label: "copy text", icon: "copy" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
           ...(picked?.sender_id === myId
             ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }]
-            : [{ label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
+            : [...(boardOf && roles?.has(myId ?? "") ? [{ label: "remove (officer)", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.removeMessage(m.id)); } }] : []),
+               { label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
         ]} />
       </Sheet>
 

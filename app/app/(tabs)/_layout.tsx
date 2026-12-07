@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
 import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
-import { useNotifications, useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads, useFriends, useWarmProfiles } from "@/hooks/data";
+import { useNotifications, useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads, useFriends, useWarmProfiles, useCampus } from "@/hooks/data";
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
 import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
@@ -211,6 +211,7 @@ function SchoolTabs() {
   useWarmProfiles((friendsQ.data ?? []).slice(0, 60).map((f) => f.id));
   const insets = useSafeAreaInsets();
   const me = useMe();
+  useCampus();   // points "near campus" and the maps at this school as soon as it is known
   const threads = useThreads();
   const [tabName, setTabName] = useState("index");
   // the chats need the room: on social the page bar stays the small pill, also while a chat is open over it

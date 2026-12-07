@@ -44,6 +44,10 @@ export default function NewOrg() {
   const [claim, setClaim] = useState<api.ListingMatch | null>(null);
   const [notMine, setNotMine] = useState<string[]>([]);
   const offer = (matches.data ?? []).filter((m) => !notMine.includes(m.id) && m.id !== claim?.id);
+  const existing = useQuery({ queryKey: ["existingMatches", typed], queryFn: () => api.existingMatches(typed), enabled: typed.length >= 3 });
+  const [notThese, setNotThese] = useState("");
+  const twin = (existing.data ?? []).some((m) => m.name.trim().toLowerCase() === typed.trim().toLowerCase());
+  const already = twin || notThese !== typed ? (existing.data ?? []) : [];
 
   const pick = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
@@ -103,6 +107,20 @@ export default function NewOrg() {
               <Pressable onPress={() => { setClaim(m); if (m.category && CATS.some(([k]) => k === m.category)) setCat(m.category); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>yes, it's mine</T></Pressable>
             </Row>
           ))}
+        </View>
+      ) : null}
+      {/* asked once, while you type, and easy to wave off: someone may already run this one */}
+      {!claim && already.length ? (
+        <View style={{ gap: 8, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
+          <T size={14} weight="bold">{twin ? "there's already an org with this name" : "looking for one of these?"}</T>
+          {already.map((m) => (
+            <Row key={m.id} gap={8}>
+              <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.name}</T>{m.tagline ? <T size={12} color={c.muted2} asis lines={1}>{m.tagline}</T> : null}</View>
+              <Pressable onPress={() => router.replace(`/org/${m.id}` as never)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>open it</T></Pressable>
+            </Row>
+          ))}
+          {twin ? <T size={12.5} color={c.muted2}>two orgs can't share a name at one school. join that one, or change yours a little.</T>
+            : <Pressable hitSlop={8} onPress={() => setNotThese(typed)}><T size={12.5} weight="bold" color={c.muted2}>no, mine is different</T></Pressable>}
         </View>
       ) : null}
       {official && !logo ? <T size={12} weight="bold" color={c.roseInk}>official orgs need a logo so people recognize them</T> : null}

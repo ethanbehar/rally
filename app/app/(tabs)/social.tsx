@@ -21,7 +21,7 @@ import { HoldSheet } from "@/components/HoldSheet";
 import { useBoardNew } from "@/lib/boardSeen";
 import { SpacesSheet } from "@/components/SpacesSheet";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
-import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads } from "@/hooks/data";
+import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -127,13 +127,14 @@ export default function Social() {
   // what else is on the map behind the chats: today's events, open paid tasks and live pins
   const pins = usePins();
   const feedQ = useFeed();
+  const campus = useCampus();
   const feedItems = (feedQ.data ?? []) as any[];
   const mapEvents = feedItems.filter((i) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 2 * 3600e3 && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name)).filter((e) => e.lat && e.lng).slice(0, 8);
   const mapTasks = feedItems.filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name)).filter((t) => t.lat && t.lng).slice(0, 8);
   const bandMid = Math.round((Math.max(insets.top - 12, 6) + 122) / 2) + 14;
   const fit = (() => {
     const pts = [...out.slice(0, 8), ...mapEvents, ...mapTasks, ...((pins.data ?? []) as any[]).slice(0, 10)].filter((p) => p.lat && p.lng).map((p) => [p.lat as number, p.lng as number]);
-    if (!pts.length) return { key: "none", region: { latitude: 42.7302, longitude: -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 } };
+    if (!pts.length) return { key: "none:" + campus.lat, region: { latitude: campus.lat, longitude: campus.lng, latitudeDelta: campus.span, longitudeDelta: campus.span } };
     const la = pts.map((p) => p[0]), lo = pts.map((p) => p[1]);
     const latSpan = Math.max(...la) - Math.min(...la), lngSpan = Math.max(...lo) - Math.min(...lo);
     // the strip is wide and short, so the height of the spread decides the zoom far more than its width

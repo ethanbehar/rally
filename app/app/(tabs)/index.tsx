@@ -453,11 +453,11 @@ export default function Home() {
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}
         {alert.data ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push(((alert.data as any).kind === "milestone" ? "/admin?tab=milestones" : "/admin?tab=errors") as never)} style={{ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.roseInk }}>
+          <Pressable accessibilityRole="button" onPress={() => { const k = (alert.data as any).kind, m = /\/org\/manage\/([0-9a-f-]{36})/.exec(alert.data!.body ?? ""); router.push((k === "owner" && m ? `/org/${m[1]}` : k === "milestone" ? "/admin?tab=milestones" : "/admin?tab=errors") as never); }} style={{ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.roseInk }}>
             <Icon name={(alert.data as any).kind === "milestone" ? "star" : "flag"} size={16} color={c.roseInk} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={14} weight="black" color={c.roseInk}>{alert.data.title}</T>
-              {alert.data.body ? <T size={12.5} color={c.muted2} asis lines={1}>{alert.data.body}</T> : null}
+              {alert.data.body ? <T size={12.5} color={c.muted2} asis lines={1}>{alert.data.body.replace(/ · \/org\/manage\/[0-9a-f-]{36}/, " · tap to open it")}</T> : null}
             </View>
             <Pressable accessibilityLabel="Dismiss" hitSlop={10} onPress={async () => { const id = alert.data!.id; qc.setQueryData(["adminAlert"], null); try { await api.clearAdminAlert(id); } catch { /* shows again */ } }}><Icon name="close" size={13} color={c.roseInk} /></Pressable>
           </Pressable>
@@ -541,7 +541,7 @@ export default function Home() {
         }
         ListHeaderComponent={header}
         // the empty page is solid all the way down: the banner photo behind the list must not show through
-        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <View style={{ backgroundColor: c.bg, alignItems: "center", gap: 10, paddingVertical: 26, paddingHorizontal: 20 }}><T size={17} weight="display" center>you're not in any orgs yet</T><T size={13.5} color={c.muted2} center>join a few, or get updates from them, and what they put on shows up here</T><Pressable accessibilityRole="button" onPress={() => router.push("/campus?seg=orgs")} style={{ height: 36, paddingHorizontal: 16, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable></View>) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
+        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push("/campus?seg=orgs" as never)} />) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>

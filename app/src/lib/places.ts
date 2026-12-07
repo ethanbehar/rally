@@ -16,7 +16,7 @@ const SPOTS: [RegExp, number, number][] = [
   [/'?86 field/i, 42.7302, -73.6785],
 ];
 export function spotFor(name?: string | null): { lat: number; lng: number } | null {
-  if (!name) return null;
+  if (!name || !atRpi()) return null;
   const hit = SPOTS.find(([re]) => re.test(name));
   return hit ? { lat: hit[1], lng: hit[2] } : null;
 }
@@ -42,7 +42,18 @@ const STREETS: [string, number, number][] = [
   ["Tibbits ave", 42.7248, -73.6715], ["Pawling ave", 42.7215, -73.67], ["College ave", 42.7272, -73.6835],
 ];
 const metres = (a: number, b: number, c: number, d: number) => Math.hypot((a - c) * 111000, (b - d) * 81500);
-export const CAMPUS_AT = { lat: 42.7302, lng: -73.6788 };
+const RPI = { lat: 42.7302, lng: -73.6788 };
+export type CampusArea = { name: string; lat: number; lng: number; span?: number };
+/** Where the school you're looking at is, how far in its map opens, and its named areas. Starts as RPI and is set
+ *  from the school itself as soon as that's known (see useCampus), so nothing about another school lands in Troy. */
+export const CAMPUS_AT: { lat: number; lng: number; span: number; areas: CampusArea[] } = { ...RPI, span: 0.008, areas: [] };
+export function setCampus(s: { lat?: number | null; lng?: number | null; map_span?: number | null; areas?: CampusArea[] | null } | null | undefined) {
+  if (!s?.lat || !s?.lng) return;
+  CAMPUS_AT.lat = s.lat; CAMPUS_AT.lng = s.lng; CAMPUS_AT.span = Number(s.map_span) || 0.008;
+  CAMPUS_AT.areas = Array.isArray(s.areas) ? s.areas.filter((a) => a && a.lat && a.lng && a.name) : [];
+}
+/** The building names below are RPI's. At any other school a place name is not looked up here. */
+const atRpi = () => Math.hypot((CAMPUS_AT.lat - RPI.lat) * 111, (CAMPUS_AT.lng - RPI.lng) * 81.5) < 6;
 /** Kilometres from the middle of campus. */
 export const fromCampusKm = (lat: number, lng: number) => metres(lat, lng, CAMPUS_AT.lat, CAMPUS_AT.lng) / 1000;
 /** The nearest building (within about a block) or street (within a few), or null when it's nowhere we know. */

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/track";
-import { Linking, Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { OrgBanner } from "@/components/OrgBanner";
 import { Icon } from "@/components/Icon";
@@ -40,6 +40,8 @@ export default function OrgScreen() {
   const cameToJoin = useRef(joinParam === "1");
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [ownerPick, setOwnerPick] = useState(false);
+  const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
   const [peopleOpen, setPeopleOpen] = useState(false);
   const q = useOrg(id);
   const known = useKnown(id);
@@ -202,12 +204,24 @@ export default function OrgScreen() {
             { label: "page, inbox and announcements", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/org/tools/${o.id}`); } },
           ] : []),
           { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },
+          // an owner who has gone quiet or won't pass the club on: officers ask, and rally's team can change who runs it
+          ...(mine?.role === "officer" ? [{ label: "ask rally for a new owner", icon: "flag" as const, onPress: () => { setMoreOpen(false); Alert.alert("ask for a new owner?", "use this when the owner has left or won't hand the club over. when most officers ask, rally's team steps in. the owner isn't told who asked.", [{ text: "cancel", style: "cancel" as const }, { text: "ask", onPress: async () => { try { const r = await api.orgOwnerRequest(o.id); toast(r.asked >= r.need ? "sent to rally's team" : `noted · ${r.asked} of ${r.need} officers needed`); } catch (e) { toast(friendlyError(e)); } } }]); } }] : []),
+          ...(teamRole.data === "admin" || teamRole.data === "mod" ? [{ label: "change the owner (rally team)", icon: "tool" as const, onPress: () => { setMoreOpen(false); setOwnerPick(true); } }] : []),
           { label: mine?.role === "member" ? "meeting notes" : "notes & handoff binder", icon: "box" as const, onPress: () => { setMoreOpen(false); router.push(`/org/notes/${o.id}`); } },
           ...(o.kind === "greek" ? [{ label: "house calendar", icon: "cal" as const, onPress: () => { setMoreOpen(false); router.push(`/org/house/${o.id}`); } }] : []),
           { label: orgMuted ? "turn chat notifications back on" : "mute this org's chats", icon: (orgMuted ? "bell" : "bellOff") as "bell" | "bellOff", onPress: async () => {
             try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
           } },
         ]} />
+      </Sheet>
+      <Sheet open={ownerPick} onClose={() => setOwnerPick(false)} title="who should run it?" sub="the current owner stays on as an officer, and both are told">
+        {members.filter((m) => m.role !== "owner" && m.user).sort((a, b) => Number(b.role === "officer") - Number(a.role === "officer")).slice(0, 40).map((m) => (
+          <Pressable key={m.user!.id} onPress={() => Alert.alert(`make ${m.user!.full_name} the owner?`, undefined, [{ text: "cancel", style: "cancel" as const }, { text: "make owner", onPress: async () => { try { await api.orgReassignOwner(o.id, m.user!.id); setOwnerPick(false); q.refetch(); toast("owner changed · both were told"); } catch (e) { toast(friendlyError(e)); } } }])} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Avatar name={m.user!.full_name} path={m.user!.avatar_path} id={m.user!.id} size={34} />
+            <T size={15} weight="bold" asis style={{ flex: 1 }}>{m.user!.full_name}</T>
+            <T size={12.5} color={c.muted2}>{m.title ?? m.role}</T>
+          </Pressable>
+        ))}
       </Sheet>
       <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>
         <MembersList members={members as any} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />

@@ -1814,3 +1814,11 @@ export const tipSend = async (body: string, image?: string | null, link?: string
 export const tipsList = async () => (check(await supabase.rpc("tips_list")) ?? []) as Tip[];
 export const tipClose = async (t: string, ev?: string | null) => check(await supabase.rpc("tip_close", { t, ev: ev ?? null }));
 export const spottedCount = async (u: string) => (((await supabase.rpc("spotted_count", { u })).data ?? 0) as number);
+
+// ---------- a school's map, look-alike org names, owner changes, officers removing messages ----------
+export const adminSchoolMap = async (s: string, span: number, areas: { name: string; lat: number; lng: number; span?: number }[], at?: { lat: number; lng: number } | null) =>
+  check(await supabase.rpc("admin_school_map", { s, span_: span, areas_: areas, lat_: at?.lat ?? null, lng_: at?.lng ?? null }));
+export const existingMatches = async (q: string) => (((await supabase.rpc("existing_matches", { q })).data ?? []) as { id: string; name: string; tagline: string | null; score: number }[]);
+export const orgOwnerRequest = async (o: string, why?: string | null) => check(await supabase.rpc("org_owner_request", { o, why_: why ?? null })) as { asked: number; need: number; officers: number };
+export const orgReassignOwner = async (o: string, to: string) => check(await supabase.rpc("org_reassign_owner", { o, to_user: to }));
+export const removeMessage = async (m: string) => check(await supabase.rpc("remove_message", { m }));

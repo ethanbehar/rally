@@ -7,6 +7,7 @@ import { QuotesPanel, SuggestionsPanel } from "@/components/SuggestionsPanel";
 import { GroupsPanel } from "@/components/GroupsPanel";
 import { MilestonesPanel } from "@/components/MilestonesPanel";
 import { ImportPanel } from "@/components/ImportPanel";
+import { SchoolMapSheet } from "@/components/SchoolMapSheet";
 import { TipsPanel } from "@/components/TipBox";
 import { ContentPanel } from "@/components/ContentPanel";
 import { TwoStep } from "@/components/TwoStep";
@@ -39,6 +40,8 @@ export default function Admin() {
   const admin = useIsAdmin();
   const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const tips = useQuery({ queryKey: ["tips"], queryFn: api.tipsList });
+  const schoolQ = useSchool();
+  const [mapOpen, setMapOpen] = useState(false);
   // an admin can look at exactly what a campus moderator sees (?as=mod): same pages, same limits on screen
   const previewMod = role.data === "admin" && asIn === "mod";
   const isMod = role.data === "mod" || previewMod;   // the mod tools for one school; everything else here is for admins
@@ -173,6 +176,7 @@ export default function Admin() {
           const rows: [boolean, string, string, (() => void) | null][] = [
             [d.located, "on the map", d.located ? (d.city ?? "found") : "no location yet · reopen it or ask rally's builder", null],
             [d.banner, "banner photo", d.banner ? "set" : "add one below", null],
+            [(schoolQ.data as any)?.map_span != null, "map view", (schoolQ.data as any)?.map_span != null ? `${(((schoolQ.data as any)?.areas ?? []) as unknown[]).length ? `${((schoolQ.data as any).areas as unknown[]).length + 1} areas` : "one campus"} · tap to change` : "how far in it opens, and any other campuses · tap to set", admin.data ? () => setMapOpen(true) : null],
             [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
             [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : "pick a student from the team page", () => setTab("team")],
             [d.orgs > 0, "club directory", d.orgs ? `${d.orgs} orgs` : "none yet · clubs can add themselves, or send rally's builder the school's club list to import", null],
@@ -409,6 +413,7 @@ export default function Admin() {
           } catch (e) { toast(friendlyError(e)); }
         }} />
       </Sheet>
+      <SchoolMapSheet open={mapOpen} onClose={() => { setMapOpen(false); setup.refetch(); }} />
     </Screen>
   );
 }

@@ -16,7 +16,7 @@ import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners } from 
 import { nearName, placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
-import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useCloseness } from "@/hooks/data";
+import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useCloseness, useCampus, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useRecents } from "@/lib/recents";
 import { ago, firstName, when } from "@/lib/format";
@@ -32,9 +32,6 @@ const short = (d: string) => new Date(d).toLocaleTimeString("en", { hour: "numer
 
 /** The friends map, as in the prototype: a dark campus map with friends, events and paid tasks on it,
  *  and a sheet at the bottom you pull up to search, see who's out, and open whatever you tapped. */
-const CAMPUS = { latitude: 42.7302, longitude: -73.6788 };
-// as far as the map goes by default: campus plus the town around it
-const AREA = { ...CAMPUS, latitudeDelta: 0.07, longitudeDelta: 0.1 };
 
 /** "40m", "2h": how long someone has been at the spot they're at. */
 function stayed(l: any) {
@@ -66,6 +63,19 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
+  // the map belongs to the school you're looking at: its middle, how far in it opens, its areas
+  const campus = useCampus();
+  const school = useSchool();
+  const visiting = (school.data as any)?.home === false;   // an admin looking at another school: the map opens there, not on them
+  const CAMPUS = useMemo(() => ({ latitude: campus.lat, longitude: campus.lng }), [campus.lat, campus.lng]);
+  const SPAN = campus.span;
+  // as far as the map goes by default: campus (and its other areas) plus the town around it
+  const AREA = useMemo(() => {
+    const pts = [{ lat: campus.lat, lng: campus.lng }, ...campus.areas];
+    const la = pts.map((p) => p.lat), lo = pts.map((p) => p.lng);
+    return { latitude: (Math.max(...la) + Math.min(...la)) / 2, longitude: (Math.max(...lo) + Math.min(...lo)) / 2, latitudeDelta: Math.max(0.07, SPAN * 9, (Math.max(...la) - Math.min(...la)) * 1.6 + 0.04), longitudeDelta: Math.max(0.1, SPAN * 12, (Math.max(...lo) - Math.min(...lo)) * 1.6 + 0.06) };
+  }, [campus, SPAN]);
+  const [areaAt, setAreaAt] = useState(0);
   const { pin, task: taskIn } = useLocalSearchParams<{ pin?: string; task?: string }>();
   // the start times under event pins ease in and out with the pull
   const timesIn = useRef(new Animated.Value(times ? 1 : 0)).current;
@@ -235,11 +245,23 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const [span, setSpan] = useState(0.008);   // how much of the map shows, side to side (degrees)
   const [away, setAway] = useState(false);
   const [awayAt, setAwayAt] = useState<{ latitude: number; longitude: number } | null>(null);   // jumped to a friend far away: the map stays around them
-  const offCampus = out.filter((l) => Math.hypot((l.lat - CAMPUS.latitude) * 111, (l.lng - CAMPUS.longitude) * 81.5) > 2.2);
+  // "off campus" is past the edge of campus and of every one of its areas (a spread-out school has a wider edge)
+  const EDGE_KM = Math.max(2.2, SPAN * 111 * 2.5);
+  const farFrom = (l: { lat: number; lng: number }) => [{ lat: campus.lat, lng: campus.lng }, ...campus.areas].every((p) => Math.hypot((l.lat - p.lat) * 111, (l.lng - p.lng) * 81.5) > EDGE_KM);
+  const offCampus = out.filter(farFrom);
+  // the school changed under an open map (an admin switching schools): go there
+  const firstCampus = useRef(true);
+  useEffect(() => {
+    if (firstCampus.current) { firstCampus.current = false; return; }
+    flying.current = Date.now(); setAreaAt(0); setAway(false); setAwayAt(null);
+    map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: SPAN, longitudeDelta: SPAN }, 0);
+  }, [CAMPUS.latitude, CAMPUS.longitude]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const places2 = [{ name: "main campus", lat: campus.lat, lng: campus.lng, span: SPAN }, ...campus.areas];
+  const goArea = (i: number) => { const a = places2[i]; if (!a) return; setAreaAt(i); clear(); flying.current = Date.now(); map.current?.animateToRegion?.({ latitude: a.lat, longitude: a.lng, latitudeDelta: a.span || SPAN, longitudeDelta: a.span || SPAN }, 900); };
   const seeAway = () => { setAway(true); flying.current = Date.now(); setTimeout(() => map.current?.fitToCoordinates?.([CAMPUS, ...offCampus.map((l) => ({ latitude: l.lat, longitude: l.lng }))], { edgePadding: { top: 120, right: 60, bottom: 220, left: 60 }, animated: true }), 60); };
   // jump straight to a friend who's off the map: the campus limit lifts, then the map lands on them with their card up
   const jumpTo = (l: any) => { setAwayAt({ latitude: l.lat, longitude: l.lng }); setAway(true); setEv(null); setPinSel(null); setTaskSel(null); setWho(l); flying.current = Date.now(); setTimeout(() => { map.current?.animateToRegion?.({ latitude: l.lat - 0.0011, longitude: l.lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 0); settle(CARD); }, 80); };
-  const backHome = () => { clear(); settle(TUCK); flying.current = Date.now(); setAwayAt(null); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 500); setTimeout(() => setAway(false), 700); };
+  const backHome = () => { clear(); settle(TUCK); flying.current = Date.now(); setAwayAt(null); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: SPAN, longitudeDelta: SPAN }, 500); setAreaAt(0); setTimeout(() => setAway(false), 700); };
   const idle = !whoSel && !ev && !pinSel && !taskSel;
   const nearLoc = near?.startsWith("f:") && idle ? out.find((l) => l.user_id === near.slice(2)) ?? null : null;
   const nearEv = near?.startsWith("e:") && idle ? near.slice(2) : null;
@@ -247,7 +269,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
   const closeTo = useCloseness();
-  const isAway = (l: any) => Math.hypot((l.lat - CAMPUS.latitude) * 111, (l.lng - CAMPUS.longitude) * 81.5) > 2.2;
+  const isAway = (l: any) => farFrom(l);
   // the people you're closest to come first; anyone off campus goes to the end of the row, faded
   const shown = api.byCloseness(out.filter(inGroup), (l: any) => l.user_id, closeTo).sort((a, b) => Number(isAway(a)) - Number(isAway(b)));
   const [allOut, setAllOut] = useState(false);
@@ -328,7 +350,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   return (
     <View style={{ flex: 1, backgroundColor: fx.slate }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
-      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={(r: any) => onMoved(r)} onRegionChange={(r: any) => onMoved(r, true)} initialRegion={{ latitude: spot?.lat ?? 42.7302, longitude: spot?.lng ?? -73.6788, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
+      <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={(r: any) => onMoved(r)} onRegionChange={(r: any) => onMoved(r, true)} initialRegion={{ latitude: (visiting ? null : spot?.lat) ?? CAMPUS.latitude, longitude: (visiting ? null : spot?.lng) ?? CAMPUS.longitude, latitudeDelta: SPAN, longitudeDelta: SPAN }}>
         {bunch((layers.friends ? shown : []).filter((l) => !mixed || who?.user_id === l.user_id), (l) => l, (l) => who?.user_id === l.user_id).map((grp) => {
           if (grp.length > 1) return (
             <Marker key={"fg" + grp[0].user_id} coordinate={mid(grp)} zIndex={2} onPress={() => zoomInto(grp)}>
@@ -434,6 +456,16 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       <Animated.View {...backPan.panHandlers} style={{ position: "absolute", left: 14, top: insets.top + 12, transform: [{ translateX: backX }], opacity: backX.interpolate({ inputRange: [0, 160, 240], outputRange: [1, 1, 0.5], extrapolate: "clamp" }) }}>
         <Pressable accessibilityLabel="Back" onPress={close} style={round}><Icon name="back" size={18} color={fx.inkDark} /></Pressable>
       </Animated.View>
+      {/* a school in more than one place: its areas sit between the two buttons, and the map flies to the one you pick */}
+      {campus.areas.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ position: "absolute", left: 68, right: 68, top: insets.top + 17 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 2, flexGrow: 1, justifyContent: "center" }}>
+          {places2.map((a, i) => (
+            <Pressable key={a.name + i} accessibilityRole="button" accessibilityState={{ selected: areaAt === i }} onPress={() => goArea(i)} style={[{ height: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: "center" }, areaAt === i ? { backgroundColor: fx.ink } : glass]}>
+              <T size={13} weight="bold" color={areaAt === i ? fx.cream : fx.inkDark} asis>{a.name.toLowerCase()}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color={fx.inkDark} /></Pressable>
       <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>
         <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#9A565C" : fx.inkDark} /></Pressable>

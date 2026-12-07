@@ -1,6 +1,7 @@
 // React Query hooks + realtime. Keys are short arrays so screens can invalidate each other.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { CAMPUS_AT, setCampus } from "@/lib/places";
 import * as api from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "./session";
@@ -92,6 +93,13 @@ export function useCloseness(): Map<string, number> {
   const [m, setM] = useState<Map<string, number>>(() => new Map());
   useEffect(() => { let live = true; api.closeness().then((x) => { if (live) setM(x); }).catch(() => {}); return () => { live = false; }; }, []);
   return m;
+}
+
+/** The school's place on the map (middle, zoom, areas). Reading it also points every "near campus" sum at this school. */
+export function useCampus() {
+  const school = useSchool();
+  const d = school.data as any;
+  return useMemo(() => { setCampus(d); return { lat: CAMPUS_AT.lat, lng: CAMPUS_AT.lng, span: CAMPUS_AT.span, areas: [...CAMPUS_AT.areas] }; }, [d?.lat, d?.lng, d?.map_span, JSON.stringify(d?.areas ?? [])]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 let chanSeq = 0;

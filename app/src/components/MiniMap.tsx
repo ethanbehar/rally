@@ -43,7 +43,7 @@ export function TaskPin({ price, big }: { price?: string; big?: boolean }) {
 }
 
 /** The map strip at the top of a task card. */
-const CAMPUS = { lat: 42.7302, lng: -73.6788 };
+import { CAMPUS_AT as CAMPUS } from "@/lib/places";
 
 export function MapWindow({ near, at, big, price, who, strip = 92 }: { strip?: number; place?: string; kind?: string; label?: string | null; to?: string | null; near?: { name: string; path: string | null }[]; at?: { lat: number; lng: number } | null; big?: boolean; price?: string; who?: { name: string; path: string | null } }) {
   // always the real night map, the same one the full map draws, centred on the task's spot (or on campus when the
