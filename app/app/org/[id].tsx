@@ -121,7 +121,7 @@ export default function OrgScreen() {
       </Card>
       {mine ? null : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} />}
       <Row gap={8}>
-        {mine ? <Button small kind="soft" icon="check" label="member" style={{ flex: 1 }} onPress={() => setLeaveAsk(true)} /> : <FollowButton kind="org" id={o.id} />}
+        {mine ? <Button small kind="soft" icon="check" label="member" style={{ flex: 1 }} onPress={() => (((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true))} /> : <FollowButton kind="org" id={o.id} />}
         <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
         <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {})} />
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? c.line : c.soft, alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.ink} /></Pressable> : null}

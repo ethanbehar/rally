@@ -474,18 +474,18 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
   const ghost = useRef(new Animated.Value(Dimensions.get("window").width)).current;
   const fn = useRef({ next, prev, off, tabs, follow, peek, inPlace }); fn.current = { next, prev, off, tabs, follow, peek, inPlace };
   const swiped = useRef(0);   // when a swipe last changed the page (so the page doesn't also play its tap-in slide)
-  const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0 });
+  const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0, dir: 0 });
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
   const handlers = {
-    onTouchStart: (e: GestureResponderEvent) => { const p = px(e); g.current = { x0: p, y0: pageY(e), ok: !fn.current.off && !inSideScroller(e) && Date.now() - swipeEndedAt > 450, on: false, dx: 0, pager: false, last: p, lastT: Date.now(), v: 0 }; },
+    onTouchStart: (e: GestureResponderEvent) => { const p = px(e); g.current = { x0: p, y0: pageY(e), ok: !fn.current.off && !inSideScroller(e) && Date.now() - swipeEndedAt > 450, on: false, dx: 0, pager: false, last: p, lastT: Date.now(), v: 0, dir: 0 }; },
     onTouchMove: (e: GestureResponderEvent) => {
       const c = g.current; if (!c.ok) return;
       const p = px(e), dx = p - c.x0, dy = pageY(e) - c.y0;
       if (!c.on) {
         if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; }
         if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-        c.on = true; setSwiping(true);
+        c.on = true; c.dir = dx < 0 ? -1 : 1; setSwiping(true);
         holdScroll(e);   // the page under the finger stops scrolling up and down while it slides sideways
         // toward another tab: the two pages travel together under the finger. anywhere else: this page just leans.
         c.pager = !!(dx < 0 ? fn.current.tabs?.next && fn.current.next : fn.current.tabs?.prev && fn.current.prev);
@@ -504,7 +504,9 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       }
       if (fn.current.peek && fn.current.next) { const W = Dimensions.get("window").width; ghost.setValue(dx < 0 ? Math.max(0, W + dx) : W); if (dx < 0) return; }
       // a page on top of the tabs (a chat) slides with your finger; it gives only a little toward a side with nowhere to go
-      if (fn.current.follow) x.setValue((dx < 0 ? fn.current.next : fn.current.prev) ? dx : give(dx, 40, 120));
+      // a swipe keeps the direction it started in: dragged back past where it began, the page stops at rest instead of
+      // sliding the other way and showing whatever is behind it
+      if (fn.current.follow) x.setValue((dx < 0 ? -1 : 1) !== c.dir ? 0 : (dx < 0 ? fn.current.next : fn.current.prev) ? dx : give(dx, 40, 120));
       // tab pages themselves stay put: sliding one over would show a strip of bare background beside it
     },
     onTouchEnd: () => {
@@ -520,6 +522,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
         }
         return;
       }
+      if (fn.current.follow && (c.dx < 0 ? -1 : 1) !== c.dir) { back(); return; }
       const go = c.dx < -64 || (c.v < -0.45 && c.dx < -24) ? fn.current.next : c.dx > 64 || (c.v > 0.45 && c.dx > 24) ? fn.current.prev : null;
       if (fn.current.peek && fn.current.next && c.dx < 0) {
         const W = Dimensions.get("window").width;
