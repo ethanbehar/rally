@@ -1807,3 +1807,10 @@ export function programLine(p: Program, withSchool: boolean): string {
   const what = p.majors.length ? p.majors.join(" + ") : lvl || "program";
   return [p.majors.length && lvl ? `${lvl} · ${what}` : what, withSchool ? p.school_name : null, p.grad_year ? `'${String(p.grad_year).slice(2)}` : null].filter(Boolean).join(" · ");
 }
+
+// ---------- "heard about something?" ----------
+export type Tip = { id: string; body: string; image_path: string | null; link: string | null; created_at: string; user_id: string | null; by: string | null; avatar_path: string | null };
+export const tipSend = async (body: string, image?: string | null, link?: string | null) => check(await supabase.rpc("tip_send", { body_: body, image_: image ?? null, link_: link ?? null })) as string;
+export const tipsList = async () => (check(await supabase.rpc("tips_list")) ?? []) as Tip[];
+export const tipClose = async (t: string, ev?: string | null) => check(await supabase.rpc("tip_close", { t, ev: ev ?? null }));
+export const spottedCount = async (u: string) => (((await supabase.rpc("spotted_count", { u })).data ?? 0) as number);

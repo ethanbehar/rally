@@ -1,3 +1,4 @@
+import { TipBox } from "@/components/TipBox";
 import { tap } from "@/lib/haptics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
@@ -524,7 +525,9 @@ export default function Home() {
         viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
         keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
         ListFooterComponent={
-          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130 }}>
+          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
+            {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
+            {!town && !feed.isLoading ? <TipBox /> : null}
             {!town && shown.length && !feed.isFetching ? (
               <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
                 <Logo height={40} />

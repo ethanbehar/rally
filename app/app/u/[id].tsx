@@ -38,6 +38,7 @@ export default function ProfileScreen() {
   const known = useKnown(id);
   const me = useMe();
   const school = useSchool();
+  const spotted = useQuery({ queryKey: ["spotted", id], queryFn: () => api.spottedCount(id as string), enabled: !!id, staleTime: 300_000 });
   const friends = useFriends();
   const links = useFriendLinks();
   const qc = useQueryClient();
@@ -110,6 +111,7 @@ export default function ProfileScreen() {
         {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
         {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : null}
         <ProgramLines userId={u.id} schoolName={school.data?.name} />
+        {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
         {pills.length || u.instagram ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
             {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}

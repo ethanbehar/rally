@@ -1,3 +1,4 @@
+import { SpottedBy } from "@/components/TipBox";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
@@ -259,6 +260,7 @@ export default function EventScreen() {
       </Row>
       )}
       {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
+      <SpottedBy event={e} />
       <EventSchedule event={e} />
       {rows.length ? (
         <Card style={{ borderRadius: rad.md }} onPress={() => setWhoOpen(true)}>
