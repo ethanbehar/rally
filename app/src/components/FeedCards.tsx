@@ -145,6 +145,13 @@ function Caption({ name, text, lines, onComments, lead, indent, named }: { /** s
     </View>
   );
 }
+/** The pictures of the friends named on a card's "saved" line, from the friends list already in memory. */
+function useSavedPaths(ids?: string[]) {
+  const friends = useFriends();
+  if (!ids?.length) return undefined;
+  const by = new Map(((friends.data ?? []) as any[]).map((f) => [f.id, f.avatar_path as string | null]));
+  return ids.map((id) => by.get(id) ?? null);
+}
 /** One line of the conversation under a card, and a way in to the rest. */
 function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
   const c = useColors();
@@ -183,6 +190,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const flyer = publicUrl("media", e.cover_path);
   const slides = [...(flyer ? [{ kind: "flyer" as const }] : []), ...dates.map((d, i) => ({ kind: "date" as const, d, i }))];
   const slideW = Math.max(0, w - 46);
+  const savedPaths = useSavedPaths(item.savedIds);
   const proof = proofLine(item.saved, item.total, "saved");
   const sign = async (d: api.EventDate) => {
     const on = !!mine.data?.[d.id];
@@ -249,7 +257,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 5 }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
@@ -301,6 +309,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
   const c = useColors();
   const e = item.event;
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
+  const savedPaths = useSavedPaths(item.savedIds);
   const proof = proofLine(item.saved, item.total, "saved");
   const [who, setWho] = useState(false);
   const uri = publicUrl("media", e.cover_path);
@@ -366,7 +375,7 @@ function OneEventCard({ item, onSave, onMenu, onShare }: { item: Extract<FeedIte
       </View>
       {proof || e.description || item.talk?.top ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8 }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View> : null}

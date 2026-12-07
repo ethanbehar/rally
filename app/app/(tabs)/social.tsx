@@ -52,7 +52,9 @@ export default function Social() {
   const [pulled, setPulled] = useState(false);   // the card has started coming down: the map's time labels come back
   const FULL = (winH || 800) - (Math.max(insets.top - 12, 6) + 122) + 40;
   const gone = (to: number) => Animated.timing(navGone, { toValue: to, duration: 320, useNativeDriver: false }).start();
-  const drop = useDrop(FULL, () => { setMapOpen(true); gone(1); }, () => { setMapOpen(false); gone(0); });
+  // the card comes down from its top stretch (the search line, the handle, the banner or "messages"); a pull that
+  // starts on the chats below is only the list reaching its top
+  const drop = useDrop(FULL, () => { setMapOpen(true); gone(1); }, () => { setMapOpen(false); gone(0); }, 190);
   useEffect(() => { const id = drop.y.addListener(({ value }) => setPulled((p) => (value > 16) === p ? p : value > 16)); return () => drop.y.removeListener(id); }, [drop.y]);
   useEffect(() => () => navGone.setValue(0), []);
   const dropRef = useRef(drop); dropRef.current = drop;

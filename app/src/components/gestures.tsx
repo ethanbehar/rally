@@ -281,7 +281,7 @@ export function DragNumber({ value, step, min, max, onChange, children }: { valu
  * A panel that drops out of the way when you pull it down (to see what is behind it) and comes back when you
  * push it up or tap it. Spread `touch` on the panel, move it by `y`, feed `onScroll` from the list inside.
  */
-export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
+export function useDrop(max: number, onDown?: () => void, onUp?: () => void, /** only a pull that starts this close to the card's top edge lowers it; lower down, a pull is just the list at its top */ grab?: number) {
   const y = useRef(new Animated.Value(0)).current;
   const at = useRef({ scroll: 0, start: null as number | null, d: 0, x0: 0, t: 0, v: 0 });
   const [down, setDown] = useState(false);
@@ -298,7 +298,7 @@ export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
   };
   const touch = {
     // whichever list the finger is on (the chats or the rail) has to be at its own top for the pull to be the card's
-    onTouchStart: (e: GestureResponderEvent) => { const top = web ? touch0.top : at.current.scroll; at.current.scroll = top; at.current.start = !isDown.current && top <= 0 ? pageY(e) : null; at.current.d = 0; at.current.x0 = (e.nativeEvent as any).touches?.[0]?.pageX ?? (e.nativeEvent as any).pageX ?? 0; if (at.current.start != null) downGuard = () => !isDown.current; },
+    onTouchStart: (e: GestureResponderEvent) => { const top = web ? touch0.top : at.current.scroll; at.current.scroll = top; const edge = grab && web ? ((e as any).currentTarget?.getBoundingClientRect?.().top as number | undefined) : undefined; const inGrab = edge == null || pageY(e) - edge <= grab!; at.current.start = !isDown.current && top <= 0 && inGrab ? pageY(e) : null; at.current.d = 0; at.current.x0 = (e.nativeEvent as any).touches?.[0]?.pageX ?? (e.nativeEvent as any).pageX ?? 0; if (at.current.start != null) downGuard = () => !isDown.current; },
     onTouchMove: (e: GestureResponderEvent) => {
       const s = at.current;
       if (s.start == null) return;
