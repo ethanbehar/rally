@@ -597,7 +597,8 @@ function EventForm({ frame, report, restore }: FormProps) {
         <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}><T size={13} weight="semi">highlights</T><T size={12} color={c.muted2}>tags on the post · up to 3</T></View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {[...new Set([...hl, ...HL_IDEAS])].slice(0, hlMore ? 20 : 6).map((h) => {
+            {/* the list keeps its order when you tap one (nothing jumps to the front); ones you wrote yourself go on the end */}
+            {[...HL_IDEAS.slice(0, hlMore ? 20 : 6), ...hl.filter((h) => !HL_IDEAS.slice(0, hlMore ? 20 : 6).includes(h))].map((h) => {
               const on = hl.includes(h);
               return (
                 <Pressable key={h} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => (on ? setHl(hl.filter((x) => x !== h)) : hl.length < 3 ? setHl([...hl, h]) : toast("three is plenty · take one off first"))}
@@ -608,13 +609,13 @@ function EventForm({ frame, report, restore }: FormProps) {
               );
             })}
             {/* your own: the same chip, you just type in it */}
-            {hl.length < 3 ? (
-              <View style={{ height: 30, paddingLeft: 7, paddingRight: 6, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge }}>
+            {(
+              <View style={{ opacity: hl.length < 3 ? 1 : 0.45, height: 30, paddingLeft: 7, paddingRight: 6, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge }}>
                 <Tick on={false} plus />
-                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your own highlight" value={hlDraft} onChangeText={(v) => setHlDraft(v.slice(0, 16).toLowerCase())} onSubmitEditing={addHl} onBlur={addHl} returnKeyType="done" placeholder="your own" placeholderTextColor={c.muted2}
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your own highlight" value={hlDraft} onChangeText={(v) => setHlDraft(v.slice(0, 16).toLowerCase())} onSubmitEditing={addHl} onBlur={addHl} returnKeyType="done" editable={hl.length < 3} placeholder="your own" placeholderTextColor={c.muted2}
                   style={[{ height: 28, width: Math.max(64, hlDraft.length * 8 + 14), padding: 0, fontSize: 12.5, fontFamily: fonts.bodyBold, color: c.ink }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]} />
               </View>
-            ) : null}
+            )}
             <Pressable accessibilityRole="button" onPress={() => setHlMore(!hlMore)} style={{ height: 30, paddingHorizontal: 8, justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>{hlMore ? "fewer" : "more"}</T></Pressable>
           </View>
         </View>

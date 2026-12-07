@@ -173,8 +173,8 @@ export default function EventScreen() {
         {e.signup_form ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.signup_form!)} style={{ textDecorationLine: "underline" }}>open the sign-up form</T> : null}
         {e.highlights?.length || e.perks?.raffle ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-            {(e.highlights ?? []).map((h, i) => <View key={h} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: [c.butter, c.blue, c.pink, c.tan][i % 4] }}><T size={13} weight="bold">{h}</T></View>)}
-            {e.perks?.raffle && e.perks.prizes?.length ? <View style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.lav }}><T size={13} weight="bold" asis>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</T></View> : null}
+            {(e.highlights ?? []).map((h, i) => { const col = [c.butter, c.blue, c.pink, c.tan][i % 4]; return <View key={h} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: col + "8C", borderWidth: 1, borderColor: col }}><T size={13} weight="bold">{h}</T></View>; })}
+            {e.perks?.raffle && e.perks.prizes?.length ? <View style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.lav + "8C", borderWidth: 1, borderColor: c.lav }}><T size={13} weight="bold" asis>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</T></View> : null}
           </View>
         ) : null}
         {/* your week: says whether you're free then when it knows your schedule; tap for the week itself */}

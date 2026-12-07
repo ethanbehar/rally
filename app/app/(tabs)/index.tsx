@@ -15,7 +15,7 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
-import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally } from "@/components/FeedCards";
+import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
 import { TodayStrip } from "@/components/TodayStrip";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
@@ -483,7 +483,7 @@ export default function Home() {
           {(town ? [] : hosting).map((h) => (
           <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
             <View style={{ borderRadius: rad.lg, borderWidth: 2, borderColor: c.card }}>
-              {h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42, borderRadius: rad.md }} contentFit="cover" /> : <View style={{ width: 42, height: 42, borderRadius: rad.md, backgroundColor: c.blue }} />}
+              {h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42, borderRadius: rad.md }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 42, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={17} color={fx.cream} /></LinearGradient>}
             </View>
             <View style={{ flex: 1 }}>
               <Row gap={4}><Icon name="pin" size={10} color={c.roseInk} stroke={2.6} /><T size={11} weight="black" color={c.roseInk} style={{ lineHeight: 13 }}>hosting</T></Row>
