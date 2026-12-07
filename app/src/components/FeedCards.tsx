@@ -402,10 +402,10 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
             <Icon name="heart" size={12} color={c.butterInk} /><T size={13} weight="black" color={c.butterInk} asis lines={1} style={{ flexShrink: 1 }}>{(task as any).reward_text}</T>
           </View>
         ) : (
-          <Row gap={5} style={{ alignItems: "baseline", height: 26 }}>
-            <T size={11.5} weight="bold" color={c.tanInk ?? c.muted2}>total</T>
-            <T size={25} weight="display" color={c.money} style={{ lineHeight: 26 }}>{taskPay(task as any)}</T>
-          </Row>
+          <View style={{ alignItems: "flex-end" }}>
+            <T size={28} weight="display" color={c.money} style={{ lineHeight: 28 }}>{taskPay(task as any)}</T>
+            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -1 }}>total</T>
+          </View>
         )}
       </Row>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4, marginTop: -3 }}>
@@ -441,6 +441,8 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
   const img = post.image_paths?.[0];
   const isNews = post.kind === "news";
   const isNewOrg = post.kind === "new_org";
+  // one small line under the name says what kind of post this is
+  const kindLine: string | null = isNewOrg ? "new org" : isNews ? (post.news_cat ? newsCatLabel(post.news_cat) : "news") : api.postTagLabel(post.tag);
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
   const [remind, setRemind] = useState(false);
   // a recap with a few photos is the prototype's "went to" card: the collage, one line, and "remind me" for the next one
@@ -493,22 +495,16 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
             <View style={{ width: 10, height: 8, marginTop: -6, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderBottomLeftRadius: 5, borderColor: c.grey2 }} />
             <T size={12} weight="bold" color={c.muted2} asis>in {post.interest}</T>
           </Pressable>
-        ) : post.tag && api.postTagLabel(post.tag) ? (
-          // what kind of post it is, in the same spot
+        ) : kindLine ? (
+          // what kind of post it is (a type, news, a new org), in the same spot under the name
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginLeft: 2 }}>
             <View style={{ width: 10, height: 8, marginTop: -6, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderBottomLeftRadius: 5, borderColor: c.grey2 }} />
-            <T size={12} weight="bold" color={c.muted2}>{api.postTagLabel(post.tag)}</T>
+            {isNews ? <Icon name="megaphone" size={10} color={c.roseInk} /> : null}
+            <T size={12} weight="bold" color={isNews || isNewOrg ? c.roseInk : c.muted2}>{kindLine}</T>
           </View>
         ) : undefined} />
-      {/* news says what kind, as a small tag like the interest one (no banner of its own) */}
-      {isNews ? (
-        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.pinkTint, marginTop: -4 }}>
-          <Icon name="megaphone" size={11} color={c.roseInk} /><T size={12} weight="bold" color={c.roseInk}>{post.news_cat ? newsCatLabel(post.news_cat) : "news"}</T>
-        </View>
-      ) : null}
       {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
-      {isNewOrg ? <T size={13} color={c.muted2}>new org</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? (isNewOrg ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : <Caption name={name} text={post.body} lines={3} onComments={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />) : null}
       {isNewOrg ? null : <TalkLine talk={talk} onOpen={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />}

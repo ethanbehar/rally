@@ -734,8 +734,8 @@ export function Faces({ names, paths, size = 22 }: { names: string[]; paths?: (s
 export function VerifiedBadge({ size = 15 }: { size?: number }) {
   const c = useColors();
   return (
-    <View accessibilityLabel="Verified student" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.blue, borderWidth: 1, borderColor: "rgba(70,113,123,0.25)", alignItems: "center", justifyContent: "center" }}>
-      <Svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke={c.blueInk} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+    <View accessibilityLabel="Verified student" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke={c.bg} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" /></Svg>
     </View>
   );
 }

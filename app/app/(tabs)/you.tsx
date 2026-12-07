@@ -206,12 +206,12 @@ export default function You() {
           <Icon name="chevron" size={13} color={c.muted} />
         </Pressable>
 
-        <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
-        {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         {/* from the calendar down the page is solid, so scrolling slides it up over the banner that's holding still
             (a soft lip at its top edge so there's no line where it starts) */}
         <View style={{ gap: 11, backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16 }}>
           <LinearGradient pointerEvents="none" colors={[fade(c.bg, 0), c.bg]} style={{ position: "absolute", left: 0, right: 0, top: -36, height: 36 }} />
+        <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
+        {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
           <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>

@@ -2,7 +2,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
@@ -77,36 +77,30 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
   // both weeks share one height (the taller one's), so the rows line up and don't jump as you page
   const [hs, setHs] = useState<Record<string, number>>({});
   const rowH = Math.max(150, hs[`${offset}`] ?? 0, hs[`${offset + 1}`] ?? 0);
-  const lead = useRef<number | null>(null);
-  const follow = (k: number, x: number) => {
-    if (lead.current !== null && lead.current !== k) return;
-    for (const other of [offset, offset + 1]) {
-      if (other === k) continue;
-      const r = rows.current[other]; if (!r) continue;
-      const node = Platform.OS === "web" ? (r.getScrollableNode?.() as HTMLElement | undefined) : undefined;
-      if (node) { if (Math.abs(node.scrollLeft - x) > 0.5) node.scrollLeft = x; } else r.scrollTo?.({ x, animated: false });
-    }
-  };
+  // both weeks sit inside ONE sideways scroller, so they are one piece and can't drift apart as you drag
+  const scroller = useRef<any>(null);
+  const snap = useMemo(() => (Platform.OS === "web" ? snapAfter(colW + 6, () => scroller.current) : null), [colW]);
+  const [ys, setYs] = useState<Record<number, number>>({});
+  const todayIdx0 = Math.round((today.getTime() - weekStart.getTime()) / DAY);
+  const first0 = Math.max(0, Math.min(4, todayIdx0));
+  const label = (k: number) => (k === 0 ? "this week" : k === 1 ? "next week" : "week of " + new Date(weekStart.getTime() + k * 7 * DAY).toLocaleDateString("en", { month: "short", day: "numeric" }));
   return (
-    <View style={{ gap: 10, marginHorizontal: -16 }}>
+    <View style={{ marginHorizontal: -16 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentOffset={{ x: first0 * (colW + 6), y: 0 }}
+        ref={(r) => { scroller.current = r; if (r && first0 && !(r as any).__placed) { (r as any).__placed = true; setTimeout(() => r.scrollTo({ x: first0 * (colW + 6), animated: false }), 0); } }}
+        {...(snap ? snap : { snapToInterval: colW + 6, snapToAlignment: "start" as const, scrollEventThrottle: 16 })}
+        // no css scroll-snap here: on iphones a snapping row stops the page's own up-and-down fling dead
+        // whenever a swipe crosses it. it settles onto a day once it stops moving instead
+        style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
+        contentContainerStyle={{ paddingLeft: 12, paddingRight: 16 }}>
+      <View style={{ gap: 10 }}>
       {[0, 1].map((wk) => {
         const k = offset + wk;
         const mon = new Date(weekStart.getTime() + k * 7 * DAY);
         // both weeks open on the same days of the week (today's, in this week), so monday sits over monday
-        const todayIdx = Math.round((today.getTime() - weekStart.getTime()) / DAY);
-        const first = Math.max(0, Math.min(4, todayIdx));
         return (
-          <View key={k} style={{ gap: 4 }}>
-            <Row gap={8} style={{ paddingHorizontal: 16 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="black" color={c.muted2}>{k === 0 ? "this week" : k === 1 ? "next week" : "week of " + mon.toLocaleDateString("en", { month: "short", day: "numeric" })}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></Row>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={colW + 6} snapToAlignment="start" decelerationRate="fast" contentOffset={{ x: first * (colW + 6), y: 0 }}
-              ref={(r) => { rows.current[k] = r as any; if (r && first && !(r as any).__placed) { (r as any).__placed = true; setTimeout(() => r.scrollTo({ x: first * (colW + 6), animated: false }), 0); } }}
-              {...(Platform.OS === "web" ? (() => { const sn = snapAfter(colW + 6, () => rows.current[k]); return { ...sn, onScroll: (e: any) => { sn.onScroll(e); follow(k, e.nativeEvent.contentOffset.x); } }; })() : { onScroll: (e: any) => follow(k, e.nativeEvent.contentOffset.x), scrollEventThrottle: 16 })}
-              // whichever row your finger is on leads; the other week slides along with it, so both weekends show together
-              onTouchStart={() => { lead.current = k; }} {...({ onPointerDown: () => { lead.current = k; } } as object)}
-              // no css scroll-snap here: on iphones a snapping row stops the page's own up-and-down fling dead
-              // whenever a swipe crosses it. it settles onto a day once it stops moving instead
-              style={Platform.OS === "web" ? ({ overscrollBehaviorX: "contain" } as object) : undefined}
-              contentContainerStyle={{ gap: 6, paddingLeft: 12, paddingRight: 16, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
+          <View key={k} onLayout={(e) => { const y0 = Math.round(e.nativeEvent.layout.y); if (ys[wk] !== y0) setYs((v) => ({ ...v, [wk]: y0 })); }} style={{ paddingTop: 20 }}>
+            <View style={{ flexDirection: "row", gap: 6, paddingTop: 2, paddingBottom: 6, alignItems: "stretch" }}>
               {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                 const d = sod(new Date(mon.getTime() + i * DAY + 36e5 * 3));
                 const key = d.toDateString();
@@ -149,10 +143,18 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
           </View>
         );
       })}
+      </View>
+      </ScrollView>
+      {/* "this week" and "next week" hold still over the rows while the days slide under them */}
+      {[0, 1].map((wk) => (ys[wk] === undefined ? null : (
+        <View key={wk} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: ys[wk], height: 16, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={11.5} weight="black" color={c.muted2}>{label(offset + wk)}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} />
+        </View>
+      )))}
     </View>
   );
 }
