@@ -1,3 +1,4 @@
+import { SuggestRow } from "@/components/SuggestSheet";
 import { searchInterests } from "@/lib/interests";
 import { Image } from "expo-image";
 import { shortName, swapSoon } from "@/lib/format";
@@ -42,8 +43,11 @@ export default function Campus() {
   const c = useColors();
   const town = useScope() === "town";
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ seg?: Seg }>();
+  const params = useLocalSearchParams<{ seg?: Seg; t?: string }>();
   const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
+  // a link here from another tab ("find an org") opens its section even though this page is already up; `t` makes
+  // the same link work a second time
+  useEffect(() => { if (params.seg) setSeg(params.seg); }, [params.seg, params.t]);
   const [q, setQ] = useState("");
   const [finding, setFinding] = useState(false);
   const [freshAt, setFreshAt] = useState<number | null>(null);
@@ -481,6 +485,7 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
+          <SuggestRow label="something missing, broken, or an idea for rally? tell us" start="idea" />
           </View>
         </ScrollView>
         </Animated.View>

@@ -254,7 +254,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
           </Pressable>
         );
       })}
-      <Pressable onPress={() => go("/campus?seg=events")} style={{ height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold">everything on campus ›</T></Pressable>
+      <Pressable onPress={() => go(`/campus?seg=events&t=${Date.now()}`)} style={{ height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold">everything on campus ›</T></Pressable>
       </View>
     </Sheet>
   );

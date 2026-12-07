@@ -1,6 +1,7 @@
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { SuggestSheet } from "@/components/SuggestSheet";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -68,6 +69,7 @@ export default function Settings() {
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const [open, setOpen] = useState<"" | "notif" | "privacy" | "look" | "where" | "hidden" | "delete" | "data">("");
   const [bring, setBring] = useState(false);
+  const [suggest, setSuggest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState("");
   // tap the goose at the bottom: it flies across the screen, then tells you about itself
@@ -141,6 +143,7 @@ export default function Settings() {
 
       <Group label="rally" rows={[
         { icon: "send", title: "invite friends", sub: "at your school, or bring rally to theirs", onPress: () => setBring(true) },
+        { icon: "flag", title: "report a bug or suggest something", sub: "goes straight to the people building rally", onPress: () => setSuggest(true) },
         { icon: "chat", title: "help & support", onPress: () => outside("/support"), out: true },
         { icon: "list", title: "privacy policy", onPress: () => outside("/privacy"), out: true },
         { icon: "list", title: "terms", onPress: () => outside("/terms"), out: true },
@@ -263,6 +266,7 @@ export default function Settings() {
         )}
         <Button kind="soft" label="keep my account" onPress={close} />
       </Sheet>
+      <SuggestSheet open={suggest} onClose={() => setSuggest(false)} start="bug" />
     </Screen>
   );
 }

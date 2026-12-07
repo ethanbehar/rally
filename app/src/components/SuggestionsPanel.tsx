@@ -9,7 +9,7 @@ import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Button, Card, Empty, Field, Loading, Row, T, useToast } from "./ui";
 
-const LABEL: Record<string, string> = { place: "a place", deal: "a deal", deal_ended: "deal didn't work", idea: "an idea", other: "other" };
+const LABEL: Record<string, string> = { place: "a place", deal: "a deal", deal_ended: "deal didn't work", idea: "for campus", app: "feature idea", bug: "bug", other: "other" };
 
 export function SuggestionsPanel() {
   const c = useColors();

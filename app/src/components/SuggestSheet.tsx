@@ -7,8 +7,9 @@ import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Button, Chip, Field, Sheet, T, useToast } from "./ui";
 
-type Kind = "place" | "deal" | "idea";
-const KINDS: [Kind, string, string][] = [["place", "a place", "which place is missing, and where is it?"], ["deal", "a deal", "which place gives students a discount, and what is it?"], ["idea", "an idea", "what should rally have at your school?"]];
+type Kind = "place" | "deal" | "idea" | "app" | "bug";
+// what's missing on campus, what rally itself should do, and what's broken: one box for all of it
+const KINDS: [Kind, string, string][] = [["place", "a place", "which place is missing, and where is it?"], ["deal", "a deal", "which place gives students a discount, and what is it?"], ["idea", "for campus", "what should rally have at your school?"], ["app", "a feature", "what should rally do that it doesn't?"], ["bug", "something broke", "what happened, and what were you doing when it did?"]];
 
 export function SuggestSheet({ open, onClose, start = "place", prefill }: { open: boolean; onClose: () => void; start?: Kind; prefill?: string }) {
   const c = useColors();

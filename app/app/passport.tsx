@@ -70,7 +70,7 @@ function Passport() {
       ) : (
         <View style={{ gap: 12 }}>
           <Empty title="no stamps yet" sub={mine ? "cross something off your list and it's stamped here" : "they haven't been anywhere yet"} />
-          {mine ? <Button label="browse things to do" onPress={() => router.push("/campus?seg=activities")} /> : null}
+          {mine ? <Button label="browse things to do" onPress={() => router.push(`/campus?seg=activities&t=${Date.now()}`)} /> : null}
         </View>
       )}
       {mine && tab !== "board" ? <T size={13} weight="bold" color={c.muted2} center onPress={() => router.push("/list")}>your list ›</T> : null}

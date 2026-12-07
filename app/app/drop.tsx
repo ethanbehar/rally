@@ -129,7 +129,7 @@ export default function Drop() {
           {d.kind === "vote" ? null : <T size={13} weight="bold" color={c.muted2} asis>{friendsToday.length ? `${d.kind === "photo" ? answeredLine(friendsToday).replace("answered", "sent one") : answeredLine(friendsToday)}${(d.kind === "photo" ? st?.entered : d.mine) ? "" : d.kind === "photo" ? " · send yours to see theirs" : " · answer to read theirs"}` : "your friends today"}</T>}
           {d.kind === "photo" ? <DropNotesRow friends={friendsToday} photo hidden={!st?.entered} mine={st?.mine && me.data ? { user_id: me.data.id, body: st.mine, user: { id: me.data.id, full_name: me.data.full_name, avatar_path: me.data.avatar_path ?? null } } : null} empty="no friends have sent one yet" />
             : d.kind === "vote" ? null
-            : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : undefined} />}
+            : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : d.waiting ? `${d.waiting} ${d.waiting === 1 ? "friend has" : "friends have"} answered. answer to see what they said` : undefined} />}
           {d.kind === "text" || d.kind === "pick" || d.kind === "scale" ? d.mine && friendsToday.length ? (
             <View style={{ gap: 14, marginTop: 6 }}>
               {friendsToday.map((f, i) => (

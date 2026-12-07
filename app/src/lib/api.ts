@@ -1107,11 +1107,15 @@ export async function dailyDrop() {
   const photo = kind === "photo" || kind === "vote" || !!theme ? await Promise.all([potwStatus(), supabase.rpc("potw_friend_entries")]) : null;
   const potw = photo ? { status: photo[0], friends: ((photo[1].data ?? []) as { user_id: string; full_name: string; avatar_path: string | null; image_path: string }[]).filter((f) => f.user_id !== me_)
     .map((f) => ({ user_id: f.user_id, body: f.image_path, user: { id: f.user_id, full_name: f.full_name, avatar_path: f.avatar_path } })) } : null;
-  if (kind === "photo" || kind === "vote") return { prompt, kind, options, tally, theme, potw, mine: potw?.status?.mine ?? null, friends: potw?.friends ?? [] };
+  if (kind === "photo" || kind === "vote") return { prompt, kind, options, tally, theme, potw, mine: potw?.status?.mine ?? null, waiting: 0, friends: potw?.friends ?? [] };
   const r = await supabase.from("drop_answers").select(`id, user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
   if (r.error) return null;
   const rows = r.data as any[] as { id?: string; user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
-  return { prompt, kind, options, tally, theme, potw, mine: rows.find((x) => x.user_id === me_)?.body ?? null, friends: rows.filter((x) => x.user_id !== me_) };
+  const mine = rows.find((x) => x.user_id === me_)?.body ?? null;
+  // before you answer, friends' answers are hidden from you. how many are waiting is not
+  let waiting = 0;
+  if (!mine) { try { waiting = Number((await supabase.rpc("drop_friend_count", { d: day })).data) || 0; } catch { /* older server */ } }
+  return { prompt, kind, options, tally, theme, potw, mine, waiting, friends: rows.filter((x) => x.user_id !== me_) };
 }
 export type DropQueueDay = { day: string; body: string | null; kind: "text" | "scale" | "pick" | "photo" | "vote"; options: string[] | null; custom: boolean; locked: boolean; answers: number };
 export const dropQueue = async () => (check(await supabase.rpc("drop_queue")) ?? []) as DropQueueDay[];

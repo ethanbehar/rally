@@ -690,7 +690,7 @@ export default function Social() {
         <View>
           {([
             ["new group chat", "people", () => setPicker(true)],
-            ["find an org", "search", () => router.push("/campus?seg=orgs")],
+            ["find an org", "search", () => router.push(`/campus?seg=orgs&t=${Date.now()}`)],
             ["your spaces", "home", () => setSpacesOpen(true)],
             ["start an org", "plus", () => router.push("/org/new")],
           ] as [string, any, () => void][]).map(([label, icon, run], i) => (
