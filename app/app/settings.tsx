@@ -116,13 +116,13 @@ export default function Settings() {
       {role.data ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: rad.lg, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
           <Icon name="shield" size={20} color={c.bg} />
-          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "moderator"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, orgs, photo of the week and numbers for your school"}</T></View>
+          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "campus mod"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, orgs, photo of the week and numbers for your school"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />
         </Pressable>
       ) : null}
       {role.data === "admin" && !needsCode ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
-          <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the moderator view</T>
+          <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the campus mod view</T>
         </Pressable>
       ) : null}
       {role.data === "admin" ? <Group rows={[{ icon: "star", title: "your year on rally", sub: "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}
@@ -257,7 +257,7 @@ export default function Settings() {
       </Sheet>
 
       <Sheet open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">
-        {role.data ? <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a moderator"}. another admin has to take that off your account before it can be deleted.</T></View> : (
+        {role.data ? <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a campus mod"}. another admin has to take that off your account before it can be deleted.</T></View> : (
           <>
             <T size={13.5} color={c.muted2}>money still in your balance is lost, so cash out first. want a copy of your things? download your data before you go.</T>
             <Field label={`type "${DELETE_WORDS}" to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} placeholder={DELETE_WORDS} />

@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -53,6 +54,7 @@ export default function NewOrg() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
     if (!r.canceled) setLogo(r.assets[0].uri);
   };
+  const qc = useQueryClient();
   const create = async () => {
     if (!me.data?.verified) { router.push("/verify?why=org"); return; }
     if (official && !logo) { toast("official orgs need a logo · add one at the top"); return; }
@@ -61,6 +63,7 @@ export default function NewOrg() {
       const path = logo ? await uploadImage("avatars", logo, "orgs") : null;
       const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title, claim: claim?.id ?? null });
       toast(claim ? `${claim.name} is yours now · it's in review, but members can join` : "your org is up · it's in review, but members can join");
+      qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgs"] });
       router.replace(`/org/setup/${id}` as never);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

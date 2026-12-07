@@ -232,7 +232,14 @@ export default function Social() {
 
   const spaceOrg = (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === space);
   // you left the org you were looking at (here or from its page): back to messages, not a pane for a club you're not in
-  useEffect(() => { if (space && !isSpaceKey(space) && orgs.data && !orgs.isFetching && !spaceOrg) setSpace(null); }, [space, orgs.data, orgs.isFetching, spaceOrg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // an org that's missing from the list may simply be newer than the list (you just made or joined it): look once
+  // more before deciding you're not in it
+  const lookedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!space || isSpaceKey(space) || !orgs.data || orgs.isFetching || spaceOrg) return;
+    if (lookedFor.current !== space) { lookedFor.current = space; orgs.refetch(); return; }
+    setSpace(null);
+  }, [space, orgs.data, orgs.isFetching, spaceOrg]);   // eslint-disable-line react-hooks/exhaustive-deps
   // an org's channels under their categories, like Discord: channels with no category first (under "channels"),
   // then each category's header and, unless you've folded it away, its channels
   type CatRow = { cat: string; n: number; unread: boolean };

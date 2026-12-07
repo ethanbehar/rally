@@ -617,7 +617,7 @@ export default function Home() {
           { label: "don't ask about this one", icon: "close", onPress: () => { setRateMenu(false); rate(0); } },
         ]} />
       </Sheet>
-      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menuMore ? "more" : menu?.title}>
+      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menuMore ? "more" : menu?.title} onMore={menuMore ? undefined : () => setMenuMore(true)}>
         {menu?.event ? (
           <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
             {(menu.event as any).cover_path ? <Image source={{ uri: publicUrl("media", (menu.event as any).cover_path)! }} style={{ width: 84, height: 84, borderRadius: rad.md }} contentFit="cover" /> : <View style={{ width: 84, height: 84, borderRadius: rad.md, backgroundColor: c.pink }} />}
@@ -640,7 +640,6 @@ export default function Home() {
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
           { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
-          { label: menu.owner?.userId ? "mute, report or block" : menu.owner ? "mute or report" : "report", icon: "more", onPress: () => setMenuMore(true) },
         ]} /> : null}
       </Sheet>
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />

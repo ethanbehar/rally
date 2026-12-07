@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useDeals, useIsAdmin, useMe } from "@/hooks/data";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
-import { SuggestRow } from "@/components/SuggestSheet";
+import { SuggestRow, SuggestSheet } from "@/components/SuggestSheet";
 import { QR } from "@/components/QR";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -49,12 +49,18 @@ export default function Deals() {
   const used = async (d: api.Deal) => { try { await api.useDeal(d.id); refresh(); toast("nice · counted"); } catch (e) { toast(friendlyError(e)); } };
   const share = (d?: api.Deal) => Share.share({ message: d ? `${d.title} at ${d.business} · student deal on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/deals` : `student deals near campus · https://${process.env.EXPO_PUBLIC_DOMAIN}/deals` }).catch(() => {});
   const remove = (d: api.Deal) => Alert.alert("remove this deal?", d.business, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteDeal(d.id); setSel(null); refresh(); } catch (e) { toast(friendlyError(e)); } } }]);
+  const [suggest, setSuggest] = useState(false);
   const usedLine = (d: api.Deal) => (d.uses ? `used by ${d.uses} this month` : "new this month");
 
   return (
     <Screen title="deals" right={
       <Row gap={6} style={{ paddingRight: 4 }}>
-        <Pressable accessibilityLabel={admin.data ? "Add a deal" : "Suggest a deal"} onPress={() => (admin.data ? setOpen(true) : router.push("/support"))} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="plus" size={12} color={c.ink} /><T size={13} weight="bold">add one</T></Pressable>
+        {/* students suggest a deal and rally's team checks it before it goes up. the team adds one directly, and the
+            button says so */}
+        <Pressable accessibilityLabel={admin.data ? "Add a deal" : "Suggest a deal"} onPress={() => (admin.data ? setOpen(true) : setSuggest(true))} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Icon name="plus" size={12} color={c.ink} /><T size={13} weight="bold">{admin.data ? "add one" : "suggest one"}</T>
+          {admin.data ? <View style={{ height: 17, paddingHorizontal: 5, borderRadius: 4, backgroundColor: c.ink, justifyContent: "center" }}><T size={9.5} weight="black" color={c.bg}>team</T></View> : null}
+        </Pressable>
         <Pressable accessibilityLabel="Share deals" onPress={() => share()} style={{ width: 32, height: 32, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={14} color={c.ink} /></Pressable>
       </Row>}>
       {q.isLoading ? <Loading /> : !all.length ? <Empty title="no deals yet" sub="student discounts from local spots will show up here" /> : (
@@ -153,6 +159,7 @@ export default function Deals() {
         <Field label="where" value={f.where} onChangeText={(v) => setF({ ...f, where: v })} placeholder="optional" maxLength={60} />
         <Button label="add deal" loading={busy} disabled={f.business.trim().length < 2 || f.title.trim().length < 2} onPress={add} />
       </Sheet>
+      <SuggestSheet open={suggest} onClose={() => setSuggest(false)} start="deal" />
     </Screen>
   );
 }
