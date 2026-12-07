@@ -1765,7 +1765,7 @@ export async function postToCampus(tag: PostTag, title: string, body: string, im
 export const taggedPosts = async (tag: PostTag) => (check(await supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card})`).eq("tag", tag).is("deleted_at", null).order("created_at", { ascending: false }).limit(40)) ?? []) as any[];
 export type PageCounts = { study: number; opportunities: number; services: number; sublets: number; items: number; deals: number; greek: number; alumni: number };
 export const pageCounts = async () => ((await supabase.rpc("page_counts")).data ?? null) as PageCounts | null;
-export const suggestCampus = async (kind: "place" | "deal" | "deal_ended" | "idea" | "other", body: string, ref?: string | null) => check(await supabase.rpc("suggest_campus", { kind_: kind, body_: body, ref_: ref ?? null }));
+export const suggestCampus = async (kind: "place" | "deal" | "deal_ended" | "idea" | "app" | "bug" | "other", body: string, ref?: string | null) => check(await supabase.rpc("suggest_campus", { kind_: kind, body_: body, ref_: ref ?? null }));
 export type CampusSuggestion = { id: string; kind: string; body: string; ref: string | null; by: string | null; created_at: string };
 export const campusSuggestions = async () => (check(await supabase.rpc("campus_suggestions_list")) ?? []) as CampusSuggestion[];
 export const closeCampusSuggestion = async (s: string, done: boolean) => check(await supabase.rpc("campus_suggestion_close", { s, done }));
@@ -1831,3 +1831,17 @@ export const removeMessage = async (m: string) => check(await supabase.rpc("remo
 export type SpaceModRow = { user_id: string; full_name: string; avatar_path: string | null; messages?: number };
 export const spaceMods = async (t: string) => (((await supabase.rpc("space_mods_list", { t })).data ?? { mods: [], candidates: [] }) as { mods: SpaceModRow[]; candidates: SpaceModRow[] });
 export const spaceModSet = async (t: string, u: string, on: boolean) => check(await supabase.rpc("space_mod_set", { t, u, on_: on }));
+
+/** Which of my friends are in which orgs: org id → those friends, closest first. */
+export async function friendsInOrgs(): Promise<Record<string, { id: string; full_name: string; avatar_path: string | null }[]>> {
+  const [fr, score] = await Promise.all([friends(), closeness()]);
+  if (!fr.length) return {};
+  const by = new Map(fr.map((f) => [f.id, f]));
+  const r = await supabase.from("org_members").select("org_id, user_id").in("user_id", fr.slice(0, 200).map((f) => f.id)).eq("status", "active");
+  const out: Record<string, { id: string; full_name: string; avatar_path: string | null }[]> = {};
+  for (const m of (r.data ?? []) as { org_id: string; user_id: string }[]) { const f = by.get(m.user_id); if (f) (out[m.org_id] ??= []).push({ id: f.id, full_name: f.full_name, avatar_path: (f as any).avatar_path ?? null }); }
+  for (const k of Object.keys(out)) out[k] = byCloseness(out[k], (x) => x.id, score);
+  return out;
+}
+
+export const adminSchoolFocus = async (s: string, focus: "clubs" | "events" | null) => check(await supabase.rpc("admin_school_focus", { s, focus_: focus ?? "" }));

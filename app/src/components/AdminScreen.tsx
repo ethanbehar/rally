@@ -42,6 +42,8 @@ export default function Admin() {
   const tips = useQuery({ queryKey: ["tips"], queryFn: api.tipsList });
   const schoolQ = useSchool();
   const [mapOpen, setMapOpen] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const qcFocus = useQueryClient();
   // an admin can look at exactly what a campus moderator sees (?as=mod): same pages, same limits on screen
   const previewMod = role.data === "admin" && asIn === "mod";
   const isMod = role.data === "mod" || previewMod;   // the mod tools for one school; everything else here is for admins
@@ -176,6 +178,7 @@ export default function Admin() {
           const rows: [boolean, string, string, (() => void) | null][] = [
             [d.located, "on the map", d.located ? (d.city ?? "found") : "no location yet · reopen it or ask rally's builder", null],
             [d.banner, "banner photo", d.banner ? "set" : "add one below", null],
+            [!!(schoolQ.data as any)?.focus, "what it leans toward", (schoolQ.data as any)?.focus ? `${(schoolQ.data as any).focus} first · tap to change` : "clubs or events: which side of home opens first · tap to set", admin.data ? () => setFocusOpen(true) : null],
             [(schoolQ.data as any)?.map_span != null, "map view", (schoolQ.data as any)?.map_span != null ? `${(((schoolQ.data as any)?.areas ?? []) as unknown[]).length ? `${((schoolQ.data as any).areas as unknown[]).length + 1} areas` : "one campus"} · tap to change` : "how far in it opens, and any other campuses · tap to set", admin.data ? () => setMapOpen(true) : null],
             [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
             [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : "pick a student from the team page", () => setTab("team")],
@@ -414,6 +417,13 @@ export default function Admin() {
         }} />
       </Sheet>
       <SchoolMapSheet open={mapOpen} onClose={() => { setMapOpen(false); setup.refetch(); }} />
+      <Sheet open={focusOpen} onClose={() => setFocusOpen(false)} title="what does this school lean toward?" sub="it only changes what opens first on home. nothing is hidden either way">
+        {([["clubs", "clubs", "home opens on \"my orgs\" for anyone in two or more"], ["events", "events", "home opens on \"for you\", with what's on tonight"], [null, "neither", "the usual: for you first"]] as const).map(([k, title, sub]) => (
+          <Pressable key={title} onPress={async () => { try { await api.adminSchoolFocus((schoolQ.data as any).id, k); await qcFocus.invalidateQueries({ queryKey: ["school"] }); setFocusOpen(false); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ minHeight: 54, paddingHorizontal: 12, justifyContent: "center", borderRadius: rad.md, borderWidth: 1.5, borderColor: ((schoolQ.data as any)?.focus ?? null) === k ? c.ink : c.edge, backgroundColor: pressed ? c.press : c.card })}>
+            <T size={15} weight="bold">{title}</T><T size={12.5} color={c.muted2}>{sub}</T>
+          </Pressable>
+        ))}
+      </Sheet>
     </Screen>
   );
 }

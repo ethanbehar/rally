@@ -114,7 +114,10 @@ export default function Home() {
   const depth = useRef(0);
   const [fresh, setFresh] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
-  const [sort, setSort] = useState<"you" | "clubs" | "tasks">("you");   // everything picked for you, or only what your own clubs are putting on
+  const [sort, setSortRaw] = useState<"you" | "clubs" | "tasks">("you");
+  const picked = useRef(false);
+  const setSort = (v: "you" | "clubs" | "tasks") => { picked.current = true; setSortRaw(v); };
+  useEffect(() => { if (!picked.current && (school.data as any)?.focus === "clubs" && ((myOrgs.data ?? []) as unknown[]).length >= 2) setSortRaw("clubs"); }, [school.data, myOrgs.data]);   // everything picked for you, or only what your own clubs are putting on
   const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")] && !(i.type === "update" && hidden["event" + (i as any).update.event_id]));
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>

@@ -1,3 +1,4 @@
+import { OrgListCard } from "@/components/OrgListCard";
 import { SuggestRow } from "@/components/SuggestSheet";
 import { searchInterests } from "@/lib/interests";
 import { Image } from "expo-image";
@@ -18,7 +19,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon, type IconName } from "@/components/Icon";
 import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn, useToast, stretchUp, BannerBack } from "@/components/ui";
-import { useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions } from "@/hooks/data";
+import { useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions, useMyOrgs, useMe } from "@/hooks/data";
 import { when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
@@ -56,6 +57,9 @@ export default function Campus() {
   const [hotStart, setHotStart] = useState(0);
   const hotRef = useRef<ScrollView>(null);
   const [orgCat, setOrgCat] = useState("all");
+  const friendsIn = useQuery({ queryKey: ["friendsInOrgs"], queryFn: api.friendsInOrgs, staleTime: 300_000 });
+  const mineOrgs = useMyOrgs();
+  const meQ = useMe();
   const [evDay, setEvDay] = useState<number | null>(null);   // events: a day of the coming week (0 = today), or everything
   const feed = useFeed();
   const orgs = useOrgs();
@@ -112,10 +116,18 @@ export default function Campus() {
     const items = feed.data ?? [];
     if (seg === "events") return items.filter((i) => i.type === "event").map((i: any) => i.event).filter((e: any) => match(e.title) || match(e.location_name) || match(e.org?.name)).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at));
     if (seg === "tasks") return items.filter((i) => i.type === "task").map((i: any) => i.task).filter((t: any) => match(t.title));
-    if (seg === "orgs") return (orgs.data ?? []).filter((o) => match(o.name) || match(o.category) || match(o.tagline));
+    if (seg === "orgs") {
+      // the order is for you: orgs your friends are in first, then ones that fit what you said you're into, then the
+      // biggest. searching puts it back in a-z
+      const fin = friendsIn.data ?? {}, likes = ((meQ.data as any)?.interests ?? []) as string[];
+      const fits = (o: any) => likes.some((k) => `${o.category ?? ""} ${o.name} ${o.tagline ?? ""}`.toLowerCase().includes(String(k).toLowerCase()));
+      const score = (o: any) => (fin[o.id]?.length ?? 0) * 100 + (fits(o) ? 40 : 0) + Math.min(30, Number(o.members?.[0]?.count ?? 0));
+      const rows = (orgs.data ?? []).filter((o) => match(o.name) || match(o.category) || match(o.tagline));
+      return q.trim() ? rows : [...rows].sort((a: any, b: any) => score(b) - score(a) || a.name.localeCompare(b.name));
+    }
     if (seg === "activities") return [];
     return (people.data ?? []).filter((p: any) => match(p.full_name) || match(p.major));
-  }, [segIn, q, feed.data, orgs.data, people.data]);
+  }, [segIn, q, feed.data, orgs.data, people.data, friendsIn.data, meQ.data]);
   const seg = segIn; // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = feed.data ?? [];
@@ -143,13 +155,13 @@ export default function Campus() {
   // student groups (anyone can join, no officers needed) get their own chip so they're easy to find
   const hasGroups = (orgs.data ?? []).some((o: any) => o.student_group && o.listed !== false);
   const orgCats = [...new Set((orgs.data ?? []).map((o) => o.category).filter(Boolean))].slice(0, 12) as string[];
-  type Hot = { id: string; title: string; sub?: string; tag?: string; photo: string | null; go: string; wash: number; n?: number };
+  type Hot = { id: string; title: string; sub?: string; tag?: string; photo: string | null; go: string; wash: number; n?: number; logo?: { name: string; path?: string | null; bg?: string | null; id: string } };
   // the same "trending" list drives the swipeable tile on the hub and the carousel at the top of the expanded page
   const hotFor = (key: Exclude<Seg, "home">): Hot[] =>
     key === "events" ? items.filter((i: any) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 3600e3).sort((x: any, y: any) => (y.total ?? 0) - (x.total ?? 0) || x.event.starts_at.localeCompare(y.event.starts_at)).slice(0, 6)
       .map((i: any, k) => ({ id: i.event.id, title: i.event.title, sub: [i.event.location_name, when(i.event.starts_at)].filter(Boolean).join(" · "), tag: i.total ? `${i.total} going` : i.event.org?.name, photo: publicUrl("media", i.event.cover_path), go: `/event/${i.event.id}`, wash: k % 4, n: i.total ?? 0 }))
-    : key === "orgs" ? [...(orgs.data ?? [])].sort((x: any, y: any) => Number(!!y.page?.banner_path) - Number(!!x.page?.banner_path) || y.created_at.localeCompare(x.created_at)).slice(0, 6)
-      .map((o: any, k) => ({ id: o.id, title: o.name, sub: o.tagline ?? o.category, tag: o.category, photo: publicUrl("media", o.page?.banner_path), go: `/org/${o.id}`, wash: k % 4 }))
+    : key === "orgs" ? [...(orgs.data ?? [])].sort((x: any, y: any) => (Number(y.members?.[0]?.count ?? 0) + (friendsIn.data?.[y.id]?.length ?? 0) * 5 + (y.page?.banner_path ? 3 : 0)) - (Number(x.members?.[0]?.count ?? 0) + (friendsIn.data?.[x.id]?.length ?? 0) * 5 + (x.page?.banner_path ? 3 : 0)) || y.created_at.localeCompare(x.created_at)).slice(0, 6)
+      .map((o: any, k) => ({ id: o.id, title: o.name, sub: [o.tagline ?? o.category, `${Number(o.members?.[0]?.count ?? 0)} members`].filter(Boolean).join(" · "), tag: o.category, photo: publicUrl("media", o.page?.banner_path), go: `/org/${o.id}`, wash: k % 4, logo: { name: o.name, path: o.logo_path, bg: o.color, id: o.id } }))
     : key === "tasks" ? [...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 6)
       .map((t: any, k) => ({ id: t.id, title: t.title, sub: [t.due_at ? when(t.due_at) : null, t.location_name ?? t.from_name].filter(Boolean).join(" · "), tag: taskPay(t), photo: null, go: `/task/${t.id}`, wash: k % 4 }))
     : key === "activities" ? (acts.data ?? []).filter((a) => coverOf(a)).slice(0, 6)
@@ -287,6 +299,7 @@ export default function Campus() {
                   <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
                   {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color={fx.ink}>{h.tag}</T></View> : null}
                   <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
+                    {h.logo ? <View style={{ alignSelf: "flex-start", marginBottom: 4, borderRadius: 13, borderWidth: 2, borderColor: cream }}><Avatar name={h.logo.name} path={h.logo.path} id={h.logo.id} size={46} square bg={h.logo.bg ?? undefined} /></View> : null}
                     <T size={22} weight="display" color={cream} asis lines={2}>{h.title}</T>
                     {h.sub ? <T size={13} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
                   </View>
@@ -295,6 +308,19 @@ export default function Campus() {
             </ScrollView>
             {listSeg === "activities" ? null : <T size={15} weight="black" style={{ marginTop: 6 }}>all {CAT[listSeg].title}</T>}
           </View>
+  );
+  const hasCats = orgCats.length > 1 || hasGroups || !!greekIds.size;
+  const myOrgIds = new Set(((mineOrgs.data ?? []) as any[]).map((m) => m.org?.id));
+  const catRow = (
+    <View style={{ backgroundColor: c.bg, marginHorizontal: -12, paddingVertical: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
+        {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => (
+          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: orgCat === k }} onPress={() => setOrgCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.edge, backgroundColor: orgCat === k ? c.ink : c.card }}>
+            <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
   );
   if (town) return (
     <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/you")} prev={() => router.navigate("/social")} nextTab prevTab>
@@ -510,15 +536,6 @@ export default function Campus() {
           </Pressable>
         </Row>
         {q.trim() ? <View style={{ marginTop: 10 }}>{searchBar}</View> : null}
-        {listSeg === "orgs" && (orgCats.length > 1 || hasGroups || greekIds.size) ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
-            {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => (
-              <Pressable key={k} onPress={() => setOrgCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.line, backgroundColor: orgCat === k ? c.ink : "transparent" }}>
-                <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>
-              </Pressable>
-            ))}
-          </ScrollView>
-        ) : null}
         {menu ? (
           <View style={{ position: "absolute", top: 58, left: 56, width: 220, paddingVertical: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.card }}>
             {([...SUBS.map((k) => [k, CAT[k].title, CAT[k].sub]), ...(pages.data && !pages.data.sublets ? [] : [["/market?kind=sublet", "housing", "sublets and landlords"]]), ...(pages.data && !pages.data.services ? [] : [["/services", "services", "tutors, rides and more"]])] as [string, string, string][]).map(([k, t, sub]) => (
@@ -547,7 +564,8 @@ export default function Campus() {
       ) : (
       <FlatList
         data={(listSeg === "events" && evDay !== null ? (data as any[]).filter((e) => sameDay(e.starts_at, evDay))
-          : listSeg === "orgs" && orgCat !== "all" ? (data as any[]).filter((o) => (orgCat === "groups" ? o.student_group : orgCat === "greek" ? o.kind === "greek" || o.category === "greek" : o.category === orgCat)) : data) as any[]}
+          : listSeg === "orgs" ? [...(hasCats && !q.trim() ? [{ id: "__cats" }] : []), ...(orgCat === "all" ? (data as any[]) : (data as any[]).filter((o) => (orgCat === "groups" ? o.student_group : orgCat === "greek" ? o.kind === "greek" || o.category === "greek" : o.category === orgCat)))] : data) as any[]}
+        stickyHeaderIndices={listSeg === "orgs" && hasCats && !q.trim() ? [hot.length ? 1 : 0] : undefined}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 120 }}
         onScrollBeginDrag={() => setMenu(false)}
@@ -589,14 +607,7 @@ export default function Campus() {
               <Icon name="chevron" size={14} color={c.muted} />
             </Pressable>
           ) : listSeg === "orgs" ? (
-            <Pressable onPress={() => router.push(`/org/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
-              <Avatar name={item.name} path={item.logo_path} id={item.id} size={46} square bg={item.color} />
-              <View style={{ flex: 1 }}>
-                <T size={15} weight="black" asis lines={1}>{item.name}</T>
-                <T size={12.5} color={c.muted2} lines={1}>{item.tagline ?? item.category}</T>
-              </View>
-              <Icon name="chevron" size={14} color={c.muted} />
-            </Pressable>
+            item.id === "__cats" ? catRow : <OrgListCard org={item} friends={friendsIn.data?.[item.id]} mine={myOrgIds.has(item.id)} />
           ) : (
             <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
               <Avatar name={item.full_name} path={item.avatar_path} id={item.id} size={44} />
