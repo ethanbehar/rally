@@ -153,7 +153,7 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
           {right}
         </View>
       )}
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
       </Animated.View>
       </SafeAreaView>
     </SideFrame>
@@ -185,7 +185,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over }: 
       </Animated.View>
       <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
-        <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
+        <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
             <View style={{ flexGrow: 1 }} {...drag.body}>
               {/* a clear gap the height of the picture; what rides on the picture is drawn above the scroller, below */}
@@ -784,7 +784,7 @@ export function Sheet({ open, onClose, children, title, sub, max = "92%", footer
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: under ? "rgba(255,253,246,0.85)" : c.line }} />
             {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2} asis>{sub}</T> : null}</View><CloseX onPress={onClose} size={34} /></View> : null}
           </View>
-          <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}><InSheet.Provider value={true}>{children}</InSheet.Provider></View></ScrollView>
+          <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}><InSheet.Provider value={true}>{children}</InSheet.Provider></View></ScrollView>
           {footer}
         </Animated.View>
       </KeyboardAvoidingView>

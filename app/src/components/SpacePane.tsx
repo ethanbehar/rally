@@ -11,7 +11,8 @@ import * as api from "@/lib/api";
 import { pastelFor, useColors, rad } from "@/lib/theme";
 import { useState } from "react";
 import { Icon, type IconName } from "./Icon";
-import { Avatar, Row, Sheet, SpaceAvatar, T } from "./ui";
+import { Row, Sheet, SpaceAvatar, T } from "./ui";
+import { MembersList } from "./MembersList";
 import { swallowRelease } from "./gestures";
 
 export type SpaceKey = "@class" | "@inc" | "@home";
@@ -93,14 +94,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
         </Pressable>
       ) : null}
       <Sheet open={people} onClose={() => setPeople(false)} title={title} sub={sub}>
-        <View style={{ gap: 2 }}>
-          {((mates.data?.people ?? []) as any[]).map((p) => (
-            <Pressable key={p.id} onPress={() => { setPeople(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={38} />
-              <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis lines={1}>{p.full_name}</T>{p.major ? <T size={12.5} color={c.muted2} asis lines={1}>{p.major}</T> : null}</View>
-            </Pressable>
-          ))}
-        </View>
+        <MembersList members={((mates.data?.people ?? []) as any[]).map((p) => ({ user: p, role: "member" }))} isMember onGo={() => setPeople(false)} word="classmates" />
       </Sheet>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 12 }} />
       {empty ? (

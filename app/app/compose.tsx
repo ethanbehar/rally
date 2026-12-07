@@ -468,6 +468,9 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [hl, setHl] = useState<string[]>([]);
   const [hlDraft, setHlDraft] = useState("");
   const [hlMore, setHlMore] = useState(false);
+  const school = useSchool();
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pinSpot, setPinSpot] = useState<{ lat: number; lng: number } | null>(null);   // an exact spot picked on the map
   const [meet, setMeet] = useState<string | null>(null);   // where people gather first, when that isn't where it happens
   const [when, setWhen] = useState<When>({ at: null, end: null });
   // "same time as last time": the org's last event's weekday and time, on its next one
@@ -547,7 +550,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       const e = await api.createEvent({
         title: title.trim(), description: body.trim() || null, starts_at: start.toISOString(), ends_at: when.end ? when.end.toISOString() : null,
         location_name: online ? "online" : where.place.trim() || null, meet_at: !online && meet?.trim() ? meet.trim() : null, is_online: online, link: online ? link.trim() || null : null, directions: where.dir.trim() || null,
-        virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...(spotFor(where.place) ?? {}),
+        virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...((online ? null : pinSpot) ?? spotFor(where.place) ?? {}),
         cover_path, ...(video_path ? { video_path } : {}), org_id: host, highlights: hl,
         signup_required: su, signup_mode: suMode, capacity: su ? suCap : spots, signups_close_at: su && closeOn ? closeAt.toISOString() : null,
         ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
@@ -620,6 +623,25 @@ function EventForm({ frame, report, restore }: FormProps) {
         <Hair />
         <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null} />
+        {/* somewhere without a room number (a field, a trailhead, a spot on the quad): put a pin on the map so
+            people can find it. it's what the event's pin on the map uses, and "directions" opens to it */}
+        {!online ? (
+          <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 8, marginTop: -4 }}>
+            {pinOpen ? (
+              <>
+                <PlaceMap start={pinSpot ?? spotFor(where.place) ?? { lat: (school.data as any)?.lat ?? 42.7302, lng: (school.data as any)?.lng ?? -73.6788 }} onMove={setPinSpot} color={c.pink} label={where.place.trim() || "the exact spot"} height={170} />
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{pinSpot ? "pin set · this is where it shows on the map" : "tap \"move the pin\", then drag the map to the spot"}</T>
+                  <Pressable hitSlop={8} onPress={() => { setPinSpot(null); setPinOpen(false); }}><T size={12.5} weight="bold" color={c.muted2}>remove</T></Pressable>
+                </View>
+              </>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => setPinOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30 }}>
+                <Icon name="pin" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>drop a pin on the map (optional)</T>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
         {/* gathering somewhere first (a trip, a hike)? that's a different place from where it happens */}
         {!online && where.place.trim() ? (
           meet === null ? (
@@ -929,6 +951,9 @@ function PostForm({ frame, report, restore }: FormProps) {
   const [body, setBody] = useState(restore?.kind === "post" ? restore.body : "");
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const me = useMe();
+  const [interest, setInterest] = useState<string | null>(null);   // also put it on one interest's page
+  const mineInt = ((me.data as any)?.interests ?? []) as string[];
   useEffect(() => { report({ title, body }); }, [title, body, report]);
   const hint = api.POST_TAGS.find((t) => t.key === tag)!.hint;
   const post = async () => {
@@ -936,7 +961,7 @@ function PostForm({ frame, report, restore }: FormProps) {
     setBusy(true);
     try {
       const path = photo ? await uploadImage("media", photo, "posts") : null;
-      await api.postToCampus(tag, title, body, path);
+      await api.postToCampus(tag, title, body, path, interest);
       qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
       report({ title: "", body: "" });
       toast(tag === "opportunity" ? "posted · it's on opportunities too" : "posted");
@@ -980,6 +1005,23 @@ function PostForm({ frame, report, restore }: FormProps) {
           <T size={14} weight="semi" color={c.muted2}>{photo ? "change the photo" : "add a photo"}</T>
         </Pressable>
       </View>
+      {mineInt.length ? (
+        <View style={{ gap: 6 }}>
+          <T size={12.5} weight="bold" color={c.muted2} style={{ paddingHorizontal: 2 }}>also put it on an interest page (optional)</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
+            {mineInt.map((n) => {
+              const on = interest === n;
+              return (
+                <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setInterest(on ? null : n)}
+                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
+                  <Tick on={on} />
+                  <T size={13} weight="bold" color={on ? c.ink : c.muted2} asis>{n.toLowerCase()}</T>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
       <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>everyone at your school can see it and reply. to find people for something at a time and place, post an event instead.</T>
     </>
   );

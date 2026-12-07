@@ -9,6 +9,7 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
+import { MembersList } from "@/components/MembersList";
 import { JoinSheet } from "@/components/JoinSheet";
 import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
@@ -38,6 +39,7 @@ export default function OrgScreen() {
   const cameToJoin = useRef(joinParam === "1");
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const q = useOrg(id);
   const known = useKnown(id);
   const me = useMe();
@@ -102,7 +104,7 @@ export default function OrgScreen() {
         </View>
       </Row>
       {o.tagline ? <T size={15} asis>{o.tagline}</T> : null}
-      <Card>
+      <Card onPress={() => setPeopleOpen(true)}>
         <Row>
           <Icon name="people" color={c.muted2} />
           <T size={15} weight="black" style={{ flex: 1 }}>{members.length} member{members.length === 1 ? "" : "s"}</T>
@@ -212,6 +214,9 @@ export default function OrgScreen() {
             try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
           } },
         ]} />
+      </Sheet>
+      <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>
+        <MembersList members={members as any} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />
       </Sheet>
       <JoinSheet org={o as any} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
       <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title={`leave ${o.name}?`} sub="you'll come off the member list and out of the chat">

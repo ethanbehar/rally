@@ -15,10 +15,15 @@ export const quotes = [
   "be the one who makes the plan",
 ];
 
+// The list an admin saved in the app replaces the built-in one as soon as it loads.
+let live: string[] | null = null;
+export function setQuotes(list: string[] | null | undefined) { live = list && list.length ? list : null; }
+
 /** One line for today, steady for a given spot. */
 export function quoteFor(spot: string): string {
   const d = new Date();
   let h = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
   for (let i = 0; i < spot.length; i++) h = (h * 31 + spot.charCodeAt(i)) >>> 0;
-  return quotes[h % quotes.length];
+  const list = live ?? quotes;
+  return list[h % list.length];
 }

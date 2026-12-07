@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
 import { ago, orgWord } from "@/lib/format";
+import { MembersList } from "./MembersList";
 import { Platform, Pressable, ScrollView, Share, TextInput, View } from "react-native";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import React, { useEffect, useRef, useState } from "react";
@@ -242,27 +243,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       </Pressable>}
       <PaySheet target={pay} onClose={() => setPay(null)} onDone={() => { dues.refetch(); charges.refetch(); }} />
       <Sheet open={people} onClose={() => setPeople(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>
-        {(() => {
-          const fids = new Set((friends.data ?? []).map((f: any) => f.id));
-          const known = members.filter((m) => m.user && fids.has(m.user.id));
-          const rest = members.filter((m) => m.user && !fids.has(m.user.id) && m.user.id !== me.data?.id)
-            .sort((a, b) => (a.role === "member" ? 1 : 0) - (b.role === "member" ? 1 : 0));
-          const row = (m: any) => (
-            <Pressable key={m.user.id} onPress={() => { setPeople(false); router.push(`/u/${m.user.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={36} />
-              <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.user.full_name}</T>
-              {m.role !== "member" || m.title ? <T size={12} weight="bold" color={c.muted2} asis>{(m.title || m.role).toLowerCase()}</T> : null}
-            </Pressable>
-          );
-          return (
-            <View style={{ gap: 4 }}>
-              {known.length ? <T size={13} weight="black" color={c.muted2}>people you know · {known.length}</T> : null}
-              {known.map(row)}
-              {rest.length ? <T size={13} weight="black" color={c.muted2} style={{ marginTop: known.length ? 10 : 0 }}>{known.length ? "everyone else" : "everyone"}</T> : null}
-              {rest.map(row)}
-            </View>
-          );
-        })()}
+        <MembersList members={members} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeople(false)} />
       </Sheet>
       <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}

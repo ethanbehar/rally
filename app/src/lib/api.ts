@@ -1675,11 +1675,11 @@ export const POST_TAGS: { key: PostTag; label: string; hint: string }[] = [
   { key: "opportunity", label: "opportunity", hint: "a job, research spot or something to apply to · also shows on opportunities" },
 ];
 export const postTagLabel = (t?: string | null) => POST_TAGS.find((x) => x.key === t)?.label ?? null;
-export async function postToCampus(tag: PostTag, title: string, body: string, image?: string | null) {
+export async function postToCampus(tag: PostTag, title: string, body: string, image?: string | null, interest?: string | null) {
   const me_ = await uid();
   const p = check(await supabase.from("profiles").select("school_id").eq("id", me_).single()) as { school_id: string };
   track("post_created", { tag, photo: !!image });
-  return check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, kind: "text", tag, title: title.trim() || null, body: body.trim() || null, image_paths: image ? [image] : [] }).select("id").single()) as { id: string };
+  return check(await supabase.from("posts").insert({ school_id: p.school_id, author_id: me_, kind: "text", tag, interest: interest ?? null, title: title.trim() || null, body: body.trim() || null, image_paths: image ? [image] : [] }).select("id").single()) as { id: string };
 }
 export const taggedPosts = async (tag: PostTag) => (check(await supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card})`).eq("tag", tag).is("deleted_at", null).order("created_at", { ascending: false }).limit(40)) ?? []) as any[];
 export type PageCounts = { study: number; opportunities: number; services: number; sublets: number; items: number; deals: number; greek: number; alumni: number };
@@ -1698,3 +1698,5 @@ export const orgEmailInvites = async (o: string) => (check(await supabase.rpc("o
 export type ClassChat = { title: string; key: string; classmates: number; thread_id: string | null; joined: boolean; members: number };
 export const classChats = async () => ((await supabase.rpc("class_chats")).data ?? []) as ClassChat[];
 export const classChatJoin = async (title: string) => check(await supabase.rpc("class_chat_join", { title_: title })) as string;
+export const gooseQuotes = async () => (((await supabase.rpc("goose_quotes")).data ?? []) as string[]);
+export const setGooseQuotes = async (lines: string[]) => check(await supabase.rpc("set_goose_quotes", { lines })) as number;

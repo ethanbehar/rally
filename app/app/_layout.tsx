@@ -20,6 +20,8 @@ import { useMe } from "@/hooks/data";
 import { SessionProvider, useSession } from "@/hooks/session";
 import { Offline } from "@/components/Offline";
 import { syncSiteScroll } from "@/lib/siteScroll";
+import { installKeyboardGuard } from "@/lib/keyboardGuard";
+import { setQuotes } from "@/lib/quotes";
 import { listenForTaps } from "@/lib/push";
 import { useColors, useIsDark, rad, fx } from "@/lib/theme";
 
@@ -36,7 +38,7 @@ const sheetOpts = { presentation: "transparentModal", animation: "none", content
 function Gate() {
   // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
   // page underneath has registered itself, so it never switches the mode off for one that is really showing.
-  useEffect(() => { syncSiteScroll(); }, []);
+  useEffect(() => { syncSiteScroll(); installKeyboardGuard(); }, []);
   const { session, ready } = useSession();
   const me = useMe();
   const seg = useSegments();
@@ -106,6 +108,8 @@ function Gate() {
   }, [ready, session, me.data, seg]);
 
   useEffect(() => listenForTaps(), []);
+  // the goose's lines, if an admin has written their own
+  useEffect(() => { if (session) api.gooseQuotes().then(setQuotes).catch(() => {}); }, [!!session]);   // eslint-disable-line react-hooks/exhaustive-deps
   const path = usePathname();
   useEffect(() => { if (session) trackScreen(path); }, [path, session]);
   const dark = useIsDark();

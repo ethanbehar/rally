@@ -431,7 +431,7 @@ export function ChatView({ boardOf, roles, pinsTick = 0, threadId, people, top, 
         }}
       />
       </View>
-      <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: kb ? 8 : 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
+      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: kb ? 8 : 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
         {bottom}
         {replyTo ? (
           <Row gap={8} style={{ paddingHorizontal: 6 }}>

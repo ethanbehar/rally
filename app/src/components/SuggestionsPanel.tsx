@@ -1,11 +1,13 @@
 // What students said is missing at this school: places, deals (and deals that stopped working), ideas.
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { quotes as builtIn, setQuotes } from "@/lib/quotes";
 import { View } from "react-native";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
-import { Button, Card, Empty, Loading, Row, T, useToast } from "./ui";
+import { Button, Card, Empty, Field, Loading, Row, T, useToast } from "./ui";
 
 const LABEL: Record<string, string> = { place: "a place", deal: "a deal", deal_ended: "deal didn't work", idea: "an idea", other: "other" };
 
@@ -28,6 +30,32 @@ export function SuggestionsPanel() {
           </Row>
         </Card>
       ))}
+    </View>
+  );
+}
+
+/** The goose's lines: one per line. Shown on empty pages and at the end of the feed, one a day per spot. */
+export function QuotesPanel() {
+  const c = useColors();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["gooseQuotes"], queryFn: api.gooseQuotes });
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (q.isLoading) return <Loading />;
+  const cur = text ?? ((q.data ?? []).length ? (q.data as string[]) : builtIn).join("\n");
+  const lines = cur.split("\n").map((l) => l.trim()).filter(Boolean);
+  const save = async () => {
+    setBusy(true);
+    try { const n = await api.setGooseQuotes(lines); setQuotes(lines); setText(null); q.refetch(); toast(n ? `saved ${n} lines` : "cleared · back to the built-in lines"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={13.5} color={c.muted2}>what the goose says on empty pages and at the end of the feed. one line each, short enough for a phone (90 letters at most). everyone on rally sees the same list.</T>
+      <Field value={cur} onChangeText={setText} multiline autoCapitalize="none" style={{ minHeight: 260 }} />
+      <Row gap={8}>
+        <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{lines.length} {lines.length === 1 ? "line" : "lines"}{(q.data ?? []).length ? "" : " · these are the built-in ones until you save"}</T>
+        <Button small label="save" loading={busy} disabled={text === null} onPress={save} />
+      </Row>
     </View>
   );
 }
