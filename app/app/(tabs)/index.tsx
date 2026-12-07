@@ -21,7 +21,7 @@ import { TodayStrip } from "@/components/TodayStrip";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
-import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
+import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when, shortName, swapSoon } from "@/lib/format";
@@ -363,7 +363,7 @@ export default function Home() {
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }}>
-      <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : publicUrl("media", heroCover) ?? BANNERS.campus}>
+      <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : publicUrl("media", heroCover) ?? gooseScene()}>
       </Hero>
       {/* whose photo it is: pinned to the photo just under where the card's top edge rests, so it's tucked behind the
           card until you pull the card down */}

@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { Text, View } from "react-native";
 import { publicUrl } from "@/lib/supabase";
 import { initials as initialsOf } from "@/lib/format";
-import { fonts, fx, pastelFor, useColors } from "@/lib/theme";
+import { colorKey, fonts, fx, pastelFor, useColors } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
@@ -22,7 +22,7 @@ export function OrgBanner({ org, banner }: { org?: { id?: string | null; name?: 
   // no logo either: the colour its default picture has, so the two always match
   const key = org?.id || org?.name || "org";
   return (
-    <View style={[FILL, { backgroundColor: pastelFor(key, c), overflow: "hidden" }]}>
+    <View style={[FILL, { backgroundColor: pastelFor(colorKey(org?.name), c), overflow: "hidden" }]}>
       <View style={{ position: "absolute", width: 220, height: 220, borderRadius: 110, right: -50, top: -120, backgroundColor: "rgba(255,253,246,0.34)" }} />
       <View style={{ position: "absolute", width: 150, height: 150, borderRadius: 75, right: 70, bottom: -105, backgroundColor: "rgba(255,253,246,0.22)" }} />
       <View style={{ position: "absolute", width: 90, height: 90, borderRadius: 45, left: -30, top: -40, backgroundColor: "rgba(78,68,64,0.05)" }} />

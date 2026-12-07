@@ -1,6 +1,7 @@
 import { OrgListCard } from "@/components/OrgListCard";
 import { SuggestRow } from "@/components/SuggestSheet";
 import { searchInterests } from "@/lib/interests";
+import { found } from "@/lib/fold";
 import { Image } from "expo-image";
 import { shortName, swapSoon } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
@@ -110,7 +111,7 @@ export default function Campus() {
   const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1 && t !== recent[0]) track("search", { q: t.slice(0, 60) }); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
   const pageRef = useRef<ScrollView>(null);
   useEffect(() => { onCampusSearch(() => { setFrom(null); setFinding(true); }); return () => onCampusSearch(null); }, []);
-  const match = (s?: string | null) => !q.trim() || (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
+  const match = (s?: string | null) => found(s, q);
 
   const data = useMemo(() => {
     const seg = segIn === "home" ? "events" : segIn;
@@ -256,7 +257,7 @@ export default function Campus() {
     </View>
   );
   // the search panel: suggestions while it's empty, grouped results as you type
-  const has = (t: string, ...xs: (string | null | undefined)[]) => xs.some((x) => (x ?? "").toLowerCase().includes(t.toLowerCase()));
+  const has = (t: string, ...xs: (string | null | undefined)[]) => xs.some((x) => !!x && found(x, t));
   const evRow = (e: any) => ({ key: "e" + e.id, title: e.title, sub: [when(e.starts_at), e.location_name].filter(Boolean).join(" · "), photo: e.cover_path ? publicUrl("media", e.cover_path) : null, icon: "cal" as const, onPress: () => router.push(`/event/${e.id}`) });
   const orgRow = (o: any) => ({ key: "o" + o.id, title: o.name, sub: o.tagline ?? o.category, avatar: { name: o.name, path: o.logo_path, square: true, bg: o.color }, onPress: () => router.push(`/org/${o.id}`) });
   const personRow = (p: any) => ({ key: "p" + p.id, title: p.full_name, sub: p.major ?? null, avatar: { name: p.full_name, path: p.avatar_path }, onPress: () => router.push(`/u/${p.id}`) });

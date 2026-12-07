@@ -1,3 +1,4 @@
+import { found as foundIn } from "@/lib/fold";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { taskPay } from "@/lib/taskFlow";
 import { LinearGradient } from "expo-linear-gradient";
@@ -320,7 +321,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   // opening the map, the card settles down to just its search bar (and grab line) so the map gets the screen
   useEffect(() => { const t = setTimeout(() => (taskIn ? settle(SMALL) : at.current === PEEK && settle(TUCK)), 350); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const together = who?.place_name ? shown.filter((l) => l.place_name === who.place_name && l.user_id !== who.user_id) : [];
-  const hit = (s?: string | null) => (s ?? "").toLowerCase().includes(q.trim().toLowerCase());
+  const hit = (s?: string | null) => foundIn(s, q);
   const found = q.trim() ? [
     ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.heading ? "near " + l.heading : l.place_name ?? "on campus", go: () => openFriend(l) })),
     ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.id, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),

@@ -1,5 +1,6 @@
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
+import { found } from "@/lib/fold";
 import Head from "expo-router/head";
 import { useEffect, useMemo, useState } from "react";
 import { publicUrl, supabase } from "@/lib/supabase";
@@ -161,7 +162,7 @@ export function ClubDirectory({ school }: { school: string }) {
   const clubs: DirClub[] = liveData?.clubs ?? built?.clubs ?? [];
   const cats = useMemo(() => [...new Set(clubs.filter((c) => !c.group).map((c) => c.category))].sort((a, b) => catLabel(a).localeCompare(catLabel(b))), [clubs]);
   const term = q.trim().toLowerCase();
-  const shown = clubs.filter((c) => (!cat || (cat === "__groups" ? !!c.group : c.category === cat && !c.group)) && (!term || `${c.name} ${c.tagline ?? ""} ${catLabel(c.category)}`.toLowerCase().includes(term)));
+  const shown = clubs.filter((c) => (!cat || (cat === "__groups" ? !!c.group : c.category === cat && !c.group)) && (!term || found(`${c.name} ${c.tagline ?? ""} ${catLabel(c.category)}`, term)));
   // on rally = claimed by its officers or has students in it; the rest are only on the Union's list (some may be inactive)
   const live = (c: DirClub) => !c.unclaimed || (c.members ?? 0) > 0;
   const committeesOf = new Map<string, DirClub[]>();

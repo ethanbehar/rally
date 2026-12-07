@@ -13,7 +13,7 @@ import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
-import { ease, fonts, heroGradient, pastelFor, shadow, useColors, rad, fx, snap } from "@/lib/theme";
+import { ease, fonts, heroGradient, pastelFor, colorKey, shadow, useColors, rad, fx, snap } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
@@ -626,6 +626,17 @@ export function Hero({ children, height = 150, photo, background, stretch, fade 
 }
 /** Campus photos that ship with the app, used until a school or person sets their own banner. */
 export const BANNERS = { campus: require("../../assets/banner-campus.jpg") as number, profile: require("../../assets/banner-profile.jpg") as number };
+/** The goose out and about: what the home banner shows when a school has no photo of the week yet (a new school,
+ *  a break). One per season, plus fireworks for the big moments. */
+export const GOOSE_SCENES = {
+  snow: require("../../assets/goose/snow.jpg") as number, parachute: require("../../assets/goose/parachute.jpg") as number,
+  beach: require("../../assets/goose/beach.jpg") as number, city: require("../../assets/goose/city.jpg") as number,
+  fireworks: require("../../assets/goose/fireworks.jpg") as number,
+};
+export function gooseScene(d = new Date()): number {
+  const m = d.getMonth();   // dec–feb snow, mar–may the parachute, jun–aug the beach, sep–nov the city
+  return m === 11 || m < 2 ? GOOSE_SCENES.snow : m < 5 ? GOOSE_SCENES.parachute : m < 8 ? GOOSE_SCENES.beach : GOOSE_SCENES.city;
+}
 
 /** The founding member badge: given to whoever started their school's waitlist and its top referrers. */
 export function Founding() {
@@ -707,9 +718,9 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { na
   // no photo: a flat tile in one of the theme's soft colours (the same one each time for the same name), drawn like
   // the spaces on social's strip: a hairline edge and initials in ink, no sheen. `bg` (an org's own colour) is no
   // longer used for this, but stays so callers needn't change
-  void bg;
+  void bg; void id;
   return (
-    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: pastelFor(id || name, c), borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: pastelFor(colorKey(name), c), borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: c.ink, letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
     </View>
   );

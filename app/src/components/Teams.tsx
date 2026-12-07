@@ -1,6 +1,7 @@
 // Teams inside an org: a named set of members with a lead and its own chat ("mechanical", "software", "outreach").
 // TeamsCard is what officers (and a team's lead) use to make and change them. OrgChart is what everyone sees on the
 // org's page: who runs it, by title, then each team with its lead.
+import { found } from "@/lib/fold";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -29,7 +30,7 @@ function TeamSheet({ orgId, team, open, onClose, members, officer }: { orgId: st
   const done = () => { qc.invalidateQueries({ queryKey: ["orgTeams", orgId] }); qc.invalidateQueries({ queryKey: ["threads"] }); onClose(); };
   const save = async () => { setBusy(true); try { await api.orgTeamSave(orgId, team?.id ?? null, name, lead, ids); toast(team ? "team saved" : `${name.trim()} is set up · it has its own chat`); done(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   const remove = async () => { if (!team) return; setBusy(true); try { await api.orgTeamDelete(team.id); toast("team removed"); done(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
-  const shown = members.filter((m) => !q.trim() || m.user.full_name.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = members.filter((m) => found(m.user.full_name, q));
   return (
     <Sheet open={open} onClose={onClose} title={team ? team.name : "new team"} sub={team ? `${ids.length} on the team` : "a group inside the org with a lead and its own chat"}
       footer={<Button label={team ? "save" : "make the team"} loading={busy} disabled={name.trim().length < 2} onPress={save} />}>

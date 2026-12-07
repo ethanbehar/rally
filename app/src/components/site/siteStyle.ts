@@ -6,7 +6,7 @@ export const SITE_CSS = `
 @font-face { font-family: "RallyDisplay"; src: url(/fonts/Outfit_600SemiBold.ttf) format("truetype"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "RallyHand"; src: url(/fonts/Caveat_700Bold.ttf) format("truetype"); font-weight: 700; font-display: swap; }
 .rs { --ink:#4E4440; --ink2:#7a6d66; --paper:#faf6ee; --card:#fffdf6; --kraft:#E6D2BB; --kraft2:#dcc4a9; --pink:#ffd5d8; --pinkInk:#9C3D52;
-  --blue:#b9f0f9; --blueInk:#46717B; --butter:#FFF0C4; --rose:#c8878b;
+  --blue:#C9E2E8; --blueInk:#46717B; --butter:#FFF0C4; --rose:#c8878b;
   background: var(--paper); color: var(--ink); font-family: Figtree_500Medium, Figtree, system-ui, sans-serif; font-size: 17px; line-height: 1.55;
   -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-y: auto; height: 100vh; height: 100dvh; -webkit-overflow-scrolling: touch; }
 .rs *, .rs *::before, .rs *::after { box-sizing: border-box; }

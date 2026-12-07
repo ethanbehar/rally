@@ -26,5 +26,8 @@ export function useBoardNew() {
     return () => { subs.delete(load); };
   }, [ids.join(",")]);   // eslint-disable-line react-hooks/exhaustive-deps
   // your own posts never count as new to you
-  return (orgId: string) => (q.data ?? []).filter((p) => p.org_id === orgId && p.author_id !== me.data?.id && (!seen[orgId] || p.created_at > seen[orgId])).length;
+  // "new" starts from when you last looked, or, if you never have, from when you joined: what was on the board
+  // before you were in the org isn't news
+  const joined: Record<string, string> = Object.fromEntries(((orgs.data ?? []) as any[]).map((m) => [m.org?.id, m.joined_at ?? ""]));
+  return (orgId: string) => { const since = seen[orgId] || joined[orgId]; return since ? (q.data ?? []).filter((p) => p.org_id === orgId && p.author_id !== me.data?.id && p.created_at > since).length : 0; };
 }

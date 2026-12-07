@@ -12,14 +12,14 @@ const light = {
   // pinkLight / pinkLightInk mirror pink for places that must stay the soft pink; roseDeep is the darker rose
   // (the colour dates are written in) we tried as the accent, kept in case
   pink: "#ffd5d8", pinkInk: "#9C3D52", roseInk: "#9A565C", rose: "#c8878b", roseSoft: "#c8878b", roseDeep: "#9A565C", pinkLight: "#ffd5d8", pinkLightInk: "#9C3D52",
-  blue: "#b9f0f9", blueInk: "#46717B", butter: "#FFF0C4", butterInk: "#8A5A12",
+  blue: "#C9E2E8", blueInk: "#46717B", butter: "#FFF0C4", butterInk: "#8A5A12",
   tan: "#EBD7C3", tanInk: "#94603B", sage: "#DCE5D2", lav: "#e3d9f3",
   // coral: the soft one is a default tile colour; alert is the faded terracotta every unread count and dot uses
-  coral: "#F6C6B8", alert: "#C4614F",
+  coral: "#F3B9A6", alert: "#C4614F",
   money: "#3d7480", danger: "#b0565c", map: "#3f4a5c",
   // the prototype's finer tokens
   tile: "#ffffff", stone: "#EEE1CF", sageInk: "#4F6B45", btnGray: "#5E5651", btnGrayFg: "#fffdf6", btnTan: "#B8875F",
-  dimPink: "#f2dfdd", grey2: "#b8a99f", pinkTint: "#FFF1F2", tanTint: "#F7EEE4", blueTint: "#EAF6F8",
+  dimPink: "#f2dfdd", grey2: "#b8a99f", pinkTint: "#FFF1F2", tanTint: "#F7EEE4", blueTint: "#EBF3F5",
   glassLine: "rgba(255,255,255,0.75)", glass: "rgba(255,253,246,0.72)", ph: "#756E6A", press: "rgba(78,68,64,0.09)",
   scrim: "rgba(40,20,10,0.4)", scrimSoft: "rgba(40,20,10,0.25)",
   // edge: the beige outline on chips and choices you tap (the pinker `line` is for cards and dividers)
@@ -76,14 +76,22 @@ export const fonts = {
   bodyBlack: "Figtree_700Bold",
 };
 
+/** What a name boils down to for picking its colour: "Maya Rivera" and "Maya R." are the same person, so they get
+ *  the same key. The colour comes from the name alone (never an id), because some screens only know the name and
+ *  the same person or org must look the same on every one of them. */
+export function colorKey(name?: string | null): string {
+  const w = (name ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return "?";
+  return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}` : w[0];
+}
 /** Pastel used for a tile when there's no photo, stable per name. */
 export function pastelFor(seed: string, c: Colors): string {
-  // pink is left out on purpose (pink means "look here": unread, the + button) and so is lavender, the one colour
-  // that belonged to nothing else. coral takes their place
-  const opts = [c.blue, c.butter, c.tan, c.sage, c.coral];
+  // two cool, three warm, none of them the page's own beige (a beige tile on a beige page reads as empty). pink is
+  // back now that unread counts have their own colour
+  const opts = [c.blue, c.sage, c.butter, c.pinkLight, c.coral];
   let h = 7;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return opts[h % opts.length];
+  return opts[(h >>> 3) % opts.length];
 }
 
 /** The soft sage-to-rose wash behind every tab's header (same in light and dark). */
@@ -112,7 +120,7 @@ export const fx = {
   ink: "#4E4440", inkDeep: "#3a302c", inkDark: "#3c3230", inkMid: "#5b4f4a", inkSoft: "#6b5d55", inkFaint: "#7a6d66", night: "#1c1410",
   shadow: "#28140a", shadowDeep: "#140e0a",
   rose: "#c8878b", roseDusk: "#c98e8e", pink: "#ffd5d8", pinkInk: "#9C3D52", blush: "#f3c9c6", red: "#9a3b33",
-  blue: "#b9f0f9", sky: "#8fdcec", slate: "#3f4a5c", green: "#4E9A6B",
+  blue: "#C9E2E8", sky: "#9CCBD4", slate: "#3f4a5c", green: "#4E9A6B",
   butter: "#FFF0C4", butterInk: "#8A5A12", gold: "#d9a441", tanInk: "#94603B",
   // the soft washes behind covers and headers
   washSlate: "#8E9AB8", washSage: "#8FA89A", washTan: "#B9A083", washRose: "#D2A2A6", washClay: "#c79a8f", washOlive: "#b9b38a", washStone: "#a9a58f",

@@ -1,3 +1,4 @@
+import { found } from "@/lib/fold";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Platform, Pressable, Share, TextInput, View } from "react-native";
 import { useFriends, useMe, useThreads } from "@/hooks/data";
@@ -41,7 +42,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   const find = q.trim().toLowerCase();
   const chosen = all.filter((r) => picked[r.key]);
   // nothing typed: the 5 most recent, plus anyone already ticked. typed: everyone who matches
-  const rows = find ? all.filter((r) => r.name.toLowerCase().includes(find)).slice(0, 12)
+  const rows = find ? all.filter((r) => found(r.name, find)).slice(0, 12)
     : [...chosen, ...all.filter((r) => !picked[r.key])].slice(0, Math.max(seeking ? 12 : 5, chosen.length));
   const n = chosen.length;
   const close = () => { setPicked({}); setQ(""); onClose(); };

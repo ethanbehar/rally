@@ -1,5 +1,6 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
+import { found } from "@/lib/fold";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -594,7 +595,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   };
   const fq = invQ.trim().toLowerCase();
   const people = ((friends.data ?? []) as any[]).map((f: any) => f.friend ?? f).filter((p: any) => p?.id && (!fq || String(p.full_name).toLowerCase().includes(fq))).slice(0, fq ? 8 : 5);
-  const coRes = coQ.trim().length > 1 ? (allOrgs.data ?? []).filter((o) => o.id !== host && !co.includes(o.id) && o.name.toLowerCase().includes(coQ.trim().toLowerCase())).slice(0, 5) : [];
+  const coRes = coQ.trim().length > 1 ? (allOrgs.data ?? []).filter((o) => o.id !== host && !co.includes(o.id) && found(o.name, coQ)).slice(0, 5) : [];
   const visIdx = ["invite", "org", "campus"].indexOf(sees);
 
   const body_ = (

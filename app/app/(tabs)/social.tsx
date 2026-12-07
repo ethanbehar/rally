@@ -1,3 +1,4 @@
+import { found } from "@/lib/fold";
 import ChatPage from "../chat/[id]";
 import BoardPage from "../board/[id]";
 import { onOpenSpace } from "@/lib/openSpace";
@@ -202,7 +203,7 @@ export default function Social() {
   const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
-    return label.toLowerCase().includes(q.trim().toLowerCase());
+    return found(label, q);
   }).sort((a, b) => (space && !isSpaceKey(space) ? (a.position ?? 0) - (b.position ?? 0) || Number(b.name === "general") - Number(a.name === "general") || (a.name ?? "").localeCompare(b.name ?? "") : 0));
   // a space you haven't been into yet points at its main channel, the way an org points at its first
   const spaceDefault = (k: string | null) => k === "@class" ? clsId
@@ -289,7 +290,7 @@ export default function Social() {
   const orgItem = (o: any) => ({ key: "o" + o.id, title: o.name, sub: "open in social", avatar: { name: o.name, path: o.logo_path, square: true, bg: o.color }, onPress: () => setSpace(o.id) });
   const myOrgList = (orgs.data ?? []).map((m: any) => m.org).filter(Boolean);
   const byRecent = [...all].filter((t) => !isRequest(t) && (!!t.last || !!t.org_id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
-  const has = (t: string, ...xs: (string | null | undefined)[]) => xs.some((x) => (x ?? "").toLowerCase().includes(t.toLowerCase()));
+  const has = (t: string, ...xs: (string | null | undefined)[]) => xs.some((x) => !!x && found(x, t));
   const suggest: SearchSection[] = [
     { title: "friends", faces: true, items: (friends.data ?? []).slice(0, 14).map(friendRow) },
     { title: "recent chats", items: byRecent.slice(0, 5).map(chatRow) },

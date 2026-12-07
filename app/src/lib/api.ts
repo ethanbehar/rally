@@ -492,7 +492,7 @@ export async function orgs() {
 }
 export async function myOrgs() {
   const sch = await keepTo();
-  return (check(await supabase.from("org_members").select(`role, status, title, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active")) as any[]).filter((m) => m.org && (!sch || m.org.school_id === sch));
+  return (check(await supabase.from("org_members").select(`role, status, title, joined_at, org:orgs(*)`).eq("user_id", await uid()).eq("status", "active")) as any[]).filter((m) => m.org && (!sch || m.org.school_id === sch));
 }
 export async function org(id: string) {
   const [o, members, events] = await Promise.all([

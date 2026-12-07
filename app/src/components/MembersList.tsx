@@ -3,6 +3,7 @@
 //   · a member: everyone, friends first, officers named. a big list shows the first thirty and a search box
 //   · an officer: the same, with everyone's role
 // At the bottom, a few people in it you might know, with a button to add them.
+import { found } from "@/lib/fold";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
@@ -30,7 +31,7 @@ export function MembersList({ members, isMember, isOfficer, onGo, word = "member
   const all = useMemo(() => members.filter((m) => m.user && m.user.id !== me.data?.id) as (MemberRow & { user: NonNullable<MemberRow["user"]> })[], [members, me.data?.id]);
   const mineRow = members.find((m) => m.user && m.user.id === me.data?.id) ?? null;
   const fids = useMemo(() => new Set(((friends.data ?? []) as any[]).map((f) => f.id)), [friends.data]);
-  const hit = (m: (typeof all)[number]) => !q.trim() || m.user.full_name.toLowerCase().includes(q.trim().toLowerCase());
+  const hit = (m: (typeof all)[number]) => found(m.user.full_name, q);
   const known = all.filter((m) => fids.has(m.user.id)).filter(hit);
   const others = all.filter((m) => !fids.has(m.user.id));
   const rest = (isMember ? others : []).filter(hit).sort((a, b) => (a.role && a.role !== "member" ? 0 : 1) - (b.role && b.role !== "member" ? 0 : 1));
