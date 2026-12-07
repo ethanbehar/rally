@@ -283,16 +283,18 @@ export function DragNumber({ value, step, min, max, onChange, children }: { valu
  */
 export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
   const y = useRef(new Animated.Value(0)).current;
-  const at = useRef({ scroll: 0, start: null as number | null, d: 0, x0: 0 });
+  const at = useRef({ scroll: 0, start: null as number | null, d: 0, x0: 0, t: 0, v: 0 });
   const [down, setDown] = useState(false);
   const isDown = useRef(false);
   const cb = useRef({ onDown, onUp }); cb.current = { onDown, onUp };
   // pulled all the way down, the card stays down and whatever sits behind (the live map) has the screen;
   // raising it brings the card back. both ends are announced as the move starts, so the two change together.
-  const snap = (to: boolean) => {
+  // it settles on a spring that picks up at the speed your finger let go, so a small pull glides back instead of
+  // jumping the first stretch; no overshoot, the card never dips past where it rests
+  const snap = (to: boolean, v = 0) => {
     if (to !== isDown.current) (to ? cb.current.onDown : cb.current.onUp)?.();
     isDown.current = to; setDown(to);
-    Animated.timing(y, { toValue: to ? max : 0, duration: 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
+    Animated.spring(y, { toValue: to ? max : 0, velocity: Math.max(-3, Math.min(3, v)), stiffness: 170, damping: 26, mass: 1, overshootClamping: true, restDisplacementThreshold: 0.5, restSpeedThreshold: 0.5, useNativeDriver: false }).start();
   };
   const touch = {
     // whichever list the finger is on (the chats or the rail) has to be at its own top for the pull to be the card's
@@ -303,15 +305,17 @@ export function useDrop(max: number, onDown?: () => void, onUp?: () => void) {
       // a sideways swipe (to the next page) owns the touch: the card doesn't also move up and down under it
       const dx = (((e.nativeEvent as any).touches?.[0]?.pageX ?? (e.nativeEvent as any).pageX ?? s.x0) as number) - s.x0;
       if (swipingNow || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(pageY(e) - s.start))) { s.start = null; y.setValue(0); return; }
-      s.d = pageY(e) - s.start;
+      const d1 = pageY(e) - s.start, now = Date.now();
+      if (now > s.t) s.v = s.v * 0.4 + ((d1 - s.d) / (now - s.t)) * 0.6;   // px per ms, smoothed
+      s.t = now; s.d = d1;
       if (s.d > 0) y.setValue(Math.min(max, s.d)); else if (s.d < -6) { s.start = null; y.setValue(0); }   // going up instead: it's a scroll, let it be
     },
     onTouchEnd: () => {
       const s = at.current;
       if (s.start == null) return;
       s.start = null;
-      snap(s.d > 90);
-      s.d = 0;
+      snap(s.d > 90 || (s.v > 0.9 && s.d > 30), Date.now() - s.t < 80 ? s.v : 0);
+      s.d = 0; s.v = 0;
     },
   };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { if (!web) at.current.scroll = e.nativeEvent.contentOffset.y; };
