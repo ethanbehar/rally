@@ -220,7 +220,7 @@ export default function Home() {
     return (
       // a plain card like the rest of the feed, the duck small in the corner
       <View style={{ marginTop: 14 }}>
-        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 10 }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, padding: 14, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={6}>
               <T size={13} weight="display" color={c.muted2}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T>

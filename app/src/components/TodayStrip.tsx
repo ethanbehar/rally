@@ -15,7 +15,8 @@ export function TodayStrip({ children }: { children: ReactNode }) {
   const kids = Children.toArray(children);
   const at = Math.min(at_, Math.max(0, kids.length - 1));
   if (!kids.length) return null;
-  if (kids.length === 1) return <View key="one" style={{ marginHorizontal: 4 }}>{kids[0]}</View>;
+  if (kids.length === 1) return <View key="one" style={{ marginHorizontal: 6 }}>{kids[0]}</View>;
+  // 8 (the sheet) + 6 here = the same 14pt edge as the posts in the feed; cards are 14 in, like the posts
   const gap = 8, cw = Math.max(0, w - 36);
   // every card is as tall as the tallest one, so the strip doesn't change height as you slide and the feed below stays put
   const tall = Math.max(0, ...Object.values(hs));
@@ -27,7 +28,7 @@ export function TodayStrip({ children }: { children: ReactNode }) {
   return (
     // its own key: going from one card to several must mount a fresh view, or the web never measures it and the cards don't appear
     <View key="many" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 6 }}>
-      <Row gap={8} style={{ paddingHorizontal: 10 }}>
+      <Row gap={8} style={{ paddingHorizontal: 12 }}>
         <T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>today</T>
         <View accessibilityLabel={`${at + 1} of ${kids.length}`} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
           {/* small and quiet; the long one stretches from dot to dot as the cards move, not after they land */}
@@ -44,8 +45,8 @@ export function TodayStrip({ children }: { children: ReactNode }) {
           // on the web the browser does the snapping itself, one card per flick
           style={[tall ? { height: tall + 2 } : null, Platform.OS === "web" ? ({ scrollSnapType: "x mandatory", overscrollBehaviorX: "contain" } as object) : null]}
           onScroll={(e) => { x.setValue(e.nativeEvent.contentOffset.x); setAt(Math.max(0, Math.min(kids.length - 1, Math.round(e.nativeEvent.contentOffset.x / (cw + gap))))); }}
-          contentContainerStyle={{ paddingHorizontal: 4, gap, alignItems: "flex-start" }}>
-          {kids.map((k, i) => <View key={i} style={[{ width: cw }, Platform.OS === "web" ? ({ scrollSnapAlign: "start", scrollSnapStop: "always", scrollMarginLeft: 4 } as object) : null]} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h && (hs[i] ?? 0) < h) setHs((x) => ({ ...x, [i]: h })); }}>{fill(k)}</View>)}
+          contentContainerStyle={{ paddingHorizontal: 6, gap, alignItems: "flex-start" }}>
+          {kids.map((k, i) => <View key={i} style={[{ width: cw }, Platform.OS === "web" ? ({ scrollSnapAlign: "start", scrollSnapStop: "always", scrollMarginLeft: 6 } as object) : null]} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h && (hs[i] ?? 0) < h) setHs((x) => ({ ...x, [i]: h })); }}>{fill(k)}</View>)}
         </ScrollView>
       ) : null}
     </View>
@@ -72,7 +73,7 @@ export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, a
   // one grey line: who or what, then the detail ("Maya asked in costume crew · ends tomorrow")
   const line = [kicker, sub].filter(Boolean).join(" · ");
   return (
-    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 11, paddingHorizontal: 10, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
+    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 12, paddingHorizontal: 14, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
       <Row gap={9}>
         <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
         <View style={{ flex: 1, minWidth: 0 }}>
