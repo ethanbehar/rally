@@ -5,6 +5,7 @@ import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "rea
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";
+import { Label } from "@/components/compose/kit";
 import { Sheet, T, useToast } from "@/components/ui";
 import { useColors, rad } from "@/lib/theme";
 
@@ -40,7 +41,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
     <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [96, 56] }), height: 48 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: !later && !value.hint }} onPress={() => { onChange({ at: null, end: null }); setOpen(false); }}
         style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || value.hint ? c.line : c.ink, backgroundColor: later || value.hint ? "transparent" : c.ink, alignItems: "center", justifyContent: "center" }}>
-        <T size={later ? 13 : 15} weight="black" color={later || value.hint ? c.ink : c.bg}>now</T>
+        <T size={later ? 13 : 15} weight="semi" color={later || value.hint ? c.ink : c.bg}>now</T>
       </Pressable>
     </Animated.View>
   );
@@ -50,58 +51,59 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   const grid = rough ? (() => {
     const tile = (key: string, on: boolean, onPress: () => void, child: ReactNode, label?: string) => (
       <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { tick(); onPress(); }}
-        style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : pressed ? c.press : "transparent",
+        style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.soft : pressed ? c.press : "transparent",
           alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, paddingHorizontal: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
         {child}
       </Pressable>
     );
-    const word = (on: boolean, text: string) => <T size={14} weight={on ? "black" : "bold"} color={on ? c.bg : c.ink} lines={1}>{text}</T>;
+    const word = (on: boolean, text: string) => <T size={14} weight={on ? "semi" : "body"} color={c.ink} lines={1}>{text}</T>;
     const nowOn = !at && !value.hint;
     const opts = [
       tile("now", nowOn, () => { onChange({ at: null, end: null }); setOpen(false); }, word(nowOn, "asap")),
       // tonight and this week cover most rough times; "tomorrow" and "anytime" only show on a task that already has one
-      ...HINTS.filter(([k]) => k === "tonight" || k === "week" || value.hint === k).map(([k, label]) => { const on = !at && value.hint === k; return tile(k, on, () => onChange({ at: null, end: null, hint: k }), word(on, label)); }),
+      ...HINTS.filter(([k]) => k === "tonight" || k === "week" || value.hint === k).map(([k, label]) => { const on = !at && value.hint === k; return tile(k, on, () => onChange({ at: null, end: null, hint: k }), word(on, k === "tonight" ? "by tonight" : label)); }),
       tile("at", !!at, pickAt, at ? (
         <View style={{ minWidth: 0, alignItems: "center" }}>
-          <T size={12.5} weight="black" color={c.bg} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at).replace(/^\w+, /, "")}</T>
-          <T size={11} weight="bold" color={c.bg} lines={1} style={{ opacity: 0.8, lineHeight: 13 }}>{timeLabel(at)}</T>
+          <T size={12.5} weight="semi" color={c.ink} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at).replace(/^\w+, /, "")}</T>
+          <T size={11} weight="body" color={c.muted2} lines={1} style={{ lineHeight: 13 }}>{timeLabel(at)}</T>
         </View>
-      ) : <><Icon name="cal" size={15} color={c.ink} />{word(false, "pick a time")}</>, at ? "Change the date and time" : "Pick a date and time"),
+      ) : <><Icon name="cal" size={15} color={c.ink} />{word(false, "schedule")}</>, at ? "Change the scheduled time" : "Schedule it for a set time"),
     ];
-    // every choice is a deadline: "tonight" means done anytime before midnight, not "at night"
-    const up = at ? `at ${timeLabel(at)}, ${dayLabel(at)}` : value.hint === "tonight" ? "done anytime before midnight" : value.hint === "tomorrow" ? "done anytime before midnight tomorrow"
+    // asap / by tonight / this week are deadlines (done anytime before then); "schedule" is a set time to do it at.
+    // One time, not a range: "help me move at 3" is how people say it, and any slack goes in the details
+    const up = at ? `done at ${timeLabel(at)}, ${dayLabel(at)}` : value.hint === "tonight" ? "done anytime before midnight" : value.hint === "tomorrow" ? "done anytime before midnight tomorrow"
       : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "as soon as someone can · comes down after 3 hours"
     return (
       <View style={{ gap: 8 }}>
         {Array.from({ length: Math.ceil(opts.length / 2) }, (_, r) => <View key={r} style={{ flexDirection: "row", gap: 8 }}>{opts.slice(r * 2, r * 2 + 2)}</View>)}
-        <T size={12.5} weight="semi" color={c.muted2}>{up}</T>
+        <T size={12.5} weight="body" color={c.muted2}>{up}</T>
       </View>
     );
   })() : null;
   return (
     <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
-      {rough ? <><T size={14} weight="semi">when do you need it?</T>{grid}</> : (
+      {rough ? <><Label icon="clock">when</Label>{grid}</> : (
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <T size={14} weight="semi">when</T>
+        <Label icon="cal">when</Label>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {event ? null : nowBtn}
           <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [event ? 150 : 48, event && value.end ? 150 : 132] }), height: 48 }}>
             <Pressable accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: later }} onPress={pickAt}
-              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? c.ink : c.edge, backgroundColor: later || event ? c.ink : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
-              <Icon name="cal" size={16} color={later || event ? c.bg : c.ink} />
+              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? c.ink : c.edge, backgroundColor: later || event ? c.soft : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
+              <Icon name="cal" size={16} color={c.ink} />
               {at ? (
                 <View style={{ minWidth: 0 }}>
-                  <T size={13} weight="black" color={c.bg} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at)}</T>
-                  <T size={11} weight="bold" color={c.bg} lines={1} style={{ opacity: 0.8, lineHeight: 13 }}>{sub}</T>
+                  <T size={13} weight="semi" color={c.ink} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at)}</T>
+                  <T size={11} weight="semi" color={c.ink} lines={1} style={{ opacity: 0.7, lineHeight: 13 }}>{sub}</T>
                 </View>
-              ) : event ? <T size={14} weight="black" color={c.bg}>pick a date</T> : null}
+              ) : event ? <T size={14} weight="semi" color={c.ink}>pick a date</T> : null}
             </Pressable>
           </Animated.View>
           {/* an event right this minute is the rare case: it's the small button, after the date */}
           {event ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null })}
               style={{ width: 56, height: 48, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}>
-              <T size={13} weight="black">now</T>
+              <T size={13} weight="semi">now</T>
             </Pressable>
           ) : null}
         </View>
@@ -114,13 +116,13 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             return (
               <Pressable key={g.label} accessibilityState={{ selected: on }} onPress={() => onChange({ at: g.at, end: g.end ?? null })}
                 style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", flexDirection: "row", alignItems: "center", gap: 5 }}>
-                <Icon name="clock" size={12} color={on ? c.bg : c.muted2} /><T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{g.label}</T>
+                <Icon name="clock" size={12} color={on ? c.bg : c.muted2} /><T size={12.5} weight="semi" color={on ? c.bg : c.ink}>{g.label}</T>
               </Pressable>
             );
           })}
         </ScrollView>
       ) : null}
-      {note && at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: -2 }}><Icon name="people" size={13} color={c.roseInk} /><T size={12.5} weight="bold" color={c.roseInk} style={{ flex: 1 }}>{note}</T></View> : null}
+      {note && at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: -2 }}><Icon name="people" size={13} color={c.roseInk} /><T size={12.5} weight="semi" color={c.roseInk} style={{ flex: 1 }}>{note}</T></View> : null}
       {/* the calendar and the time, in a popup so the form underneath doesn't jump */}
       <Sheet open={open && !!at} onClose={() => setOpen(false)} title={event ? "when is it?" : "when?"}>
         {at ? <SchedPanel value={value} onChange={onChange} event={event} onDone={() => setOpen(false)} /> : null}
@@ -177,10 +179,10 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
       {/* the day: this week and next as a calendar, the way everyone's used to reading dates. more weeks on tap */}
       <View style={{ gap: 5, paddingHorizontal: 12, paddingTop: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <T size={13} weight="black" style={{ flex: 1 }}>{MON_FULL[tiles[0].getMonth()]}{tiles[weeks * 7 - 1].getMonth() !== tiles[0].getMonth() ? ` – ${MON_FULL[tiles[weeks * 7 - 1].getMonth()]}` : ""}</T>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setGrid(!grid)}><T size={12.5} weight="bold" color={c.muted2}>{grid ? "fewer weeks" : "more weeks"}</T></Pressable>
+          <T size={13} weight="semi" style={{ flex: 1 }}>{MON_FULL[tiles[0].getMonth()]}{tiles[weeks * 7 - 1].getMonth() !== tiles[0].getMonth() ? ` – ${MON_FULL[tiles[weeks * 7 - 1].getMonth()]}` : ""}</T>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setGrid(!grid)}><T size={12.5} weight="semi" color={c.muted2}>{grid ? "fewer weeks" : "more weeks"}</T></Pressable>
         </View>
-        <View style={{ flexDirection: "row", gap: 5 }}>{DOW.map((d) => <T key={d} size={11} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{d}</T>)}</View>
+        <View style={{ flexDirection: "row", gap: 5 }}>{DOW.map((d) => <T key={d} size={11} weight="semi" color={c.muted2} center style={{ flex: 1 }}>{d}</T>)}</View>
         {Array.from({ length: weeks }, (_, r) => (
           <View key={r} style={{ flexDirection: "row", gap: 5 }}>
             {tiles.slice(r * 7, r * 7 + 7).map((d) => {
@@ -191,8 +193,8 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
               return (
                 <Pressable key={d.toISOString()} disabled={past} accessibilityLabel={dayLabel(d)} accessibilityState={{ selected: on }} onPress={() => pickDay(d)}
                   style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : mark ? c.dimPink : pressed ? c.press : c.card, opacity: past ? 0.3 : 1 })}>
-                  <T size={15} weight="black" color={on ? c.bg : c.ink}>{d.getDate()}</T>
-                  {isToday || d.getDate() === 1 ? <T size={8} weight="black" color={on ? c.bg : isToday ? c.roseInk : c.muted2} style={{ position: "absolute", bottom: 2 }}>{isToday ? "today" : MON[d.getMonth()]}</T> : null}
+                  <T size={15} weight="semi" color={on ? c.bg : c.ink}>{d.getDate()}</T>
+                  {isToday || d.getDate() === 1 ? <T size={8} weight="semi" color={on ? c.bg : isToday ? c.roseInk : c.muted2} style={{ position: "absolute", bottom: 2 }}>{isToday ? "today" : MON[d.getMonth()]}</T> : null}
                 </Pressable>
               );
             })}
@@ -203,15 +205,15 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
         <View style={{ marginHorizontal: 12, marginTop: 10 }}>
           <View style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: rad.md, backgroundColor: c.grey3 }}>
             <Pressable onPress={() => setEditEnd(false)} style={{ flex: 1, height: 36, borderRadius: rad.sm, backgroundColor: !editEnd ? c.card : "transparent", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
-              <T size={13} weight="semi" style={{ opacity: 0.7 }}>starts</T><T size={13} weight={!editEnd ? "black" : "semi"}>{endOn && !sameDay(at, value.end!) ? `${DOW[at.getDay()]} ${timeLabel(at)}` : timeLabel(at)}</T>
+              <T size={13} weight="body" style={{ opacity: 0.7 }}>starts</T><T size={13} weight={!editEnd ? "semi" : "body"}>{endOn && !sameDay(at, value.end!) ? `${DOW[at.getDay()]} ${timeLabel(at)}` : timeLabel(at)}</T>
             </Pressable>
             <Pressable onPress={() => { if (!value.end) onChange({ at, end: new Date(at.getTime() + 2 * 3600e3) }); setEditEnd(true); }} style={{ flex: 1, height: 36, borderRadius: rad.sm, backgroundColor: editEnd ? c.card : "transparent", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
               {value.end ? (
                 <>
-                  <T size={13} weight="semi" style={{ opacity: 0.7 }}>ends</T><T size={13} weight={editEnd ? "black" : "semi"}>{sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}</T>
-                  <Pressable accessibilityLabel="Remove end time" hitSlop={6} onPress={() => { onChange({ at, end: null }); setEditEnd(false); }} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.grey3, alignItems: "center", justifyContent: "center" }}><T size={13} weight="black">−</T></Pressable>
+                  <T size={13} weight="body" style={{ opacity: 0.7 }}>ends</T><T size={13} weight={editEnd ? "semi" : "body"}>{sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}</T>
+                  <Pressable accessibilityLabel="Remove end time" hitSlop={6} onPress={() => { onChange({ at, end: null }); setEditEnd(false); }} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.grey3, alignItems: "center", justifyContent: "center" }}><T size={13} weight="semi">−</T></Pressable>
                 </>
-              ) : <T size={13} weight="semi" color={c.muted2}>+ end</T>}
+              ) : <T size={13} weight="body" color={c.muted2}>+ end</T>}
             </Pressable>
           </View>
         </View>
@@ -219,10 +221,10 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
       {/* the time: hour, minute (every 5) and am/pm, each one row you drag or nudge with the arrows */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingTop: 10 }}>
         <Wheel label="hour" items={HOURS} index={(h % 12 || 12) - 1} onChange={(i) => setHM(((i + 1) % 12) + (pm ? 12 : 0), m)} />
-        <T size={20} weight="black" color={c.muted2}>:</T>
+        <T size={20} weight="semi" color={c.muted2}>:</T>
         <Wheel label="minute" items={MINS} index={Math.round(m / 5) % 12} onChange={(i) => setHM(h, i * 5)} />
         <Wheel label="am or pm" items={["am", "pm"]} index={pm ? 1 : 0} loop={false} onChange={(i) => setHM((h % 12) + (i ? 12 : 0), m)} />
-        {endOn ? <T size={12} weight="bold" color={c.muted2} style={{ width: 62 }} center>{durText(value.end!.getTime() - at.getTime())}</T> : null}
+        {endOn ? <T size={12} weight="semi" color={c.muted2} style={{ width: 62 }} center>{durText(value.end!.getTime() - at.getTime())}</T> : null}
       </View>
       <Pressable onPress={() => {
           // a tick, then the panel folds back up the way it opened before it goes
@@ -230,7 +232,7 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
           setTimeout(() => Animated.timing(pop, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { setDone(false); onDone(); }), 180);
         }}
         style={{ margin: 12, height: 44, borderRadius: rad.md, borderWidth: 1.5, borderColor: done ? c.ink : c.grey2, backgroundColor: done ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {done ? <Icon name="check" size={18} color={c.bg} stroke={3} /> : <T size={14} weight="bold">done</T>}
+        {done ? <Icon name="check" size={18} color={c.bg} stroke={3} /> : <T size={14} weight="semi">done</T>}
       </Pressable>
     </Animated.View>
   );
@@ -283,7 +285,7 @@ function Wheel({ items, index, onChange, loop = true, label }: { items: string[]
         if (i < 0 || i >= n) return null;
         return (
           <Animated.View key={k} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: PEEK + k * SP, height: ROW, alignItems: "center", justifyContent: "center", transform: [{ translateY: drag }] }}>
-            <T size={k === 0 ? 19 : 14} weight={k === 0 ? "black" : "bold"} color={k === 0 ? c.ink : c.muted2}>{items[i]}</T>
+            <T size={k === 0 ? 19 : 14} weight={k === 0 ? "semi" : "body"} color={k === 0 ? c.ink : c.muted2}>{items[i]}</T>
           </Animated.View>
         );
       })}

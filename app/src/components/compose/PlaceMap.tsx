@@ -26,7 +26,7 @@ export function PlaceMap({ start, onMove, color, label, height = 150 }: { start:
         <View style={{ width: 3, height: 7, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: fx.cream }} />
       </View>
       <View pointerEvents="none" style={{ position: "absolute", left: 10, bottom: 10, right: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        {label ? <View style={{ flexShrink: 1, height: 26, paddingLeft: 8, paddingRight: 10, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="pin" size={12} color={fx.ink} /><T size={12} weight="bold" color={fx.ink} asis lines={1}>{label}</T></View> : <View />}
+        {label ? <View style={{ flexShrink: 1, height: 26, paddingLeft: 8, paddingRight: 10, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="pin" size={12} color={fx.ink} /><T size={12} weight="semi" color={fx.ink} asis lines={1}>{label}</T></View> : <View />}
         <View style={{ flex: 1 }} />
       </View>
       {/* locked: a clear sheet over the map takes the touches, and the page scrolls as if the map were a picture */}
@@ -34,7 +34,7 @@ export function PlaceMap({ start, onMove, color, label, height = 150 }: { start:
       <Pressable accessibilityRole="button" accessibilityLabel={free ? "Done moving the pin" : "Move the pin"} onPress={() => setFree(!free)} hitSlop={6}
         style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: free ? fx.cream : "rgba(30,20,15,0.72)", flexDirection: "row", alignItems: "center", gap: 6 }}>
         <Icon name={free ? "check" : "expand"} size={12} color={free ? fx.ink : fx.cream} stroke={2.4} />
-        <T size={12} weight="bold" color={free ? fx.ink : fx.cream}>{free ? "done · drag the map" : "move the pin"}</T>
+        <T size={12} weight="semi" color={free ? fx.ink : fx.cream}>{free ? "done · drag the map" : "move the pin"}</T>
       </Pressable>
     </View>
   );

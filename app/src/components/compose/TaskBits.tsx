@@ -42,7 +42,7 @@ export function DurWheel({ value, onChange }: { value: number | null; onChange: 
           const d = Math.abs(i - idx);
           return (
             <Pressable key={label} onPress={() => { if (!moved.current) onChange(m); }} style={{ width: W, height: 44, alignItems: "center", justifyContent: "center", paddingBottom: 6, opacity: d === 0 ? 1 : d === 1 ? 0.75 : 0.3 }}>
-              <T size={15} weight="bold" lines={1}>{label}</T>
+              <T size={15} weight="semi" lines={1}>{label}</T>
               <View style={{ position: "absolute", bottom: 5, height: 4, width: on ? 16 : 4, borderRadius: 2, backgroundColor: on ? c.muted2 : c.line }} />
             </Pressable>
           );
@@ -90,7 +90,7 @@ export function PayAmount({ dollars, onDollars, onOther, min = 5, max = 500 }: {
             onBlur={() => { if (dollars < min) onDollars(min); }}
             style={{ width: Math.max(1, txt.length) * 19 + 4, fontSize: 30, fontFamily: "Outfit_700Bold", color: c.money, padding: 0 }} />
         </View>
-        {hint ? <T size={11} weight="bold" color={c.roseInk} style={{ position: "absolute", right: 0, bottom: -16, width: 220, textAlign: "right" }}>{hint}</T> : null}
+        {hint ? <T size={11} weight="semi" color={c.roseInk} style={{ position: "absolute", right: 0, bottom: -16, width: 220, textAlign: "right" }}>{hint}</T> : null}
       </Animated.View>
       <UpDown onUp={() => onDollars(Math.min(max, dollars + 5))} onDown={() => onDollars(Math.max(min, dollars - 5))} />
     </View>

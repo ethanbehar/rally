@@ -1,7 +1,7 @@
 // Small pieces shared by the three posting forms, drawn to the prototype's sizes (its z25 hairline, x8 rows, switches).
 import { useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { T, Left } from "@/components/ui";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
@@ -36,9 +36,9 @@ export function Stepper({ value, onMinus, onPlus, minusOff, plusOff, width = 34,
   const b = { width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center" } as const;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, padding: 3, borderRadius: rad.md, backgroundColor: c.soft }}>
-      <Pressable accessibilityLabel={`Fewer ${label}`} onPress={onMinus} style={[b, { opacity: minusOff ? 0.35 : 1 }]}><T size={18} weight="bold">−</T></Pressable>
-      <T size={15} weight="black" center style={{ minWidth: width }}>{value}</T>
-      <Pressable accessibilityLabel={`More ${label}`} onPress={onPlus} style={[b, { opacity: plusOff ? 0.35 : 1 }]}><T size={18} weight="bold">+</T></Pressable>
+      <Pressable accessibilityLabel={`Fewer ${label}`} onPress={onMinus} style={[b, { opacity: minusOff ? 0.35 : 1 }]}><T size={18} weight="semi">−</T></Pressable>
+      <T size={15} weight="semi" center style={{ minWidth: width }}>{value}</T>
+      <Pressable accessibilityLabel={`More ${label}`} onPress={onPlus} style={[b, { opacity: plusOff ? 0.35 : 1 }]}><T size={18} weight="semi">+</T></Pressable>
     </View>
   );
 }
@@ -55,14 +55,25 @@ export function UpDown({ onUp, onDown }: { onUp: () => void; onDown: () => void 
   );
 }
 
-/** A chip that toggles; dark when on. */
+/** A row's name with a plain outline icon in front, muted, so every question in the forms starts the same way. */
+export function Label({ icon, children, style }: { icon: IconName; children: ReactNode; style?: ViewStyle }) {
+  const c = useColors();
+  return (
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 8 }, style]}>
+      <Icon name={icon} size={16} color={c.muted2} stroke={2} />
+      <T size={14} weight="body">{children}</T>
+    </View>
+  );
+}
+
+/** A chip that toggles; outlined in ink on a soft fill when on (light, like the rest of the forms). */
 export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label: string; on?: boolean; onPress: () => void; tint?: string; dashed?: boolean; height?: number }) {
   const c = useColors();
-  const bg = on ? tint ?? c.ink : "transparent";
+  const bg = on ? tint ?? c.soft : "transparent";
   return (
     <Pressable accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={{ height, paddingHorizontal: 12, borderRadius: tint || dashed ? 999 : 9, justifyContent: "center", borderWidth: on && tint ? 0 : dashed ? 1.5 : 1, borderStyle: dashed ? "dashed" : "solid", borderColor: on ? (tint ? "transparent" : c.ink) : dashed ? c.grey2 : c.line, backgroundColor: bg }}>
-      <T size={13} weight="bold" color={on && !tint ? c.bg : dashed ? c.tanInk : c.ink}>{label}</T>
+      style={{ height, paddingHorizontal: 12, borderRadius: tint || dashed ? 999 : 9, justifyContent: "center", borderWidth: on && tint ? 0 : 1.5, borderStyle: dashed ? "dashed" : "solid", borderColor: on ? (tint ? "transparent" : c.ink) : dashed ? c.grey2 : c.edge, backgroundColor: bg }}>
+      <T size={13} weight={on ? "semi" : "body"} color={dashed && !on ? c.tanInk : c.ink}>{label}</T>
     </Pressable>
   );
 }
@@ -80,7 +91,7 @@ export function Slide<K extends string>({ options, value, onChange, height = 34,
       {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: 9, backgroundColor: c.card, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: Animated.multiply(pos, seg) }] }} /> : null}
       {options.map(([k, label]) => (
         <Pressable key={k} accessibilityState={{ selected: k === value }} onPress={() => onChange(k)} style={{ flex: 1, minWidth: 0, minHeight: height, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-          <T size={13} weight={k === value ? "black" : "semi"} color={c.ink} lines={1} style={{ opacity: k === value ? 1 : 0.6 }}>{label}</T>
+          <T size={13} weight={k === value ? "semi" : "body"} color={c.ink} lines={1} style={{ opacity: k === value ? 1 : 0.6 }}>{label}</T>
           {sub?.[k] ? <T size={10} color={c.muted} lines={1}>{sub[k]}</T> : null}
         </Pressable>
       ))}
@@ -94,8 +105,8 @@ export function LineRow({ label, sub, right, onPress, minHeight = 52, style }: {
   const inner = (
     <>
       <View style={{ flex: 1, gap: 1 }}>
-        <T size={14} weight="semi">{label}</T>
-        {sub ? <T size={11} weight="semi" color={c.muted}>{sub}</T> : null}
+        <T size={14} weight="body">{label}</T>
+        {sub ? <T size={11} weight="body" color={c.muted}>{sub}</T> : null}
       </View>
       {right}
     </>
@@ -111,7 +122,7 @@ export function IconInput({ icon, value, onChangeText, placeholder, onX, onFocus
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: soft ? 44 : 52, paddingLeft: soft ? 12 : 0, paddingRight: soft ? 6 : 0, borderRadius: rad.md, backgroundColor: soft ? c.soft : "transparent" }}>
       <Icon name={icon} size={16} color={c.muted2} />
       <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={label} value={value} onChangeText={onChangeText} onFocus={onFocus} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.ph} maxLength={maxLength} autoCorrect={false}
-        style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
+        style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
       <Left value={value} max={maxLength} />
       {onX ? <Pressable accessibilityLabel={`Remove ${label}`} onPress={onX} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: soft ? c.soft : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
     </View>

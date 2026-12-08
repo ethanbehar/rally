@@ -225,3 +225,7 @@ built-in drawn scenes; RPI's traditions written up.
   Server: `analytics_taps(days, school, page, section, device, who)`.
 - Buttons named with capitals ("an item") are never recorded, so they get no badge.
 - Task "when" is four deadline tiles: asap · tonight · this week · pick a time, with the cutoff spelled out under them.
+- Post menu (Dec 8): text one step lighter across all four tabs (bold → semibold, semibold → medium), chosen chips and
+  tiles are a soft fill with an ink outline instead of solid dark, and every question starts with a plain outline icon
+  (`Label` in compose/kit.tsx). Only the post button stays dark. Task when: asap · by tonight · this week · schedule;
+  "schedule" is one set time to do it at (not a deadline, not a range).
