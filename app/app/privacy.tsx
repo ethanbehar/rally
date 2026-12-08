@@ -9,7 +9,7 @@ import { useColors } from "@/lib/theme";
 // If the app changes (a new provider, ads, analytics, a new kind of data), this page has to change with it.
 // Not legal advice: have a lawyer read it before a wide launch.
 type Part = string | string[];
-const UPDATED = "December 7, 2026";
+const UPDATED = "December 8, 2026";
 
 // The three things people ask first, set large above the policy. Each one is also stated in the sections below
 // (short version, 1, 2, 3 and 4); if one stops being true, change both places.
@@ -37,6 +37,8 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
       "your profile: your name, and whichever of these you choose to add: a photo and banner, class year, major, pronouns, hometown, dorm, a short bio and your interests.",
       "what you post and do: events, posts, photos, comments, map pins, tasks, listings, reviews, photo of the week entries, drawings and the mark you leave on your school's wall, RSVPs and votes, the orgs you join and your roles in them, classes and busy times you add, places you save, and your friends and groups.",
       "messages: what you send in chats with people and orgs, including photos.",
+      "plans and asks: plans you make or are asked along to and your answer (in or can't), and asks in a chat with who has answered done, can't or replied.",
+      "campus life: the regular spots you list, shoutouts you write and the hearts you give, things you offer or ask to borrow, photos and captions you add to a school album, traditions you mark done, golden egg stickers you scan, games you play in a chat, and the ride you pick for your profile picture.",
       "what you send us: emails to support, and reports you file about content or people.",
       "your student id number, only if you choose to pay an org through your school account (the bursar at RPI). it's saved so you don't retype it. the only people who see it are the officers of an org you agreed to be charged by, on the sheet they send to the school's office. you can change it whenever you pay, and it's deleted with your account.",
       "if you aren't signed in: a question you send through \"ask a student\", with the name you type.",
@@ -76,6 +78,7 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
     [
       "your profile is visible to students at your school. in settings you can limit your major, hometown, interests and orgs to friends only.",
       "events, posts, pins, listings and open tasks are visible to students at your school. once a task is claimed, its details and chat are between the two people involved.",
+      "plans are visible to the people you ask (or all your friends, if you open it to them), and to whoever is in. your regular spots are shown to friends who list the same place. shoutouts, borrow posts, album photos and the wall are visible to students at your school, with your name. who has answered an ask is visible to everyone in that chat.",
       "chats are visible to the people in them. if someone reports a message, or a message in a group chat is flagged by automatic moderation, the people who review reports for Rally can see it.",
       "an org's officers can see its members, who checked in to its events, who has paid dues and tickets and how (and your student id number if you agreed to a school-account charge), and messages sent to the org.",
       "anyone you block can't see your profile or message you.",

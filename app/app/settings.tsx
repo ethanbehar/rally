@@ -254,7 +254,7 @@ export default function Settings() {
       </Sheet>
 
       <Sheet open={open === "data"} onClose={close} title="download your data" sub="one file with everything rally holds that you made or that is about you">
-        <T size={13.5} color={c.muted2}>your profile, friends, orgs, events, posts, comments, tasks, money history, your list, the messages you sent and your notifications. it's a .json file: any text editor opens it.</T>
+        <T size={13.5} color={c.muted2}>your profile, friends, orgs, events, posts, comments, tasks, money history, your list, plans, asks, campus life (spots, shoutouts, borrow posts, album photos, drawings), the messages you sent and your notifications. it's a .json file: any text editor opens it.</T>
         <Button label="download" icon="download" loading={busy} onPress={download} />
       </Sheet>
 
