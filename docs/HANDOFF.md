@@ -215,3 +215,13 @@ built-in drawn scenes; RPI's traditions written up.
 - House rules added: explainers use `<Steps>` (one card per step, arrows, no descriptions) and as few words as possible; no handwritten font in the app (Caveat only as a flyer font choice); the sideways duck poses only where they come out of an edge; today cards are ~62pt two-liners; school-wide goals live in the feed, not "today".
 - Known test-harness quirk: tools/db/people.sql adds a second RPI on top of the seeded one, so tests 40 and 43 fail locally on "more than one row"; not a migration problem.
 - Decided not to build professor ratings (moderation and defamation risk, needs volume); the schedule has no professor field to link from yet.
+
+### Analytics view, December 8 (migration 225)
+- Admin dashboard › "analytics view" turns on `TapMap` (`app/src/components/TapMap.tsx`, web only): every button, tab,
+  checkbox and text box on the open screen gets a badge (taps, people, or % of people who opened the screen), with
+  filters for days, school, phone/computer and everyone/new this week. The admin's own taps aren't recorded while it's on.
+- `track.ts` now records text boxes (`field`, by placeholder), tabs as "tab: post", and a `section` for tabs inside a
+  screen (the post menu sets it with `setTrackSection`). `tapLabel` is shared by the tracker and the view.
+  Server: `analytics_taps(days, school, page, section, device, who)`.
+- Buttons named with capitals ("an item") are never recorded, so they get no badge.
+- Task "when" is four deadline tiles: asap · tonight · this week · pick a time, with the cutoff spelled out under them.

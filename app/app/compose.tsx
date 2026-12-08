@@ -28,6 +28,7 @@ import { PinSelector } from "@/components/PinSelector";
 import { Avatar, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { setTrackSection } from "@/lib/track";
 import { nudge, onNudge, scrollToNode } from "@/lib/nudge";
 import { currentSpot } from "@/lib/location";
 import { paymentsAvailable, useStripe } from "@/lib/pay";
@@ -55,6 +56,9 @@ export default function Compose() {
   const { height: H } = useWindowDimensions();
   const params = useLocalSearchParams<{ kind?: Kind; title?: string; body?: string }>();
   const [kind, setKind] = useState<Kind>(params.kind ?? "task");
+  // which tab of the post menu taps came from, for the analytics view
+  useEffect(() => { setTrackSection(kind); }, [kind]);
+  useEffect(() => () => setTrackSection(""), []);
   const text = useRef({ title: "", body: "" });
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [showDrafts, setShowDrafts] = useState(false);

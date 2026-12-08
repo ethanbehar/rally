@@ -70,7 +70,7 @@ export function taskPay(t: { pay_cents: number; reward_text?: string | null }) {
 /** When a task with no exact time is wanted: the poster's rough answer, or "today" when they said now. */
 export function roughWhen(t: { when_hint?: string | null; created_at?: string }): string {
   const h = t.when_hint;
-  if (h === "tonight") return "tonight";
+  if (h === "tonight") return "by tonight";
   if (h === "tomorrow") { const c = t.created_at ? new Date(t.created_at) : new Date(); return c.toDateString() === new Date().toDateString() ? "tomorrow" : "today"; }
   if (h === "week") return "this week";
   if (h === "anytime") return "anytime";

@@ -68,18 +68,19 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         </View>
       ) : <><Icon name="cal" size={15} color={c.ink} />{word(false, "pick a time")}</>, at ? "Change the date and time" : "Pick a date and time"),
     ];
-    const up = at ? "comes down 2 hours after" : value.hint === "tonight" ? "up through tonight" : value.hint === "tomorrow" ? "up through tomorrow night"
-      : value.hint === "week" ? "up for a week" : value.hint === "anytime" ? "up for two weeks" : "up for 3 hours";
+    // every choice is a deadline: "tonight" means done anytime before midnight, not "at night"
+    const up = at ? `at ${timeLabel(at)}, ${dayLabel(at)}` : value.hint === "tonight" ? "done anytime before midnight" : value.hint === "tomorrow" ? "done anytime before midnight tomorrow"
+      : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "as soon as someone can · comes down after 3 hours"
     return (
       <View style={{ gap: 8 }}>
         {Array.from({ length: Math.ceil(opts.length / 2) }, (_, r) => <View key={r} style={{ flexDirection: "row", gap: 8 }}>{opts.slice(r * 2, r * 2 + 2)}</View>)}
-        <T size={12} color={c.muted2}>{up}{at ? ` · ${dayLabel(at)}` : ""}</T>
+        <T size={12.5} weight="semi" color={c.muted2}>{up}</T>
       </View>
     );
   })() : null;
   return (
     <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
-      {rough ? <><T size={14} weight="semi">when</T>{grid}</> : (
+      {rough ? <><T size={14} weight="semi">when do you need it?</T>{grid}</> : (
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <T size={14} weight="semi">when</T>
         <View style={{ flexDirection: "row", gap: 8 }}>

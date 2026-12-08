@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { ActionList, Empty, Loading, Row, Segmented, Sheet, T } from "@/components/ui";
 import { Bars, DayBars, FunnelChart, Grid, Heat, LineChart, Section, Shares, Split, Stat, StatGrid } from "@/components/Viz";
 import { ContentSummary } from "@/components/ContentPanel";
+import { setTapView } from "@/components/TapMap";
 import * as api from "@/lib/api";
 import { useColors, rad } from "@/lib/theme";
 
@@ -74,6 +75,18 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
           </Pressable>
         ) : null}
       </Row>
+      {/* the numbers on the app itself: every button and text box shows how much it's used (web only) */}
+      {!mod && Platform.OS === "web" ? (
+        <Pressable accessibilityRole="button" onPress={() => { setTapView(true); router.navigate("/" as never); }}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card })}>
+          <Icon name="eye" size={18} color={c.ink} />
+          <View style={{ flex: 1 }}>
+            <T size={14.5} weight="bold">analytics view</T>
+            <T size={12.5} color={c.muted2}>see taps on every button, right on the app</T>
+          </View>
+          <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />
+        </Pressable>
+      ) : null}
       <Sheet open={pickSchool} onClose={() => setPickSchool(false)} title="whose numbers">
         <ActionList items={[{ label: "all schools", icon: school ? undefined : "check", onPress: () => { setSchool(null); setPickSchool(false); } }, ...(d?.schools ?? []).map((x) => ({ label: x.name, icon: (school === x.id ? "check" : undefined) as IconName | undefined, onPress: () => { setSchool(x.id); setPickSchool(false); } }))] as never} />
       </Sheet>

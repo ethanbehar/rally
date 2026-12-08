@@ -12,6 +12,8 @@ const version = Constants.expoConfig?.version ?? "";
 const KEY = "rally.track.v1";
 let queue: Ev[] = [];
 let screen = "";
+let section = "";
+let paused = false;
 let send: Sender | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let busy = false;
@@ -20,6 +22,7 @@ let busy = false;
 export const tidyPath = (p: string) => p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").replace(/\/\d+(?=\/|$)/g, "/:n").slice(0, 80) || "/";
 
 export function track(name: string, props?: Record<string, unknown>) {
+  if (paused && (name === "tap" || name === "field")) return;
   queue.push({ name, screen, props, session, platform: Platform.OS, version, at: new Date().toISOString() });
   if (queue.length > 200) queue = queue.slice(-200);
   if (queue.length >= 20) void flush();
@@ -30,7 +33,42 @@ export function trackScreen(path: string) {
   const s = tidyPath(path);
   if (s === screen) return;
   screen = s;
+  section = "";
   track("screen");
+}
+
+/** A tab inside a screen (the post menu's task / event / pin / post), so its taps can be told apart. */
+export function setTrackSection(s: string) {
+  if (s === section) return;
+  section = s;
+  if (s) track("section", { section: s });
+}
+export const trackPlace = () => ({ screen, section });
+/** While an admin has the analytics view on, their own taps aren't counted. */
+export const pauseTaps = (on: boolean) => { paused = on; };
+
+/** The name a tap or a text box is recorded under: the app's own words only. Anything with capitals, like someone's
+ *  name, is "an item" (or "a field"), and those aren't shown anywhere. Shared with the analytics view. */
+export function tapLabel(start: HTMLElement | null): { el: HTMLElement; label: string; kind: "tap" | "field" } | null {
+  let el = start;
+  if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.getAttribute("contenteditable") === "true")) {
+    // a text box goes by what it asks ("what do you need done?"), else its name
+    const t = (el.getAttribute("placeholder") || el.getAttribute("aria-label") || "").split("·")[0].trim();
+    const label = !t || t.length > 40 || /[A-Z]/.test(t.slice(1)) ? "a field" : t.toLowerCase();
+    return { el, label, kind: "field" };
+  }
+  for (let i = 0; el && i < 6; i++, el = el.parentElement) {
+    const role = el.getAttribute?.("role");
+    const aria = el.getAttribute?.("aria-label");
+    if (aria || (role && ["button", "link", "tab", "checkbox", "radio", "switch", "menuitem"].includes(role)) || el.tagName === "A" || el.tagName === "BUTTON") {
+      let label = (aria ?? el.textContent ?? "").split(",")[0].trim();
+      if (aria) label = /[A-Z]/.test(label.slice(1)) ? "an item" : label.toLowerCase();
+      else if (!label || label.length > 32 || /[A-Z]/.test(label)) label = "an item";
+      if (role === "tab" && label !== "an item") label = "tab: " + label;
+      return { el, label: label.slice(0, 40), kind: "tap" };
+    }
+  }
+  return null;
 }
 
 /** How this visit started: a notification, a link to something (an event someone sent), the app on the home screen,
@@ -85,18 +123,12 @@ export function startTracking(deliver: Sender) {
     // what people tap, so we can see what they do on a page and where they go next. only the app's own words for
     // buttons are kept (they're all lowercase); anything with capitals, like someone's name, is recorded as "an item"
     document.addEventListener("click", (ev) => {
-      let el = ev.target as HTMLElement | null;
-      for (let i = 0; el && i < 6; i++, el = el.parentElement) {
-        const role = el.getAttribute?.("role");
-        const aria = el.getAttribute?.("aria-label");
-        if (aria || role === "button" || role === "link" || role === "tab" || el.tagName === "A" || el.tagName === "BUTTON") {
-          let label = (aria ?? el.textContent ?? "").split(",")[0].trim();
-          if (aria) label = /[A-Z]/.test(label.slice(1)) ? "an item" : label.toLowerCase();
-          else if (!label || label.length > 32 || /[A-Z]/.test(label)) label = "an item";
-          track("tap", { label: label.slice(0, 40) });
-          return;
-        }
-      }
+      const hit = tapLabel(ev.target as HTMLElement | null);
+      if (hit && hit.kind === "tap") track("tap", { label: hit.label, ...(section ? { section } : {}) });
+    }, { capture: true, passive: true } as AddEventListenerOptions);
+    document.addEventListener("focusin", (ev) => {
+      const hit = tapLabel(ev.target as HTMLElement | null);
+      if (hit && hit.kind === "field") track("field", { label: hit.label, ...(section ? { section } : {}) });
     }, { capture: true, passive: true } as AddEventListenerOptions);
   }
   if (Platform.OS === "web" && typeof window !== "undefined") {

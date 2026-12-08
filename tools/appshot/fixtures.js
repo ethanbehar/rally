@@ -182,6 +182,7 @@ const i=eq(qs,'id');if(i){const e=events.find(e=>e.id===i);return single?e||null
   case 'rpc/existing_matches': return [];
   case 'rpc/org_board': return [{id:'00000000-0000-0000-0000-000000000301',name:'Climbing Club',logo_path:null,color:null,category:'sports',greek:false,events:4,checkins:61,joined:9,members:40,score:99},{id:'o2',name:'Sigma Chi',logo_path:null,color:null,category:'greek',greek:true,events:3,checkins:44,joined:2,members:60,score:63},{id:'o3',name:'Photo Club',logo_path:null,color:null,category:'arts',greek:false,events:2,checkins:18,joined:5,members:22,score:38},{id:'o4',name:'Chess Club',logo_path:null,color:null,category:'games',greek:false,events:1,checkins:9,joined:0,members:14,score:14}];
   case 'rpc/my_role': return process.env.ADMIN?'admin':null;
+  case 'rpc/analytics_taps': return {visitors:41,items:[{label:'asap',kind:'tap',taps:58,people:33},{label:'tonight',kind:'tap',taps:12,people:10},{label:'this week',kind:'tap',taps:7,people:6},{label:'what do you need done?',kind:'field',taps:66,people:38},{label:'details',kind:'field',taps:19,people:14},{label:'tab: event',kind:'tap',taps:22,people:17},{label:'tab: pin',kind:'tap',taps:9,people:8},{label:'post',kind:'tap',taps:40,people:29},{label:'close',kind:'tap',taps:15,people:12},{label:'where?',kind:'field',taps:31,people:25},{label:'tab: task',kind:'tap',taps:5,people:5}]};
   case 'rpc/is_admin': return process.env.ADMIN?true:false;
   case 'rpc/is_event_host': return !!process.env.HOST;
   case 'rpc/mark_read': return null;

@@ -2093,3 +2093,8 @@ export const orgHoursSave = (o: string, h: { id?: string; title: string; kind: "
 /** One week: the times (changes week to week; none = an empty list), or for the same-every-week kind, whether that week is off. */
 export const orgHoursWeek = (h: string, weekOf: string, times: { date: string; starts: string; ends: string }[], none = false) => rj<void>("org_hours_week", { h, week_of_: weekOf, times, none_: none });
 export const orgHoursDelete = (id: string) => rj<void>("org_hours_delete", { id_: id });
+
+/** The analytics view: taps and text-box uses on one screen (and one tab inside it), for admins. */
+export type TapCounts = { visitors: number; items: { label: string; kind: "tap" | "field"; taps: number; people: number }[] };
+export const analyticsTaps = async (days: number, school: string | null, page: string, section: string | null, device: string | null, who: string | null) =>
+  check(await supabase.rpc("analytics_taps", { days, school, page, section, device, who })) as TapCounts;

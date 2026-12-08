@@ -9,6 +9,7 @@ async function ensure(){if(await up())return;const c=spawn('node',[path.join(__d
 async function open(opts={}){await ensure();const fx=opts.fx||require('./fixtures.js');
  const b=await chromium.launch(process.env.PROXY?{proxy:{server:process.env.PROXY,bypass:'localhost,127.0.0.1'}}:{});const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:opts.dsf||1,hasTouch:true,isMobile:true,colorScheme:opts.dark?'dark':'light'});
  await ctx.addInitScript(([k,v])=>{try{localStorage.setItem(k,v)}catch(e){}},['sb-'+REF+'-auth-token',JSON.stringify(session)]);
+if(process.env.TAPVIEW)await ctx.addInitScript(()=>{try{localStorage.setItem('rally.tapview','1')}catch(e){}});
 if(opts.dark)await ctx.addInitScript(()=>{try{localStorage.setItem('rally.theme','dark')}catch(e){}});
  if(process.env.COMMUNITY)await ctx.addInitScript(()=>{try{localStorage.setItem('rally.community','1')}catch(e){}});
  const p=await ctx.newPage();const errs=[],log=[];
