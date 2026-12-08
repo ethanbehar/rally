@@ -29,6 +29,7 @@ import { Avatar, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { setTrackSection } from "@/lib/track";
+import { useVisibleArea } from "@/lib/keyboard";
 import { nudge, onNudge, scrollToNode } from "@/lib/nudge";
 import { currentSpot } from "@/lib/location";
 import { paymentsAvailable, useStripe } from "@/lib/pay";
@@ -78,6 +79,7 @@ export default function Compose() {
   const H0 = h0.current, cardH = Math.min(Math.round(H0 * 0.86), H0 - insets.top - 70);
   // measured sizes only after the page is up: the first paint (and a page opened straight at this address) has no window size yet
   const [sized, setSized] = useState(false);
+  const seen = useVisibleArea();
   useEffect(() => { if (H > 200) setSized(true); }, [H]);
   const drag = useDragDown(leave);
   const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"], ["post", "post", "chat"]];
@@ -127,6 +129,10 @@ export default function Compose() {
       </Animated.View>
       <Animated.View {...(Platform.OS === "web" ? ({ dataSet: { fabin: "1" } } as object) : {})}
         style={{ position: "absolute", left: 8, right: 8, ...(sized ? { top: H0 - cardH - floatGap(insets.bottom), height: cardH } : { bottom: floatGap(insets.bottom), height: "86%" as const }), ...floatCorners(insets.bottom), backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 + (insets.bottom > 0 ? 8 : 0), gap: 10, overflow: "hidden",
+          // keyboard up (phone web): the card fills exactly the part of the screen you can see, the tabs stay at the
+          // top, and its bottom runs flat and full width into the keyboard, like a native sheet, instead of floating
+          // with rounded corners over a strip of the feed. only the middle scrolls
+          ...(seen ? { top: seen.top + 6, height: seen.height - 6, left: 0, right: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 8 } : null),
           shadowColor: fx.shadow, shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 },
           opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>
