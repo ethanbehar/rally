@@ -11,5 +11,5 @@ export function ToastLayer({ children }: { children: ReactNode }) {
     return () => { el.remove(); };
   }, [el]);
   if (!el) return <>{children}</>;
-  return createPortal(<View pointerEvents="none" style={{ flex: 1 }}>{children}</View>, el);
+  return createPortal(<View pointerEvents="box-none" style={{ flex: 1 }}>{children}</View>, el);
 }

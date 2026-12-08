@@ -2098,3 +2098,22 @@ export const orgHoursDelete = (id: string) => rj<void>("org_hours_delete", { id_
 export type TapCounts = { visitors: number; items: { label: string; kind: "tap" | "field"; taps: number; people: number }[] };
 export const analyticsTaps = async (days: number, school: string | null, page: string, section: string | null, device: string | null, who: string | null) =>
   check(await supabase.rpc("analytics_taps", { days, school, page, section, device, who })) as TapCounts;
+
+/** What you have out right now, for the button beside the bell: tasks you posted that aren't finished, events you
+ *  made that haven't ended, pins still up, and your posts from the last week. Saved things live on the calendar. */
+export async function myOut() {
+  const me_ = await uid();
+  const now = new Date(), since = new Date(Date.now() - 7 * 864e5).toISOString(), fromEv = new Date(Date.now() - 6 * 3600e3).toISOString();
+  const [t, e, p, q] = await Promise.all([
+    supabase.from("tasks").select("id, title, status, pay_cents, due_at, when_hint, created_at").eq("poster_id", me_).in("status", ["open", "claimed", "proof", "review", "disputed"]).order("created_at", { ascending: false }).limit(20),
+    supabase.from("events").select("id, title, starts_at, location_name, status").eq("created_by", me_).neq("status", "cancelled").gte("starts_at", fromEv).order("starts_at").limit(20),
+    supabase.from("pins").select("id, kind, body, location_name, expires_at, created_at").eq("author_id", me_).order("created_at", { ascending: false }).limit(20),
+    supabase.from("posts").select("id, title, body, tag, created_at").eq("author_id", me_).is("deleted_at", null).gte("created_at", since).order("created_at", { ascending: false }).limit(20),
+  ]);
+  return {
+    tasks: (t.data ?? []) as { id: string; title: string; status: string; pay_cents: number | null; created_at: string }[],
+    events: (e.data ?? []) as { id: string; title: string; starts_at: string; location_name: string | null }[],
+    pins: ((p.data ?? []) as { id: string; kind: string; body: string; location_name: string | null; expires_at: string | null; created_at: string }[]).filter((x) => !x.expires_at || new Date(x.expires_at) > now),
+    posts: (q.data ?? []) as { id: string; title: string | null; body: string | null; tag: string | null; created_at: string }[],
+  };
+}

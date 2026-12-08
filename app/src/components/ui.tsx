@@ -891,25 +891,34 @@ export function ActionList({ items }: { items: { label: string; icon?: IconName;
 }
 
 // ---------- toast ----------
-const ToastCtx = createContext<(msg: string) => void>(() => {});
+export type ToastAction = { label: string; onPress: () => void };
+const ToastCtx = createContext<(msg: string, action?: ToastAction) => void>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
   const c = useColors();
   const [msg, setMsg] = useState("");
+  const [act, setAct] = useState<ToastAction | null>(null);
   const op = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const show = useCallback((m: string) => {
-    setMsg(m);
+  const hide = useCallback(() => Animated.timing(op, { toValue: 0, duration: 220, useNativeDriver: native }).start(() => setAct(null)), [op]);
+  // a toast can carry one link ("posted · open"); it stays up a little longer so there's time to tap it
+  const show = useCallback((m: string, a?: ToastAction) => {
+    setMsg(m); setAct(a ?? null);
     clearTimeout(timer.current);
     Animated.timing(op, { toValue: 1, duration: 180, useNativeDriver: native }).start();
-    timer.current = setTimeout(() => Animated.timing(op, { toValue: 0, duration: 220, useNativeDriver: native }).start(), 2600);
-  }, [op]);
+    timer.current = setTimeout(hide, a ? 4200 : 2600);
+  }, [op, hide]);
   return (
     <ToastCtx.Provider value={show}>
       {children}
       <ToastLayer>
-      <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        <View style={{ backgroundColor: c.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: rad.xl, maxWidth: "88%", ...shadow.toast }}>
-          <T size={13} weight="bold" color={c.bg} center lines={3}>{msg}</T>
+      <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+        <View pointerEvents={act ? "auto" : "none"} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: c.ink, paddingLeft: 16, paddingRight: act ? 6 : 16, paddingVertical: act ? 6 : 10, borderRadius: rad.xl, maxWidth: "88%", ...shadow.toast }}>
+          <T size={13} weight="bold" color={c.bg} center={!act} lines={3} style={act ? { flexShrink: 1 } : undefined}>{msg}</T>
+          {act ? (
+            <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: pressed ? "rgba(255,253,246,0.3)" : "rgba(255,253,246,0.18)", justifyContent: "center" })}>
+              <T size={13} weight="bold" color={c.bg}>{act.label}</T>
+            </Pressable>
+          ) : null}
         </View>
       </Animated.View>
       </ToastLayer>

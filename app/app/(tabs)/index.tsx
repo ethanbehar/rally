@@ -21,6 +21,7 @@ import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
+import { YourStuffButton } from "@/components/YourStuff";
 import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
@@ -384,11 +385,14 @@ export default function Home() {
   useEffect(() => { AsyncStorage.getItem("rally.seenButtons").then((v) => { const d = v ? JSON.parse(v) : {}; setFresh2({ swap: !d.swap, photo: !d.photo }); }).catch(() => setFresh2({ swap: true, photo: true })); }, []);
   const seen = (k: "swap" | "photo") => { if (!fresh2[k]) return; const next = { ...fresh2, [k]: false }; setFresh2(next); AsyncStorage.setItem("rally.seenButtons", JSON.stringify({ swap: !next.swap, photo: !next.photo })).catch(() => {}); };
   const bell = (ink: boolean) => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+    <YourStuffButton ink={ink} />
     <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
       <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : fx.cream} /></Nudge>
       {/* a plain dot, no number: there's something for you, not a score to clear */}
       {unreadNotes ? <View style={{ position: "absolute", top: 1, right: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.alert, borderWidth: 2, borderColor: ink ? c.bg : fx.cream }} /> : null}
     </Pressable>
+    </View>
   );
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (

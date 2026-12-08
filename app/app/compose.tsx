@@ -47,12 +47,17 @@ const DRAFTS = "rally.drafts";
 const loadDrafts = async (): Promise<Draft[]> => { try { const v = await AsyncStorage.getItem(DRAFTS); return v ? JSON.parse(v) : []; } catch { return []; } };
 const saveDrafts = (d: Draft[]) => AsyncStorage.setItem(DRAFTS, JSON.stringify(d.slice(0, 12))).catch(() => {});
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+/** After any post: close the menu first, then send the plane off, so it flies over the feed instead of under a page. */
+const afterPost = () => { close(); setTimeout(announcePosted, 280); qcRef.current?.invalidateQueries({ queryKey: ["myOut"] }); };
+// set by the compose screen so the shared ending can refresh "what you have out"
+const qcRef: { current: ReturnType<typeof useQueryClient> | null } = { current: null };
 
 /** What each form hands the frame: its body, and how the bar at the bottom should read. */
 type Bar = { label: string; ready: boolean; busy: boolean; onPost: () => void; onSchedule: () => void; scheduled: boolean; note?: string; /** post pressed before it's ready: take them to what's missing */ onBlocked?: () => void };
 type FormProps = { frame: (body: ReactNode, bar: Bar) => ReactNode; report: (t: { title: string; body: string }) => void; restore: Draft | null };
 
 export default function Compose() {
+  qcRef.current = useQueryClient();
   const c = useColors();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -348,9 +353,8 @@ function TaskForm({ frame, report, restore }: FormProps) {
       registerForPush().catch(() => {});
       for (const k of ["activeTasks", "feed", "myWeek", "balance", "ledger"]) qc.invalidateQueries({ queryKey: [k] });
       report({ title: "", body: "" });
-      announcePosted();
-      toast(other ? `posted · for ${reward.trim()}` : `posted · $${pay} is held until it's done`);
-      router.replace(`/task/${created.id}`);
+      toast(other ? `posted · for ${reward.trim()}` : `posted · $${pay} is held till it's done`, { label: "open", onPress: () => router.push(`/task/${created!.id}`) });
+      afterPost();
     } catch (e) {
       if (created) await api.cancelTask(created.id).catch(() => {});
       toast(friendlyError(e));
@@ -623,9 +627,8 @@ function EventForm({ frame, report, restore }: FormProps) {
       }
       qc.invalidateQueries({ queryKey: ["feed"] });
       report({ title: "", body: "" });
-      toast(later ? `scheduled · goes up ${dayLabel(later)} ${timeLabel(later)}` : "your event is up");
-      announcePosted();
-      router.replace(`/event/${id}`);
+      toast(later ? `scheduled · goes up ${dayLabel(later)} ${timeLabel(later)}` : "your event is up", { label: "open", onPress: () => router.push(`/event/${id}`) });
+      afterPost();
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
 
@@ -1025,19 +1028,18 @@ function PostForm({ frame, report, restore }: FormProps) {
       try {
         await api.shoutoutPost(title.trim(), where.trim() || null, body.trim());
         qc.invalidateQueries({ queryKey: ["shoutouts"] });
-        report({ title: "", body: "" }); announcePosted(); toast("posted · it's on home and in shoutouts"); close();
+        report({ title: "", body: "" }); toast("posted · it's on home", { label: "open", onPress: () => router.push("/shoutouts" as never) }); afterPost();
       } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
       return;
     }
     setBusy(true);
     try {
       const path = photo ? await uploadImage("media", photo, "posts") : null;
-      await api.postToCampus(tag as api.PostTag, title, body, path, interest);
+      const made = await api.postToCampus(tag as api.PostTag, title, body, path, interest);
       qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
       report({ title: "", body: "" });
-      announcePosted();
-      toast(tag === "opportunity" ? "posted · it's on opportunities too" : "posted");
-      close();
+      toast(tag === "opportunity" ? "posted · it's on opportunities too" : "posted", { label: "open", onPress: () => router.push(`/post/${made.id}` as never) });
+      afterPost();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const PH: Record<api.PostTag | "shoutout", string> = { shoutout: "who are you thanking? a first name is plenty", ask: "what do you want to know?", looking: "who or what are you looking for?", headsup: "what should people know?", opportunity: "what's the opportunity?" };
@@ -1146,9 +1148,8 @@ function PinForm({ frame, report, restore }: FormProps) {
       await api.dropPin(pk, body.trim(), spot.lat, spot.lng, place.trim() || undefined, mins, path);
       qc.invalidateQueries({ queryKey: ["pins"] });
       report({ title: "", body: "" });
-      announcePosted();
-      toast(mins ? `posted · up for ${mins < 60 ? mins + " min" : mins / 60 + (mins === 60 ? " hour" : " hours")}` : "posted · stays up until it's resolved");
-      close();
+      toast(mins ? `posted · up for ${mins < 60 ? mins + " min" : mins / 60 + (mins === 60 ? " hour" : " hours")}` : "posted · stays up until it's resolved", { label: "see it", onPress: () => router.push("/map" as never) });
+      afterPost();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const body_ = (

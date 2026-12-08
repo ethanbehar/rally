@@ -235,3 +235,7 @@ built-in drawn scenes; RPI's traditions written up.
   the housing + services pair always shows. Traditions is the third tab of "around <town>" (`TraditionsList`).
   Regular spots is linked from social under the friends-out line. The old pages (/shoutouts, /borrow, /traditions,
   /regulars, /moments) still exist; moments are reached from home's today cards.
+- After posting (Dec 8): every kind closes the menu and stays where you were; the plane takes off over the feed and the
+  toast carries an "open" link (`useToast()(msg, { label, onPress })`). The layers icon beside the bell
+  (`YourStuffButton`, `api.myOut`) lists what you have out: unfinished tasks, upcoming events you made, live pins,
+  this week's posts. Each post kind has a colour (`tintFor` in compose/kit: task sage, event pink, pin butter, post blue).
