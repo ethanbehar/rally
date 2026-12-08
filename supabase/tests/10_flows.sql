@@ -6,6 +6,7 @@ create or replace function pg_temp.as_user(uid uuid) returns void language plpgs
 begin
   perform set_config('request.jwt.claim.sub', uid::text, false);
   perform set_config('request.jwt.claim.role', 'authenticated', false);
+  perform set_config('request.jwt.claims', '{"aal":"aal2"}', false);   -- team and moderator tools need a two-step session
   execute 'set role authenticated';
 end $$;
 
