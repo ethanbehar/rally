@@ -10,4 +10,4 @@ http.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);let f=pa
  if(seg.length===1||seg.length===0){tryf.push(path.join(root,'(tabs)',(seg[0]||'index')+'.html'));}
  tryf.push(path.join(root,'index.html'));
  for(const t of tryf){if(fs.existsSync(t)&&fs.statSync(t).isFile()){s.writeHead(200,{'content-type':types[path.extname(t)]||'application/octet-stream'});return fs.createReadStream(t).pipe(s);}}
- s.writeHead(404);s.end();}).listen(4173,()=>console.log('up'));
+ s.writeHead(404);s.end();}).listen(process.env.PORT||4173,()=>console.log('up'));
