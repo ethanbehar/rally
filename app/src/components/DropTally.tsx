@@ -1,0 +1,59 @@
+// "This or that" days of the daily drop, as a real tally: two sides, tap one. Once you've picked, each side shows the
+// whole campus's picks as tally marks (bundles of five) with the count, and your friends' faces on the side they
+// picked. Everyone else stays anonymous.
+import { Pressable, View } from "react-native";
+import { Avatar, T } from "./ui";
+import { useColors, rad } from "@/lib/theme";
+
+type Friend = { user_id: string; body: string; user: { id: string; full_name: string; avatar_path: string | null } };
+const MAX_MARKS = 40;   // past this the bundles stop growing and the count carries it
+
+function Marks({ n, color }: { n: number; color: string }) {
+  const shown = Math.min(n, MAX_MARKS);
+  const bundles = Math.floor(shown / 5), rest = shown % 5;
+  const bar = { width: 2.5, height: 20, borderRadius: 1.5, backgroundColor: color } as const;
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9, rowGap: 8, minHeight: 20 }}>
+      {Array.from({ length: bundles }, (_, b) => (
+        <View key={b} style={{ flexDirection: "row", gap: 3.5 }}>
+          {[0, 1, 2, 3].map((i) => <View key={i} style={bar} />)}
+          {/* the fifth mark crosses the four */}
+          <View style={{ position: "absolute", left: -3, top: 9, width: 22, height: 2.5, borderRadius: 1.5, backgroundColor: color, transform: [{ rotate: "-28deg" }] }} />
+        </View>
+      ))}
+      {rest ? <View style={{ flexDirection: "row", gap: 3.5 }}>{Array.from({ length: rest }, (_, i) => <View key={i} style={bar} />)}</View> : null}
+    </View>
+  );
+}
+
+export function PickTally({ options, tally, mine, friends, onPick, compact }: { options: string[]; tally: Record<string, number> | null; mine: string | null; friends: Friend[]; onPick: (o: string) => void; compact?: boolean }) {
+  const c = useColors();
+  const picked = !!mine;
+  return (
+    <View style={{ flexDirection: "row", gap: 8 }}>
+      {options.slice(0, 2).map((o) => {
+        const n = tally?.[o] ?? 0, me = mine === o;
+        const who = picked ? friends.filter((f) => f.body === o && f.user) : [];
+        return (
+          <Pressable key={o} disabled={picked} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n} picks` : `Pick ${o}`} onPress={() => onPick(o)}
+            style={({ pressed }) => ({ flex: 1, minHeight: picked ? (compact ? 96 : 120) : 64, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: c.card,
+              borderWidth: me ? 2 : 1, borderColor: me ? c.ink : c.edge, justifyContent: picked ? "flex-start" : "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <T size={picked ? 15 : 17} weight="black" asis center={!picked} lines={2}>{o}</T>
+            {picked ? (
+              <>
+                <Marks n={n} color={me ? c.ink : c.muted2} />
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: "auto" }}>
+                  <T size={13} weight="black" color={me ? c.ink : c.muted2} style={{ flex: 1 }}>{n}{me ? " · you" : ""}</T>
+                  <View style={{ flexDirection: "row" }}>
+                    {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.card }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
+                    {who.length > 4 ? <T size={11} weight="bold" color={c.muted2} style={{ marginLeft: 3, alignSelf: "center" }}>+{who.length - 4}</T> : null}
+                  </View>
+                </View>
+              </>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

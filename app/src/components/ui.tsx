@@ -640,10 +640,11 @@ export function gooseScene(d = new Date()): number {
   return m === 11 || m < 2 ? GOOSE_SCENES.snow : m < 5 ? GOOSE_SCENES.parachute : m < 8 ? GOOSE_SCENES.beach : GOOSE_SCENES.city;
 }
 
-/** The founding member badge: given to whoever started their school's waitlist and its top referrers. */
-export function Founding() {
+/** The founding member badge: given to the first people at a school. A small round mark beside the name, the size
+ *  of the verified check; tapping it (see FoundingBadge) says what it is. */
+export function Founding({ size = 18 }: { size?: number } = {}) {
   const c = useColors();
-  return <View accessibilityLabel="Founding member" style={{ paddingHorizontal: 7, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.butter }}><T size={10.5} weight="black" color={c.butterInk}>founding member</T></View>;
+  return <View accessibilityLabel="Founding member" style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: c.butter, borderWidth: 1.2, borderColor: c.butterInk }}><Icon name="star" size={size * 0.56} color={c.butterInk} stroke={2.6} /></View>;
 }
 /** The goose. */
 export function Logo({ height = 44 }: { height?: number }) {
@@ -744,16 +745,20 @@ export function SpaceAvatar({ label, icon, size = 50, faded, seed }: { label?: s
 /** A group chat's picture when it has none of its own: its members' photos gathered into one circle. */
 export function GroupAvatar({ people, size = 43 }: { people: { full_name: string; avatar_path?: string | null }[]; size?: number }) {
   const c = useColors();
-  const ps = people.slice(0, 4), n = ps.length;
+  const ps = people.slice(0, 5), n = ps.length;
   if (n <= 1) return <Avatar name={ps[0]?.full_name ?? "group"} path={ps[0]?.avatar_path} size={size} />;
-  // each small photo's size and where its middle sits, as fractions of the big circle
-  const lay: [number, number, number][] = n === 2 ? [[0.5, 0.34, 0.36], [0.5, 0.66, 0.64]]
-    : n === 3 ? [[0.44, 0.5, 0.3], [0.44, 0.29, 0.69], [0.44, 0.71, 0.69]]
-    : [[0.4, 0.3, 0.3], [0.4, 0.7, 0.3], [0.4, 0.3, 0.7], [0.4, 0.7, 0.7]];
+  // like Apple's group pictures: loose circles of different sizes, a little overlapping, not a grid. each is
+  // [size, middle x, middle y] as fractions of the big circle; the first person is the biggest
+  const lay: [number, number, number][] = n === 2 ? [[0.58, 0.38, 0.4], [0.44, 0.7, 0.69]]
+    : n === 3 ? [[0.5, 0.36, 0.38], [0.38, 0.73, 0.35], [0.36, 0.6, 0.75]]
+    : n === 4 ? [[0.44, 0.34, 0.36], [0.34, 0.72, 0.3], [0.3, 0.3, 0.74], [0.38, 0.67, 0.7]]
+    : [[0.4, 0.33, 0.35], [0.3, 0.72, 0.27], [0.26, 0.24, 0.73], [0.34, 0.64, 0.68], [0.2, 0.86, 0.54]];
+  const ring = Math.max(1, size / 32);
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.soft, overflow: "hidden" }}>
-      {ps.map((p, i) => { const [k, x, y] = lay[i]; const d = Math.round(size * k); return (
-        <View key={i} style={{ position: "absolute", left: size * x - d / 2, top: size * y - d / 2 }}><Avatar name={p.full_name} path={p.avatar_path} size={d} /></View>
+      {/* smaller ones first, so the bigger ones sit on top where they overlap */}
+      {ps.map((p, i) => ({ p, i })).reverse().map(({ p, i }) => { const [k, x, y] = lay[i]; const d = Math.round(size * k); return (
+        <View key={i} style={{ position: "absolute", left: size * x - d / 2 - ring, top: size * y - d / 2 - ring, borderRadius: d, borderWidth: ring, borderColor: c.soft }}><Avatar name={p.full_name} path={p.avatar_path} size={d} /></View>
       ); })}
     </View>
   );
@@ -938,7 +943,7 @@ export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }
   return <View style={{ padding: 12, gap: 12 }}>{boat}{post(false, 0)}<View>{[0, 1, 2].map(row)}</View></View>;
 }
 /** An empty page: the goose, what's missing, what to do about it, and a line from the goose. */
-export function Empty({ title, sub, action, onAction, icon, quiet }: { title: string; sub?: string; action?: string; onAction?: () => void; icon?: IconName; /** no goose or quote: for a small gap inside a page */ quiet?: boolean }) {
+export function Empty({ title, sub, action, onAction, icon, quiet }: { title: string; sub?: string; action?: string; onAction?: () => void; icon?: IconName; /** no duck or quote: for a small gap inside a page */ quiet?: boolean }) {
   const c = useColors();
   return (
     <View style={{ padding: 28, alignItems: "center", gap: 4 }}>

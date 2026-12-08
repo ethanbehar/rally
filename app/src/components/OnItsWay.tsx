@@ -8,7 +8,7 @@ import { useColors } from "@/lib/theme";
 const TRIP = 30_000;
 const LINES: [number, string][] = [
   [0, "writing your code on a tiny envelope"],
-  [6, "the goose is waddling it over"],
+  [6, "the duck is waddling it over"],
   [14, "getting it past your school's mail check"],
   [22, "almost there"],
   [30, "should be in your inbox or junk folder now"],
@@ -42,7 +42,7 @@ export function OnItsWay({ sentAt, now }: { sentAt: number; now: number }) {
         <View style={{ height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}>
           <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: c.rose, width: p.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }} />
         </View>
-        {/* the goose rides the front of the bar, bobbing; it stands still once it has arrived */}
+        {/* the duck rides the front of the bar, bobbing; it stands still once it has arrived */}
         <Animated.View pointerEvents="none" style={{ position: "absolute", bottom: 2, left: p.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), marginLeft: -14, transform: [{ translateY: arrived ? 0 : bob.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] }}>
           <Logo height={28} />
         </Animated.View>

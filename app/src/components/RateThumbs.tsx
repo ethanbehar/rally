@@ -90,7 +90,7 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
             <View key={label} accessible accessibilityRole="button" accessibilityLabel={label} onAccessibilityTap={() => pick(s)}
               style={{ width: sz, height: sz, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.4 : 1, transform: [{ scale: lit ? 1.08 : near ? 1.12 : 1 }] }}>
               <Face level={s} size={sz} lit={lit || near} />
-              {/* the word pops up over the goose your finger is on (and stays on the one you picked), like reactions */}
+              {/* the word pops up over the duck your finger is on (and stays on the one you picked), like reactions */}
               {near || lit ? (
                 <View pointerEvents="none" style={{ position: "absolute", bottom: sz + 6, left: -40, right: -40, alignItems: "center" }}>
                   <View style={{ paddingHorizontal: 9, height: 24, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}>

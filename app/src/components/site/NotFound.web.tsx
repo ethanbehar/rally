@@ -15,7 +15,7 @@ const START: Flyer[] = [
   { id: "d", img: "trivia", to: "/visit", label: "look around a campus", x: 6, y: 56, r: 4, tape: "blue" },
 ];
 const FINDS: [string, string][] = [["/", "the front page"], ["/clubs/rpi", "every RPI club"], ["/visit/rpi", "what's on at RPI"], ["/features", "what rally does"], ["/for-businesses", "rally for local businesses"], ["/join", "bring rally to your school"]];
-const HONKS = ["honk", "HONK", "honk?", "honk honk", "HONK!!"];
+const HONKS = ["quack", "QUACK", "quack?", "quack quack", "QUACK!!"];
 
 const CSS = `
 .nf .board { position: relative; width: 100%; max-width: 1000px; margin: 0 auto; aspect-ratio: 1.45 / 1; min-height: 520px; touch-action: none; user-select: none; }
@@ -123,7 +123,7 @@ export default function NotFoundSite() {
               <span className="tape" />
               <h1>LOST</h1>
               <div className="path" title={path}>{path}</div>
-              <p>one page, last seen on this wall. it's not here now. if found, please honk.</p>
+              <p>one page, last seen on this wall. it's not here now. if found, please quack.</p>
               <div className="tear" aria-hidden>{["rallyu.app", "rallyu.app", "rallyu.app", "rallyu.app"].map((t, i) => <span key={i}>{t}</span>)}</div>
             </div>
             <div className="ghost" aria-hidden><span className="pin" /><span className="hand">a flyer used to be here</span></div>
@@ -137,21 +137,21 @@ export default function NotFoundSite() {
                 <span className="cap hand">{f.label}</span>
               </a>
             ))}
-            <button type="button" className={`goose${hop ? " hop" : ""}`} onClick={honk} aria-label={`Honk at the goose${honks ? `, ${honks} honks so far` : ""}`}>
+            <button type="button" className={`goose${hop ? " hop" : ""}`} onClick={honk} aria-label={`Quack at the duck${honks ? `, ${honks} quacks so far` : ""}`}>
               {say ? <span className="bubble hand">{say}</span> : null}
               <img src="/goose.png" alt="" />
             </button>
             {honks >= FOUND_AT ? (
               <div className="found" role="status">
                 <span className="tape butter" />
-                <span className="hand" style={{ fontSize: 22, color: fx.inkFaint }}>the goose found a page</span>
+                <span className="hand" style={{ fontSize: 22, color: fx.inkFaint }}>the duck found a page</span>
                 <b>{find[1]}</b>
                 <Go to={find[0]} className="btn">go there</Go>
               </div>
             ) : null}
           </div>
           <div className="meta">
-            <span className="count hand">{honks < FOUND_AT ? (honks ? `${honks} honk${honks === 1 ? "" : "s"} · keep going, it's looking` : "tap the goose. drag the flyers.") : "good goose."}</span>
+            <span className="count hand">{honks < FOUND_AT ? (honks ? `${honks} quack${honks === 1 ? "" : "s"} · keep going, it's looking` : "tap the duck. drag the flyers.") : "good duck."}</span>
             <Go to="/" className="btn">take me to the front page</Go>
           </div>
         </div>

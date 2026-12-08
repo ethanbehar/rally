@@ -6,7 +6,7 @@ import { useColors, rad } from "@/lib/theme";
 
 const DAY = 864e5;
 const sod = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-const label = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
+const label = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 
 /** Pick a day from the next few weeks, then a time: the prototype's inline calendar, in place of the browser's own field. */
 export function DatePick({ value, onChange }: { value: Date; onChange: (d: Date) => void; onClose: () => void }) {

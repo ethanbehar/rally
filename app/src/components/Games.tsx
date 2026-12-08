@@ -92,8 +92,8 @@ function GooseRace({ g, myId, act }: { g: api.Game; myId: string; act: (fn: () =
   return (
     <View style={{ alignSelf: "stretch", maxWidth: 320, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       <View>
-        <T size={14} weight="black">goose race</T>
-        <T size={12.5} color={c.muted2} asis>the goose that runs the shortest {stake}</T>
+        <T size={14} weight="black">duck race</T>
+        <T size={12.5} color={c.muted2} asis>the duck that runs the shortest {stake}</T>
       </View>
       {ran.map((p) => (
         <View key={p.id} style={{ gap: 3 }}>
@@ -105,9 +105,9 @@ function GooseRace({ g, myId, act }: { g: api.Game; myId: string; act: (fn: () =
           </View>
         </View>
       ))}
-      {g.finished ? <T size={14} weight="bold" asis>{loser ? `${loser.id === myId ? "your" : first(loser.full_name) + "'s"} goose ran the shortest · ${loser.id === myId ? "you" : first(loser.full_name)} ${stake}` : "it's over"}</T>
-        : <T size={12.5} color={c.muted2}>{ran.length} of {Math.max(2, g.going)} {ran.length === 1 ? "goose has" : "geese have"} run</T>}
-      {!g.finished && !meRan ? <Button small label="send your goose" onPress={() => act(() => api.gooseRun(g.id))} /> : null}
+      {g.finished ? <T size={14} weight="bold" asis>{loser ? `${loser.id === myId ? "your" : first(loser.full_name) + "'s"} duck ran the shortest · ${loser.id === myId ? "you" : first(loser.full_name)} ${stake}` : "it's over"}</T>
+        : <T size={12.5} color={c.muted2}>{ran.length} of {Math.max(2, g.going)} {ran.length === 1 ? "duck has" : "ducks have"} run</T>}
+      {!g.finished && !meRan ? <Button small label="send your duck" onPress={() => act(() => api.gooseRun(g.id))} /> : null}
       {!g.finished && meRan && g.started_by === myId && ran.length >= 2 ? <Button small kind="soft" label="call it now" onPress={() => act(() => api.gooseFinish(g.id))} /> : null}
     </View>
   );
@@ -128,12 +128,12 @@ export function GameStartSheet({ open, onClose, threadId, people, myId, planChat
   };
   const pickBoard = (k: "connect4" | "tictactoe") => (others.length === 1 ? start(k, others[0].id) : setKind(k));
   return (
-    <Sheet open={open} onClose={close} title={kind === "goose" ? "goose race" : kind ? "who are you playing?" : "play a game"} sub={kind === "goose" ? "everyone who's in sends their goose once. the shortest run loses" : kind ? undefined : "it goes in the chat. tap the board to move"}>
+    <Sheet open={open} onClose={close} title={kind === "goose" ? "duck race" : kind ? "who are you playing?" : "play a game"} sub={kind === "goose" ? "everyone who's in sends their duck once. the shortest run loses" : kind ? undefined : "it goes in the chat. tap the board to move"}>
       {!kind ? (
         <ActionList items={[
           { label: "connect four", icon: "people", onPress: () => pickBoard("connect4") },
           { label: "tic tac toe", icon: "people", onPress: () => pickBoard("tictactoe") },
-          ...(planChat ? [{ label: "goose race · loser picks the place", icon: "cal" as const, onPress: () => setKind("goose") }] : []),
+          ...(planChat ? [{ label: "duck race · loser picks the place", icon: "cal" as const, onPress: () => setKind("goose") }] : []),
         ]} />
       ) : kind === "goose" ? (
         <>

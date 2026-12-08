@@ -2,11 +2,12 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
+import { Linking, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
+import { PhotoSwiper, SwipeButton } from "@/components/PhotoSwiper";
 import { Icon } from "@/components/Icon";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
-import { Avatar, Empty, Loading, Row, Screen, T, useToast } from "@/components/ui";
-import { useEvent } from "@/hooks/data";
+import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { useEvent, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { addPhotosTo } from "@/lib/addPhotos";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -24,17 +25,21 @@ export default function Recap() {
   const [at, setAt] = useState<number | null>(null);
   const [sharing, setSharing] = useState<Shareable | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [link, setLink] = useState("");
+  const me = useMe();
   const photos = q.data ?? [];
   useEffect(() => { if (atIn != null && photos.length) setAt(Math.min(Number(atIn) || 0, photos.length - 1)); }, [atIn, photos.length]);
-  const cur = at === null ? null : photos[at];
   const e = ev.data as any;
   const title = e?.title ?? "recap";
+  // whoever hosts it (the server also lets its org's officers)
+  const canLink = !!e && !!me.data && (e.host_user_id === me.data.id || e.created_by === me.data.id);
   const host = e?.org?.name ?? e?.host?.full_name ?? null;
   const who = [...new Map(photos.filter((p) => p.by_id).map((p) => [p.by_id!, { name: p.by ?? "someone", path: p.by_path }])).values()];
   const W = Math.min(width, 560);
   const sq = (W - 32 - 6) / 3;
-  const save = async () => {
-    const uri = publicUrl("media", cur!.path)!;
+  const save = async (i: number) => {
+    const uri = publicUrl("media", photos[i].path)!;
     if (Platform.OS === "web") { const a = document.createElement("a"); a.href = uri; a.download = "rally-photo.jpg"; a.target = "_blank"; document.body.appendChild(a); a.click(); a.remove(); toast("opened · hold the photo to save it"); }
     else Share.share({ url: uri, message: uri }).catch(() => {});
   };
@@ -58,6 +63,18 @@ export default function Recap() {
       {e && new Date(e.starts_at).getTime() < Date.now() ? <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: pressed ? fx.inkDeep : c.ink, opacity: busy ? 0.6 : 1 })}>
         <Icon name="plus" size={16} color={c.bg} stroke={2.4} /><T size={14.5} weight="bold" color={c.bg}>{busy ? "adding…" : "add your photos"}</T>
       </Pressable> : null}
+      {e?.album_link ? (
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(e.album_link).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
+          <Icon name="external" size={16} color={c.ink} />
+          <View style={{ flex: 1 }}><T size={14} weight="bold">more photos on Google Photos</T><T size={12} color={c.muted2}>the group's own album</T></View>
+          {canLink ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLinking(true)}>change</T> : <Icon name="chevron" size={12} color={c.muted} />}
+        </Pressable>
+      ) : canLink ? <T size={13} weight="bold" color={c.muted2} onPress={() => setLinking(true)}>already have a Google Photos album? link it here</T> : null}
+      <Sheet open={linking} onClose={() => setLinking(false)} title="link a Google Photos album" sub="open the album in Google Photos, tap share, and copy its link. everyone here can open it.">
+        <Field value={link} onChangeText={setLink} placeholder="https://photos.app.goo.gl/…" autoCapitalize="none" autoCorrect={false} />
+        <Button label="save the link" disabled={!/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\//.test(link.trim())} onPress={async () => { try { await api.eventAlbumLink(id, link.trim()); setLinking(false); qc.invalidateQueries({ queryKey: ["event", id] }); toast("linked"); } catch (er) { toast(friendlyError(er)); } }} />
+        {e?.album_link ? <Button kind="danger" label="take the link off" onPress={async () => { try { await api.eventAlbumLink(id, null); setLinking(false); qc.invalidateQueries({ queryKey: ["event", id] }); } catch (er) { toast(friendlyError(er)); } }} /> : null}
+      </Sheet>
       {q.isLoading ? <Loading /> : !photos.length ? <Empty title="no photos yet" sub="anyone who went can add theirs" /> : (
         // the first photo big, then a tight grid like a camera roll
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.lg, overflow: "hidden" }}>
@@ -68,22 +85,14 @@ export default function Recap() {
           ))}
         </View>
       )}
-      <Modal visible={!!cur} transparent animationType="fade" onRequestClose={() => setAt(null)}>
-        <View style={{ flex: 1, backgroundColor: "rgba(20,14,10,0.97)" }}>
-          {cur ? <Image source={{ uri: publicUrl("media", cur.path)! }} style={{ flex: 1 }} contentFit="contain" transition={120} /> : null}
-          <Pressable accessibilityLabel="Previous photo" disabled={!at} onPress={() => setAt((at ?? 1) - 1)} style={{ position: "absolute", left: 0, top: 90, bottom: 110, width: "30%" }} />
-          <Pressable accessibilityLabel="Next photo" disabled={at === photos.length - 1} onPress={() => setAt((at ?? 0) + 1)} style={{ position: "absolute", right: 0, top: 90, bottom: 110, width: "30%" }} />
-          <Row style={{ position: "absolute", top: 44, left: 16, right: 16 }}>
-            {cur?.by ? <Row gap={8} style={{ flex: 1 }}><Avatar name={cur.by} path={cur.by_path} size={28} /><T size={13.5} weight="bold" color={fx.cream} asis>{cur.by.split(" ")[0]}</T><T size={12.5} color="rgba(255,253,246,0.6)">{(at ?? 0) + 1} of {photos.length}</T></Row> : <View style={{ flex: 1 }} />}
-            <Pressable accessibilityLabel="Close photo" hitSlop={12} onPress={() => setAt(null)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.18)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={18} color={fx.cream} /></Pressable>
-          </Row>
-          <Row gap={8} style={{ position: "absolute", left: 16, right: 16, bottom: 34 }}>
-            <Pressable accessibilityLabel="Save photo" onPress={save} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="download" size={15} color={fx.cream} /><T size={14} weight="bold" color={fx.cream}>save</T></Pressable>
-            <Pressable accessibilityLabel="Comments" onPress={() => { const p = cur!; setAt(null); router.push(`/post/${p.post_id}`); }} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="chat" size={15} color={fx.cream} /><T size={14} weight="bold" color={fx.cream}>comments</T></Pressable>
-            <Pressable accessibilityLabel="Send to friends" onPress={() => { setAt(null); setSharing({ title: `${title} · photos`, link: `/recap/${id}` }); }} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: fx.cream, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="send" size={14} color={fx.ink} /><T size={14} weight="bold" color={fx.ink}>send</T></Pressable>
-          </Row>
-        </View>
-      </Modal>
+      <PhotoSwiper photos={photos.map((p, i) => ({ key: p.path + i, path: p.path, by: p.by, byPath: p.by_path }))} at={at} onAt={setAt} onClose={() => setAt(null)}
+        actions={(_, i) => (
+          <>
+            <SwipeButton label="save" icon="download" onPress={() => save(i)} />
+            <SwipeButton label="comments" icon="chat" onPress={() => { const p = photos[i]; setAt(null); router.push(`/post/${p.post_id}`); }} />
+            <SwipeButton label="send" icon="share" main onPress={() => { setAt(null); setSharing({ title: `${title} · photos`, link: `/recap/${id}` }); }} />
+          </>
+        )} />
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />
     </Screen>
   );

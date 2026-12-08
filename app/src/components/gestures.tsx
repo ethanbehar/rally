@@ -67,7 +67,7 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
   };
   const note: ReactNode = !web ? null : (
     <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, alignItems: "center", zIndex: 5, opacity: y.interpolate({ inputRange: [0, 10, 30], outputRange: [0, 0, 1], extrapolate: "clamp" }), transform: [{ translateY: y.interpolate({ inputRange: [0, 84], outputRange: [-42, -14] }) }] }}>
-      {/* the goose gets ready as you pull, and runs while the new stuff loads */}
+      {/* the duck gets ready as you pull, and runs while the new stuff loads */}
       <GooseRun pull={y} running={label === "getting new stuff…"} />
       {/* cream handwriting straight on the photo, no pill behind it */}
       <Text maxFontSizeMultiplier={1.3} style={{ marginTop: 1, fontFamily: "Caveat_700Bold", fontSize: 20, lineHeight: 22, color: fx.cream, textShadowColor: "rgba(40,28,20,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>{label}</Text>

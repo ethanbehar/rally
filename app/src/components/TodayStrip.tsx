@@ -52,37 +52,38 @@ export function TodayStrip({ children }: { children: ReactNode }) {
   );
 }
 
-/** One card in the today strip, in the format the first ones set (the check-in and "how was it"): a 54-point
- *  picture, a small grey line saying who or what, the title, one line under it, and up to three answers as outlined
- *  buttons. Everything newer on home is built from this so the strip reads as one set. */
-export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, actions, extra, label, style }: {
+/** One card in the today strip, kept slim: a 44-point picture, a small grey line saying who or what, the title, one
+ *  line under it, and its answers (two short ones at the end of the line, otherwise a row underneath; the main one
+ *  dark brown). Everything newer on home is built from this so the strip reads as one set. */
+export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
   /** what's in the 54-point square: a photo, an avatar or an icon */ thumb: ReactNode; /** the square's colour behind an icon */ tint?: string;
   kicker?: string | null; title: string; sub?: string | null; onPress?: () => void; onClose?: () => void;
-  actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width (a progress bar) */ extra?: ReactNode; label?: string; style?: any }) {
+  actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width */ extra?: ReactNode; /** under the words, in their column (a thin progress bar) */ under?: ReactNode; label?: string; style?: any }) {
   const c = useColors();
+  // slim: up to two short answers sit at the right end of the line; more (or longer ones) go in a row underneath
+  const inline = !!actions?.length && actions.length <= 2 && actions.reduce((n, a) => n + a.label.length, 0) <= 14;
+  const btn = (a: NonNullable<typeof actions>[number], grow?: boolean) => (
+    <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} hitSlop={4}
+      style={({ pressed }) => ({ ...(grow ? { flex: 1 } : null), height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: a.main ? 0 : 1, borderColor: c.line, backgroundColor: a.main ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      {a.icon && grow ? <Icon name={a.icon} size={12} color={a.main ? c.bg : c.ink} stroke={2.4} /> : null}
+      <T size={13} weight="bold" color={a.main ? c.bg : c.ink}>{a.label}</T>
+    </Pressable>
+  );
   return (
-    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ padding: 12, gap: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
-      <Row gap={12} style={{ alignItems: "flex-start" }}>
-        <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          {kicker ? <T size={12.5} weight="bold" color={c.muted2} asis lines={1}>{kicker}</T> : null}
-          <T size={16.5} weight="display" asis lines={kicker ? 1 : 2}>{title}</T>
-          {sub ? <T size={12.5} color={c.muted2} asis lines={1}>{sub}</T> : null}
+    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 10, paddingHorizontal: 10, gap: 9, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
+      <Row gap={10}>
+        <View style={{ width: 44, height: 44, borderRadius: rad.md, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {kicker ? <T size={12} weight="bold" color={c.muted2} asis lines={1}>{kicker}</T> : null}
+          <T size={15} weight="black" asis lines={1}>{title}</T>
+          {sub ? <T size={12} color={c.muted2} asis lines={1}>{sub}</T> : null}
+          {under}
         </View>
-        {onClose ? <Pressable accessibilityLabel="Not now" hitSlop={10} onPress={onClose}><Icon name="close" size={14} color={c.muted} /></Pressable> : null}
+        {inline ? <Row gap={6}>{actions!.map((a) => btn(a))}</Row> : null}
+        {onClose ? <Pressable accessibilityLabel="Not now" hitSlop={10} onPress={onClose} style={{ alignSelf: "flex-start" }}><Icon name="close" size={13} color={c.muted} /></Pressable> : null}
       </Row>
       {extra}
-      {actions?.length ? (
-        <Row gap={8}>
-          {actions.map((a) => (
-            <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress}
-              style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: a.main ? c.grey3 : c.line, backgroundColor: a.main ? c.grey3 : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-              {a.icon ? <Icon name={a.icon} size={13} color={c.ink} stroke={2.4} /> : null}
-              <T size={13} weight="bold" color={c.ink}>{a.label}</T>
-            </Pressable>
-          ))}
-        </Row>
-      ) : null}
+      {actions?.length && !inline ? <Row gap={8}>{actions.map((a) => btn(a, true))}</Row> : null}
     </Bounce>
   );
 }

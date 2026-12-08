@@ -18,7 +18,7 @@ const DAY = 864e5;
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 const TASK_WASH = ["#E6C570", "#CFA07A", "#5A3F33"] as const;
 const EVENT_WASH = [fx.washSlate, fx.washSage, "#6E5A4C"] as const;
-const minLabel = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
+const minLabel = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 const hour = (d: Date) => clock(d).replace(":00", "");
 const sod = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 

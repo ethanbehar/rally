@@ -58,10 +58,10 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
   const close = () => { setOff(true); AsyncStorage.setItem("rally.welcomeOff", "1").catch(() => {}); onClose?.(); };
   const add = async (id: string) => { setAsked((a) => ({ ...a, [id]: true })); try { await api.requestFriend(id); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { setAsked((a) => ({ ...a, [id]: false })); toast(friendlyError(e)); } };
   const first = (me.data.full_name ?? "").split(" ")[0];
-  const steps: { label: string; icon: "people" | "save" | "edit" | "compass"; go: () => void }[] = [
+  const steps: { label: string; icon: "people" | "save" | "edit" | "compass"; go: () => void; pair?: boolean }[] = [
     ...(fwq.data ? [{ label: `start here: ${fwq.data.title}${fwq.data.stops ? ` · ${fwq.data.mine} of ${fwq.data.stops}` : ""}`, icon: "compass" as const, go: () => router.push(`/quest/${fwq.data!.id}` as never) }] : []),
-    { label: "find an org", icon: "people", go: () => router.navigate("/campus?seg=orgs" as never) },
-    { label: "save something this week", icon: "save", go: () => router.navigate("/campus?seg=events" as never) },
+    { label: "find an org", icon: "people", pair: true, go: () => router.navigate("/campus?seg=orgs" as never) },
+    { label: "save an event", icon: "save", pair: true, go: () => router.navigate("/campus?seg=events" as never) },
     ...(look.data && !look.data.wall ? [{ label: "leave your mark on the wall", icon: "edit" as const, go: () => router.push("/wall" as never) }] : []),
   ];
   return (
@@ -74,12 +74,15 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
         <Pressable accessibilityLabel="Close" hitSlop={10} onPress={close}><Icon name="close" size={13} color={c.muted2} /></Pressable>
       </Row>
       {people.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
           {people.map((p) => (
-            <View key={p.id} style={{ width: 92, alignItems: "center", gap: 6 }}>
-              <Pressable onPress={() => router.push(`/u/${p.id}`)}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={52} /></Pressable>
-              <T size={12.5} weight="bold" asis lines={1}>{String(p.full_name).split(" ")[0]}</T>
-              <Pressable accessibilityLabel={`Add ${p.full_name}`} disabled={asked[p.id]} onPress={() => add(p.id)} style={{ height: 30, alignSelf: "stretch", borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: asked[p.id] ? c.soft : c.ink }}>
+            <View key={p.id} style={{ width: 104, alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 6, borderRadius: rad.md, backgroundColor: c.soft }}>
+              <Pressable onPress={() => router.push(`/u/${p.id}`)}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={48} /></Pressable>
+              <View style={{ alignItems: "center", alignSelf: "stretch" }}>
+                <T size={13} weight="bold" asis lines={1}>{String(p.full_name).split(" ")[0]}</T>
+                <T size={11} color={c.muted2} asis lines={1} center>{p.why ?? " "}</T>
+              </View>
+              <Pressable accessibilityLabel={`Add ${p.full_name}`} disabled={asked[p.id]} onPress={() => add(p.id)} style={{ height: 30, alignSelf: "stretch", borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: asked[p.id] ? c.card : c.ink }}>
                 <T size={12.5} weight="bold" color={asked[p.id] ? c.muted2 : c.bg}>{asked[p.id] ? "requested" : "add"}</T>
               </Pressable>
             </View>
@@ -87,7 +90,23 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
         </ScrollView>
       ) : null}
       <View style={{ gap: 6 }}>
-        {steps.map((s) => (
+        {steps.filter((s) => s.icon === "compass").map((s) => (
+          <Pressable key={s.label} accessibilityRole="button" onPress={s.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+            <Icon name={s.icon} size={16} color={c.ink} />
+            <T size={14} weight="bold" style={{ flex: 1 }}>{s.label}</T>
+            <Icon name="chevron" size={12} color={c.muted2} />
+          </Pressable>
+        ))}
+        {/* the first-week quest leads; the two everyday ones side by side; the wall on its own line */}
+        <Row gap={6}>
+          {steps.filter((s) => s.pair).map((s) => (
+            <Pressable key={s.label} accessibilityRole="button" onPress={s.go} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+              <Icon name={s.icon} size={15} color={c.ink} />
+              <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{s.label}</T>
+            </Pressable>
+          ))}
+        </Row>
+        {steps.filter((s) => !s.pair && s.icon !== "compass").map((s) => (
           <Pressable key={s.label} accessibilityRole="button" onPress={s.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
             <Icon name={s.icon} size={16} color={c.ink} />
             <T size={14} weight="bold" style={{ flex: 1 }}>{s.label}</T>
@@ -127,13 +146,8 @@ export function GoalCard({ strip, style }: { style?: any; strip?: boolean } = {}
   return (
     <TodayCard style={[strip ? null : { marginHorizontal: 14, marginBottom: 10 }, style]} tint={c.sage} thumb={<Icon name="flag" size={20} color={c.sageInk} />}
       kicker={g.org_name ?? "a goal for everyone here"} title={g.title}
-      sub={done ? "done. everyone here did that" : g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one")}
-      extra={
-        <Row gap={10}>
-          <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 8, borderRadius: 4, backgroundColor: done ? c.sageInk : c.blueInk }} /></View>
-          <T size={12.5} weight="bold" color={c.muted2}>{g.count.toLocaleString()} of {g.target.toLocaleString()}</T>
-        </Row>
-      } />
+      sub={done ? "done. everyone here did that" : `${g.count.toLocaleString()} of ${g.target.toLocaleString()} · ${g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one")}`}
+      under={<View style={{ height: 5, marginTop: 5, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 5, borderRadius: 3, backgroundColor: done ? c.sageInk : c.blueInk }} /></View>} />
   );
 }
 

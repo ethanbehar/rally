@@ -55,7 +55,7 @@ export function FreshSheet({ items, at, onClose }: { items: Fresh[]; at: number 
   );
 }
 
-const lbl = (m: number) => { const x = m % 1440; const h = Math.floor(x / 60), mm = x % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
+const lbl = (m: number) => { const x = m % 1440; const h = Math.floor(x / 60), mm = x % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 const KINDS = ["food", "study", "gym", "services", "shops", "other"] as const;
 const ICON: Record<string, IconName> = { food: "smile", study: "cap", gym: "heart", services: "tool", shops: "box", other: "pin" };
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];

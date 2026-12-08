@@ -71,7 +71,7 @@ const SECTIONS: { title: string; parts: string[] }[] = [
     "Rally uses software, which may include AI, to decide what to show and suggest to you based on what you do in the app. the privacy policy at rallyu.app/privacy explains what's collected and how it's used, and it's part of these terms.",
   ] },
   { title: "10. the app and our rights in it", parts: [
-    "Rally, its name, design, goose and code belong to " + COMPANY + ". we give you a personal, non-transferable permission to use the app and website for their intended purpose. don't copy, resell, reverse engineer or build a competing product from them.",
+    "Rally, its name, design, duck and code belong to " + COMPANY + ". we give you a personal, non-transferable permission to use the app and website for their intended purpose. don't copy, resell, reverse engineer or build a competing product from them.",
     "we change Rally often. features may be added, changed or removed, and we may limit or end the service, or parts of it, at any time. we'll try to give notice when a change matters.",
     "Rally relies on other companies' services, such as Stripe for payments and Apple and Google for maps and notifications. their terms apply to those parts.",
   ] },

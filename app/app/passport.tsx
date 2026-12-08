@@ -9,7 +9,7 @@ import { friendlyError } from "@/lib/supabase";
 import { fonts, rad } from "@/lib/theme";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Board, TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
+import { Board, EventsBoard, TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
 import { BucketList } from "@/components/Bucket";
 import { WentHost, coverOf, useWent } from "@/components/Activities";
 import { Button, Empty, Loading, Row, Screen, Segmented, T } from "@/components/ui";
@@ -48,7 +48,7 @@ function Passport() {
         ))}
       </Row>
       {mine ? <Segmented look="tabs" options={[["been", `been · ${pp.been.length}`], ["board", "board"]]} value={tab} onChange={setTab} /> : null}
-      {tab === "board" && mine ? <Board full /> : pp.been.length ? (
+      {tab === "board" && mine ? <View style={{ gap: 26 }}><EventsBoard full /><Board full /></View> : pp.been.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {pp.been.map((b, k) => (
             <View key={b.id} style={{ width: "48%", flexGrow: 1, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>

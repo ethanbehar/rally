@@ -419,7 +419,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
             <>
               <input id="fly-name" value={look.name} onChange={(e) => set({ name: e.target.value.slice(0, 60) })} placeholder="event name" autoComplete="off" style={{ ...input, fontFamily: bold, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
               <span style={{ display: "flex", gap: 12 }}>
-                <input value={look.when} onChange={(e) => set({ when: e.target.value.slice(0, 30) })} placeholder="when · e.g. fri 7 pm" autoComplete="off" style={{ ...input, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
+                <input value={look.when} onChange={(e) => set({ when: e.target.value.slice(0, 30) })} placeholder="when · e.g. fri 7pm" autoComplete="off" style={{ ...input, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
                 <input value={look.place} onChange={(e) => set({ place: e.target.value.slice(0, 40) })} placeholder="where" autoComplete="off" style={{ ...input, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
               </span>
               <input value={look.sub} onChange={(e) => set({ sub: e.target.value.slice(0, 50) })} placeholder="small line · everyone welcome" autoComplete="off" style={{ ...input, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />

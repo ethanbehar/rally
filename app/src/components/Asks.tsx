@@ -13,7 +13,7 @@ import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
 const first = (n: string) => n.split(" ")[0];
-const time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "");
+const time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "");
 /** "ends tonight 11:59 pm", "ends tomorrow 6 pm", "ends sat 6 pm", or with the date when it's a week or more away. */
 export function askEnds(iso: string) {
   const d = new Date(iso), now = new Date();
@@ -60,10 +60,11 @@ function Answers({ a, onReply }: { a: api.Ask; onReply: () => void }) {
 export function AskCard({ a, style }: { a: api.Ask; style?: any }) {
   const answer = useAnswer();
   return (
-    <TodayCard style={style} label={`${a.asker.full_name} asked: ${a.body ?? ""}`} onPress={() => router.push(`/chat/${a.thread_id}` as never)}
-      thumb={<Avatar name={a.asker.full_name} path={a.asker.avatar_path} id={a.asker.id} size={54} square />}
+    // tapping the card opens the chat ready to reply; the two quick answers sit on the card
+    <TodayCard style={style} label={`${a.asker.full_name} asked: ${a.body ?? ""}`} onPress={() => router.push(`/chat/${a.thread_id}?reply=${a.message_id}` as never)}
+      thumb={<Avatar name={a.asker.full_name} path={a.asker.avatar_path} id={a.asker.id} size={44} square />}
       kicker={`${first(a.asker.full_name)} asked in ${a.thread_name ?? "a group chat"}`} title={api.plainMentions(a.body ?? "", [])} sub={askEnds(a.ends_at)}
-      actions={[{ label: "can't", icon: "close", onPress: () => answer(a, "cant") }, { label: "reply", icon: "reply", onPress: () => router.push(`/chat/${a.thread_id}?reply=${a.message_id}` as never) }, { label: "done", icon: "check", main: true, onPress: () => answer(a, "done") }]} />
+      actions={[{ label: "can't", icon: "close", onPress: () => answer(a, "cant") }, { label: "done", icon: "check", main: true, onPress: () => answer(a, "done") }]} />
   );
 }
 

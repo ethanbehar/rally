@@ -283,7 +283,7 @@ export default function EventScreen() {
           {pod.data?.thread_id && (pod.data.meet_spot || pod.data.meet_at) ? (
             <Pressable accessibilityLabel="Change where the group meets" onPress={() => { setSpot(pod.data?.meet_spot ?? ""); setSpotOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
               <Icon name="pin" size={15} color={c.ink} />
-              <T size={13.5} weight="bold" asis style={{ flex: 1 }}>meet {pod.data.meet_spot ?? "up"}{pod.data.meet_at ? ` at ${new Date(pod.data.meet_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "")}` : ""}</T>
+              <T size={13.5} weight="bold" asis style={{ flex: 1 }}>meet {pod.data.meet_spot ?? "up"}{pod.data.meet_at ? ` at ${new Date(pod.data.meet_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "")}` : ""}</T>
               <T size={12.5} weight="bold" color={c.muted2}>change</T>
             </Pressable>
           ) : null}

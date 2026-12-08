@@ -48,7 +48,7 @@ export default function Swap() {
   return (
     <Screen title="move-out swap" right={
       <Pressable accessibilityLabel="Share the swap" onPress={() => Share.share({ message: `rally's move-out swap · free and cheap stuff from students · https://${process.env.EXPO_PUBLIC_DOMAIN}/swap` }).catch(() => {})} style={{ width: 34, height: 34, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center", marginRight: 8 }}><Icon name="upload" size={15} color={c.ink} /></Pressable>}>
-      {/* the postcard: a beach at golden hour, the goose bumping along with a box in the back */}
+      {/* the postcard: a beach at golden hour, the duck bumping along with a box in the back */}
       <View style={{ borderRadius: rad.xl, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
         <View style={{ height: 188, overflow: "hidden" }}>
           <LinearGradient colors={["#9FE3F0", "#CFF4FA", "#FFE3E4"]} locations={[0, 0.55, 1]} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />

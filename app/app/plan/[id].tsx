@@ -31,7 +31,7 @@ export default function PlanPage() {
   return (
     <Screen title="plan">
       <View style={{ padding: 16, gap: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
-        <Row gap={8}><Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={26} /><T size={13} weight="bold" color={c.muted2} asis>{p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} asked you along`}</T></Row>
+        <Row gap={8}><Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={26} /><T size={13} weight="bold" color={c.muted2} asis>{p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} invited you`}</T></Row>
         <T size={24} weight="display" asis>{p.what}</T>
         <Row gap={14} style={{ flexWrap: "wrap" }}>
           <Row gap={6}><Icon name="clock" size={15} color={c.muted2} /><T size={14.5} weight="semi" asis>{planWhen(p.at)}</T></Row>

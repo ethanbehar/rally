@@ -30,7 +30,7 @@ export function LookPanel({ isAdmin }: { isAdmin: boolean }) {
   const rows = list.data ?? [];
   return (
     <View style={{ gap: 14 }}>
-      <T size={13} color={c.muted2}>what the top of home shows, in order: a drawing week's picture while it's up, the photo of the week, one of these photos (a different one each day), and last the goose in the season's scene.</T>
+      <T size={13} color={c.muted2}>what the top of home shows, in order: a drawing week's picture while it's up, the photo of the week, one of these photos (a different one each day), and last the duck in the season's scene.</T>
 
       <T size={13} weight="black" color={c.muted2}>this school's banner photos{rows.length ? ` · ${rows.filter((r) => r.active).length} showing` : ""}</T>
       {list.isLoading ? <Loading /> : rows.length ? rows.map((b, i) => (
@@ -52,13 +52,13 @@ export function LookPanel({ isAdmin }: { isAdmin: boolean }) {
         <T size={12} color={c.muted2}>wide photos work best. the top third sits behind the rally logo, and the bottom third is covered by the page. only use photos you took or have permission for.</T>
       </View>
 
-      <T size={13} weight="black" color={c.muted2}>the goose's ride</T>
-      <T size={13} color={c.muted2}>a small goose rides in along the bottom of a banner photo each time rally opens.</T>
+      <T size={13} weight="black" color={c.muted2}>the duck's ride</T>
+      <T size={13} color={c.muted2}>a small duck rides in along the bottom of a banner photo each time rally opens.</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {([null, ...RIDES, "none"] as (Ride | "none" | null)[]).map((r) => {
           const on = ride === r;
           return (
-            <Pressable key={r ?? "season"} accessibilityState={{ selected: on }} onPress={() => run("ride", () => api.schoolGoose(r), r === "none" ? "no goose on the banner" : "that's its ride now")}
+            <Pressable key={r ?? "season"} accessibilityState={{ selected: on }} onPress={() => run("ride", () => api.schoolGoose(r), r === "none" ? "no duck on the banner" : "that's its ride now")}
               style={{ width: 104, height: 92, borderRadius: rad.lg, alignItems: "center", justifyContent: "flex-end", paddingBottom: 6, gap: 2, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.edge }}>
               {r === "none" ? null : <View style={{ height: 50, justifyContent: "flex-end" }}><GooseRide ride={r ?? seasonRide()} height={44} play={false} /></View>}
               <T size={12} weight="bold">{RIDE_LABEL[r ?? "season"]}</T>
@@ -69,7 +69,7 @@ export function LookPanel({ isAdmin }: { isAdmin: boolean }) {
 
       {isAdmin ? (
         <>
-          <T size={13} weight="black" color={c.muted2}>the goose scenes (every school)</T>
+          <T size={13} weight="black" color={c.muted2}>the duck scenes (every school)</T>
           <T size={13} color={c.muted2}>these are the drawn scenes built into rally. upload a new picture to replace one everywhere; "use the original" puts the built-in one back.</T>
           {(Object.keys(GOOSE_SCENES) as (keyof typeof GOOSE_SCENES)[]).map((k) => {
             const swapped = look.data?.art?.[k];

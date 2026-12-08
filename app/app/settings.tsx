@@ -156,8 +156,8 @@ export default function Settings() {
         { title: "delete account", plain: true, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
       ]} />
 
-      {/* the bottom of the page. the goose is worth a tap */}
-      <Pressable accessibilityLabel="The goose" onPress={fly} style={{ alignSelf: "center", alignItems: "center", gap: 4, paddingVertical: 10 }}>
+      {/* the bottom of the page. the duck is worth a tap */}
+      <Pressable accessibilityLabel="The duck" onPress={fly} style={{ alignSelf: "center", alignItems: "center", gap: 4, paddingVertical: 10 }}>
         <Logo height={30} />
         <T size={11.5} color={c.muted}>rally · made by students in troy and new york</T>
       </Pressable>
@@ -171,12 +171,12 @@ export default function Settings() {
           </Animated.View>
         </Modal>
       ) : null}
-      <Sheet open={lore} onClose={() => setLore(false)} title="the legend of the goose">
+      <Sheet open={lore} onClose={() => setLore(false)} title="the legend of the duck">
         <View style={{ alignItems: "center" }}><Logo height={84} /></View>
         {[
-          "nobody enrolled the goose. it turned up at a club fair in troy, ate a flyer, and has been at every event since.",
+          "nobody enrolled the duck. it turned up at a club fair in troy, ate a flyer, and has been at every event since.",
           "it has never once missed free food. it knows before the email goes out.",
-          "the scandal: one friday it was seen at two schools' parties on the same night, 150 miles apart. witnesses on both campuses are certain. the goose has declined to comment.",
+          "the scandal: one friday it was seen at two schools' parties on the same night, 150 miles apart. witnesses on both campuses are certain. the duck has declined to comment.",
           "it holds no office, pays no dues, and is on every guest list.",
           "if you see it at an event, you're in the right place.",
         ].map((l) => <T key={l} size={14.5} style={{ lineHeight: 21 }}>{l}</T>)}

@@ -22,6 +22,7 @@ import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
+import { PickTally } from "@/components/DropTally";
 import { WelcomeCard, useHomeCards, useHomeLook } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
@@ -193,67 +194,67 @@ export default function Home() {
     const mineNote: DropFriend | null = d.mine && me_ ? { user_id: me_.id, body: d.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null;
     const pairs = (pair.data ?? []) as { id: string; image_path: string }[];
     const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
-      : <T size={13} weight="bold" color={c.butterInk}>{(st?.my_votes ?? 0) > 0 ? "that's all your picks · the winner goes up monday" : "not enough photos to vote on yet"}</T>;
+      : <T size={13} weight="bold" color={c.muted2}>{(st?.my_votes ?? 0) > 0 ? "that's all your picks · the winner goes up monday" : "not enough photos to vote on yet"}</T>;
     // friday and sunday: the day's question, plus a line about photo of the week
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (
-        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
+        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
           <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · closes tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
       ) : st.voting && pairs.length === 2 ? (
-        <View style={{ gap: 8, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
+        <View style={{ gap: 8, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
           <Pressable onPress={() => setVoteOpen(!voteOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
             <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · voting till tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
-            <T size={13} weight="black" color={c.butterInk}>{voteOpen ? "close" : "vote"}</T>
+            <T size={13} weight="black" color={c.muted2}>{voteOpen ? "close" : "vote"}</T>
           </Pressable>
           {voteOpen ? votePicker : null}
         </View>
       ) : null
     ) : null;
     return (
-      // a sticky note taped to the feed, the goose peeking over the top
+      // a plain card like the rest of the feed, the duck small in the corner
       <View style={{ marginTop: 14 }}>
-        <View style={{ borderRadius: rad.lg, backgroundColor: c.butter, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, gap: 10 }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={6}>
-              <T size={13} weight="display" color={c.butterInk}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T>
-              <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.6 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
+              <T size={13} weight="display" color={c.muted2}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T>
+              <T size={12} weight="bold" color={c.muted2} style={{ opacity: 0.6 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
-            {photoDay ? <T size={13} color={c.butterInk}>one from your camera roll. everyone votes this weekend, and the winner is the home banner next week.</T> : null}
-            {voteDay && d.theme ? <T size={13} color={c.butterInk} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
+            {photoDay ? <T size={13} color={c.muted2}>one from your camera roll. everyone votes this weekend, and the winner is the home banner next week.</T> : null}
+            {voteDay && d.theme ? <T size={13} color={c.muted2} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
           </Pressable>
-          {voteDay ? votePicker : (
+          {voteDay ? votePicker : d.kind === "pick" && d.options ? (
+            <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={postDrop} compact />
+          ) : (
             <DropNotesRow friends={who} photo={photoDay} hidden={!answered}
               mine={photoDay ? (st?.mine && me_ ? { user_id: me_.id, body: st.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null) : mineNote}
               empty={photoDay ? "no friends have sent one yet" : undefined} />
           )}
           {voteDay ? null : photoDay ? (
             answered ? (
-              <Row gap={10}><T size={13} weight="bold" color={c.butterInk} asis style={{ flex: 1 }}>{who.length ? `${answeredLine(who).replace("answered", "sent one")}` : "you're in · voting opens saturday"}</T><Pressable onPress={() => setPhotoOpen(true)} hitSlop={6}><T size={13} weight="black" color={c.butterInk}>swap it</T></Pressable></Row>
+              <Row gap={10}><T size={13} weight="bold" color={c.muted2} asis style={{ flex: 1 }}>{who.length ? `${answeredLine(who).replace("answered", "sent one")}` : "you're in · voting opens saturday"}</T><Pressable onPress={() => setPhotoOpen(true)} hitSlop={6}><T size={13} weight="black" color={c.muted2}>swap it</T></Pressable></Row>
             ) : (
               <>
-                {who.length ? <T size={13} weight="bold" color={c.butterInk} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
+                {who.length ? <T size={13} weight="bold" color={c.muted2} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
                 <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
                   <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
                 </Pressable>
               </>
             )
           ) : d.mine ? (
-            <Pressable onPress={() => router.push("/drop")} hitSlop={6}><T size={13} weight="bold" color={c.butterInk} asis>{who.length ? `${answeredLine(who)} · see all ›` : "see the campus answers ›"}</T></Pressable>
+            <Pressable onPress={() => router.push("/drop")} hitSlop={6}><T size={13} weight="bold" color={c.muted2} asis>{who.length ? `${answeredLine(who)} · see all ›` : "see the campus answers ›"}</T></Pressable>
           ) : (
             <>
-              {who.length ? <T size={13} weight="bold" color={c.butterInk} asis>{answeredLine(who)}. answer to read theirs</T> : null}
-              {d.kind === "pick" && d.options ? (
-                <Row gap={8}>{d.options.map((o, i) => <Pressable key={o} onPress={() => postDrop(o)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: rad.md, backgroundColor: i ? c.blue : c.pinkLight, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={15} weight="black" asis center lines={2}>{o}</T></Pressable>)}</Row>
-              ) : d.kind === "scale" ? (
-                <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? c.ink : c.card, alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
+              {who.length ? <T size={13} weight="bold" color={c.muted2} asis>{answeredLine(who)}. answer to read theirs</T> : null}
+              {d.kind === "pick" ? null : d.kind === "scale" ? (
+                <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? c.ink : c.soft, alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
               ) : (
                 // type right here, in the same rounded box as on the drop page
-                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: rad.md, backgroundColor: c.card, paddingLeft: 14, paddingRight: 4 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: rad.md, backgroundColor: c.soft, paddingLeft: 14, paddingRight: 4 }}>
                   <TextInput maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder="your answer" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
                   <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: dropText.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
@@ -264,9 +265,7 @@ export default function Home() {
           )}
           {potwLine}
         </View>
-        {/* tape, and the goose looking over the edge */}
-        <View pointerEvents="none" style={{ position: "absolute", top: -7, left: "50%", marginLeft: -38, width: 76, height: 20, borderRadius: 2, backgroundColor: "rgba(255,213,216,0.75)", transform: [{ rotate: "-3deg" }] }} />
-        <Image source={require("../../assets/goose.png")} pointerEvents="none" style={{ position: "absolute", top: -22, right: 16, width: 50 * (400 / 388), height: 50 }} contentFit="contain" />
+        <Image source={require("../../assets/goose.png")} pointerEvents="none" style={{ position: "absolute", top: 12, right: 14, width: 34 * (400 / 388), height: 34 }} contentFit="contain" />
       </View>
     );
   })() : null;
@@ -318,9 +317,9 @@ export default function Home() {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
     return (
-      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
-        <Row gap={12} style={{ alignItems: "flex-start" }}>
-          <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ paddingVertical: 10, paddingHorizontal: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
+        <Row gap={10} style={{ alignItems: "flex-start" }}>
+          <View style={{ width: 44, height: 44, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
             {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <OrgBanner org={ev.org ?? null} />}
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
@@ -328,8 +327,8 @@ export default function Home() {
               {ev.org ? <Avatar name={ev.org.name} path={ev.org.logo_path} id={ev.org.id} size={16} square bg={ev.org.color} /> : null}
               <T size={12.5} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{ev.host ?? "rally"}</T>
             </Pressable>
-            <T size={16.5} weight="display" asis lines={1}>{ev.title}</T>
-            <T size={12.5} color={c.muted2} asis lines={1}>you went{day ? ` ${day}` : ""}{ev.location_name ? ` · ${ev.location_name}` : ""}</T>
+            <T size={15} weight="black" asis lines={1}>{ev.title}</T>
+            <T size={12} color={c.muted2} asis lines={1}>you went{day ? ` ${day}` : ""}{ev.location_name ? ` · ${ev.location_name}` : ""}</T>
           </View>
           <Pressable accessibilityLabel="Skip" hitSlop={10} onPress={() => rate(0)}><Icon name="close" size={14} color={c.muted} /></Pressable>
         </Row>
@@ -392,7 +391,7 @@ export default function Home() {
         background={!town && showField ? <DrawField marks={field.data ?? []} scene={dweek!.scene} width={winW} height={290 + insets.top} floor={112} ceil={insets.top + 64} /> : undefined}>
       </Hero>
       {pocket.card}
-      {/* on a photo, the goose rides in along the bottom once (the drawn scenes already have their goose) */}
+      {/* on a photo, the duck rides in along the bottom once (the drawn scenes already have their duck) */}
       {!town && !showField && heroCover && ride !== "none" ? <View pointerEvents="none" style={{ position: "absolute", left: 16, top: insets.top + 92 }}><GooseRide ride={ride} height={52} play={!rodeOnce} /></View> : null}
       {!town && showField ? (
         <Pressable accessibilityLabel={`${dweek!.prompt}: see every drawing`} onPress={() => router.push(`/draw?week=${dweek!.id}` as never)} style={{ position: "absolute", right: 12, top: insets.top + 54, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,253,246,0.85)" }}>
@@ -519,7 +518,7 @@ export default function Home() {
           const term = `${p.grad_month === 12 ? "december" : "may"} ${p.class_year}`;
           return (
             <TodayCard tint={c.soft} thumb={<Icon name="cap" size={20} color={c.ink} />} kicker="graduation check-in" title={`still finishing in ${term}?`} sub="so the right things show up for you"
-              actions={[{ label: "change it", onPress: () => router.push("/graduating" as never) }, { label: "yep, that's right", icon: "check", main: true, onPress: async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } } }]} />
+              actions={[{ label: "change", onPress: () => router.push("/graduating" as never) }, { label: "yep", icon: "check", main: true, onPress: async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } } }]} />
           );
         })()}
           {(town ? [] : hosting).map((h) => (

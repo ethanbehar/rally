@@ -4,12 +4,12 @@ import { when, initials, proofLine, clock } from "./format.ts";
 
 test("when() reads like the app", () => {
   const now = new Date(2026, 10, 30, 12, 0);
-  assert.equal(when(new Date(2026, 10, 30, 21, 0).toISOString(), now), "tonight 9 pm");
-  assert.equal(when(new Date(2026, 10, 30, 13, 30).toISOString(), now), "today 1:30 pm");
-  assert.equal(when(new Date(2026, 11, 1, 10, 0).toISOString(), now), "tomorrow 10 am");
-  assert.equal(when(new Date(2026, 11, 4, 20, 0).toISOString(), now), "friday 8 pm");
-  assert.equal(when(new Date(2026, 11, 12, 9, 0).toISOString(), now), "sat, dec 12 · 9 am");
-  assert.equal(clock(new Date(2026, 0, 1, 0, 5)), "12:05 am");
+  assert.equal(when(new Date(2026, 10, 30, 21, 0).toISOString(), now), "tonight 9pm");
+  assert.equal(when(new Date(2026, 10, 30, 13, 30).toISOString(), now), "today 1:30pm");
+  assert.equal(when(new Date(2026, 11, 1, 10, 0).toISOString(), now), "tomorrow 10am");
+  assert.equal(when(new Date(2026, 11, 4, 20, 0).toISOString(), now), "friday 8pm");
+  assert.equal(when(new Date(2026, 11, 12, 9, 0).toISOString(), now), "sat, dec 12 · 9am");
+  assert.equal(clock(new Date(2026, 0, 1, 0, 5)), "12:05am");
 });
 
 test("initials skip small words", () => {

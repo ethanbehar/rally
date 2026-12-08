@@ -299,6 +299,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top, paddingBottom: 130, gap: 14 }}>
       {header}
       <PassportStrip />
+      <EventsBoard />
       <Board />
       <View style={[SEARCH_BOX, { marginHorizontal: 16, backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={TOWN_INK} />
@@ -424,6 +425,35 @@ export function Board({ full }: { full?: boolean }) {
           ))}
         </>
       ) : null}
+    </View>
+  );
+}
+
+/** You and your friends: who went to the most events this month. The whole list on the passport's board; the top
+ *  three (and you) elsewhere. */
+export function EventsBoard({ full }: { full?: boolean }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["eventsBoard"], queryFn: api.eventsBoard, staleTime: 5 * 60_000 });
+  const b = q.data;
+  if (!b || (!full && b.people.length < 2)) return null;
+  const me = b.people.find((p) => p.me);
+  const list = full ? b.people : [...b.people.slice(0, 3), ...(me && me.rank > 3 ? [me] : [])];
+  return (
+    <View style={{ marginHorizontal: 16, gap: 8 }}>
+      <Row>
+        <T size={20} weight="display" asis style={{ flex: 1 }}>most events in {b.month}</T>
+        {!full ? <Pressable hitSlop={8} onPress={() => router.push("/passport?tab=board")}><T size={13} weight="bold" color={TOWN_INK}>all ›</T></Pressable> : null}
+      </Row>
+      {list.map((s) => (
+        <Pressable key={s.id} disabled={s.me} onPress={() => router.push(`/u/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+          <T size={15} weight="display" color={s.rank === 1 && s.n ? TOWN_INK : c.muted2} style={{ width: 22 }}>{s.n ? s.rank : "·"}</T>
+          <PersonRide name={s.full_name} path={s.avatar_path} id={s.id} ride={s.ride} size={32} />
+          <T size={15} weight={s.me ? "black" : "bold"} asis lines={1} style={{ flex: 1 }}>{s.me ? "you" : s.full_name}</T>
+          <T size={14} weight="black">{s.n}</T>
+        </Pressable>
+      ))}
+      {b.people.length < 2 ? <T size={13.5} color={c.muted2}>none of your friends have gone to anything yet this month.</T> : null}
+      <T size={12.5} color={c.muted2}>you and your friends · events you said you'd go to or checked in at</T>
     </View>
   );
 }

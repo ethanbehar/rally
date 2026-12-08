@@ -23,7 +23,7 @@ export function GooseBuggy({ width = 220 }: { width?: number }) {
   const u = width / 200, h = 124 * u;
   const layer = { position: "absolute", left: 0, top: 0 } as const;
   return (
-    <View accessibilityLabel="The goose driving a beach buggy" style={{ width, height: h }}>
+    <View accessibilityLabel="The duck driving a beach buggy" style={{ width, height: h }}>
       {/* the shadow on the sand stays put while the buggy bounces */}
       <View style={{ position: "absolute", left: 26 * u, right: 22 * u, bottom: 2 * u, height: 7 * u, borderRadius: 4 * u, backgroundColor: "rgba(107,80,72,0.16)" }} />
       <Animated.View style={{ ...layer, width, height: h, transform: [{ translateY: bump.interpolate({ inputRange: [0, 1], outputRange: [0, -3 * u] }) }, { rotate: bump.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-1.2deg"] }) }] }}>

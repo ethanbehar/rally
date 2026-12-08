@@ -4,9 +4,9 @@ import * as api from "@/lib/api";
 import { uploadImage } from "@/lib/supabase";
 
 export async function addPhotosTo(eventId: string, onUploading?: (n: number) => void): Promise<number> {
-  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: true, selectionLimit: 20 });
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: true, selectionLimit: 30 });
   if (r.canceled || !r.assets.length) return 0;
-  const picked = r.assets.slice(0, 20);
+  const picked = r.assets.slice(0, 30);
   onUploading?.(picked.length);
   const paths: string[] = [];
   for (const a of picked) paths.push(await uploadImage("media", a.uri, "recaps"));

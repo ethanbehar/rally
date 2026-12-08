@@ -156,7 +156,7 @@ export function ImportPanel() {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T size={14.5} weight="bold" asis lines={1}>{r.title || "(no title)"}</T>
                   {r.why ? <T size={12.5} weight="bold" color={c.roseInk} asis>{r.why}</T>
-                    : <T size={12.5} color={c.muted2} asis lines={2}>{when(r.starts_at!)}{r.ends_at ? " to " + new Date(r.ends_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase() : ""}{r.place ? " · " + r.place : ""}{r.link ? " · has a link" : ""}</T>}
+                    : <T size={12.5} color={c.muted2} asis lines={2}>{when(r.starts_at!)}{r.ends_at ? " to " + new Date(r.ends_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1") : ""}{r.place ? " · " + r.place : ""}{r.link ? " · has a link" : ""}</T>}
                 </View>
               </Pressable>
             );

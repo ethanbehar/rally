@@ -49,7 +49,7 @@ export function EggHuntCard({ style }: { style?: any }) {
   const h = useHunt().data;
   if (!h) return null;
   return (
-    <TodayCard style={style} label={h.title} onPress={() => router.push("/hunt" as never)} tint={c.butter} thumb={<GoldenEgg size={42} />}
+    <TodayCard style={style} label={h.title} onPress={() => router.push("/hunt" as never)} tint={c.butter} thumb={<GoldenEgg size={34} />}
       kicker="golden egg hunt" title={h.title}
       sub={h.done ? (h.i_won ? "you found them all first" : `you found them all · ${h.place ? ordinal(h.place) : "done"}`) : `${h.found.length} of ${h.total} found · ${h.hunters} hunting`} />
   );

@@ -5,10 +5,10 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 export function clock(d: Date): string {
   const h = d.getHours();
   const m = d.getMinutes();
-  return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`;
+  return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`;
 }
 
-/** "tonight 7 pm", "tomorrow 10 am", "friday 8 pm", "sat, dec 12" */
+/** "tonight 7pm", "tomorrow 10am", "friday 8pm", "sat, dec 12" */
 export function when(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();

@@ -1,17 +1,17 @@
 // What the goose says on empty pages and at the end of the feed. Swap these for your own: one line each, short
 // enough to fit on a phone. The app picks one a day per spot, so a page doesn't change its line while you look at it.
 export const quotes = [
-  "if a goose can fly, so can you",
-  "honk if you showed up today",
+  "if a duck can fly, so can you",
+  "quack if you showed up today",
   "nobody ever regretted going to the thing",
   "the group chat won't plan itself",
   "one small plan beats ten big ideas",
   "go where the free food is",
   "you miss every event you don't save",
-  "bring a friend. geese fly in a v for a reason",
+  "bring a friend. ducks fly in a v for a reason",
   "today is a good day to say hi first",
   "a little chaos is how the best nights start",
-  "even geese take the scenic route",
+  "even ducks take the scenic route",
   "be the one who makes the plan",
 ];
 

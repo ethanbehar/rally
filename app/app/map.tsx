@@ -29,7 +29,7 @@ import { dollars } from "@/lib/taskFlow";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 const pageY = (e: any) => e.nativeEvent?.touches?.[0]?.pageY ?? e.nativeEvent?.pageY ?? 0;
-const short = (d: string) => new Date(d).toLocaleTimeString("en", { hour: "numeric", minute: new Date(d).getMinutes() ? "2-digit" : undefined }).toLowerCase();
+const short = (d: string) => new Date(d).toLocaleTimeString("en", { hour: "numeric", minute: new Date(d).getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(/\s*([ap]m)/, "$1");
 
 /** The friends map, as in the prototype: a dark campus map with friends, events and paid tasks on it,
  *  and a sheet at the bottom you pull up to search, see who's out, and open whatever you tapped. */

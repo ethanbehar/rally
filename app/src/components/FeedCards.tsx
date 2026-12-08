@@ -27,8 +27,8 @@ import { maybeAskNotify } from "./NotifyPrompt";
 import { MapWindow } from "./MiniMap";
 import { placed } from "@/lib/places";
 
-/** When it was posted: a faint dot and "6d", right after who posted it. The same on every card. It's text, and
- *  sits in a `NameRow`, so it shares the name's baseline exactly whatever the two sizes are. */
+/** When it was posted: a faint dot and "6d", right after who posted it. The same on every card. It sits in a
+ *  `NameRow`, centred on the name's line (the smaller text used to sit on the name's baseline and read as low). */
 function Posted({ at, color }: { at: string; color?: string }) {
   const c = useColors();
   return (
@@ -37,9 +37,9 @@ function Posted({ at, color }: { at: string; color?: string }) {
     </T>
   );
 }
-/** A name, anything riding beside it (a check, a tag) and the time, all standing on one baseline. */
+/** A name, anything riding beside it (a check, a tag) and the time, all centred on one line. */
 function NameRow({ children, style }: { children: React.ReactNode; style?: object }) {
-  return <View style={[{ flexDirection: "row", alignItems: "baseline", gap: 6, flexShrink: 1, minWidth: 0 }, style]}>{children}</View>;
+  return <View style={[{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 }, style]}>{children}</View>;
 }
 const mid = { alignSelf: "center" } as const;
 function Author({ name, path, square, verified, sub, onPress, right, end, under, at }: { /** when it was posted */ at?: string; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
@@ -593,35 +593,31 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
   const [on, setOn] = useState<0 | 1 | 2>(0);
   const host = e.org?.name ?? e.host?.full_name ?? null;
   const answer = (yes: boolean) => { if (on) return; setOn(yes ? 1 : 2); setTimeout(() => onAnswer(yes), 320); };
-  const btn = (yes: boolean) => {
-    const lit = on === (yes ? 1 : 2);
-    return (
-      <Pressable accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)}
-        style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: (lit || !on) && yes ? c.grey3 : lit ? c.ink : c.line, backgroundColor: yes && (lit || !on) ? c.grey3 : lit ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: on && !lit ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : lit ? 1.04 : 1 }] })}>
-        {yes ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : <Icon name="close" size={11} color={lit ? c.bg : c.ink} stroke={2.6} />}
-        <T size={13} weight="bold" color={!yes && lit ? c.bg : c.ink}>{yes ? "still going" : "can't make it"}</T>
-      </Pressable>
-    );
-  };
+  // a quick check before something you saved starts: who's putting it on, when, and one tap. hold it for more.
+  // slim, like the other cards in the today strip
   return (
-    // a quick check before something you saved starts: who's putting it on, when, and one tap. hold it for more
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ padding: 12, gap: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-      <Row gap={12} style={{ alignItems: "flex-start" }}>
-        <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 10, paddingHorizontal: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }}>
+      <Row gap={10}>
+        <View style={{ width: 44, height: 44, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
           {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org as any) ?? null} />}
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          {host ? (
-            <Pressable accessibilityLabel={`About ${host}`} hitSlop={4} onPress={() => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`))} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: -4, paddingHorizontal: 4, paddingVertical: 1, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent" })}>
-              {e.org ? <Avatar name={e.org.name} path={(e.org as any).logo_path} size={16} square bg={(e.org as any).color} /> : <Avatar name={host} path={e.host?.avatar_path} size={16} />}
-              <T size={12.5} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{host}</T>
-            </Pressable>
-          ) : null}
-          <T size={16.5} weight="display" asis lines={1}>{e.title}</T>
-          <T size={12.5} color={c.muted2} asis lines={1}>still going? · {when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {host ? <T size={12} weight="bold" color={c.muted2} asis lines={1}>{host}</T> : null}
+          <T size={15} weight="black" asis lines={1}>{e.title}</T>
+          <T size={12} color={c.muted2} asis lines={1}>still going? · {when(e.starts_at)}</T>
         </View>
+        <Row gap={6}>
+          {([false, true] as const).map((yes) => {
+            const lit = on === (yes ? 1 : 2), main = yes && !on;
+            return (
+              <Pressable key={String(yes)} accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)} hitSlop={4}
+                style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                <T size={13} weight="bold" color={main || lit ? c.bg : c.ink}>{yes ? "going" : "can't"}</T>
+              </Pressable>
+            );
+          })}
+        </Row>
       </Row>
-      <Row gap={8}>{btn(false)}{btn(true)}</Row>
     </Bounce>
   );
 }

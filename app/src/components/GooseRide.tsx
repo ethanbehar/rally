@@ -9,13 +9,13 @@ import { useIsDark } from "@/lib/theme";
 
 export const RIDES = ["bike", "buggy", "boat", "plane", "rocket", "run"] as const;
 export type Ride = (typeof RIDES)[number];
-export const RIDE_LABEL: Record<Ride | "none" | "season", string> = { season: "by the season", bike: "bike", buggy: "beach buggy", boat: "boat", plane: "plane", rocket: "rocket", run: "running", none: "no goose" };
+export const RIDE_LABEL: Record<Ride | "none" | "season", string> = { season: "by the season", bike: "bike", buggy: "beach buggy", boat: "boat", plane: "plane", rocket: "rocket", run: "running", none: "no duck" };
 const BROWN = "#6B5048";
 /** dec–feb the plane (going home for break), spring the bike, summer the boat, fall the buggy. */
 export const seasonRide = (d = new Date()): Ride => { const m = d.getMonth(); return m === 11 || m < 2 ? "plane" : m < 5 ? "bike" : m < 8 ? "boat" : "buggy"; };
 
 /** One ride, drawn 120 wide and 84 tall. The goose's own picture sits in it. */
-function RideArt({ ride, h, rider, ink: INK = BROWN, big = 1 }: { ride: Ride; h: number; rider?: (size: number) => React.ReactNode; /** the outline colour: a lighter one on a dark page */ ink?: string; /** how much bigger than the goose's head the rider is drawn: a face needs more room than a logo */ big?: number }) {
+function RideArt({ ride, h, rider, ink: INK = BROWN, big = 1 }: { ride: Ride; h: number; rider?: (size: number) => React.ReactNode; /** the outline colour: a lighter one on a dark page */ ink?: string; /** how much bigger than the duck's head the rider is drawn: a face needs more room than a logo */ big?: number }) {
   const u = h / 84, w = 120 * u;
   // someone else in the seat (a profile picture, an org's logo): a round one sits where the goose's head would be.
   // a bigger one grows from the middle sideways and mostly upward, so it sits in the same seat
@@ -41,7 +41,8 @@ function RideArt({ ride, h, rider, ink: INK = BROWN, big = 1 }: { ride: Ride; h:
       </>) : ride === "rocket" ? (<>
         {svg(<><Path d="M4 44 q10 -6 18 0 q-8 6 -18 0 Z" fill="#E0A23A" stroke={INK} strokeWidth={2.4} strokeLinejoin="round" /><Path d="M22 30 H84 Q110 34 116 44 Q110 54 84 58 H22 Z" fill="#fffdf6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M24 30 L10 16 H34 L44 30 M24 58 L10 72 H34 L44 58" fill="#F3B9A6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /></>)}
         <View style={{ position: "absolute", left: (60 - 15 * (big - 1)) * u, top: (28 - 15 * (big - 1)) * u, width: 30 * big * u, height: 30 * big * u, borderRadius: 15 * big * u, backgroundColor: "#C9E2E8", borderWidth: big > 1 ? Math.max(1.2, 2.4 * u) : 2.4, borderColor: INK, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
-          {rider ? rider(Math.round(30 * big * u)) : <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: 2 * u, top: 3 * u, width: 30 * (400 / 388) * u, height: 30 * u }} contentFit="contain" />}
+          {rider ? rider(Math.round(30 * big * u)) : ( // the picture is a head on a long neck with the beak at the far right: bigger and moved left, head and beak in the middle of the window
+            <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: -14 * big * u, top: 3.5 * big * u, width: 42 * big * u, height: 40.7 * big * u }} contentFit="contain" />)}
         </View>
       </>) : (<>
         {goose(40, 0, 50)}
@@ -67,7 +68,7 @@ export function GooseRide({ ride, height = 54, play = true }: { ride: Ride; heig
   }, [ride, play]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     // a cream edge all round, like a sticker, so it reads on a bright photo and a dark one
-    <Animated.View pointerEvents="none" accessibilityLabel={`The goose, ${RIDE_LABEL[ride]}`} style={[{ transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-260, 0] }) }, { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -2.5] }) }] },
+    <Animated.View pointerEvents="none" accessibilityLabel={`The duck, ${RIDE_LABEL[ride]}`} style={[{ transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-260, 0] }) }, { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -2.5] }) }] },
       Platform.OS === "web" ? ({ filter: "drop-shadow(1.5px 0 0 #fffdf6) drop-shadow(-1.5px 0 0 #fffdf6) drop-shadow(0 1.5px 0 #fffdf6) drop-shadow(0 -1.5px 0 #fffdf6) drop-shadow(0 3px 5px rgba(40,20,10,0.3))" } as object) : null]}>
       <RideArt ride={ride} h={height} />
     </Animated.View>

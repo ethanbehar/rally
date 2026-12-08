@@ -57,12 +57,31 @@ export async function signedUrl(path: string, bucket: "chat" | "verify" = "chat"
 }
 
 /** Upload a local image (from the camera or library) under <bucket>/<user id>/... and return its path. */
+/** On the web, a photo bigger than 2000 points on its long side is redrawn at 2000 as a JPEG (about 300KB instead of
+ *  several MB), so albums don't cost much to keep. Anything that can't be redrawn goes up as it was. */
+async function shrink(localUri: string): Promise<ArrayBuffer | null> {
+  if (Platform.OS !== "web" || typeof document === "undefined") return null;
+  try {
+    const blob = await (await fetch(localUri)).blob();
+    if (!/^image\/(jpeg|png|webp|heic|heif)/.test(blob.type) && blob.type !== "") return null;
+    const bmp = await createImageBitmap(blob);
+    const MAX = 2000, k = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+    if (k === 1 && blob.size < 900_000) return null;   // already small
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    cv.getContext("2d")!.drawImage(bmp, 0, 0, cv.width, cv.height);
+    const out: Blob | null = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.82));
+    return out ? await out.arrayBuffer() : null;
+  } catch { return null; }
+}
+
 export async function uploadImage(bucket: "avatars" | "media" | "chat" | "verify", localUri: string, folder = ""): Promise<string> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("sign in first");
-  const ext = (localUri.split(".").pop() || "jpg").split("?")[0].toLowerCase();
-  const path = `${u.user.id}/${folder ? folder + "/" : ""}${Date.now()}.${ext === "png" ? "png" : "jpg"}`;
-  const body = await (await fetch(localUri)).arrayBuffer();
+  const small = bucket === "media" || bucket === "chat" ? await shrink(localUri) : null;
+  const ext = small ? "jpg" : (localUri.split(".").pop() || "jpg").split("?")[0].toLowerCase();
+  const path = `${u.user.id}/${folder ? folder + "/" : ""}${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext === "png" ? "png" : "jpg"}`;   // several at once can share a millisecond
+  const body = small ?? await (await fetch(localUri)).arrayBuffer();
   const { error } = await supabase.storage.from(bucket).upload(path, body, {
     contentType: ext === "png" ? "image/png" : "image/jpeg",
     upsert: false,

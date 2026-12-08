@@ -203,11 +203,24 @@ export async function suggestions() {
   ]);
   const seen = new Set<string>();
   const all = [...known, ...rows].filter((r) => r.id !== me_ && !fr.has(r.id) && !seen.has(r.id) && seen.add(r.id));
+  // an org you're both in, for the ones with no friends in common
+  const shared = new Map<string, string>();
+  try {
+    const mine = ((await supabase.from("org_members").select("org_id").eq("user_id", me_).eq("status", "active")).data ?? []) as { org_id: string }[];
+    if (mine.length && all.length) {
+      const r = ((await supabase.from("org_members").select("user_id, org:orgs(name)").in("user_id", all.map((x) => x.id)).in("org_id", mine.map((m) => m.org_id)).eq("status", "active")).data ?? []) as any[];
+      r.forEach((x) => { if (x.org?.name && !shared.has(x.user_id)) shared.set(x.user_id, x.org.name); });
+    }
+  } catch { /* no reason then */ }
+  const me0 = all.length ? ((await supabase.from("profiles").select("class_year, major").eq("id", me_).maybeSingle()).data as { class_year: number | null; major: string | null } | null) : null;
   return all.map((r) => {
     const via = viaOf.get(r.id) ?? [];
-    // "friends with Maya + 2 more": the friend you're closest to is the one named
+    // one friend in common is named ("friends with Maya"); more is a count. with none: an org you share, then your class or major
     const first = via.length ? (nameOf.get(via[0]) ?? "").split(" ")[0] : "";
-    return { ...r, mutual: via.length, why: first ? `friends with ${first}${via.length > 1 ? ` + ${via.length - 1} more` : ""}` : null };
+    const why = via.length > 1 ? `${via.length} mutual friends` : first ? `friends with ${first}` : shared.has(r.id) ? `in ${shared.get(r.id)}`
+      : me0?.class_year && r.class_year === me0.class_year ? `class of '${String(r.class_year).slice(2)}${r.major && r.major === me0.major ? ` · ${r.major}` : ""}`
+      : r.major && me0?.major && r.major === me0.major ? r.major : null;
+    return { ...r, mutual: via.length, why };
   }).sort((a, b) => (weight.get(b.id) ?? 0) - (weight.get(a.id) ?? 0) || Number(!!b.avatar_path) - Number(!!a.avatar_path)).slice(0, 12);
 }
 
@@ -1119,8 +1132,16 @@ export async function dailyDrop() {
   const mine = rows.find((x) => x.user_id === me_)?.body ?? null;
   // before you answer, friends' answers are hidden from you. how many are waiting is not
   let waiting = 0;
-  if (!mine) { try { waiting = Number((await supabase.rpc("drop_friend_count", { d: day })).data) || 0; } catch { /* older server */ } }
-  return { prompt, kind, options, tally, theme, potw, mine, waiting, friends: rows.filter((x) => x.user_id !== me_) };
+  let friends = rows.filter((x) => x.user_id !== me_);
+  if (!mine) {
+    // who has answered is shown (faces and names); what they said stays hidden until you answer
+    try {
+      const w = ((await supabase.rpc("drop_friends_answered", { d: day })).data ?? []) as { user_id: string; full_name: string; avatar_path: string | null }[];
+      waiting = w.length;
+      if (w.length) friends = w.map((f) => ({ user_id: f.user_id, body: "answer to read theirs", user: { id: f.user_id, full_name: f.full_name, avatar_path: f.avatar_path } }));
+    } catch { try { waiting = Number((await supabase.rpc("drop_friend_count", { d: day })).data) || 0; } catch { /* older server */ } }
+  }
+  return { prompt, kind, options, tally, theme, potw, mine, waiting, friends };
 }
 export type DropQueueDay = { day: string; body: string | null; kind: "text" | "scale" | "pick" | "photo" | "vote"; options: string[] | null; custom: boolean; locked: boolean; answers: number };
 export const dropQueue = async () => (check(await supabase.rpc("drop_queue")) ?? []) as DropQueueDay[];
@@ -1907,7 +1928,7 @@ export type SpotPerson = { id: string; full_name: string; avatar_path: string | 
 export const spotsMine = () => rj<{ place: string; key: string; people: SpotPerson[] }[]>("spots_mine").then((x) => x ?? []);
 export const spotsPopular = () => rj<{ place: string; n: number }[]>("spots_popular").then((x) => x ?? []);
 export const spotSet = (place: string, on: boolean) => rj<void>("spot_set", { place_: place, on_: on });
-export type Moment = { id: string; title: string; blurb: string | null; closes_at: string | null; live: boolean; created_at: string; open: boolean; n: number; covers: string[] };
+export type Moment = { id: string; title: string; blurb: string | null; closes_at: string | null; live: boolean; created_at: string; open: boolean; n: number; covers: string[]; /** how many more i can add (30 each) */ left?: number };
 export type MomentPhoto = { id: string; image_path: string; caption: string | null; created_at: string; user_id: string; name: string; mine: boolean };
 export const momentsList = () => rj<Moment[]>("moments_list").then((x) => x ?? []);
 export const momentPhotos = (id: string) => rj<MomentPhoto[]>("moment_photos_list", { m: id }).then((x) => x ?? []);
@@ -2013,3 +2034,16 @@ export const gameMove = (g: string, cell: number) => rj<{ board: string; result:
 export const gooseRun = (g: string) => rj<number>("goose_run", { g });
 export const gooseFinish = (g: string) => rj<void>("goose_finish", { g });
 export const gamesMyTurn = async () => (((await supabase.rpc("games_my_turn")).data ?? []) as string[]);
+
+// ---------- moderators: find a person ----------
+export type FoundPerson = { id: string; full_name: string; avatar_path: string | null; class_year: number | null; joined: string; suspended: boolean; suspended_reason: string | null; email: string | null; reports: number; orgs: number };
+export const modFindPeople = async (q: string) => ((check(await supabase.rpc("mod_find_people", { q })) ?? []) as FoundPerson[]);
+export const modSuspend = (uid: string, why: string) => rj<void>("mod_suspend", { uid, why });
+export const modUnsuspend = (uid: string) => rj<void>("mod_unsuspend", { uid });
+/** Friends who are in a community other than the one on screen (only rally's team can be looking at another). */
+export const friendsElsewhere = async () => (Number((await supabase.rpc("friends_elsewhere")).data) || 0);
+/** Link (or with null, unlink) a Google Photos album on an event's album page. */
+export const eventAlbumLink = (e: string, link: string | null) => rj<void>("event_album_link", { e, link });
+export type EventsBoard = { month: string; people: { id: string; full_name: string; avatar_path: string | null; ride: string | null; n: number; rank: number; me: boolean }[] };
+/** You and your friends, by how many events each went to this month. */
+export const eventsBoard = async () => (((await supabase.rpc("events_board")).data ?? null) as EventsBoard | null);

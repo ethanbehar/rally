@@ -17,6 +17,8 @@ export default function Friends() {
   const toast = useToast();
   const qc = useQueryClient();
   const friends = useFriends();
+  // friends at the community on screen are listed; the rest are a quiet count
+  const elsewhere = useQuery({ queryKey: ["friendsElsewhere"], queryFn: api.friendsElsewhere, staleTime: 5 * 60_000 });
   const reqs = useQuery({ queryKey: ["friendRequests"], queryFn: api.friendRequests });
   const out = useQuery({ queryKey: ["sentRequests"], queryFn: api.sentRequests });
   const sugg = useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions });
@@ -68,6 +70,7 @@ export default function Friends() {
         {friends.isLoading ? <Loading /> : !list.length ? <Empty title={q ? "nobody by that name" : "no friends yet"} sub={q ? undefined : "add a few people below"} /> : list.map((f) => row(f, (
           <Pressable accessibilityLabel={`Message ${f.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(f.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={pill(false)}><T size={13} weight="bold">message</T></Pressable>
         )))}
+        {elsewhere.data ? <T size={12.5} color={c.muted2} style={{ marginTop: 6 }}>{elsewhere.data} {elsewhere.data === 1 ? "friend" : "friends"} in other communities</T> : null}
       </View>
       {(meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]).length ? (
         <View style={{ gap: 2 }}>

@@ -15,7 +15,7 @@ import { useColors, rad } from "@/lib/theme";
 
 export const planWhen = (iso: string) => {
   const d = new Date(iso), now = new Date(), mins = Math.round((d.getTime() - now.getTime()) / 60000);
-  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "");
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "");
   if (mins < -5) return "now";
   if (mins < 50) return mins <= 5 ? "now" : `in ${Math.round(mins / 5) * 5} min`;
   const sameDay = d.toDateString() === now.toDateString(), tmrw = d.toDateString() === new Date(now.getTime() + 86_400_000).toDateString();
@@ -196,8 +196,8 @@ export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
   const open = p.me === "asked" || (!p.me && !p.mine);
   return (
     <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
-      thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={54} square />}
-      kicker={p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} asked you along`} title={p.what}
+      thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={44} square />}
+      kicker={p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} invited you · want in?`} title={p.what}
       sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
       actions={open ? [{ label: "can't", icon: "close", onPress: () => answer(false) }, { label: "i'm in", icon: "check", main: true, onPress: () => answer(true) }] : undefined} />
   );

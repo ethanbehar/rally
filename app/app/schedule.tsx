@@ -10,7 +10,7 @@ import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-export const minLabel = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
+export const minLabel = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 const STARTS = Array.from({ length: 29 }, (_, i) => 8 * 60 + i * 30);   // 8:00 am to 10:00 pm
 const LENGTHS = [50, 80, 110, 170];
 

@@ -160,7 +160,7 @@ export default function Chat() {
             {dm ? <Avatar name={dm.full_name} path={dm.avatar_path} id={dm.id} size={72} /> : others.length ? <GroupAvatar people={others} size={72} /> : null}
             <T size={24} weight="display" asis style={{ marginTop: 6 }}>{dm ? dm.full_name : title}</T>
             <T size={14} color={c.muted2} asis>{dm ? `this is the start of your messages with ${dm.full_name.split(" ")[0]}. say hi!` : t.kind === "org_channel" ? `this is the start of ${title}.` : `this is the start of ${title}. ${others.length + 1} people are in here.`}</T>
-            {/* like discord's "wave to say hi": one tap, and the goose waves for you */}
+            {/* like discord's "wave to say hi": one tap, and the duck waves for you */}
             {dm ? (
               <Pressable accessibilityLabel={`Wave at ${dm.full_name}`} onPress={async () => { try { await api.sendMessage(t.id, "waved at you"); qc.invalidateQueries({ queryKey: ["messages", t.id] }); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } }}
                 style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, paddingLeft: 6, paddingRight: 14, height: 48, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.pinkTint })}>

@@ -32,6 +32,11 @@ const REASON: Record<api.ReportReason, string> = { photo: "not their photo", nam
 const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "/u/", event: "/event/", post: "/post/", task: "/task/", org: "/org/" };
 
 /** Moderation for people in the admins table: reports and new orgs. */
+type Tab = "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life" | "todo" | "people";
+/** pages shown one under the other on one tab of the bar (the first one names it) */
+const GROUPS: Partial<Record<Tab, Tab[]>> = { drop: ["drop", "potw"], ideas: ["ideas", "tips"], look: ["look", "quotes", "drawing"], import: ["import", "life"] };
+const PAGE_NAME: Partial<Record<Tab, string>> = { drop: "daily drop", potw: "photo of the week", ideas: "suggestions", tips: "tips", look: "banner", quotes: "duck quotes", drawing: "drawing", import: "add events", life: "campus life" };
+
 export default function Admin() {
   const c = useColors();
   const toast = useToast();
@@ -52,11 +57,14 @@ export default function Admin() {
   // an admin can look at exactly what a campus moderator sees (?as=mod): same pages, same limits on screen
   const previewMod = role.data === "admin" && asIn === "mod";
   const isMod = role.data === "mod" || previewMod;   // the mod tools for one school; everything else here is for admins
+  // the school's own settings (name, type, map, how clubs get paid), the team and who gets let in are for admins. an
+  // admin looking at the mod view sees what a mod sees, so nothing here works "by accident" because they're an admin
+  const full = !!admin.data && !isMod;
   const team = useQuery({ queryKey: ["adminTeam"], queryFn: api.adminTeam, enabled: role.data === "admin" });
   const [modAddr, setModAddr] = useState("");
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
-  const [tab, setTab] = useState<"reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life">(tabIn && ["life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as never) : "reports");
+  const [tab, setTab] = useState<Tab>(tabIn && ["todo", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as never) : "todo");
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -92,67 +100,38 @@ export default function Admin() {
   const seen = new Set<string>();
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
-  return (
-    <Screen title={isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
-      {previewMod ? (
-        <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-          <Icon name="eye" size={16} color={c.ink} />
-          <T size={13.5} weight="bold" style={{ flex: 1 }}>you're seeing what a campus mod sees</T>
-          <T size={13} weight="bold" color={c.muted2}>back to admin</T>
-        </Pressable>
-      ) : null}
-      {isMod ? <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
-      <Sheet open={themeOpen} onClose={() => setThemeOpen(false)} title="this week's photo theme" sub="shown when people send in a photo of the week. leave it empty for anything on campus.">
-        <Field value={theme} onChangeText={setTheme} placeholder="your study spot" maxLength={60} autoFocus />
-        <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
-      </Sheet>
-      <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
-        <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
-        <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
-        <Button label="let them in" disabled={!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(allowAddr.trim())} onPress={async () => { try { await api.allowEmail(allowAddr, allowWhy); setAllowAddr(""); setAllowWhy(""); allowed.refetch(); toast("done · they can sign in now"); } catch (e) { toast(friendlyError(e)); } }} />
-        {(allowed.data ?? []).map((a) => (
-          <Row key={a.email}>
-            <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.email}</T>{a.note ? <T size={12.5} color={c.muted2} asis lines={1}>{a.note}</T> : null}</View>
-            <Button small kind="outline" label="remove" onPress={async () => { try { await api.disallowEmail(a.email); allowed.refetch(); toast("removed · they can't make a new account"); } catch (e) { toast(friendlyError(e)); } }} />
-          </Row>
-        ))}
-      </Sheet>
-      {/* two levels: four sections along the top (with how much is waiting), then the pages inside the one you're in */}
-      {(() => {
-        const inbox = reports.length + (orgs.data?.length ?? 0) + openNews + (ras.data?.length ?? 0);
-        const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
-          { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["reports", "reports", reports.length], ["automod", "automod"], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
-          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily drop"], ["potw", "photo of the week"], ["ideas", "suggestions"], ["quotes", "goose quotes"], ["import", "add events"], ["tips", "tips", tips.data?.length], ["look", "banner"], ["drawing", "drawing", waitingDraw.data?.length], ["life", "campus life"]] },
-          { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"]] : [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"], ["errors", "errors"]]) as [typeof tab, string][] },
-          { k: "school", label: "school", icon: "cap" as IconName, tabs: (isMod ? [["tools", "tools"], ["log", "my log"]] : [["tools", "tools"], ["team", "team"], ["log", "log"], ["schools", "new schools"]]) as [typeof tab, string][] },
-        ];
-        const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === tab)) ?? SECTIONS[0];
-        return (
-          <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: "row", padding: 4, borderRadius: rad.lg, backgroundColor: c.soft }}>
-              {SECTIONS.map((x) => {
-                const on = x.k === cur.k;
-                return (
-                  <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.tabs[0][0])} style={{ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", ...(on ? { shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}) }}>
-                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color={fx.cream} style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
-                    <T size={11.5} weight="bold" color={on ? c.ink : c.muted2}>{x.label}</T>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {cur.tabs.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 18 }}>
-                {cur.tabs.map(([k, label, n]) => (
-                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ height: 32, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: tab === k ? c.ink : "transparent" }}>
-                    <T size={14} weight="bold" color={tab === k ? c.ink : c.muted2}>{label}{n ? <T size={12} weight="black" color={c.roseInk}>{"  " + n}</T> : null}</T>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            ) : null}
+  // everything waiting, one under the other: a few of each, and "view all" for the rest
+  const todoView = () => {
+    const rows: { k: Tab; label: string; n: number; empty: string; items: { key: string; title: string; sub: string; onPress: () => void }[] }[] = [
+      { k: "reports", label: "reports", n: reports.length, empty: "no open reports", items: reports.slice(0, 3).map((r) => ({ key: r.id, title: r.summary ?? "(removed)", sub: `${r.target_type.replace("_", " ")} · ${REASON[r.reason]}${r.owner_name ? " · " + r.owner_name : ""}`, onPress: () => setPicked(r) })) },
+      { k: "orgs", label: "new orgs", n: orgs.data?.length ?? 0, empty: "no orgs waiting", items: (orgs.data ?? []).slice(0, 3).map((o) => ({ key: o.id, title: o.name, sub: `${o.kind} · ${o.category}`, onPress: () => setTab("orgs") })) },
+      { k: "news", label: "news access", n: openNews, empty: "no requests", items: (news.data?.requests ?? []).filter((r) => r.open).slice(0, 3).map((r) => ({ key: r.id, title: r.name, sub: r.category, onPress: () => setTab("news") })) },
+      { k: "ras", label: "RAs", n: ras.data?.length ?? 0, empty: "no RA requests", items: (ras.data ?? []).slice(0, 3).map((r) => ({ key: r.id, title: r.user.full_name, sub: r.hall, onPress: () => setTab("ras") })) },
+      { k: "automod", label: "automod", n: 0, empty: "what the automatic check hid or flagged lately", items: [] },
+      ...(isMod ? [] : [{ k: "incoming" as Tab, label: "incoming students", n: 0, empty: "admitted students asking to get in early", items: [] }]),
+    ];
+    return (
+      <View style={{ gap: 12 }}>
+        {rows.map((r) => (
+          <View key={r.k} style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden" }}>
+            <Row gap={8} style={{ minHeight: 48, paddingHorizontal: 14 }}>
+              <T size={15} weight="black" asis style={{ flex: 1 }}>{r.label}{r.n ? <T size={13} weight="black" color={c.alert}>{"  " + r.n}</T> : null}</T>
+              <Pressable accessibilityRole="button" accessibilityLabel={`View all ${r.label}`} hitSlop={8} onPress={() => setTab(r.k)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><T size={12.5} weight="bold">{r.n || !r.items.length ? "open" : "view all"}</T></Pressable>
+            </Row>
+            {r.items.length ? r.items.map((it) => (
+              <Pressable key={it.key} onPress={it.onPress} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+                <T size={14} weight="bold" asis lines={1}>{it.title}</T>
+                <T size={12} color={c.muted2} asis lines={1}>{it.sub}</T>
+              </Pressable>
+            )) : <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 14, paddingBottom: 12, marginTop: -6 }}>{r.n ? "" : r.k === "automod" || r.k === "incoming" ? r.empty : `all clear · ${r.empty}`}</T>}
           </View>
-        );
-      })()}
-      {tab === "team" ? (
+        ))}
+      </View>
+    );
+  };
+  // one page of the admin screen. some pages in the bar are two or three of these one under the other
+  const body = (tab: Tab) => (<>
+      {tab === "team" && full ? (
         <>
           <T size={13} color={c.muted2}>admins can do everything, at every school. moderators get reports, new orgs, news access and RA requests for their own school only.</T>
           <T size={13} weight="black" color={c.muted2}>admins</T>
@@ -183,17 +162,17 @@ export default function Admin() {
           const rows: [boolean, string, string, (() => void) | null][] = [
             [d.located, "on the map", d.located ? (d.city ?? "found") : "no location yet · reopen it or ask rally's builder", null],
             [d.banner, "banner photo", d.banner ? "set" : "add one below", null],
-            [!!(schoolQ.data as any)?.focus, "what it leans toward", (schoolQ.data as any)?.focus ? `${(schoolQ.data as any).focus} first · tap to change` : "clubs or events: which side of home opens first · tap to set", admin.data ? () => setFocusOpen(true) : null],
-            [(schoolQ.data as any)?.map_span != null, "map view", (schoolQ.data as any)?.map_span != null ? `${(((schoolQ.data as any)?.areas ?? []) as unknown[]).length ? `${((schoolQ.data as any).areas as unknown[]).length + 1} areas` : "one campus"} · tap to change` : "how far in it opens, and any other campuses · tap to set", admin.data ? () => setMapOpen(true) : null],
-            [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
-            [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : "pick a student from the team page", () => setTab("team")],
+            [!!(schoolQ.data as any)?.focus, "what it leans toward", (schoolQ.data as any)?.focus ? `${(schoolQ.data as any).focus} first · tap to change` : "clubs or events: which side of home opens first · tap to set", full ? () => setFocusOpen(true) : null],
+            [(schoolQ.data as any)?.map_span != null, "map view", (schoolQ.data as any)?.map_span != null ? `${(((schoolQ.data as any)?.areas ?? []) as unknown[]).length ? `${((schoolQ.data as any).areas as unknown[]).length + 1} areas` : "one campus"} · tap to change` : "how far in it opens, and any other campuses · tap to set", full ? () => setMapOpen(true) : null],
+            [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", !full ? null : () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
+            [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : full ? "pick a student from the team page" : "an admin adds them", full ? () => setTab("team") : null],
             [d.orgs > 0, "club directory", d.orgs ? `${d.orgs} orgs` : "none yet · clubs can add themselves, or send rally's builder the school's club list to import", null],
             [d.places + d.hours > 0, "places and hours", d.places + d.hours ? `${d.places} places · ${d.hours} with hours` : "none yet · needs the dining and library pages sent to rally's builder", null],
           ];
           const done = rows.filter((r) => r[0]).length;
           return (
             <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10, marginBottom: 10 }}>
-              <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>{d.closed ? "closed · " : "setting up "}{d.name}</T><Button small kind="outline" label="edit" onPress={() => { setSchEdit({ name: d.name, short: d.short_name, city: d.city ?? "" }); setSchDel(false); }} /></Row>
+              <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>{d.closed ? "closed · " : "setting up "}{d.name}</T>{full ? <Button small kind="outline" label="edit" onPress={() => { setSchEdit({ name: d.name, short: d.short_name, city: d.city ?? "" }); setSchDel(false); }} /> : null}</Row>
               <T size={12.5} weight="bold" color={c.muted2} asis style={{ marginTop: -6 }}>{done} of {rows.length} done · {d.people} {d.people === 1 ? "person" : "people"} · @{(d.domains ?? []).slice(0, 2).join(", @")}{d.closed ? " · not taking sign-ups" : ""}</T>
               {rows.map(([ok, title, sub, go]) => (
                 <Pressable key={title} disabled={!go} onPress={go ?? undefined} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -207,7 +186,7 @@ export default function Admin() {
         })() : null}
         <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
-            ["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)],
+            ...(full ? [["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)]] : []),
             ["camera", "school banner photo", "behind the home and campus headers when there's no photo of the week", async () => {
               try {
                 const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
@@ -331,6 +310,75 @@ export default function Admin() {
         ))}
         </>
       )}
+  </>);
+
+  return (
+    <Screen title={isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+      {previewMod ? (
+        <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="eye" size={16} color={c.ink} />
+          <T size={13.5} weight="bold" style={{ flex: 1 }}>you're seeing what a campus mod sees</T>
+          <T size={13} weight="bold" color={c.muted2}>back to admin</T>
+        </Pressable>
+      ) : null}
+      {isMod ? <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
+      <Sheet open={themeOpen} onClose={() => setThemeOpen(false)} title="this week's photo theme" sub="shown when people send in a photo of the week. leave it empty for anything on campus.">
+        <Field value={theme} onChangeText={setTheme} placeholder="your study spot" maxLength={60} autoFocus />
+        <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
+      </Sheet>
+      <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
+        <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
+        <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
+        <Button label="let them in" disabled={!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(allowAddr.trim())} onPress={async () => { try { await api.allowEmail(allowAddr, allowWhy); setAllowAddr(""); setAllowWhy(""); allowed.refetch(); toast("done · they can sign in now"); } catch (e) { toast(friendlyError(e)); } }} />
+        {(allowed.data ?? []).map((a) => (
+          <Row key={a.email}>
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.email}</T>{a.note ? <T size={12.5} color={c.muted2} asis lines={1}>{a.note}</T> : null}</View>
+            <Button small kind="outline" label="remove" onPress={async () => { try { await api.disallowEmail(a.email); allowed.refetch(); toast("removed · they can't make a new account"); } catch (e) { toast(friendlyError(e)); } }} />
+          </Row>
+        ))}
+      </Sheet>
+      {/* two levels: four sections along the top (with how much is waiting), then the pages inside the one you're in */}
+      {(() => {
+        const inbox = reports.length + (orgs.data?.length ?? 0) + openNews + (ras.data?.length ?? 0);
+        const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
+          { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["todo", "everything", inbox], ["reports", "reports", reports.length], ["automod", "automod"], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
+          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily"], ["ideas", "from students", tips.data?.length], ["look", "home look", waitingDraw.data?.length], ["import", "campus"]] },
+          { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"]] : [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"], ["errors", "errors"]]) as [typeof tab, string][] },
+          { k: "school", label: "school", icon: "cap" as IconName, tabs: (isMod ? [["tools", "tools"], ["people", "people"], ["log", "my log"]] : [["tools", "tools"], ["people", "people"], ["team", "team"], ["log", "log"], ["schools", "new schools"]]) as [typeof tab, string][] },
+        ];
+        const home = (Object.keys(GROUPS) as Tab[]).find((g) => GROUPS[g]!.includes(tab)) ?? tab;
+        const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === home)) ?? SECTIONS[0];
+        return (
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: "row", padding: 4, borderRadius: rad.lg, backgroundColor: c.soft }}>
+              {SECTIONS.map((x) => {
+                const on = x.k === cur.k;
+                return (
+                  <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.tabs[0][0])} style={{ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", ...(on ? { shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}) }}>
+                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color={fx.cream} style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
+                    <T size={11.5} weight="bold" color={on ? c.ink : c.muted2}>{x.label}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {cur.k === "inbox" ? (tab === "todo" ? null : <Pressable accessibilityRole="button" onPress={() => setTab("todo")} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32 }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={12} color={c.muted2} /></View><T size={14} weight="bold" color={c.muted2}>everything to do</T></Pressable>) : cur.tabs.length > 1 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 18 }}>
+                {cur.tabs.map(([k, label, n]) => (
+                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: home === k }} onPress={() => setTab(k)} style={{ height: 32, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: home === k ? c.ink : "transparent" }}>
+                    <T size={14} weight="bold" color={home === k ? c.ink : c.muted2}>{label}{n ? <T size={12} weight="black" color={c.roseInk}>{"  " + n}</T> : null}</T>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
+        );
+      })()}
+      {tab === "todo" ? todoView() : tab === "people" ? <PeoplePanel /> : (GROUPS[tab] ?? [tab]).map((k, i) => (
+        <View key={k} style={{ gap: 10, marginTop: i ? 18 : 0 }}>
+          {(GROUPS[tab] ?? []).length > 1 ? <T size={17} weight="display">{PAGE_NAME[k] ?? k}</T> : null}
+          {body(k)}
+        </View>
+      ))}
       <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked ? REASON[picked.reason] : ""} sub={picked?.summary ?? undefined}>
         <ActionList items={[
           ...(picked && (picked.link || LINK[picked.target_type]) ? [{ label: "open it", onPress: () => { const p = picked; setPicked(null); router.push((p.link ?? LINK[p.target_type] + p.target_id) as never); } }] : []),
@@ -338,7 +386,7 @@ export default function Admin() {
           { label: picked?.target_type === "profile" ? "hide their photo or name" : "remove it", danger: true, onPress: () => run(() => api.modResolve(picked!.id, "hide"), "removed") },
           { label: "remove and pause the account", danger: true, onPress: () => run(() => api.modResolve(picked!.id, "suspend"), "account paused") },
         ]} />
-        <T size={12} color={c.muted2}>paused accounts can't post or message and are hidden from everyone · undo with mod_unsuspend in the database</T>
+        <T size={12} color={c.muted2}>paused accounts can't post or message and are hidden from everyone · un-pause them from school › people</T>
       </Sheet>
       <Sheet open={!!wlPick} onClose={() => setWlPick(null)} title={wlPick?.name ?? ""} sub={wlPick ? `${wlPick.count} waiting · ${wlPick.reps} ${wlPick.reps === 1 ? "rep" : "reps"} · since ${new Date(wlPick.first).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}` : ""}>
         {wlPeople.isLoading ? <Loading /> : (
@@ -801,5 +849,51 @@ function RAPanel({ list, loading, refetch }: { list?: api.RARequest[]; loading: 
         </Card>
       ))}
     </>
+  );
+}
+
+/** Find someone at your school by name or school email, and pause or un-pause them. A search, not a list: every
+ *  search is written to the team's log, and emails only show when you searched by one. */
+function PeoplePanel() {
+  const c = useColors();
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const [ran, setRan] = useState("");
+  const [why, setWhy] = useState("");
+  const [pick, setPick] = useState<api.FoundPerson | null>(null);
+  const found = useQuery({ queryKey: ["modFind", ran], queryFn: () => api.modFindPeople(ran), enabled: ran.length >= 2 });
+  const go = () => { const t = q.trim(); if (t.length < 2) { toast("type at least two letters"); return; } setRan(t); };
+  const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); setPick(null); setWhy(""); found.refetch(); } catch (e) { toast(friendlyError(e)); } };
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={13} color={c.muted2}>look someone up at your school by name or school email. every search goes in the log, and there's no full list on purpose.</T>
+      <Row gap={8}>
+        <View style={{ flex: 1 }}><Field value={q} onChangeText={setQ} onSubmitEditing={go} placeholder="a name or school email" autoCapitalize="none" autoCorrect={false} returnKeyType="search" /></View>
+        <Button small label="find" onPress={go} />
+      </Row>
+      {found.isLoading && ran ? <Loading /> : ran && !(found.data ?? []).length ? <Empty quiet title="nobody by that name here" /> : (found.data ?? []).map((p) => (
+        <Pressable key={p.id} onPress={() => setPick(p)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
+          <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={38} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={14.5} weight="bold" asis lines={1}>{p.full_name}</T>
+            <T size={12} color={c.muted2} asis lines={1}>{[p.class_year ? `class of '${String(p.class_year).slice(2)}` : null, `joined ${new Date(p.joined).toLocaleDateString("en-US", { month: "short", year: "numeric" }).toLowerCase()}`, p.orgs ? `${p.orgs} org${p.orgs === 1 ? "" : "s"}` : null, p.email].filter(Boolean).join(" · ")}</T>
+          </View>
+          {p.suspended ? <T size={12} weight="black" color={c.danger}>paused</T> : p.reports ? <T size={12} weight="black" color={c.alert}>{p.reports} report{p.reports === 1 ? "" : "s"}</T> : null}
+        </Pressable>
+      ))}
+      <Sheet open={!!pick} onClose={() => { setPick(null); setWhy(""); }} title={pick?.full_name} sub={pick?.suspended ? `paused${pick.suspended_reason ? " · " + pick.suspended_reason : ""}` : "they can't post, message or be seen while paused"}>
+        {pick ? (
+          <>
+            <Button kind="soft" label="see their profile" onPress={() => { const id = pick.id; setPick(null); router.push(`/u/${id}` as never); }} />
+            {pick.suspended ? <Button label="un-pause" onPress={() => act(() => api.modUnsuspend(pick.id), "un-paused")} /> : (
+              <>
+                <Field value={why} onChangeText={setWhy} placeholder="why? they'll see this" maxLength={200} />
+                <Button kind="danger" label="pause the account" disabled={why.trim().length < 3} onPress={() => act(() => api.modSuspend(pick.id, why.trim()), "paused")} />
+              </>
+            )}
+          </>
+        ) : null}
+      </Sheet>
+    </View>
   );
 }

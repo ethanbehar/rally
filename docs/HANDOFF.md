@@ -71,7 +71,7 @@ task prompt disagree, this section is the newer instruction.
 - Palette: cream, pink, blue, brown. Outlines are beige (`c.edge`). Buttons are rounded rectangles, not pills.
 - Default tile colours come from the name (`colorKey`), never an id: blue, sage, butter, pink, coral.
 - Unread counts and dots use `c.alert` (terracotta).
-- Times read "7 pm". A date a week or more away reads "sat, dec 20 · 7 pm".
+- Times read "7pm" (and "7:30pm"), no space. A date a week or more away reads "sat, dec 20 · 7pm".
 - Don't advertise features that aren't built.
 - Secrets never go in chat or in the repo. Stripe is test keys only.
 

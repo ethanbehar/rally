@@ -114,7 +114,7 @@ export default function Wrapped() {
             )}
           </Pressable>
         )}
-        {/* the goose makes its way across as you go, on a different ride each page */}
+        {/* the duck makes its way across as you go, on a different ride each page */}
         <View pointerEvents="none" style={{ height: 70, marginBottom: last ? 0 : insets.bottom + 14 }}>
           <View style={{ position: "absolute", left: 20, right: 20, bottom: 8, borderBottomWidth: 2, borderStyle: "dashed", borderColor: INK + "4d" }} />
           <Animated.View style={{ position: "absolute", bottom: 10, left: 14, transform: [{ translateX: ride.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0, width - 28 - 86)] }) }] }}>
