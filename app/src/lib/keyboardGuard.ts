@@ -22,13 +22,20 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   }
   return null;
 }
+/** The keyboard is gone: put the page back where it was. iOS scrolls the whole document up to show a text box and
+ *  doesn't always scroll it back (above all when the screen with the box closed while the keyboard was still up),
+ *  which leaves the app shifted under the status bar, where iOS blurs it. Website pages scroll the document on
+ *  purpose and are left alone. */
+function settle() {
+  if (window.scrollY && !document.documentElement.classList.contains("site")) window.scrollTo(0, 0);
+}
 function release() { padded.forEach((was, el) => { el.style.paddingBottom = was; }); padded.clear(); }
 
 function reveal() {
   const v = window.visualViewport; if (!v) return;
   const el = document.activeElement;
   const kb = window.innerHeight - v.height;
-  if (!isField(el) || kb < 120) { if (kb < 120) release(); return; }
+  if (!isField(el) || kb < 120) { if (kb < 120) { release(); settle(); } return; }
   // a page that fits itself to the keyboard (a chat) says so and is left alone
   if (el.closest("[data-keyboard='own']")) return;
   const r = el.getBoundingClientRect();
@@ -54,6 +61,6 @@ export function installKeyboardGuard() {
   // the keyboard takes a moment to finish opening, and iOS nudges the page itself along the way: look a few times
   const soon = () => { if (t) clearTimeout(t); t = setTimeout(reveal, 60); for (const ms of [220, 420, 700]) setTimeout(reveal, ms); };
   window.addEventListener("focusin", soon);
-  window.addEventListener("focusout", () => setTimeout(() => { if (!isField(document.activeElement)) release(); }, 250));
+  window.addEventListener("focusout", () => setTimeout(() => { if (!isField(document.activeElement)) { release(); settle(); } }, 250));
   v.addEventListener("resize", soon);
 }
