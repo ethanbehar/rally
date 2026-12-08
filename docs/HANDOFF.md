@@ -4,6 +4,22 @@ Written December 7, 2026, at the end of a very long working session, for whoever
 a fresh Claude session). It lists the work Ethan has asked for that isn't built, in the order to do it, and the
 working rules he has set. Read `docs/STATUS.md` and `docs/LAUNCH.md` for the wider picture.
 
+## Update from Ethan, 11:35 pm December 7 (after the task prompt for the next session was written)
+
+He has now said yes to the two things the list below marked "ask first". Build them. Where this section and the
+task prompt disagree, this section is the newer instruction.
+
+- **Games in chats: three of them.** Connect four and tic tac toe, played against one friend inside a chat (a
+  message starts the game; the board is the message; each move updates it; whose turn it is shows in the chat
+  list). And the goose game tied to a plan: a quick game any plan's chat can start where the loser picks the
+  place (or does whatever the starter typed as the stake). Keep all three small and in Rally's look: the app's
+  colours for the pieces, the goose where a mascot fits, no emojis.
+- **Personal rides.** Everyone picks a ride for themselves (the same six the banner goose has: bike, beach buggy,
+  boat, plane, rocket, running) from their profile editor. Their profile picture sits in it wherever people race
+  or are ranked (the org leaderboard already does this with logos via `RideWith` in
+  `src/components/GooseRide.tsx`), and on their profile. No duckling that grows, and nothing to collect or level
+  up: he doesn't want it to copy Reddit's avatars.
+
 ## How Ethan works
 
 - Keep going without asking permission. Do the work, check it, then report. Push commits; group them so Vercel
@@ -70,8 +86,7 @@ working rules he has set. Read `docs/STATUS.md` and `docs/LAUNCH.md` for the wid
      by tapping the badge;
    - a welcome when someone joins an org: a "Maya joined" line in #general and an optional officers' note shown
      once;
-   - a goose-themed game in chats tied to a plan ("loser picks the place"). Ethan was lukewarm; ask first;
-   - personal rides (everyone picks one). Only the leaderboard race with logos in rides is built; ask first.
+   - games in chats and personal rides: now approved, see the update at the top of this file.
 
 ## Things only Ethan can do (unchanged)
 
