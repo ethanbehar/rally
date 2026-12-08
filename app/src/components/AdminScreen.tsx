@@ -300,8 +300,14 @@ export default function Admin() {
       ) : tab === "reports" ? (
         queue.isLoading ? <Loading /> : !reports.length ? <Empty quiet title="all clear" sub="no open reports" /> : reports.map((r) => (
           <Card key={r.id} onPress={() => setPicked(r)}>
-            <Row><T size={12.5} weight="black" color={c.roseInk} style={{ flex: 1 }}>{r.target_type} · {REASON[r.reason]}{r.report_count > 1 ? ` · ${r.report_count} reports` : ""}</T><T size={11.5} color={c.faint}>{ago(r.created_at)}</T></Row>
-            <T size={15} weight="bold" asis lines={3}>{r.summary ?? "(removed)"}</T>
+            <Row><T size={12.5} weight="black" color={c.roseInk} style={{ flex: 1 }}>{r.target_type.replace("_", " ")} · {REASON[r.reason]}{r.report_count > 1 ? ` · ${r.report_count} reports` : ""}</T><T size={11.5} color={c.faint}>{ago(r.created_at)}</T></Row>
+            <Row gap={10} style={{ alignItems: "flex-start" }}>
+              {r.image_path ? <Image source={{ uri: publicUrl("media", r.image_path)! }} style={{ width: 64, height: 64, borderRadius: rad.sm, backgroundColor: c.soft }} contentFit="cover" /> : null}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={15} weight="bold" asis lines={3}>{r.summary ?? "(removed)"}</T>
+                {r.owner_name ? <T size={12.5} color={c.muted2} asis>by {r.owner_name}</T> : null}
+              </View>
+            </Row>
             {r.details ? <T size={13} color={c.muted2} asis>{r.details}</T> : null}
             <T size={12} color={c.muted2} asis>reported by {r.reporter ?? "a deleted account"}</T>
           </Card>
@@ -327,7 +333,7 @@ export default function Admin() {
       )}
       <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked ? REASON[picked.reason] : ""} sub={picked?.summary ?? undefined}>
         <ActionList items={[
-          ...(picked && LINK[picked.target_type] ? [{ label: "open it", onPress: () => { const p = picked; setPicked(null); router.push((LINK[p.target_type] + p.target_id) as never); } }] : []),
+          ...(picked && (picked.link || LINK[picked.target_type]) ? [{ label: "open it", onPress: () => { const p = picked; setPicked(null); router.push((p.link ?? LINK[p.target_type] + p.target_id) as never); } }] : []),
           { label: "dismiss · nothing wrong", onPress: () => run(() => api.modResolve(picked!.id, "dismiss"), "dismissed") },
           { label: picked?.target_type === "profile" ? "hide their photo or name" : "remove it", danger: true, onPress: () => run(() => api.modResolve(picked!.id, "hide"), "removed") },
           { label: "remove and pause the account", danger: true, onPress: () => run(() => api.modResolve(picked!.id, "suspend"), "account paused") },

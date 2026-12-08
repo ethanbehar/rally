@@ -53,11 +53,11 @@ export default function MomentPage() {
             {pick.caption ? <T size={14} asis center>{pick.caption}</T> : null}
             {pick.mine ? null : <Button kind="soft" label="see their profile" onPress={() => { const u = pick.user_id; setPick(null); router.push(`/u/${u}`); }} />}
             {pick.mine || mod ? <Button kind="outline" label={pick.mine ? "remove my photo" : "take it down"} onPress={async () => { const pid = pick.id; setPick(null); try { await api.momentPhotoRemove(pid); photos.refetch(); list.refetch(); toast("removed"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
-            {pick.mine ? null : <T size={13} weight="bold" color={c.muted2} center onPress={() => { const t = { id: pick.user_id, name: pick.name }; setPick(null); setRep(t); }}>report this</T>}
+            {pick.mine ? null : <T size={13} weight="bold" color={c.muted2} center onPress={() => { const t = { id: pick.id, name: pick.name }; setPick(null); setRep(t); }}>report this</T>}
           </>
         ) : null}
       </Sheet>
-      <ReportSheet target={rep ? { type: "profile", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
+      <ReportSheet target={rep ? { type: "album_photo", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
     </Screen>
   );
 }

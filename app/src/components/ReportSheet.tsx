@@ -3,7 +3,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { ActionList, Sheet, useToast } from "./ui";
 
-type Target = { type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop"; id: string; name?: string };
+type Target = { type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo"; id: string; name?: string };
 
 /** Report reasons. Profile reports include "not their photo" and "not their real name". */
 export function ReportSheet({ target, onClose }: { target: Target | null; onClose: () => void }) {

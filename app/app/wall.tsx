@@ -88,12 +88,12 @@ export default function Wall() {
                 <Button kind="outline" label="take it off the wall" onPress={async () => { setPick(null); try { await api.drawingMineRemove(null); done(); toast("taken off the wall"); } catch (e) { toast(friendlyError(e)); } }} />
               </>
             ) : <Button kind="soft" label="see their profile" onPress={() => { const id = pick.user_id; setPick(null); router.push(`/u/${id}`); }} />}
-            {pick.mine ? null : <T size={13} weight="bold" color={c.muted2} center onPress={() => { const t = { id: pick.user_id, name: pick.name }; setPick(null); setRep(t); }}>report this</T>}
+            {pick.mine ? null : <T size={13} weight="bold" color={c.muted2} center onPress={() => { const t = { id: pick.id, name: pick.name }; setPick(null); setRep(t); }}>report this</T>}
             {!pick.mine && (role.data === "admin" || role.data === "mod") ? <Button kind="outline" label="take it down" onPress={async () => { const id = pick.id; setPick(null); try { await api.drawingReview(id, false); wall.refetch(); toast("taken down · they've been told"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
           </>
         ) : null}
       </Sheet>
-      <ReportSheet target={rep ? { type: "profile", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
+      <ReportSheet target={rep ? { type: "drawing", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
     </Screen>
   );
 }

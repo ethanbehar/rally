@@ -712,7 +712,7 @@ export async function friendLocations() {
 
 // ---------- safety ----------
 export type ReportReason = "photo" | "name" | "not_student" | "harassment" | "spam" | "unsafe" | "other";
-export const report = async (type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop", id: string, reason: ReportReason, details?: string) =>
+export const report = async (type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo", id: string, reason: ReportReason, details?: string) =>
   check(await supabase.rpc("report", { tt: type, tid: id, why: reason, more: details ?? null }));
 
 // ---------- notifications ----------
@@ -895,7 +895,7 @@ export const cancelBooking = async (slotId: string) => check(await supabase.rpc(
 export async function isAdmin() {
   return !!(check(await supabase.rpc("is_admin")) as boolean);
 }
-export type ModReport = { id: string; created_at: string; reason: ReportReason; details: string | null; target_type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org"; target_id: string; reporter: string | null; summary: string | null; report_count: number };
+export type ModReport = { id: string; created_at: string; reason: ReportReason; details: string | null; target_type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo"; target_id: string; reporter: string | null; summary: string | null; report_count: number; /** an album photo */ image_path?: string | null; /** where it is in the app */ link?: string | null; /** whose it is */ owner_name?: string | null };
 export const modQueue = async () => check(await supabase.rpc("mod_queue")) as ModReport[];
 export const modResolve = async (reportId: string, action: "dismiss" | "hide" | "suspend", note?: string) => check(await supabase.rpc("mod_resolve", { report_id: reportId, action, note: note ?? null }));
 export const modPendingOrgs = async () => check(await supabase.rpc("mod_pending_orgs")) as Org[];

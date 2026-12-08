@@ -84,12 +84,12 @@ export default function DrawWeek() {
               <Avatar name={pick.name} path={pick.avatar_path} id={pick.user_id} size={30} /><T size={14} weight="bold" asis>{pick.name}</T>{pick.friend ? <T size={12.5} color={c.muted2}>your friend</T> : null}
             </Pressable>
             {pick.mine || pick.status !== "approved" ? null : <Button label={pick.voted ? "liked · tap to undo" : "like it"} kind={pick.voted ? "soft" : "ink"} onPress={() => vote(pick)} />}
-            {pick.mine ? null : <T size={13} weight="bold" color={c.muted2} center onPress={() => { const t = { id: pick.user_id, name: pick.name }; setPick(null); setRep(t); }}>report this</T>}
+            {pick.mine ? null : <T size={13} weight="bold" color={c.muted2} center onPress={() => { const t = { id: pick.id, name: pick.name }; setPick(null); setRep(t); }}>report this</T>}
             {role.data === "admin" || role.data === "mod" ? <Button kind="outline" label="take it down" onPress={async () => { const id = pick.id; setPick(null); try { await api.drawingReview(id, false); field.refetch(); toast("taken down · they've been told"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
           </>
         ) : null}
       </Sheet>
-      <ReportSheet target={rep ? { type: "profile", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
+      <ReportSheet target={rep ? { type: "drawing", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
     </Screen>
   );
 }
