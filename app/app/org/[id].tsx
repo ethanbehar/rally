@@ -1,4 +1,5 @@
 import { OrgWelcome } from "@/components/OrgWelcome";
+import { OrgHoursSection } from "@/components/OrgHours";
 import { lineFor } from "@/lib/duck";
 import { OrgSectionsView } from "@/components/OrgSections";
 import { openSpace } from "@/lib/openSpace";
@@ -140,6 +141,7 @@ export default function OrgScreen() {
         </Pressable>
       ))}
       {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
+      <OrgHoursSection orgId={o.id} canEdit={!!mine && mine.role !== "member"} />
       {o.kind === "greek" && !mine ? (
         <Card>
           <T size={13} weight="black" color={c.muted2}>rush</T>

@@ -26,9 +26,9 @@ type Lookups = { today: Date; classesOn: (d: Date) => api.ClassBlock[]; itemsOn:
 
 /** A photo card for an event, or the warm wash for a paid task. */
 function Tile({ w, height, big, onPress }: { w: api.WeekItem; height: number; big?: boolean; onPress?: () => void }) {
-  const cover = w.kind === "task" || w.kind === "plan" ? null : publicUrl("media", w.cover);
+  const cover = w.kind === "task" || w.kind === "plan" || w.kind === "hours" ? null : publicUrl("media", w.cover);
   const t = new Date(w.at);
-  const kicker = w.kind === "plan" ? "plan" : w.kind === "task" ? (w.pay ? `${dollars(w.pay)} task` : "task") : w.kind === "hosting" ? "hosting" : null;
+  const kicker = w.kind === "hours" ? "weekly hours" : w.kind === "plan" ? "plan" : w.kind === "task" ? (w.pay ? `${dollars(w.pay)} task` : "task") : w.kind === "hosting" ? "hosting" : null;
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={{ height, borderRadius: big ? 18 : 12, overflow: "hidden", backgroundColor: fx.washSlate, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
       <LinearGradient colors={(w.kind === "task" ? TASK_WASH : EVENT_WASH) as unknown as [string, string, string]} style={FILL} />
@@ -128,7 +128,9 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                 const isToday = d.getTime() === today.getTime();
                 const past = d.getTime() < today.getTime();
                 const cls = classesOn(d);
-                const list = itemsOn(d);
+                // an org's weekly hours are slim rows like classes, not photo tiles: they're there every week
+                const hrs = itemsOn(d).filter((w) => w.kind === "hours");
+                const list = itemsOn(d).filter((w) => w.kind !== "hours");
                 const n = list.length ? (at[key] ?? 0) % list.length : 0;
                 const inner = colW - 8;
                 return (
@@ -146,6 +148,12 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                         <T size={12} weight="bold" asis lines={2} style={{ lineHeight: 14.5 }}>{b.title}{b.busy && b.location ? " · " + b.location : ""}</T>
                       </View>
                     ))}
+                    {hrs.map((w) => (
+                      <View key={w.key} style={{ gap: 1, paddingTop: 5, paddingRight: 7, paddingBottom: 6, paddingLeft: 8, borderLeftWidth: 3, borderLeftColor: c.tanInk, borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRightRadius: 8, borderBottomRightRadius: 8, backgroundColor: c.tan }}>
+                        <Row gap={4}><Icon name="clock" size={10} color={c.tanInk} /><T size={10.5} weight="black" color={c.tanInk} style={{ lineHeight: 13 }}>{hour(new Date(w.at))}</T></Row>
+                        <T size={12} weight="bold" asis lines={2} style={{ lineHeight: 14.5 }}>{w.title}</T>
+                      </View>
+                    ))}
                     {list.length ? (
                       <View style={{ height: 132 }}>
                         {list.length > 1 ? <View style={{ position: "absolute", left: 9, top: 4, width: inner - 9, opacity: 0.9 }}><Tile w={list[(n + 1) % list.length]} height={124} /></View> : null}
@@ -158,7 +166,7 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
                       </View>
                     ) : null}
                     {/* an empty day is just a faint dot, the way the prototype marks it */}
-                    {!list.length && !cls.length ? <View accessibilityLabel="Nothing on" style={{ alignSelf: "center", width: 4, height: 4, marginTop: 6, borderRadius: 2, backgroundColor: c.faint }} /> : null}
+                    {!list.length && !cls.length && !hrs.length ? <View accessibilityLabel="Nothing on" style={{ alignSelf: "center", width: 4, height: 4, marginTop: 6, borderRadius: 2, backgroundColor: c.faint }} /> : null}
                     </>)}
                   </Pressable>
                 );
@@ -215,7 +223,12 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
         <View style={{ flex: 1 }}><T size={15} weight="black" asis>{b.title}</T><T size={12.5} color={c.muted2} asis>{b.location ?? `${minLabel(b.start_min)} – ${minLabel(b.end_min)}`}</T></View>
         <View style={{ paddingHorizontal: 8, height: 22, borderRadius: rad.sm, backgroundColor: b.busy ? c.grey3 : c.blueTint, justifyContent: "center" }}><T size={11} weight="black" color={b.busy ? c.muted2 : c.blueInk}>{b.busy ? "busy" : "class"}</T></View>
       </Row>) })),
-    ...list.map((w) => { const t = new Date(w.at); return { key: w.key, min: t.getHours() * 60 + t.getMinutes(), time: hour(t), el: <View style={{ flex: 1 }}><Tile w={w} big height={206} onPress={() => go(w.kind === "plan" ? `/plan/${w.id}` : w.kind === "task" ? `/task/${w.id}` : `/event/${w.id}`)} /></View> }; }),
+    ...list.filter((w) => w.kind === "hours").map((w) => { const t = new Date(w.at); return { key: w.key, min: t.getHours() * 60 + t.getMinutes(), time: hour(t), el: (
+      <Pressable onPress={() => go(`/org/${w.id}`)} style={{ flex: 1, flexDirection: "row", alignItems: "center", minHeight: 56, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, borderLeftWidth: 4, borderLeftColor: c.tanInk }}>
+        <View style={{ flex: 1 }}><T size={15} weight="black" asis>{w.title}</T>{w.where ? <T size={12.5} color={c.muted2} asis>{w.where}</T> : null}</View>
+        <View style={{ paddingHorizontal: 8, height: 22, borderRadius: rad.sm, backgroundColor: c.tan, justifyContent: "center" }}><T size={11} weight="black" color={c.tanInk}>weekly hours</T></View>
+      </Pressable>) }; }),
+    ...list.filter((w) => w.kind !== "hours").map((w) => { const t = new Date(w.at); return { key: w.key, min: t.getHours() * 60 + t.getMinutes(), time: hour(t), el: <View style={{ flex: 1 }}><Tile w={w} big height={206} onPress={() => go(w.kind === "hours" ? `/org/${w.id}` : w.kind === "plan" ? `/plan/${w.id}` : w.kind === "task" ? `/task/${w.id}` : `/event/${w.id}`)} /></View> }; }),
   ].sort((x, y) => x.min - y.min);
   const blocks = cls.length;
   return (

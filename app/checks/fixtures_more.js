@@ -23,6 +23,9 @@ module.exports=function(name,qs,body){
   }
   switch(name){
     case 'rpc/people_find': return (body?.q||'').length<2?[]:[{id:id(31),full_name:'Mason Reed',avatar_path:null,class_year:2028,major:'mechanical engineering',friend:false},{id:id(32),full_name:'Mia Torres',avatar_path:null,class_year:2027,major:'biology',friend:false}];
+    case 'rpc/org_hours_list': case 'rpc/my_org_hours': { const mon=new Date();mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const ymd=(d)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const plus=(k)=>{const d=new Date(mon);d.setDate(d.getDate()+k);return ymd(d);};
+      return [{id:'h1',org_id:id(103),title:'tuning hours',kind:'varies',place:'the ski shed',days:null,starts:null,ends:null,note:'bring your own wax',until:null,updated_at:iso(-D),weeks:[{week_of:plus(0),none:false,times:[{date:plus(1),starts:'19:00',ends:'21:00'},{date:plus(5),starts:'10:00',ends:'13:00'}]},{week_of:plus(7),none:true,times:[]}],org:{id:id(103),name:'Ski Club',logo_path:null,color:null}},
+        {id:'h2',org_id:id(103),title:'open gear room',kind:'weekly',place:'Armory 2nd floor',days:[2,4],starts:'12:00',ends:'14:00',note:null,until:null,updated_at:iso(-D),weeks:[],org:{id:id(103),name:'Ski Club',logo_path:null,color:null}}]; }
     case 'rpc/events_board': return {month:'december',people:[{...maya,ride:'bike',n:6,rank:1,me:false},{...jordan,ride:null,n:4,rank:2,me:false},{...me,ride:'rocket',n:3,rank:3,me:true},{...alex,ride:'boat',n:1,rank:4,me:false}]};
     case 'rpc/drop_friends_answered': return [{user_id:maya.id,full_name:maya.full_name,avatar_path:maya.avatar_path},{user_id:jordan.id,full_name:jordan.full_name,avatar_path:jordan.avatar_path}];
     case 'rpc/friends_elsewhere': return env('ELSEWHERE')?2:0;

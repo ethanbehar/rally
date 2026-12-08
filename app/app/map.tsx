@@ -779,7 +779,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       </Sheet>
       <Sheet open={!!inviteFor} onClose={() => setInviteFor(null)} title={inviteFor ? `invite ${(inviteFor.user?.full_name ?? "them").split(" ")[0]}` : "invite"} sub="send one of the events you've saved">
         {(() => {
-          const evs = ((saves.data ?? []) as any[]).filter((w) => w.kind !== "task" && new Date(w.at).getTime() > Date.now() - 2 * 36e5).slice(0, 12);
+          const evs = ((saves.data ?? []) as any[]).filter((w) => w.kind !== "task" && w.kind !== "hours" && w.kind !== "plan" && new Date(w.at).getTime() > Date.now() - 2 * 36e5).slice(0, 12);
           if (saves.isLoading) return <T size={13.5} color={c.muted2}>loading…</T>;
           if (!evs.length) return (
             <View style={{ gap: 10 }}>

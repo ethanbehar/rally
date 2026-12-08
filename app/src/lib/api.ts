@@ -264,7 +264,7 @@ export type AdminSchool = { id: string; name: string; short_name: string; home: 
 export const adminSchools = async () => (check(await supabase.rpc("admin_schools")) ?? []) as AdminSchool[];
 export const adminViewSchool = async (id: string | null) => { const r = check(await supabase.rpc("admin_view_school", { s: id })); keeping = null; return r; };
 /** Everything on my calendar: events I'm going to or saved, events I host, tasks I'm doing. */
-export type WeekItem = { key: string; kind: "event" | "hosting" | "task" | "plan"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
+export type WeekItem = { key: string; kind: "event" | "hosting" | "task" | "plan" | "hours"; id: string; title: string; at: string; where: string | null; cover: string | null; pay?: number };
 export async function myWeek() {
   const me_ = await uid();
   const from = new Date(); from.setHours(0, 0, 0, 0);
@@ -298,6 +298,20 @@ export async function myWeek() {
   try {
     for (const p of ((await supabase.rpc("plans_mine")).data ?? []) as any[]) if (p && !p.cancelled && (p.mine || p.me === "in")) out.set("plan" + p.id, { key: "pl" + p.id, kind: "plan", id: p.id, title: p.what, at: p.at, where: p.place, cover: null });
   } catch { /* no plans on this server yet */ }
+  // the weekly hours of orgs you're in: each day they're on (id is the org, so a tap opens its page)
+  try {
+    const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const monday = (d: Date) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x); };
+    const put = (h: OrgHours, day: Date, hm: string) => { const [hh, mm] = hm.split(":").map(Number); const at = new Date(day); at.setHours(hh, mm || 0, 0, 0); out.set("h" + h.id + at.getTime(), { key: "h" + h.id + at.getTime(), kind: "hours", id: h.org_id, title: `${h.title} · ${h.org?.name ?? ""}`, at: at.toISOString(), where: h.place, cover: null }); };
+    for (const h of ((await supabase.rpc("my_org_hours")).data ?? []) as OrgHours[]) {
+      if (h.kind === "varies") { for (const w of h.weeks ?? []) for (const t of w.times) put(h, new Date(t.date + "T12:00:00"), t.starts); continue; }
+      for (let d = new Date(from); d < to; d = new Date(d.getTime() + 864e5)) {
+        if (!h.days?.includes(d.getDay()) || !h.starts || (h.until && ymd(d) > h.until)) continue;
+        if ((h.weeks ?? []).some((w) => w.week_of === monday(d) && w.none)) continue;   // that week is off
+        put(h, d, h.starts);
+      }
+    }
+  } catch { /* no hours on this server yet */ }
   return [...out.values()].filter((i) => new Date(i.at) >= from && new Date(i.at) < to).sort((a, b) => a.at.localeCompare(b.at));
 }
 
@@ -2059,3 +2073,15 @@ export const startGroupChat = async (title: string, ids: string[]) => check(awai
 export const editMessage = (m: string, body: string) => rj<void>("edit_message", { m, body_: body });
 /** What a message said before each edit, oldest first. */
 export const messageEdits = async (m: string) => (check(await supabase.from("message_edits").select("body, edited_at").eq("message_id", m).order("edited_at")) ?? []) as { body: string | null; edited_at: string }[];
+
+// ---------- an org's weekly hours ----------
+export type HoursWeek = { week_of: string; none: boolean; times: { date: string; starts: string; ends: string }[] };
+export type OrgHours = { id: string; org_id: string; title: string; kind: "weekly" | "varies"; place: string | null; days: number[] | null; starts: string | null; ends: string | null; note: string | null; until: string | null; updated_at: string;
+  /** the weeks from this one that have been set (changes week to week) or taken off */ weeks: HoursWeek[];
+  org?: { id: string; name: string; logo_path: string | null; color: string | null } };
+export const orgHours = async (o: string) => (((await supabase.rpc("org_hours_list", { o })).data ?? []) as OrgHours[]);
+export const myOrgHours = async () => (((await supabase.rpc("my_org_hours")).data ?? []) as OrgHours[]);
+export const orgHoursSave = (o: string, h: { id?: string; title: string; kind: "weekly" | "varies"; days?: number[]; starts?: string; ends?: string; place: string | null; note: string | null }) => rj<string>("org_hours_save", { o, h });
+/** One week: the times (changes week to week; none = an empty list), or for the same-every-week kind, whether that week is off. */
+export const orgHoursWeek = (h: string, weekOf: string, times: { date: string; starts: string; ends: string }[], none = false) => rj<void>("org_hours_week", { h, week_of_: weekOf, times, none_: none });
+export const orgHoursDelete = (id: string) => rj<void>("org_hours_delete", { id_: id });
