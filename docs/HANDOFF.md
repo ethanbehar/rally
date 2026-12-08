@@ -88,6 +88,32 @@ task prompt disagree, this section is the newer instruction.
      once;
    - games in chats and personal rides: now approved, see the update at the top of this file.
 
+## After the features: a hardening pass
+
+Ethan asked for this after the feature list (December 7, 11:37 pm). Everything built on December 7 was checked only
+in a test browser with fake data.
+
+1. **Dark mode on everything built December 7**: the wall, drawing, plans, moments, shoutouts, traditions, borrow,
+   regular spots, the recap (`app/app/wrapped.tsx`), the hidden goose (`OutOfPocket.tsx`), the home cards, the
+   goose rides. Several use fixed light colours.
+2. **Notification kinds.** Plans, drawings and the founding badge send under the borrowed kind `org_approved`, so
+   the switches in settings don't control them. Give them their own kinds and a switch each (or fold them into
+   the existing six switches sensibly).
+3. **Privacy policy and data export.** `app/app/privacy.tsx` doesn't mention plans, regular spots, shoutouts, or
+   the phone number offered at sign-up. Check that "download my data" includes the new tables, and that deleting
+   an account removes a person's rows from them (most reference `profiles` with cascade; confirm).
+4. **Report the item, not the person.** Reports from a drawing, shoutout or album photo are filed against the
+   author's profile (`ReportSheet` with type "profile"). Mods should see which post. `reports.target_type` is an
+   enum; extending it means the report queue and its list function need the new types too.
+5. **Album photos** aren't checked automatically, only their captions. Connect the existing photo check.
+6. **Walk through as a brand-new student**: sign up, the wall step (new, never run end to end), the welcome card,
+   join an org, make a plan, draw, post. Fix what breaks.
+7. **Update the to-do page.** The launch audit artifact (`https://claude.ai/artifact/GpPgoVFBYbaSCESsErzCTZ`,
+   "Rally Launch Audit") is a day behind. Read it, update its "What's left" section, republish to the same link.
+8. **RPI should still be empty on purpose.** The sample content added on December 7 (`demo_thrive`, sample
+   recaps) belongs to the hidden school "Rally University". Confirm in the SQL that none of it can show at RPI or
+   NYU: every row is scoped by `school_id`, and plans were given a school filter in migration 192.
+
 ## Things only Ethan can do (unchanged)
 
 Apple Team ID for the link file; `OPENAI_API_KEY` and `RESEND_API_KEY` in Supabase edge function secrets; the
