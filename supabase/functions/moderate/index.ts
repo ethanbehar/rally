@@ -16,7 +16,7 @@ const LABEL: Record<string, string> = {
   "hate": "hate", "hate/threatening": "a threat", "violence": "violence", "violence/graphic": "graphic violence", "self-harm": "self-harm",
   "self-harm/intent": "self-harm", "self-harm/instructions": "self-harm", "illicit": "something illegal", "illicit/violent": "something illegal",
 };
-const TARGET: Record<string, string> = { post: "post", comment: "post", event: "event", task: "task", pin: "pin", message: "message", profile: "profile", story: "profile", listing: "profile" };
+const TARGET: Record<string, string> = { post: "post", comment: "post", event: "event", task: "task", pin: "pin", message: "message", profile: "profile", story: "profile", listing: "profile", album_photo: "album_photo" };
 
 async function check(key: string, input: unknown): Promise<Result[]> {
   const r = await fetch("https://api.openai.com/v1/moderations", {
