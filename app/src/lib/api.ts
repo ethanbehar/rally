@@ -2049,3 +2049,7 @@ export type EventsBoard = { month: string; people: { id: string; full_name: stri
 export const eventsBoard = async () => (((await supabase.rpc("events_board")).data ?? null) as EventsBoard | null);
 /** How many events I've saved or said I'm going to (for the first-week checklist). */
 export const savedCount = async () => (((await supabase.from("event_rsvps").select("event_id", { count: "exact", head: true }).eq("user_id", await uid()).in("status", ["saved", "going"])).count) ?? 0);
+/** Anyone at the school on screen by name, for starting a chat: friends first, never anyone blocked either way. */
+export const peopleFind = async (q: string) => (((await supabase.rpc("people_find", { q })).data ?? []) as { id: string; full_name: string; avatar_path: string | null; class_year: number | null; major: string | null; friend: boolean }[]);
+/** A group chat with friends (the database keeps groups to friends). */
+export const startGroupChat = async (title: string, ids: string[]) => check(await supabase.rpc("create_group", { title, member_ids: ids } as never)) as string;

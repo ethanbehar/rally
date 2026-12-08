@@ -22,6 +22,7 @@ module.exports=function(name,qs,body){
     return (process.env.GAMES==='c4'?['g2','g1']:['g1','g2','g3']).map((g,k)=>({id:'gm'+k,thread_id:id(402),sender_id:[maya.id,ME,ME][k],kind:'share',body:'started a game',image_path:null,meta:{type:'game',game_id:g,v:1},created_at:iso((-30+k*10)*60e3),deleted_at:null,reply_to:null,reactions:[]}));
   }
   switch(name){
+    case 'rpc/people_find': return (body?.q||'').length<2?[]:[{id:id(31),full_name:'Mason Reed',avatar_path:null,class_year:2028,major:'mechanical engineering',friend:false},{id:id(32),full_name:'Mia Torres',avatar_path:null,class_year:2027,major:'biology',friend:false}];
     case 'rpc/events_board': return {month:'december',people:[{...maya,ride:'bike',n:6,rank:1,me:false},{...jordan,ride:null,n:4,rank:2,me:false},{...me,ride:'rocket',n:3,rank:3,me:true},{...alex,ride:'boat',n:1,rank:4,me:false}]};
     case 'rpc/drop_friends_answered': return [{user_id:maya.id,full_name:maya.full_name,avatar_path:maya.avatar_path},{user_id:jordan.id,full_name:jordan.full_name,avatar_path:jordan.avatar_path}];
     case 'rpc/friends_elsewhere': return env('ELSEWHERE')?2:0;

@@ -1,4 +1,5 @@
 import { found } from "@/lib/fold";
+import { NewChat } from "@/components/NewChat";
 import { duckSticker } from "@/lib/duck";
 import ChatPage from "../chat/[id]";
 import BoardPage from "../board/[id]";
@@ -797,14 +798,7 @@ export default function Social() {
         ) : null}
       </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
-        {(friends.data ?? []).map((f) => (
-          <Pressable key={f.id} onPress={() => startWith(f.id)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
-            <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={40} />
-            <T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T>
-            <Icon name="chat" size={17} color={c.muted2} />
-          </Pressable>
-        ))}
-        {!friends.data?.length ? <T size={14} color={c.muted2}>add friends from their profile to message them</T> : null}
+        {picker ? <NewChat onDone={() => setPicker(false)} /> : null}
         <Button kind="soft" icon="folder" label="start a project chat" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
         <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); router.push("/friends"); }} />
       </Sheet>

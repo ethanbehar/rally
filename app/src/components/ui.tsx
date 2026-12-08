@@ -489,11 +489,11 @@ export function SectionHead({ title, action, onAction }: { title: string; action
 }
 
 // ---------- buttons ----------
-type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "outline" | "blue" | "danger"; icon?: IconName; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
+type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "outline" | "blue" | "danger"; icon?: IconName; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; /** the label has a name in it: keep its capitals */ asis?: boolean };
 /** The button rule: one dark ("ink") button per screen at most, for the one main thing to do there. A second choice is
  *  "soft", a quiet third is "outline", and anything that removes or ends something is "danger". The round + is the
  *  only rose button. */
-export function Button({ label, onPress, kind = "ink", icon, loading, disabled, style, small }: BtnProps) {
+export function Button({ label, onPress, kind = "ink", icon, loading, disabled, style, small, asis }: BtnProps) {
   const c = useColors();
   // the prototype's filled secondary button is the warm gray, not a pastel
   const bg = { ink: c.ink, soft: c.soft, outline: "transparent", blue: c.btnGray, danger: "transparent" }[kind];
@@ -511,7 +511,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
     >
       {loading ? <ActivityIndicator color={fg} /> : <>
         {icon ? <Icon name={icon} size={16} color={disabled ? c.muted2 : fg} /> : null}
-        <T size={small ? 13 : 15} weight={small ? "bold" : "black"} color={disabled ? c.muted2 : fg}>{label}</T>
+        <T size={small ? 13 : 15} weight={small ? "bold" : "black"} color={disabled ? c.muted2 : fg} asis={asis}>{label}</T>
       </>}
     </Pressable>
   );
