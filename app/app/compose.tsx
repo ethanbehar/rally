@@ -973,7 +973,10 @@ function PostForm({ frame, report, restore }: FormProps) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const [tag, setTag] = useState<api.PostTag>("ask");
+  // "shoutout" is a public thank-you (its own list, and in the feed); the rest are posts to campus
+  const [tag, setTag] = useState<api.PostTag | "shoutout">("ask");
+  const [where, setWhere] = useState("");
+  const shout = tag === "shoutout";
   const [title, setTitle] = useState(restore?.kind === "post" ? restore.title : "");
   const [body, setBody] = useState(restore?.kind === "post" ? restore.body : "");
   const [photo, setPhoto] = useState<string | null>(null);
@@ -982,13 +985,24 @@ function PostForm({ frame, report, restore }: FormProps) {
   const [interest, setInterest] = useState<string | null>(null);   // also put it on one interest's page
   const mineInt = ((me.data as any)?.interests ?? []) as string[];
   useEffect(() => { report({ title, body }); }, [title, body, report]);
-  const hint = api.POST_TAGS.find((t) => t.key === tag)!.hint;
+  const TAGS: { key: api.PostTag | "shoutout"; label: string; hint: string }[] = [...api.POST_TAGS, { key: "shoutout", label: "shoutout", hint: "thank someone out loud: a TA, a dining hall worker, whoever helped you move" }];
+  const hint = TAGS.find((t) => t.key === tag)!.hint;
   const post = async () => {
     if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
+    if (shout) {
+      if (body.trim().length < 4) { toast("say what they did"); return; }
+      setBusy(true);
+      try {
+        await api.shoutoutPost(title.trim(), where.trim() || null, body.trim());
+        qc.invalidateQueries({ queryKey: ["shoutouts"] });
+        report({ title: "", body: "" }); announcePosted(); toast("posted · it's on home and in shoutouts"); close();
+      } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+      return;
+    }
     setBusy(true);
     try {
       const path = photo ? await uploadImage("media", photo, "posts") : null;
-      await api.postToCampus(tag, title, body, path, interest);
+      await api.postToCampus(tag as api.PostTag, title, body, path, interest);
       qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
       report({ title: "", body: "" });
       announcePosted();
@@ -996,13 +1010,13 @@ function PostForm({ frame, report, restore }: FormProps) {
       close();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const PH: Record<api.PostTag, string> = { ask: "what do you want to know?", looking: "who or what are you looking for?", headsup: "what should people know?", opportunity: "what's the opportunity?" };
+  const PH: Record<api.PostTag | "shoutout", string> = { shoutout: "who are you thanking? a first name is plenty", ask: "what do you want to know?", looking: "who or what are you looking for?", headsup: "what should people know?", opportunity: "what's the opportunity?" };
   const body_ = (
     <>
       <HostMenu fixed />
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {api.POST_TAGS.map((t) => {
+          {TAGS.map((t) => {
             const on = tag === t.key;
             return (
               <Pressable key={t.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setTag(t.key)}
@@ -1016,10 +1030,17 @@ function PostForm({ frame, report, restore }: FormProps) {
         <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 2 }}>{hint}</T>
       </View>
       <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Headline" value={title} onChangeText={(v) => setTitle(v.slice(0, 100))} placeholder={PH[tag]} placeholderTextColor={c.ph}
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Headline" value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={PH[tag]} placeholderTextColor={c.ph}
           style={[{ minHeight: 50, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
+        {shout ? (
+          <>
+            <Hair />
+            <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where they work or how you know them" value={where} onChangeText={(v) => setWhere(v.slice(0, 60))} placeholder="where they work or how you know them (optional)" placeholderTextColor={c.ph}
+              style={[{ minHeight: 46, paddingHorizontal: 16, fontSize: 15.5, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
+          </>
+        ) : null}
         <Hair />
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Details" value={body} onChangeText={(v) => setBody(v.slice(0, 1000))} placeholder="add details (optional)" placeholderTextColor={c.ph} multiline
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={shout ? "what they did" : "add details (optional)"} placeholderTextColor={c.ph} multiline
           style={[{ minHeight: 96, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
         {photo ? (
           <View style={{ alignSelf: "flex-start", marginLeft: 16, marginTop: 2, marginBottom: 10 }}>
@@ -1027,13 +1048,15 @@ function PostForm({ frame, report, restore }: FormProps) {
             <Pressable accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
           </View>
         ) : null}
+        {shout ? null : (<>
         <Hair />
         <Pressable accessibilityRole="button" onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 16 }}>
           <Icon name="camera" size={16} color={c.muted2} />
           <T size={14} weight="body" color={c.muted2}>{photo ? "change the photo" : "add a photo"}</T>
         </Pressable>
+        </>)}
       </View>
-      {mineInt.length ? (
+      {mineInt.length && !shout ? (
         <View style={{ gap: 6 }}>
           <T size={12.5} weight="semi" color={c.muted2} style={{ paddingHorizontal: 2 }}>also put it on an interest page (optional)</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
@@ -1050,10 +1073,10 @@ function PostForm({ frame, report, restore }: FormProps) {
           </ScrollView>
         </View>
       ) : null}
-      <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>everyone at your school can see it and reply. to find people for something at a time and place, post an event instead.</T>
+      <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>{shout ? "everyone at your school can read it. for staff, use a first name and where they work. thank-yous only." : "everyone at your school can see it and reply. to find people for something at a time and place, post an event instead."}</T>
     </>
   );
-  return <>{frame(body_, { onBlocked: () => nudge("title"), label: "post", ready: title.trim().length >= 3, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
+  return <>{frame(body_, { onBlocked: () => nudge("title"), label: "post", ready: shout ? title.trim().length >= 2 && body.trim().length >= 4 : title.trim().length >= 3, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
 }
 
 function PinForm({ frame, report, restore }: FormProps) {

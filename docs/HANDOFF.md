@@ -229,3 +229,9 @@ built-in drawn scenes; RPI's traditions written up.
   tiles are a soft fill with an ink outline instead of solid dark, and every question starts with a plain outline icon
   (`Label` in compose/kit.tsx). Only the post button stays dark. Task when: asap · by tonight · this week · schedule;
   "schedule" is one set time to do it at (not a deadline, not a range).
+- Campus cleanup (Dec 8): under the main cards there's only the wall and a quiet "tell us" footer. Shoutouts are a
+  kind in the post menu's post tab (still `shoutout_post`) and the newest two from the last 5 days show in the home
+  feed (`ShoutoutCard`). Borrow & lend is the third tab of the marketplace (`/market?kind=borrow`, `BorrowList`), and
+  the housing + services pair always shows. Traditions is the third tab of "around <town>" (`TraditionsList`).
+  Regular spots is linked from social under the friends-out line. The old pages (/shoutouts, /borrow, /traditions,
+  /regulars, /moments) still exist; moments are reached from home's today cards.

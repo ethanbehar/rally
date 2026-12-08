@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
+import { ShoutoutCard } from "@/components/ShoutoutCard";
 import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
@@ -65,6 +66,7 @@ export default function Home() {
   const follows = useQuery({ queryKey: ["myFollows", me.data?.id], enabled: !!me.data?.id, queryFn: async () => (((await supabase.from("org_follows").select("org_id").eq("user_id", me.data!.id)).data ?? []) as { org_id: string }[]).map((r) => r.org_id) });
   const run = ((myOrgs.data ?? []) as any[]).find((m) => m.role === "owner" || m.role === "officer");
   const drop = useDailyDrop();
+  const shouts = useQuery({ queryKey: ["shoutouts"], queryFn: api.shoutoutsList });
   const [dropText, setDropText] = useState("");
   const insets = useSafeAreaInsets();
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
@@ -356,7 +358,7 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" };
+  type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
@@ -372,6 +374,9 @@ export default function Home() {
   // a school-wide goal is something going on, not something waiting on you, so it lives in the feed, not "today"
   if (sort === "you" && hasGoal) rows.splice(Math.min(2, rows.length), 0, { type: "goal" });
   if (sort === "you" && me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
+  // shoutouts (posted from the post menu): the newest two from the last five days, spread down the feed
+  if (sort === "you") (shouts.data ?? []).filter((x) => Date.now() - new Date(x.created_at).getTime() < 5 * 864e5).slice(0, 2)
+    .forEach((x, n) => rows.splice(Math.min(n ? 11 : 6, rows.length), 0, { type: "shout", s: x }));
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
   // a dot on the swap and photo-of-the-week buttons until you've opened each one once
@@ -559,7 +564,7 @@ export default function Home() {
         scrollEventThrottle={16}
         data={town ? [] : shown}
         viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
-        keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "")}
+        keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
         ListFooterComponent={
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
             {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
@@ -598,7 +603,7 @@ export default function Home() {
                 </Row>
                 <View style={{ height: 1, backgroundColor: c.div }} />
               </View>
-            ) : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard : item.type === "goal" ? <GoalCard feed /> :
+            ) : item.type === "shout" ? <ShoutoutCard s={(item as { s: api.Shoutout }).s} /> : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard : item.type === "goal" ? <GoalCard feed /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "caught" ? (
                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 6 }}>

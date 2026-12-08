@@ -1,6 +1,7 @@
 import { OrgListCard } from "@/components/OrgListCard";
 import { LINES } from "@/lib/duck";
 import { SuggestRow } from "@/components/SuggestSheet";
+import { TraditionsList } from "../traditions";
 import { searchInterests } from "@/lib/interests";
 import { found } from "@/lib/fold";
 import { useHomeLook } from "@/components/HomeExtras";
@@ -44,18 +45,19 @@ const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks live on
 const sameDay = (iso: string, d: number) => { const a = new Date(iso), b = new Date(Date.now() + d * 864e5); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
 
 /** The way in to the school's wall of marks, with a few of them showing. */
-function WallRow() {
+/** The one row under the cards: the wall everyone here left a mark on. */
+function SchoolRow() {
   const c = useColors();
   const look = useHomeLook();
   const n = look.data?.wall_n ?? 0;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
-      <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={18} color={c.butterInk} /></View>
+    <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
+      <Icon name="edit" size={17} color={c.ink} />
       <View style={{ flex: 1 }}>
-        <T size={15} weight="bold">the wall</T>
-        <T size={12.5} color={c.muted2}>{n ? `${n} mark${n === 1 ? "" : "s"} from people here${look.data?.wall ? "" : " · add yours"}` : "one mark from everyone here. leave the first"}</T>
+        <T size={14.5} weight="bold">the wall</T>
+        <T size={12} color={c.muted2}>{n ? `${n} mark${n === 1 ? "" : "s"} from people here${look.data?.wall ? "" : " · add yours"}` : "one mark from everyone here. leave the first"}</T>
       </View>
-      <Icon name="chevron" size={14} color={c.muted2} />
+      <Icon name="chevron" size={13} color={c.muted2} />
     </Pressable>
   );
 }
@@ -89,7 +91,7 @@ export default function Campus() {
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
   const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
   const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
-  const [townView, setTownView] = useState<"places" | "things">("places");
+  const [townView, setTownView] = useState<"places" | "things" | "traditions">("places");
   const [pageX, setPageX] = useState<Animated.Value | null>(null);   // how far a category page is dragged aside
   const services = useServices();
   const deals = useDeals();
@@ -469,7 +471,7 @@ export default function Campus() {
               ); }} /></View>
           </Row></Appear>
           {/* housing and services only once someone at this school has listed one */}
-          {(sublets.data ?? []).length || (services.data ?? []).length ? (
+          {true ? (
           <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
@@ -494,8 +496,8 @@ export default function Campus() {
               ) : (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 6, justifyContent: "flex-end" }}>
                   <Icon name="home" size={22} color={c.ink} />
-                  <T size={16} weight="black">sublets, roommates & landlord reviews</T>
-                  <T size={12.5} color={c.muted2}>from rpi students who lived there</T>
+                  <T size={16} weight="black">housing, things & borrowing</T>
+                  <T size={12.5} color={c.muted2}>sublets, move-out swap, and lending between students</T>
                 </View>
               ); }} /></View>
             <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={(i) => router.push(((services.data ?? [])[i] ? `/service/${(services.data ?? [])[i].id}` : "/services") as never)}
@@ -538,17 +540,9 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
-          <WallRow />
-          <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden" }}>
-            {([["moments", "camera", "moments", "shared albums for the days everyone had"], ["shoutouts", "heart", "shoutouts", "thank someone out loud"], ["traditions", "star", "traditions", "what this school does every year"], ["borrow", "handshake", "borrow & lend", "a ladder, a calculator, a drill"], ["regulars", "pin", "regular spots", "see who else is always where you are"]] as [string, IconName, string, string][]).map(([to, icon, title, sub], i) => (
-              <Pressable key={to} accessibilityRole="button" accessibilityLabel={title} onPress={() => router.push(`/${to}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-                <View style={{ width: 22, alignItems: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
-                <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
-                <Icon name="chevron" size={13} color={c.muted2} />
-              </Pressable>
-            ))}
-          </View>
-          <SuggestRow label="something missing, broken, or an idea for rally? tell us" start="idea" />
+          <SchoolRow />
+          {/* a footer, not a button: quiet, at the very bottom */}
+          <SuggestRow quiet label="something missing or broken? tell us" start="idea" />
           </View>
         </ScrollView>
         </Animated.View>
@@ -587,14 +581,14 @@ export default function Campus() {
       {listSeg === "places" || listSeg === "activities" ? (
         // around town: the places, or the things to do at them (what used to be its own activities page)
         <View style={{ flex: 1 }}>
-          <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Segmented options={[["places", "places"], ["things", "things to do"]]} value={listSeg === "activities" || townView === "things" ? "things" : "places"} onChange={(v) => { setTownView(v); if (listSeg === "activities") setSeg("places"); }} />
+          <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Segmented options={[["places", "places"], ["things", "things to do"], ["traditions", "traditions"]]} value={townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : "places"} onChange={(v) => { setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); }} />
             {/* the other two halves of "around town": what you want to do, and where you've been */}
             <Row gap={8} style={{ marginTop: 8 }}>
               <Pressable accessibilityRole="button" onPress={() => router.push("/list")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="save" size={14} color={c.ink} /><T size={13} weight="bold">my list</T></Pressable>
               <Pressable accessibilityRole="button" onPress={() => router.push("/passport")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="check" size={14} color={c.ink} /><T size={13} weight="bold">been</T></Pressable>
             </Row>
           </View>
-          {listSeg === "activities" || townView === "things"
+          {townView === "traditions" ? <TraditionsList /> : listSeg === "activities" || townView === "things"
             ? <ActivitiesPage focus={hotFor("activities")[hotStart]?.id} header={null} />
             : <LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} />}
         </View>

@@ -11,9 +11,19 @@ import { useColors, rad } from "@/lib/theme";
 
 export default function BorrowPage() {
   const c = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <Screen title="borrow & lend" right={<Pressable accessibilityLabel="Post" onPress={() => setOpen(true)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>post</T></Pressable>}>
+      <BorrowList open={open} setOpen={setOpen} />
+    </Screen>
+  );
+}
+
+/** The borrow & lend list and its post sheet, on its own page and as the marketplace's third tab. */
+export function BorrowList({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
+  const c = useColors();
   const toast = useToast();
   const q = useQuery({ queryKey: ["borrows"], queryFn: api.borrowsList });
-  const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"need" | "have">("need");
   const [what, setWhat] = useState(""); const [note, setNote] = useState("");
   const [show, setShow] = useState<"all" | "need" | "have">("all");
@@ -21,7 +31,7 @@ export default function BorrowPage() {
   const chat = async (b: api.Borrow) => { try { const t = await api.startDm(b.user_id); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } };
   const rows = (q.data ?? []).filter((b) => show === "all" || b.kind === show);
   return (
-    <Screen title="borrow & lend" right={<Pressable accessibilityLabel="Post" onPress={() => setOpen(true)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>post</T></Pressable>}>
+    <>
       <T size={14} color={c.muted2}>borrow or lend. free. meet somewhere public.</T>
       <Row gap={6}>{(["all", "need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: show === k }} onPress={() => setShow(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: show === k ? c.ink : c.soft }}><T size={13} weight="bold" color={show === k ? c.bg : c.ink}>{k === "all" ? "all" : k === "need" ? "looking for" : "can lend"}</T></Pressable>)}</Row>
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="nothing here yet" sub="ask for what you need, or offer what's sitting in your closet" action="post" onAction={() => setOpen(true)} /> : rows.map((b) => (
@@ -42,6 +52,6 @@ export default function BorrowPage() {
         <Field value={note} onChangeText={setNote} placeholder="when, and for how long (optional)" maxLength={200} />
         <Button label="post it" onPress={post} />
       </Sheet>
-    </Screen>
+    </>
   );
 }

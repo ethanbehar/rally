@@ -1,14 +1,27 @@
 // Traditions: what this school does every year, explained, with a tick for the ones you've done.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
-export default function Traditions() {
+/** A page of its own gets the usual screen; inside "around town" it's just the scrolling list. (Out here, not inside
+ *  the list, so typing in the add sheet doesn't remount it.) */
+function TradScreen({ page, right, children }: { page?: boolean; right?: ReactNode; children: ReactNode }) {
+  return page
+    ? <Screen title="traditions" right={right}>{children}</Screen>
+    : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 130 }}>{right ? <View style={{ alignSelf: "flex-end" }}>{right}</View> : null}{children}</ScrollView>;
+}
+
+export default function TraditionsPage() {
+  return <TraditionsList page />;
+}
+
+/** The traditions: a page of their own, and the third tab of "around town" next to places and things to do. */
+export function TraditionsList({ page }: { page?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -24,7 +37,7 @@ export default function Traditions() {
   };
   const save = async () => { if (!f || f.title.trim().length < 2) { toast("give it a name"); return; } try { await api.traditionSave({ id: f.id, title: f.title.trim(), body: f.body.trim() || null, when_text: f.when_text.trim() || null }); setF(null); q.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } };
   return (
-    <Screen title="traditions" right={mod ? <Pressable accessibilityLabel="Add a tradition" onPress={() => setF({ title: "", body: "", when_text: "" })} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable> : undefined}>
+    <TradScreen page={page} right={mod ? <Pressable accessibilityLabel="Add a tradition" onPress={() => setF({ title: "", body: "", when_text: "" })} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable> : undefined}>
       <T size={14} color={c.muted2}>the things people here do every year. tick the ones you've done.</T>
       {rows.length ? <T size={13} weight="black" color={c.muted2}>{done} of {rows.length} done</T> : null}
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="nothing written down yet" sub={mod ? "add the first one: what it is, when it happens, how to take part" : "the team here is still writing these up"} /> : rows.map((t) => (
@@ -52,6 +65,6 @@ export default function Traditions() {
           </>
         ) : null}
       </Sheet>
-    </Screen>
+    </TradScreen>
   );
 }

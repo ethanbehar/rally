@@ -398,6 +398,12 @@ export default function Social() {
             <T size={13.5} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{out.length ? `${out.length} ${out.length === 1 ? "friend" : "friends"} out · ${(out[0].user?.full_name ?? "").split(" ")[0]} ${whereText(out[0])}` : "nobody's out right now · see the map"}</T>
             <Icon name="chevron" size={12} color={c.muted} />
           </Pressable>
+          {/* regular spots: who else says they're always where you are. it's about your people, so it lives here */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Regular spots" onPress={() => router.push("/regulars" as never)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36, opacity: pressed ? 0.6 : 1 })}>
+            <Icon name="pin" size={14} color={c.muted2} />
+            <T size={13.5} weight="semi" color={c.muted2} style={{ flex: 1 }}>regular spots · see who else is always where you are</T>
+            <Icon name="chevron" size={12} color={c.muted} />
+          </Pressable>
         </View>
       ) : (<>
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.map, overflow: "hidden" }}>

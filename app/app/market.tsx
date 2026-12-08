@@ -15,6 +15,7 @@ import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
+import { BorrowList } from "./borrow";
 
 const money = (cents: number, kind: api.Listing["kind"]) => (cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}${kind === "sublet" ? "/mo" : ""}` : "free");
 const day = (d: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() : "");
@@ -26,7 +27,11 @@ export default function Market() {
   const qc = useQueryClient();
   const me = useMe();
   const params = useLocalSearchParams<{ kind?: api.Listing["kind"]; add?: string }>();
-  const [kind, setKind] = useState<api.Listing["kind"]>(params.kind === "sublet" ? "sublet" : "item");
+  // the marketplace: things (move-out swap), housing, and borrowing & lending, one page with three tabs
+  const [tab, setTab] = useState<api.Listing["kind"] | "borrow">(params.kind === "sublet" ? "sublet" : (params.kind as string) === "borrow" ? "borrow" : "item");
+  const kind: api.Listing["kind"] = tab === "borrow" ? "item" : tab;
+  const setKind = (k: api.Listing["kind"]) => setTab(k);
+  const [lend, setLend] = useState(false);
   const q = useListings(kind);
   const [open, setOpen] = useState<api.Listing | null>(null);
   const [rep, setRep] = useState<api.Listing | null>(null);
@@ -58,8 +63,9 @@ export default function Market() {
   const mine = (l: api.Listing) => l.seller_id === me.data?.id;
 
   return (
-    <Screen title={kind === "item" ? "move-out swap" : "housing"}>
-      <Segmented look="tabs" options={[["item", "things"], ["sublet", "housing"]]} value={kind} onChange={setKind} />
+    <Screen title="marketplace">
+      <Segmented look="tabs" options={[["item", "things"], ["sublet", "housing"], ["borrow", "borrow"]]} value={tab} onChange={setTab} />
+      {tab === "borrow" ? <><BorrowList open={lend} setOpen={setLend} /><Button kind="soft" icon="plus" label="ask or offer something" onPress={() => setLend(true)} /></> : <>
       {kind === "sublet" ? (
         <>
           <Row gap={8}>
@@ -170,6 +176,7 @@ export default function Market() {
         <Button label="list it" loading={busy} disabled={f.title.trim().length < 3} onPress={create} />
       </Sheet>
       <ReportSheet target={rep ? { type: "profile", id: rep.seller_id } : null} onClose={() => setRep(null)} />
+      </>}
     </Screen>
   );
 }
