@@ -1,6 +1,6 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
@@ -45,14 +45,47 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
     </Animated.View>
   );
   const sub = at ? (event && value.end ? `${timeLabel(at)}–${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : timeLabel(at)) : "";
+  const pickAt = () => { if (!at) onChange({ at: nextSlot(), end: null }); setOpen(true); };
+  // tasks: every option is one equal tile in a 3 × 2 grid, and a line under it says how long the post stays up
+  const grid = rough ? (() => {
+    const tile = (key: string, on: boolean, onPress: () => void, child: ReactNode, label?: string) => (
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { tick(); onPress(); }}
+        style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : pressed ? c.press : "transparent",
+          alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, paddingHorizontal: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+        {child}
+      </Pressable>
+    );
+    const word = (on: boolean, text: string) => <T size={14} weight={on ? "black" : "bold"} color={on ? c.bg : c.ink} lines={1}>{text}</T>;
+    const nowOn = !at && !value.hint;
+    const opts = [
+      tile("now", nowOn, () => { onChange({ at: null, end: null }); setOpen(false); }, word(nowOn, "now")),
+      ...HINTS.map(([k, label]) => { const on = !at && value.hint === k; return tile(k, on, () => onChange({ at: null, end: null, hint: k }), word(on, label)); }),
+      tile("at", !!at, pickAt, at ? (
+        <View style={{ minWidth: 0, alignItems: "center" }}>
+          <T size={12.5} weight="black" color={c.bg} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at).replace(/^\w+, /, "")}</T>
+          <T size={11} weight="bold" color={c.bg} lines={1} style={{ opacity: 0.8, lineHeight: 13 }}>{timeLabel(at)}</T>
+        </View>
+      ) : <><Icon name="cal" size={15} color={c.ink} />{word(false, "pick")}</>, at ? "Change the date and time" : "Pick a date and time"),
+    ];
+    const up = at ? "comes down 2 hours after" : value.hint === "tonight" ? "up through tonight" : value.hint === "tomorrow" ? "up through tomorrow night"
+      : value.hint === "week" ? "up for a week" : value.hint === "anytime" ? "up for two weeks" : "up for 3 hours";
+    return (
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: 8 }}>{opts.slice(0, 3)}</View>
+        <View style={{ flexDirection: "row", gap: 8 }}>{opts.slice(3)}</View>
+        <T size={12} color={c.muted2}>{up}{at ? ` · ${dayLabel(at)}` : ""}</T>
+      </View>
+    );
+  })() : null;
   return (
     <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
+      {rough ? <><T size={14} weight="semi">when</T>{grid}</> : (
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <T size={14} weight="semi">when</T>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {event ? null : nowBtn}
           <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [event ? 150 : 48, event && value.end ? 150 : 132] }), height: 48 }}>
-            <Pressable accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: later }} onPress={() => { if (!at) onChange({ at: nextSlot(), end: null }); setOpen(true); }}
+            <Pressable accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: later }} onPress={pickAt}
               style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? c.ink : c.edge, backgroundColor: later || event ? c.ink : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
               <Icon name="cal" size={16} color={later || event ? c.bg : c.ink} />
               {at ? (
@@ -72,21 +105,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           ) : null}
         </View>
       </View>
-      {rough && !at ? (
-        // one slim line; it slides sideways on a narrow phone instead of wrapping onto a second row
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -2 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, alignItems: "center" }}>
-          <T size={12} color={c.muted2} style={{ marginRight: 2 }}>or</T>
-          {HINTS.map(([k, label]) => {
-            const on = value.hint === k;
-            return (
-              <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange({ at: null, end: null, hint: on ? null : k })}
-                style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
-                <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{label}</T>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      ) : null}
+      )}
       {suggest?.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -2 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, alignItems: "center" }}>
           {suggest.map((g) => {

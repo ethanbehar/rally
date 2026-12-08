@@ -346,8 +346,6 @@ function TaskForm({ frame, report, restore }: FormProps) {
       <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky" />
       <Hair />
       <WhenField value={when} onChange={setWhen} rough />
-      {/* "now" comes down after three hours if nobody takes it */}
-      {!when.at && !when.hint ? <T size={12} color={c.muted2} style={{ paddingHorizontal: 16, marginTop: -8, paddingBottom: 10 }}>up for 3 hours</T> : null}
       <Hair />
       {remote ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
