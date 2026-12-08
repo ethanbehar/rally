@@ -12,6 +12,7 @@ import { GooseRide } from "@/components/GooseRide";
 import { PlanCard, usePlans } from "@/components/Plans";
 import { TodayCard } from "@/components/TodayStrip";
 import { AskCard, useAsksWaiting } from "@/components/Asks";
+import { EggHuntCard, useHunt } from "@/components/EggHunt";
 import { useMe, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -181,6 +182,7 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   const me = useMe();
   const plans = usePlans();
   const asks = useAsksWaiting();
+  const hunt = useHunt();
   const goals = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
   const moments = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
   const rk = recapKey();
@@ -197,6 +199,7 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   // then plans waiting on your answer, then ones you're in that happen today
   const soon = Date.now() + 18 * 3_600_000;
   for (const p of plans.data ?? []) if (p.me === "asked" || (!p.me && !p.mine) || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
+  if (hunt.data && !hunt.data.done) out.push(<EggHuntCard key="hunt" />);
   const made = (me.data as any)?.created_at as string | undefined;
   const w = look.data?.week, party = look.data?.party;
   if (party && flags.party !== party.key) out.push(<MilestoneCard key="party" strip school={school} onClose={() => setFlags({ ...flags, party: party.key })} />);

@@ -89,6 +89,10 @@
       "destination": "/g/[code]"
     },
     {
+      "source": "/egg/:code",
+      "destination": "/egg/[code]"
+    },
+    {
       "source": "/org/albums/:id",
       "destination": "/org/albums/[id]"
     },
@@ -201,6 +205,15 @@
     },
     {
       "source": "/g/:code",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/egg/:code",
       "headers": [
         {
           "key": "X-Robots-Tag",

@@ -21,6 +21,13 @@ module.exports=function(name,qs,body){
     case 'rpc/ask_make': return 'ask3';
     case 'rpc/ask_answer': case 'rpc/ask_end': return null;
     case 'rpc/ask_nudge': return 1;
+    case 'rpc/hunt_now': return env('NOHUNT')?null:{id:'h1',title:'spring egg hunt',prize:'a $50 gift card to the bookstore',blurb:'eight golden eggs, all outdoors or in the union',ends_at:endOf(12),total:8,found:[1,2,5],hunters:41,done:false,place:null,won:false,i_won:false,winner_name:null,team:false};
+    case 'rpc/hunt_scan': return env('WIN')?{ok:true,first:true,piece:8,mine:8,total:8,found:[1,2,3,4,5,6,7,8],title:'spring egg hunt',prize:'a $50 gift card to the bookstore',done:true,place:1,i_won:true,winner_name:'Jamie',team:false}
+      :env('SECOND')?{ok:true,first:true,piece:8,mine:8,total:8,found:[1,2,3,4,5,6,7,8],title:'spring egg hunt',prize:'a $50 gift card to the bookstore',done:true,place:4,i_won:false,winner_name:'Maya',team:false}
+      :{ok:true,first:true,piece:4,mine:4,total:8,found:[1,2,4,5],title:'spring egg hunt',prize:'a $50 gift card to the bookstore',done:false,place:null,i_won:false,winner_name:null,team:false};
+    case 'rpc/hunt_admin_list': return [{id:'h1',title:'spring egg hunt',prize:'a $50 gift card to the bookstore',blurb:null,starts_at:iso(-2*D),ends_at:endOf(12),live:true,won_at:null,winner_id:null,winner_name:null,hunters:41,
+      eggs:[1,2,3,4].map(n=>({id:'e'+n,code:'Kq7xT2mPa'+n,label:['under the union stairs','library 2nd floor windows','86 field bleachers','by the chapel doors'][n-1],position:n,finds:[23,17,9,4][n-1]}))}];
+    case 'rpc/hunt_standings': return [{user_id:maya.id,full_name:maya.full_name,avatar_path:maya.avatar_path,n:6,last_at:iso(-H),done:false,place:null,winner:false},{user_id:jordan.id,full_name:jordan.full_name,avatar_path:jordan.avatar_path,n:4,last_at:iso(-3*H),done:false,place:null,winner:false}];
     case 'rpc/quest_schedule_get': { const Q=(n,t,st)=>({id:id(950+n),title:t,cover_path:null,stops:st});
       return {every_days:14,min_active:50,paused:false,next_at:endOf(5),active:env('HOLD')?12:63,holding:env('HOLD')?'few':null,school:'RPI',
         queue:[Q(1,'Every pizza in Troy',6),Q(2,'Coffee crawl downtown',4),Q(3,'Hidden study spots',5)],drafts:[Q(4,'Riverfront walk',3)],

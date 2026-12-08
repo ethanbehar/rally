@@ -1974,3 +1974,21 @@ export const questQueueMove = (q: string, by: -1 | 1) => rj<void>("quest_queue_m
 export const questQueueSkip = () => rj<void>("quest_queue_skip");
 export const questReleaseNow = (q?: string | null) => rj<string>("quest_release_now", { q: q ?? null });
 export const questScheduleSet = (v: { every?: number | null; min?: number | null; next?: string | null; paused?: boolean | null }) => rj<void>("quest_schedule_set", { every_: v.every ?? null, min_: v.min ?? null, next_: v.next ?? null, paused_: v.paused ?? null });
+
+// ---------- the golden goose egg hunt ----------
+export type Hunt = { id: string; title: string; prize: string; blurb: string | null; ends_at: string | null; total: number; found: number[]; hunters: number; done: boolean; place: number | null; won: boolean; i_won: boolean; winner_name: string | null; team: boolean };
+export type HuntScan = { ok: boolean; why?: "none" | "over" | "slow"; first?: boolean; piece?: number; mine?: number; total?: number; found?: number[]; title?: string; prize?: string; done?: boolean; place?: number | null; i_won?: boolean; winner_name?: string | null; team?: boolean };
+export type HuntEgg = { id: string; code: string; label: string | null; position: number; finds: number };
+export type HuntAdmin = { id: string; title: string; prize: string; blurb: string | null; starts_at: string; ends_at: string | null; live: boolean; won_at: string | null; winner_id: string | null; winner_name: string | null; hunters: number; eggs: HuntEgg[] };
+export type HuntStanding = { user_id: string; full_name: string; avatar_path: string | null; n: number; last_at: string; done: boolean; place: number | null; winner: boolean };
+export const huntNow = async () => (((await supabase.rpc("hunt_now")).data ?? null) as Hunt | null);
+export const huntScan = (code: string) => rj<HuntScan>("hunt_scan", { code_: code });
+export const huntAdminList = () => rj<HuntAdmin[]>("hunt_admin_list").then((x) => x ?? []);
+export const huntSave = (w: { id?: string; title: string; prize: string; blurb?: string | null; starts_at?: string | null; ends_at?: string | null }) => rj<string>("hunt_save", { w });
+export const huntEggAdd = (h: string, label?: string | null) => rj<HuntEgg>("hunt_egg_add", { h, label_: label ?? null });
+export const huntEggLabel = (e: string, label: string) => rj<void>("hunt_egg_label", { e, label_: label });
+export const huntEggRemove = (e: string) => rj<void>("hunt_egg_remove", { e });
+export const huntSetLive = (h: string, on: boolean) => rj<void>("hunt_set_live", { h, on_: on });
+export const huntStandings = (h: string) => rj<HuntStanding[]>("hunt_standings", { h }).then((x) => x ?? []);
+export const huntDelete = (h: string) => rj<void>("hunt_delete", { h });
+export const eggLink = (code: string) => `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/egg/${code}`;

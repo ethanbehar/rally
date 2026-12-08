@@ -4,7 +4,7 @@ const A = require('./lib');
 const U = '00000000-0000-0000-0000-0000000001';
 const pages = ['/', '/social', '/campus', '/you', '/compose?kind=event', '/compose?kind=task', '/compose?kind=pin', '/compose?kind=post', '/notifications', '/friends',
   '/settings', '/wall', '/draw', '/moments', '/shoutouts', '/traditions', '/borrow', '/regulars', '/wrapped', '/account', '/money', '/deals', '/market', '/services', '/schedule', '/list', '/passport', '/town', '/study', '/opportunities', '/greek', '/swap',
-  '/class', '/guide', '/safety', '/support', '/verify', '/org/' + U + '03', '/org/new', '/history', '/alumni', '/cash-out', '/home-space', '/rep', '/drop'];
+  '/class', '/guide', '/safety', '/support', '/verify', '/org/' + U + '03', '/org/new', '/history', '/alumni', '/cash-out', '/home-space', '/rep', '/drop', '/hunt', '/egg-admin', '/egg/Kq7xT2mPa1', '/quest-admin'];
 const quiet = (e) => /41[89]|406|Failed to load|net::ERR|favicon|ERR_FAILED/.test(e);
 const flows = [
   ['home: my orgs and back', '/', async (p) => { await p.click('text="my orgs"'); await p.waitForTimeout(500); await p.click('text="for you"'); }],
