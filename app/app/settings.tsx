@@ -20,12 +20,12 @@ import { setThemePref, useColors, useThemePref, rad, fx } from "@/lib/theme";
 
 // six switches that between them cover every notification rally sends
 const NOTIFY: [string, string, string][] = [
-  ["messages", "messages & mentions", "new chats, replies and when someone mentions you"],
-  ["friends", "friends", "requests and when someone accepts"],
+  ["messages", "messages & mentions", "new chats, replies, mentions, asks and your turn in a game"],
+  ["friends", "friends & plans", "requests, when someone accepts, and plans you're asked along to"],
   ["events", "events", "reminders, changes and comments on events you saved or host"],
   ["orgs", "your orgs", "invites, announcements, elections, dues and rush"],
   ["tasks", "tasks & money", "claims, reviews, payments and bookings"],
-  ["fun", "daily drop & photo of the week", "the day's question, photo results and quests"],
+  ["fun", "daily drop & photo of the week", "the day's question, photo results, your drawings and quests"],
 ];
 const DELETE_WORDS = "delete my account";
 const SITE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}`;
