@@ -151,6 +151,13 @@ export default function Account() {
             <Icon name="camera" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>{photoBusy === "banner" ? "saving…" : "banner"}</T>
           </View>
         </Pressable>
+        {/* your own banner can go, and the default comes back */}
+        {p.banner_path ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Remove your banner" hitSlop={6} onPress={async () => { try { await api.updateMe({ banner_path: null }); await refresh(); toast("banner removed · back to the default"); } catch (e) { toast(friendlyError(e)); } }}
+            style={({ pressed }) => ({ position: "absolute", right: 10, top: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.8 : 1 })}>
+            <Icon name="close" size={11} color={fx.cream} stroke={2.6} /><T size={12} weight="bold" color={fx.cream}>remove</T>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityLabel="Change your photo" onPress={() => photo("avatar")} style={{ alignSelf: "flex-start", marginLeft: 14, marginTop: -44 }}>
           <View style={{ borderRadius: 48, borderWidth: 4, borderColor: c.bg, opacity: photoBusy === "avatar" ? 0.5 : 1 }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={84} /></View>
           <View style={{ position: "absolute", right: 0, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: c.ink, borderWidth: 3, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={13} color={c.bg} /></View>
