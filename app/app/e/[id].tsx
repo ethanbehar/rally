@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Head from "expo-router/head";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarSheet } from "@/components/CalendarSheet";
 import { Icon } from "@/components/Icon";
@@ -86,7 +86,7 @@ export default function PublicEvent() {
               </View>
               <View style={{ gap: 10 }}>
                 {/* the one handwritten thing on the page */}
-                <Text maxFontSizeMultiplier={1.3} style={{ alignSelf: "flex-start", fontFamily: "Caveat_700Bold", fontSize: 30, lineHeight: 32, color: "#FFE9A8", transform: [{ rotate: "-4deg" }], textShadowColor: "rgba(20,14,10,0.5)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{near ? `you're invited · ${near}` : "you're invited"}</Text>
+                <T size={22} weight="display" color="#FFE9A8" style={{ textShadowColor: "rgba(20,14,10,0.5)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{near ? `you're invited · ${near}` : "you're invited"}</T>
                 <T size={38} weight="display" color={cream} asis style={{ lineHeight: 41, letterSpacing: 0.2 }}>{e.title}</T>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Avatar name={e.host_name ?? "rally"} path={null} size={26} square />

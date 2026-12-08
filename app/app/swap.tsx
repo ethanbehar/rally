@@ -2,7 +2,7 @@
 // live on the market page; this is the front door the box button on home opens.
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pressable, Share, Text, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, Screen, Steps, T, useToast } from "@/components/ui";
 import { GooseBuggy } from "@/components/GooseBuggy";
@@ -35,7 +35,6 @@ export default function Swap() {
   const s = season();
   const priv = ((me.data as any)?.privacy ?? {}) as Record<string, unknown>;
   const remind = !!priv.swap_remind;
-  const hand = (color: string, size: number) => ({ fontFamily: "Caveat_700Bold", fontSize: size, lineHeight: size + 2, color, alignSelf: "flex-start" as const });
   const toggle = async () => {
     try { await api.updateMe({ privacy: { ...priv, swap_remind: !remind } } as never); qc.invalidateQueries({ queryKey: ["me"] }); toast(remind ? "reminder off" : "we'll remind you when it opens"); } catch (e) { toast(friendlyError(e)); }
   };
@@ -56,7 +55,7 @@ export default function Swap() {
             {Array.from({ length: 14 }, (_, i) => <View key={i} style={{ width: 34, height: 22, borderRadius: 17, backgroundColor: "#F6E4CC", marginRight: -6 }} />)}
           </Row>
           <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 46, backgroundColor: "#F6E4CC" }} />
-          <Text maxFontSizeMultiplier={1.3} style={[hand(c.blueInk, 32), { position: "absolute", left: 18, top: 16, transform: [{ rotate: "-3deg" }] }]}>move-out swap</Text>
+          <T size={28} weight="display" color={c.blueInk} style={{ position: "absolute", left: 18, top: 16 }}>move-out swap</T>
           <View style={{ position: "absolute", left: 0, right: 0, bottom: 6, alignItems: "center" }}><GooseBuggy width={210} /></View>
         </View>
         <View style={{ padding: 16, gap: 10 }}>
@@ -86,10 +85,10 @@ export default function Swap() {
       <T size={15} weight="black" style={{ marginTop: 6 }}>when it's open</T>
       <Row gap={10} style={{ alignItems: "stretch" }}>
         <View style={{ flex: 1, backgroundColor: c.pinkTint, borderRadius: rad.xl, padding: 14, gap: 4 }}>
-          <Text maxFontSizeMultiplier={1.3} style={hand(c.roseInk, 24)}>move-out</Text><T size={15} weight="black">apr 20 – may 15</T>
+          <T size={13} weight="black" color={c.roseInk}>move-out</T><T size={15} weight="black">apr 20 – may 15</T>
         </View>
         <View style={{ flex: 1, backgroundColor: c.blueTint, borderRadius: rad.xl, padding: 14, gap: 4 }}>
-          <Text maxFontSizeMultiplier={1.3} style={hand(c.blueInk, 24)}>move-in</Text><T size={15} weight="black">aug 15 – sep 10</T>
+          <T size={13} weight="black" color={c.blueInk}>move-in</T><T size={15} weight="black">aug 15 – sep 10</T>
         </View>
       </Row>
       <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 56, paddingHorizontal: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>

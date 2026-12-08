@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Loading, Logo, Row, T } from "@/components/ui";
 import { when } from "@/lib/format";
@@ -80,7 +80,7 @@ export default function Visit() {
             <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : INK, justifyContent: "center" })}><T size={14.5} weight="bold" color={fx.cream}>sign in</T></Pressable>
           </Row>
           <View style={{ gap: 8 }}>
-            <Text maxFontSizeMultiplier={1.3} style={{ alignSelf: "flex-start", fontFamily: "Caveat_700Bold", fontSize: 26, lineHeight: 28, color: fx.pinkInk, transform: [{ rotate: "-3deg" }] }}>visiting, or thinking about coming?</Text>
+            <T size={22} weight="display" color={fx.pinkInk}>visiting, or thinking about coming?</T>
             <T size={46} weight="display" color={INK} asis style={{ lineHeight: 46, letterSpacing: -0.6 }}>a week at {d.school.short_name}</T>
             <T size={16} color={fx.inkSoft} asis>{d.school.name}{d.school.city ? " · " + d.school.city : ""}. this is what students here are up to, straight from the app they use.</T>
           </View>

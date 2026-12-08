@@ -70,7 +70,7 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
       {/* the duck gets ready as you pull, and runs while the new stuff loads */}
       <GooseRun pull={y} running={label === "getting new stuff…"} />
       {/* cream handwriting straight on the photo, no pill behind it */}
-      <Text maxFontSizeMultiplier={1.3} style={{ marginTop: 1, fontFamily: "Caveat_700Bold", fontSize: 20, lineHeight: 22, color: fx.cream, textShadowColor: "rgba(40,28,20,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={{ marginTop: 1, fontFamily: "Outfit_700Bold", fontSize: 16, lineHeight: 20, color: fx.cream, textShadowColor: "rgba(40,28,20,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>{label}</Text>
     </Animated.View>
   );
   // `shift` moves the list itself: by hand where the browser won't bounce, and only to hold it open where it does

@@ -326,7 +326,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
             <View style={{ marginHorizontal: 16, height: 210, borderRadius: rad.xl, overflow: "hidden", backgroundColor: TOWN_FILL }}>
               {pic(pick.image_path) ? <Image source={{ uri: pic(pick.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
               <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,24,12,0.34)" }} />
-              <T size={24} color={fx.cream} style={{ position: "absolute", left: 14, top: 10, fontFamily: "Caveat_700Bold", transform: [{ rotate: "-3deg" }] }}>this week in {town.toLowerCase()}</T>
+              <T size={21} weight="display" color={fx.cream} style={{ position: "absolute", left: 14, top: 10 }}>this week in {town.toLowerCase()}</T>
               <View style={{ position: "absolute", right: 12, top: 12, height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.3)" }}><T size={12} weight="bold" color={fx.cream}>{pick.when_text}</T></View>
               <Row gap={10} style={{ position: "absolute", left: 14, right: 12, bottom: 12, alignItems: "flex-end" }}>
                 <View style={{ flex: 1 }}><T size={24} weight="display" color={fx.cream} asis style={{ lineHeight: 27 }}>{pick.name}</T><T size={13} color="rgba(255,253,246,0.9)" asis lines={2}>{pick.blurb}</T></View>
