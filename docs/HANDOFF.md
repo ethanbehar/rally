@@ -207,3 +207,11 @@ built-in drawn scenes; RPI's traditions written up.
 
 - In the task composer, the map's "where you are now" label and "move the pin" button hide when the panel is
   dragged to close. The pin tab is said to behave correctly. A screen recording would help.
+
+### Third round, December 8 (migrations 222–224)
+- 222: `edit_post`, `event_edit` (moving time/place notifies going + saved, kind `event_update`), `task_edit` (open only, pay locked); `edited_at` on posts/events/tasks; tasks need a place unless `anywhere` (trigger `tasks_need_place`). App: `/edit?kind=post|event|task&id=`.
+- 223: albums follow their event's visibility (restrictive policy `posts_album`, `can_see_album`); hosts pick `album_who` everyone / went (`event_album_who`).
+- 224: "now" tasks are up for 3 hours (`task_expiry`), older ones came down.
+- House rules added: explainers use `<Steps>` (one card per step, arrows, no descriptions) and as few words as possible; no handwritten font in the app (Caveat only as a flyer font choice); the sideways duck poses only where they come out of an edge; today cards are ~62pt two-liners; school-wide goals live in the feed, not "today".
+- Known test-harness quirk: tools/db/people.sql adds a second RPI on top of the seeded one, so tests 40 and 43 fail locally on "more than one row"; not a migration problem.
+- Decided not to build professor ratings (moderation and defamation risk, needs volume); the schedule has no professor field to link from yet.
