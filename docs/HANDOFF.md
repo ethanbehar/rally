@@ -98,6 +98,10 @@ task prompt disagree, this section is the newer instruction.
   secondary; pink (`pink`, `rose` #C2737B, `pinkInk`) as the main colour; dusty blue (`blue`/`blueInk`) second; beak
   tint (`butter`) for fills; honey (`honey` #E5B472) for small moments only. Sage is only for success. Every colour has a
   dark value in `theme.ts`; never hard-code one. Small text never sits on rose (3.4:1); use `pinkInk` or `alert`.
+  In light mode, pills and tags use soft tints barely darker than the card (`pink` #F8E6E6, `blue` #E8EEF0, `butter`
+  #F5EBDA, `tan` #F3E9DD, `sage` #E9EFE4) with the colour in the text (`pinkInk`, `blueInk`, `butterInk`, `tanInk`,
+  `sageInk`); the stronger pastels (`pinkLight`, `blueTile`, `butterTile`, `tanTile`) are only for avatar tiles and
+  the active tab. Dark mode is unchanged.
   Outlines are beige (`c.edge`); `line` is the dusty pink divider. Main text buttons stay dark brown (Ethan, Dec 8).
   Buttons are rounded rectangles, not pills.
 - Default tile colours come from the name (`colorKey`), never an id: dusty blue, sand, beak tint, pink, each with its

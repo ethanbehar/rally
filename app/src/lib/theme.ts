@@ -11,12 +11,14 @@ const light = {
   // text colour as pinkLightInk) in case we want it back somewhere
   // pinkLight / pinkLightInk mirror pink for places that must stay the soft pink; roseDeep is the darker rose
   // (the colour dates are written in) we tried as the accent, kept in case
-  pink: "#FFD9DE", pinkInk: "#9C3D52", roseInk: "#9A565C", rose: "#C2737B", roseSoft: "#C2737B", roseDeep: "#9A565C", pinkLight: "#FFD9DE", pinkLightInk: "#9C3D52",
-  blue: "#D5E3E8", blueInk: "#456673", butter: "#F8E3C2", butterInk: "#8A5A12",
-  tan: "#EBD7C3", tanInk: "#80522F", sage: "#DCE5D2", lav: "#D5E3E8",
+  pink: "#F8E6E6", pinkInk: "#8E3447", roseInk: "#9A565C", rose: "#C2737B", roseSoft: "#C2737B", roseDeep: "#9A565C", pinkLight: "#FFD9DE", pinkLightInk: "#9C3D52",
+  blue: "#E8EEF0", blueInk: "#3D5C68", butter: "#F5EBDA", butterInk: "#7E5210",
+  tan: "#F3E9DD", tanInk: "#80522F", sage: "#E9EFE4", lav: "#D5E3E8",
   // honey is the beak's colour, for small moments only. alert is every unread count and dot: the pink ink, dark enough for
   // cream numbers on it. coral and lav now point at pink and dusty blue (peach and lavender left the palette)
   honey: "#E5B472",
+  // the stronger pastels, kept for avatar tiles and the active tab; pills and tags use the soft tints above (Ethan, Dec 8)
+  blueTile: "#D5E3E8", butterTile: "#F8E3C2", tanTile: "#EBD7C3",
   coral: "#FFD9DE", alert: "#9C3D52",
   money: "#456673", danger: "#b0565c", map: "#3f4a5c",
   // the prototype's finer tokens
@@ -36,6 +38,7 @@ const dark: typeof light = {
   blue: "#263A40", blueInk: "#A9C8D2", butter: "#3F3220", butterInk: "#F2CF85",
   tan: "#45382e", tanInk: "#D9A67D", sage: "#2C3A28", lav: "#263A40",
   honey: "#E5B472",
+  blueTile: "#263A40", butterTile: "#3F3220", tanTile: "#45382e",
   coral: "#4D2D32", alert: "#A8505C",
   money: "#A9C8D2", danger: "#EDA3AA", map: "#2b2f38",
   tile: "#3a3029", stone: "#3A3029", sageInk: "#B5D1A8", btnGray: "#D9D1C7", btnGrayFg: "#241F1B", btnTan: "#D9A67D",
@@ -90,12 +93,12 @@ export function colorKey(name?: string | null): string {
 /** Pastel used for a tile when there's no photo, stable per name. */
 /** The text colour that goes on a tile of `pastelFor`'s colour. */
 export function inkOn(bg: string, c: Colors): string {
-  return bg === c.blue ? c.blueInk : bg === c.tan ? c.tanInk : bg === c.butter ? c.butterInk : bg === c.pinkLight || bg === c.pink ? c.pinkInk : c.ink;
+  return bg === c.blue || bg === c.blueTile ? c.blueInk : bg === c.tan || bg === c.tanTile ? c.tanInk : bg === c.butter || bg === c.butterTile ? c.butterInk : bg === c.pinkLight || bg === c.pink ? c.pinkInk : c.ink;
 }
 export function pastelFor(seed: string, c: Colors): string {
   // two cool, three warm, none of them the page's own beige (a beige tile on a beige page reads as empty). pink is
   // back now that unread counts have their own colour
-  const opts = [c.blue, c.tan, c.butter, c.pinkLight];
+  const opts = [c.blueTile, c.tanTile, c.butterTile, c.pinkLight];
   let h = 7;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return opts[(h >>> 3) % opts.length];
