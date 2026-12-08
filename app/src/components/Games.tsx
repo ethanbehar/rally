@@ -1,5 +1,6 @@
 // Games in a chat: connect four and tic tac toe against one person (the board is the message; tap to move), and the
 // goose race for a plan's chat, where the goose that runs the shortest picks the place.
+import { PersonRide } from "@/components/GooseRide";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -96,11 +97,11 @@ function GooseRace({ g, myId, act }: { g: api.Game; myId: string; act: (fn: () =
       </View>
       {ran.map((p) => (
         <View key={p.id} style={{ gap: 3 }}>
-          <Row gap={6}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={20} /><T size={12.5} weight="bold" asis style={{ flex: 1 }} lines={1}>{p.id === myId ? "you" : first(p.full_name)}</T><T size={12} color={c.muted2}>{p.run} m</T></Row>
-          <View style={{ height: 22, justifyContent: "center" }}>
+          <Row gap={6}><T size={12.5} weight="bold" asis style={{ flex: 1 }} lines={1}>{p.id === myId ? "you" : first(p.full_name)}</T><T size={12} color={c.muted2}>{p.run} m</T></Row>
+          <View style={{ height: 30, justifyContent: "center" }}>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.soft }} />
             <View style={{ position: "absolute", left: 0, height: 6, borderRadius: 3, width: `${Math.round(((p.run ?? 0) / best) * 100)}%`, backgroundColor: g.finished && p.id === g.loser ? c.alert : c.blueInk }} />
-            <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: `${Math.max(0, Math.round(((p.run ?? 0) / best) * 100) - 8)}%`, width: 22, height: 21 }} contentFit="contain" />
+            <View style={{ position: "absolute", left: `${Math.max(0, Math.round(((p.run ?? 0) / best) * 100) - 12)}%`, bottom: 0 }}>{(p as any).ride ? <PersonRide name={p.full_name} path={p.avatar_path} id={p.id} ride={(p as any).ride} size={22} /> : <Image source={require("../../assets/goose.png")} style={{ width: 22, height: 21 }} contentFit="contain" />}</View>
           </View>
         </View>
       ))}

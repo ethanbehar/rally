@@ -1,5 +1,6 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
+import { RidePicker } from "@/components/RidePicker";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -218,6 +219,7 @@ export default function Account() {
           {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
         </View>
         <View style={{ gap: 8 }}>
+          <RidePicker />
           <Row><T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>interests</T><T size={12} color={c.muted2}>{ints.length}/8</T></Row>
           {/* yours, as filled pills (tap one to take it off), and a pill to add more */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

@@ -1,5 +1,6 @@
 // For Rally's team: make an egg hunt, add its eggs (each a QR sticker with a note of where it's hidden), print the
 // stickers, turn it on, and see who's found how many. The first to find them all is flagged here and on home.
+import { PersonRide } from "@/components/GooseRide";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -112,7 +113,7 @@ function StandingsSheet({ id, onClose }: { id: string | null; onClose: () => voi
     <Sheet open={!!id} onClose={onClose} title="who's found what" sub="the rally team's own scans never count">
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <T size={14} color={c.muted2}>nobody's found one yet</T> : (q.data ?? []).map((s) => (
         <Row key={s.user_id} gap={10} style={{ minHeight: 44 }}>
-          <Avatar name={s.full_name} path={s.avatar_path} id={s.user_id} size={32} />
+          <PersonRide name={s.full_name} path={s.avatar_path} id={s.user_id} ride={(s as any).ride} size={32} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={14.5} weight="bold" asis lines={1}>{s.full_name}</T>
             <T size={12} color={s.winner ? c.roseInk : c.muted2}>{s.winner ? "won it" : s.done && s.place ? `finished ${ordinal(s.place)}` : `latest ${day(s.last_at)}`}</T>

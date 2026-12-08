@@ -1,5 +1,6 @@
 // The local side of Rally (the town around your school): the feed of visits and regulars on home, the explore page
 // of places with things to do, the "i went" check-in, and "post to <town>".
+import { PersonRide } from "@/components/GooseRide";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -403,7 +404,7 @@ export function Board({ full }: { full?: boolean }) {
       {list.map((s) => (
         <Pressable key={s.id} onPress={() => router.push(`/u/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
           <T size={15} weight="display" color={s.rank === 1 ? TOWN_INK : c.muted2} style={{ width: 22 }}>{s.rank}</T>
-          <Avatar name={s.full_name} path={s.avatar_path} id={s.id} size={32} />
+          <PersonRide name={s.full_name} path={s.avatar_path} id={s.id} ride={(s as any).ride} size={32} />
           <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{s.full_name}</T>
           <T size={14} weight="black">{s.n}</T>
         </Pressable>

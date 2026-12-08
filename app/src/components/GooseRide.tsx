@@ -4,19 +4,22 @@ import { Image } from "expo-image";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Platform, View } from "react-native";
 import Svg, { Circle, Ellipse, Line, Path, Rect } from "react-native-svg";
+import { Avatar } from "./ui";
+import { useIsDark } from "@/lib/theme";
 
 export const RIDES = ["bike", "buggy", "boat", "plane", "rocket", "run"] as const;
 export type Ride = (typeof RIDES)[number];
 export const RIDE_LABEL: Record<Ride | "none" | "season", string> = { season: "by the season", bike: "bike", buggy: "beach buggy", boat: "boat", plane: "plane", rocket: "rocket", run: "running", none: "no goose" };
-const INK = "#6B5048";
+const BROWN = "#6B5048";
 /** dec–feb the plane (going home for break), spring the bike, summer the boat, fall the buggy. */
 export const seasonRide = (d = new Date()): Ride => { const m = d.getMonth(); return m === 11 || m < 2 ? "plane" : m < 5 ? "bike" : m < 8 ? "boat" : "buggy"; };
 
 /** One ride, drawn 120 wide and 84 tall. The goose's own picture sits in it. */
-function RideArt({ ride, h, rider }: { ride: Ride; h: number; rider?: (size: number) => React.ReactNode }) {
+function RideArt({ ride, h, rider, ink: INK = BROWN, big = 1 }: { ride: Ride; h: number; rider?: (size: number) => React.ReactNode; /** the outline colour: a lighter one on a dark page */ ink?: string; /** how much bigger than the goose's head the rider is drawn: a face needs more room than a logo */ big?: number }) {
   const u = h / 84, w = 120 * u;
-  // someone else in the seat (a profile picture, an org's logo): a round one sits where the goose's head would be
-  const goose = (x: number, y: number, s: number) => rider ? <View style={{ position: "absolute", left: (x + s * 0.08) * u, top: (y - s * 0.02) * u }}>{rider(Math.round(s * 0.88 * u))}</View> : <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: x * u, top: y * u, width: s * (400 / 388) * u, height: s * u }} contentFit="contain" />;
+  // someone else in the seat (a profile picture, an org's logo): a round one sits where the goose's head would be.
+  // a bigger one grows from the middle sideways and mostly upward, so it sits in the same seat
+  const goose = (x: number, y: number, s: number) => rider ? <View style={{ position: "absolute", left: (x + s * 0.08 - s * 0.44 * (big - 1)) * u, top: (y - s * 0.02 - s * 0.88 * (big - 1) * 0.7) * u }}>{rider(Math.round(s * 0.88 * big * u))}</View> : <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: x * u, top: y * u, width: s * (400 / 388) * u, height: s * u }} contentFit="contain" />;
   const sw = 3;
   const wheel = (cx: number, cy: number, r: number) => (<><Circle cx={cx} cy={cy} r={r} fill="#fffdf6" stroke={INK} strokeWidth={sw} /><Circle cx={cx} cy={cy} r={2.4} fill={INK} /></>);
   const svg = (children: React.ReactNode) => <Svg width={w} height={h} viewBox="0 0 120 84" style={{ position: "absolute", left: 0, top: 0 }}>{children}</Svg>;
@@ -37,8 +40,8 @@ function RideArt({ ride, h, rider }: { ride: Ride; h: number; rider?: (size: num
         {svg(<><Path d="M10 46 Q14 36 30 36 H96 Q114 38 114 48 Q112 60 92 60 H30 Q10 60 10 46 Z" fill="#fffdf6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M40 52 L22 74 H44 L62 54 Z" fill="#C9E2E8" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M12 44 L4 26 H18 L26 38" fill="#F3B9A6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Circle cx={76} cy={47} r={3.4} fill="#C9E2E8" stroke={INK} strokeWidth={2} /><Circle cx={92} cy={47} r={3.4} fill="#C9E2E8" stroke={INK} strokeWidth={2} /></>)}
       </>) : ride === "rocket" ? (<>
         {svg(<><Path d="M4 44 q10 -6 18 0 q-8 6 -18 0 Z" fill="#E0A23A" stroke={INK} strokeWidth={2.4} strokeLinejoin="round" /><Path d="M22 30 H84 Q110 34 116 44 Q110 54 84 58 H22 Z" fill="#fffdf6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M24 30 L10 16 H34 L44 30 M24 58 L10 72 H34 L44 58" fill="#F3B9A6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /></>)}
-        <View style={{ position: "absolute", left: 60 * u, top: 28 * u, width: 30 * u, height: 30 * u, borderRadius: 15 * u, backgroundColor: "#C9E2E8", borderWidth: 2.4, borderColor: INK, overflow: "hidden" }}>
-          {rider ? rider(Math.round(26 * u)) : <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: 2 * u, top: 3 * u, width: 30 * (400 / 388) * u, height: 30 * u }} contentFit="contain" />}
+        <View style={{ position: "absolute", left: (60 - 15 * (big - 1)) * u, top: (28 - 15 * (big - 1)) * u, width: 30 * big * u, height: 30 * big * u, borderRadius: 15 * big * u, backgroundColor: "#C9E2E8", borderWidth: big > 1 ? Math.max(1.2, 2.4 * u) : 2.4, borderColor: INK, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+          {rider ? rider(Math.round(30 * big * u)) : <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: 2 * u, top: 3 * u, width: 30 * (400 / 388) * u, height: 30 * u }} contentFit="contain" />}
         </View>
       </>) : (<>
         {goose(40, 0, 50)}
@@ -69,4 +72,12 @@ export function GooseRide({ ride, height = 54, play = true }: { ride: Ride; heig
       <RideArt ride={ride} h={height} />
     </Animated.View>
   );
+}
+
+/** Someone's profile picture sitting in the ride they picked (on their profile, and wherever people are ranked or
+ *  raced). With no ride picked, it's just their picture. `size` is the picture's size without a ride. */
+export function PersonRide({ name, path, id, ride, size = 32 }: { name: string; path: string | null | undefined; id?: string; ride?: string | null; size?: number }) {
+  const dark = useIsDark();
+  if (!ride || !(RIDES as readonly string[]).includes(ride)) return <Avatar name={name} path={path} id={id} size={size} />;
+  return <View accessibilityLabel={`${name}, ${RIDE_LABEL[ride as Ride]}`}><RideArt ride={ride as Ride} h={Math.round(size * 1.25)} big={1.25} ink={dark ? "#d9c7b8" : undefined} rider={(s) => <Avatar name={name} path={path} id={id} size={s} />} /></View>;
 }

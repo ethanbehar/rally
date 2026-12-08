@@ -16,7 +16,7 @@ const asks=()=>env('NOASKS')?[]:[
 const c4='.......'+'.......'+'.......'+'...2...'+'..21...'+'.1121..';
 const games={g1:{id:'g1',kind:'connect4',board:c4,turn:ME,winner:null,loser:null,draw:false,stake:null,finished:false,started_by:maya.id,moves:7,players:[{...maya,run:null},{...me,run:null}],going:0},
   g2:{id:'g2',kind:'tictactoe',board:'1.2.1...2',turn:jordan.id,winner:null,loser:null,draw:false,stake:null,finished:false,started_by:ME,moves:4,players:[{...me,run:null},{...jordan,run:null}],going:0},
-  g3:{id:'g3',kind:'goose',board:'',turn:null,winner:jordan.id,loser:maya.id,draw:false,stake:'buys the first round of fries',finished:!!process.env.GOOSEDONE,started_by:ME,moves:3,players:[{...me,run:64},{...jordan,run:88},{...maya,run:23}],going:4}};
+  g3:{id:'g3',kind:'goose',board:'',turn:null,winner:jordan.id,loser:maya.id,draw:false,stake:'buys the first round of fries',finished:!!process.env.GOOSEDONE,started_by:ME,moves:3,players:[{...me,run:64,ride:'rocket'},{...jordan,run:88,ride:'boat'},{...maya,run:23,ride:null}],going:4}};
 module.exports=function(name,qs,body){
   if(name==='messages'&&env('GAMES')&&(qs.get('thread_id')||'')==='eq.'+id(402)&&qs.get('limit')!=='1'&&!(qs.get('select')||'').includes('pinned')){
     return (process.env.GAMES==='c4'?['g2','g1']:['g1','g2','g3']).map((g,k)=>({id:'gm'+k,thread_id:id(402),sender_id:[maya.id,ME,ME][k],kind:'share',body:'started a game',image_path:null,meta:{type:'game',game_id:g,v:1},created_at:iso((-30+k*10)*60e3),deleted_at:null,reply_to:null,reactions:[]}));

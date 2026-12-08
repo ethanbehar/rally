@@ -1,3 +1,4 @@
+import { PersonRide } from "@/components/GooseRide";
 import { FoundingBadge } from "@/components/Founding";
 import { RecapOnProfile } from "@/components/HomeExtras";
 import SettingsPage from "../settings";
@@ -203,7 +204,7 @@ export default function You() {
         {/* you, as a card: tap it to see your profile the way others do, or edit it from the button */}
         <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ padding: 14, gap: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
           <Row gap={12}>
-            <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={60} />
+            <PersonRide name={p.full_name} path={p.avatar_path} id={p.id} ride={(p as any).ride} size={(p as any).ride ? 52 : 60} />
             <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
               <Row gap={5}><T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <FoundingBadge /> : null}</Row>
               <T size={13} color={c.muted2} asis lines={1}>{pills.slice(0, 2).join(" · ") || "add your year and major"}</T>
