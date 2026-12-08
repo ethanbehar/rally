@@ -190,11 +190,11 @@ export default function Onboarding() {
       {step === 3 && (
         <View style={{ gap: 12 }}>
           <T size={28} weight="display">see what's around you</T>
-          <T size={14} color={c.muted2}>rally shows what's happening near you, and shows your friends where you are on campus. here is exactly who sees what.</T>
+          <T size={14} color={c.muted2}>who sees what:</T>
           <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, gap: 10 }}>
-            <Row style={{ alignItems: "flex-start" }}><Icon name="people" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">only people you add as friends see where you are</T><T size={12.5} color={c.muted2}>never strangers, orgs or your school. friends see you only with location set to "always".</T></View></Row>
-            <Row style={{ alignItems: "flex-start" }}><Icon name="eye" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">hide whenever you want</T><T size={12.5} color={c.muted2}>settings → location: everyone, a few groups, or nobody.</T></View></Row>
-            <Row style={{ alignItems: "flex-start" }}><Icon name="chat" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">messages from strangers wait in requests</T><T size={12.5} color={c.muted2}>friends and people in your orgs reach you directly. anyone else gets three messages, and you only see them if you open it.</T></View></Row>
+            <Row style={{ alignItems: "flex-start" }}><Icon name="people" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">only friends see where you are</T></View></Row>
+            <Row style={{ alignItems: "flex-start" }}><Icon name="eye" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">hide anytime</T></View></Row>
+            <Row style={{ alignItems: "flex-start" }}><Icon name="chat" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">strangers land in requests</T></View></Row>
           </View>
         </View>
       )}
@@ -202,7 +202,7 @@ export default function Onboarding() {
       {step === 5 && (
         <View style={{ gap: 12 }}>
           <T size={28} weight="display">leave your mark</T>
-          <T size={14} color={c.muted2}>everyone at your school adds one small mark to the wall when they join. pick one in a tap, or draw your own.</T>
+          <T size={14} color={c.muted2}>one small mark on the wall. everyone leaves one.</T>
           <MarkMaker week={null} label="add it and go to rally" onDone={finish} />
           <T size={13} weight="bold" color={c.muted2} center onPress={finish}>skip for now</T>
           <T size={12} color={c.muted2} center>you can add or change it later from settings.</T>

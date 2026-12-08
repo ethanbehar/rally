@@ -54,7 +54,7 @@ const SIZE = { 1: 54, 2: 66, 3: 54 } as const;
 const GAP = 18;
 
 /** Tap a face, or hold and slide across them: whichever is under your finger lights up, and letting go picks it. */
-export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
+export function RateThumbs({ onRate, small }: { onRate: (s: 1 | 2 | 3) => void; /** three little ducks at the end of a slim card */ small?: boolean }) {
   const c = useColors();
   const [on, setOn] = useState<0 | 1 | 2 | 3>(0);
   const [hover, setHover] = useState<0 | 1 | 2 | 3>(0);
@@ -62,9 +62,10 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
   const left = useRef(0);
   const hov = useRef<0 | 1 | 2 | 3>(0);
   const done = useRef(false);
-  const width = SIZE[1] + SIZE[2] + SIZE[3] + GAP * 2;
+  const S = small ? { 1: 28, 2: 34, 3: 28 } as const : SIZE, G = small ? 6 : GAP;
+  const width = S[1] + S[2] + S[3] + G * 2;
   // which face is under a point along the row (anything past an end counts as that end)
-  const at = (x: number): 1 | 2 | 3 => (x < SIZE[1] + GAP / 2 ? 1 : x < SIZE[1] + GAP + SIZE[2] + GAP / 2 ? 2 : 3);
+  const at = (x: number): 1 | 2 | 3 => (x < S[1] + G / 2 ? 1 : x < S[1] + G + S[2] + G / 2 ? 2 : 3);
   const over = (pageX: number) => { const n = at(pageX - left.current); if (n !== hov.current) { hov.current = n; setHover(n); tap(); } };
   const pick = (s: 1 | 2 | 3) => { if (done.current) return; done.current = true; setHover(0); setOn(s); thump(); setTimeout(() => onRate(s), 380); };
   const pan = useMemo(() => PanResponder.create({
@@ -82,16 +83,16 @@ export function RateThumbs({ onRate }: { onRate: (s: 1 | 2 | 3) => void }) {
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ alignItems: "center" }}>
-      <View ref={row} {...pan.panHandlers} style={{ width, height: SIZE[2] + 6, flexDirection: "row", alignItems: "center", gap: GAP }}>
+      <View ref={row} {...pan.panHandlers} style={{ width, height: S[2] + (small ? 2 : 6), flexDirection: "row", alignItems: "center", gap: G }}>
         {CHOICES.map(([s, label]) => {
           const lit = on === s, near = !on && hover === s;
-          const sz = SIZE[s];
+          const sz = S[s];
           return (
             <View key={label} accessible accessibilityRole="button" accessibilityLabel={label} onAccessibilityTap={() => pick(s)}
               style={{ width: sz, height: sz, alignItems: "center", justifyContent: "center", opacity: on && !lit ? 0.4 : 1, transform: [{ scale: lit ? 1.08 : near ? 1.12 : 1 }] }}>
               <Face level={s} size={sz} lit={lit || near} />
               {/* the word pops up over the duck your finger is on (and stays on the one you picked), like reactions */}
-              {near || lit ? (
+              {(near || lit) && !small ? (
                 <View pointerEvents="none" style={{ position: "absolute", bottom: sz + 6, left: -40, right: -40, alignItems: "center" }}>
                   <View style={{ paddingHorizontal: 9, height: 24, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}>
                     <T size={12} weight="bold" color={c.bg} lines={1}>{label}</T>

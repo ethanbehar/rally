@@ -141,6 +141,7 @@ export default function TaskScreen() {
             ))}
           </Row>
         </Card>
+        <Button kind="outline" label="edit" icon="edit" onPress={() => router.push({ pathname: "/edit", params: { kind: "task", id: t.id } } as never)} />
         <Button kind="outline" label="cancel task" loading={busy} onPress={() => run(async () => { await api.cancelTask(t.id); router.back(); }, "cancelled · your hold is released")} />
       </Screen>
     );

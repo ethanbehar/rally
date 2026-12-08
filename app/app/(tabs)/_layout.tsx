@@ -1,4 +1,6 @@
 import { Takeoff } from "@/components/Takeoff";
+import { GooseRide } from "@/components/GooseRide";
+import { onPosted } from "@/lib/posted";
 import { tap } from "@/lib/haptics";
 import SiteHome from "@/components/site/Home";
 import { SiteHead } from "@/components/site/SiteHead";
@@ -10,7 +12,6 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { Animated, Dimensions, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
-import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
@@ -123,6 +124,9 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   const town = useScope() === "town";
   const dark = useIsDark();
   const [open, setOpen] = useState(false);
+  // while the plane is off flying (Takeoff), the + has no duck on it; it lands back after
+  const [flying, setFlying] = useState(false);
+  useEffect(() => onPosted(() => { setFlying(true); setTimeout(() => setFlying(false), 2600); }), []);
   const turn = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -162,9 +166,12 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
       ) : null}
       <Takeoff />
       <Animated.View style={{ position: "absolute", right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
-        <Animated.View pointerEvents="none" style={{ position: "absolute", left: -10, top: -20, zIndex: 0, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "-12deg" }] }}>
-          <Image source={require("../../assets/goose.png")} style={{ width: 35, height: 34 }} contentFit="contain" />
-        </Animated.View>
+        {/* the duck waits on the + in its plane, facing the screen; posting is what sends it off (Takeoff) */}
+        {flying ? null : (
+          <Animated.View pointerEvents="none" style={{ position: "absolute", left: -30, top: -24, zIndex: 0, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "8deg" }, { scaleX: -1 }] }}>
+            <GooseRide ride="plane" height={36} play={false} />
+          </Animated.View>
+        )}
         <Bounce label="Post something" scale={0.9} onPress={() => (town ? openTownPost() : pick("/compose?kind=task"))} onLongPress={() => { setNavHidden(false); if (town) openTownPost(); else setOpen(true); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "0deg"] }) }] }}><Icon name="plus" size={24} color={fx.cream} stroke={2.8} /></Animated.View>
         </Bounce>

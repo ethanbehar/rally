@@ -212,7 +212,7 @@ export default function Settings() {
         {toggle("open to meeting people", "puts you in a list others can browse and say hi from", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}
         <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 4 }}>
           <T size={13} weight="bold">who can message you</T>
-          <T size={12.5} color={c.muted2}>friends, people in your orgs and anyone you share a task with reach you straight away. anyone else lands in requests: they get three messages, and you only see them if you open it.</T>
+          <T size={12.5} color={c.muted2}>strangers land in requests.</T>
         </View>
         <Group rows={[
           { icon: "close", title: "blocked people", sub: nBlocked ? `${nBlocked} blocked` : "nobody", onPress: () => setOpen("hidden") },

@@ -803,11 +803,11 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           ));
         })()}
       </Sheet>
-      <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="all your friends, or only close friends you pick. nobody has to ask first, and you can change it anytime without anyone being told.">
+      <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="change it anytime. nobody's told.">
         {([
-          { key: "friends", icon: "pin" as const, title: "everywhere", sub: "your real spot while rally is open. best for friends you'd share with anyway.", on: !hidden && me.data?.location_mode !== "groups", go: () => share("friends", null) },
-          { key: "hour", icon: "clock" as const, title: "just for a bit", sub: "friends see you for an hour, then you go back to ghost.", on: !hidden && until > Date.now(), go: () => share("friends", 1) },
-          { key: "off", icon: "eye" as const, title: "ghost", sub: "nobody sees you. friends see “location off”.", on: hidden, go: () => share("off", null) },
+          { key: "friends", icon: "pin" as const, title: "everywhere", sub: "while rally is open", on: !hidden && me.data?.location_mode !== "groups", go: () => share("friends", null) },
+          { key: "hour", icon: "clock" as const, title: "just for a bit", sub: "one hour", on: !hidden && until > Date.now(), go: () => share("friends", 1) },
+          { key: "off", icon: "eye" as const, title: "ghost", sub: "nobody sees you", on: hidden, go: () => share("off", null) },
         ]).map((o) => (
           <Pressable key={o.key} accessibilityState={{ selected: o.on }} onPress={o.go} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: o.on ? 1.5 : 1, borderColor: o.on ? c.ink : c.div }}>
             <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={o.icon} size={18} color={c.ink} /></View>

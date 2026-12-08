@@ -50,7 +50,7 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
   const point = (title: string, body: string) => (
     <View key={title} style={{ flexDirection: "row", gap: 10 }}>
       <View style={{ marginTop: 3 }}><Check on size={15} /></View>
-      <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T><T size={13.5} color={c.muted2}>{body}</T></View>
+      <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T>{body ? <T size={13.5} color={c.muted2}>{body}</T> : null}</View>
     </View>
   );
   return (
@@ -69,7 +69,7 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
           <T size={13} color={c.muted2}>a to-do app from the people who make rally</T>
         </View>
       </Row>
-      <T size={17} weight="semi">we set out to make the best, simplest to-do list. you open it, you're on your week, you start typing.</T>
+      <T size={17} weight="semi">the simplest to-do list.</T>
       <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: "#F7F6F3", gap: 7 }}>
         <T size={12.5} weight="bold" color={GOLD}>today's top 3</T>
         {SAMPLE.map(([label, on]) => (
@@ -80,9 +80,9 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
         ))}
       </View>
       <View style={{ gap: 12 }}>
-        {point("your whole week on one page", "each day gets its own list. drag anything to another day when plans change.")}
-        {point("today's top 3", "pick the three that matter, so the rest can wait without the guilt.")}
-        {point("no sign-up", "it's free, works offline, and your lists stay on your phone.")}
+        {point("your week on one page", "")}
+        {point("today's top 3", "")}
+        {point("free, no sign-up", "")}
       </View>
     </Sheet>
   );

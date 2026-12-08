@@ -70,6 +70,21 @@ export default function Recap() {
           {canLink ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLinking(true)}>change</T> : <Icon name="chevron" size={12} color={c.muted} />}
         </Pressable>
       ) : canLink ? <T size={13} weight="bold" color={c.muted2} onPress={() => setLinking(true)}>already have a Google Photos album? link it here</T> : null}
+      {/* the host picks who sees the photos; whoever added one always sees the album */}
+      {canLink ? (
+        <Row gap={6}>
+          <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>who sees these</T>
+          {(["everyone", "went"] as const).map((w) => {
+            const on = ((e as any)?.album_who ?? "everyone") === w;
+            return (
+              <Pressable key={w} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={async () => { if (on) return; try { await api.eventAlbumWho(id, w); qc.invalidateQueries({ queryKey: ["event", id] }); toast(w === "went" ? "only people who went see these now" : "everyone can see these now"); } catch (er) { toast(friendlyError(er)); } }}
+                style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+                <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{w === "went" ? "people who went" : "everyone"}</T>
+              </Pressable>
+            );
+          })}
+        </Row>
+      ) : null}
       <Sheet open={linking} onClose={() => setLinking(false)} title="link a Google Photos album" sub="open the album in Google Photos, tap share, and copy its link. everyone here can open it.">
         <Field value={link} onChangeText={setLink} placeholder="https://photos.app.goo.gl/…" autoCapitalize="none" autoCorrect={false} />
         <Button label="save the link" disabled={!/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\//.test(link.trim())} onPress={async () => { try { await api.eventAlbumLink(id, link.trim()); setLinking(false); qc.invalidateQueries({ queryKey: ["event", id] }); toast("linked"); } catch (er) { toast(friendlyError(er)); } }} />

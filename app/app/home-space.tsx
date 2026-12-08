@@ -68,7 +68,7 @@ export default function HomeSpace() {
   if (!mine) {
     return (
       <Screen title="where you live">
-        <T size={15} color={c.muted2}>pick your hall and you're in its space with everyone who lives there. it resets every may 15 for the next year's residents.</T>
+        <T size={15} color={c.muted2}>pick your hall. resets every may 15.</T>
         <HomePicker />
       </Screen>
     );

@@ -72,7 +72,7 @@ export default function OrgBoard() {
           ))}
         </View>
       )}
-      <T size={12.5} color={c.muted2}>what counts: events an org actually held, people who checked in at them, and new members. dues and money never count.</T>
+      <T size={12.5} color={c.muted2}>counts: events held, check-ins, new members.</T>
     </Screen>
   );
 }

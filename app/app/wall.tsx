@@ -34,7 +34,7 @@ export default function Wall() {
   const done = () => { setMaking(false); wall.refetch(); look.refetch(); };
   return (
     <Screen title="the wall">
-      <T size={14} color={c.muted2}>everyone leaves one mark when they join. the first ones here get the gold edge.</T>
+      <T size={14} color={c.muted2}>one mark each. first ones get gold.</T>
       {wall.isLoading ? <Loading /> : (
         <View style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, gap: 10 }}>
           <Row gap={8}>

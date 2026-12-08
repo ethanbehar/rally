@@ -38,7 +38,7 @@ export default function HuntPage() {
       </View>
       <View style={{ alignItems: "center", paddingVertical: 6 }}><EggPieces total={h.total} found={h.found} size={230} /></View>
       <T size={26} weight="display" center>{h.found.length} of {h.total} found</T>
-      <T size={13.5} color={c.muted2} center>{h.done ? (h.i_won ? "you found them all first" : `you found them all${h.place ? `, ${ordinal(h.place)}` : ""}`) : "golden egg stickers are hidden around campus. scan each one you find"}</T>
+      <T size={13.5} color={c.muted2} center>{h.done ? (h.i_won ? "you found them all first" : `you found them all${h.place ? `, ${ordinal(h.place)}` : ""}`) : "find the stickers. scan them."}</T>
       <View style={{ padding: 12, gap: 3, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
         <T size={12.5} weight="bold" color={c.muted2}>the prize, for whoever finds them all first</T>
         <T size={16} weight="black" asis>{h.prize}</T>

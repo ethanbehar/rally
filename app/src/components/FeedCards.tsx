@@ -18,7 +18,7 @@ import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge, OfficialTag } from "./ui";
+import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
 import { peekOrg } from "./OrgPeek";
 import { OrgBanner } from "./OrgBanner";
@@ -29,11 +29,18 @@ import { placed } from "@/lib/places";
 
 /** When it was posted: a faint dot and "6d", right after who posted it. The same on every card. It sits in a
  *  `NameRow`, centred on the name's line (the smaller text used to sit on the name's baseline and read as low). */
-function Posted({ at, color }: { at: string; color?: string }) {
+/** "sat, dec 6", or "today" / "yesterday": the day something happened */
+function wentOn(iso: string) {
+  const d = new Date(iso), day = 864e5, start = new Date(); start.setHours(0, 0, 0, 0);
+  if (d.getTime() >= start.getTime()) return "today";
+  if (d.getTime() >= start.getTime() - day) return "yesterday";
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
+}
+function Posted({ at, color, edited }: { at: string; color?: string; /** changed after it went up */ edited?: boolean }) {
   const c = useColors();
   return (
     <T size={12.5} weight="semi" color={color ?? c.muted2} style={{ opacity: color ? 0.8 : 1 }}>
-      <T size={14} weight="black" color={color ?? c.muted2} style={{ opacity: 0.6 }}>{"·\u2002"}</T>{ago(at)}
+      <T size={14} weight="black" color={color ?? c.muted2} style={{ opacity: 0.6 }}>{"·\u2002"}</T>{ago(at)}{edited ? " · edited" : ""}
     </T>
   );
 }
@@ -42,7 +49,7 @@ function NameRow({ children, style }: { children: React.ReactNode; style?: objec
   return <View style={[{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 }, style]}>{children}</View>;
 }
 const mid = { alignSelf: "center" } as const;
-function Author({ name, path, square, verified, sub, onPress, right, end, under, at }: { /** when it was posted */ at?: string; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
+function Author({ name, path, square, verified, sub, onPress, right, end, under, at, edited }: { /** when it was posted */ at?: string; edited?: boolean; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
   const c = useColors();
   return (
     <Row gap={7}>
@@ -51,8 +58,8 @@ function Author({ name, path, square, verified, sub, onPress, right, end, under,
         <Row gap={6}>
           <NameRow>
             <T size={14} weight="black" asis lines={1} onPress={onPress} style={{ flexShrink: 1 }}>{name}</T>
-            {verified ? <View style={mid}><VerifiedBadge /></View> : null}
-            {at ? <Posted at={at} /> : null}
+            {verified ? <View style={mid}><VerifiedBadge official /></View> : null}
+            {at ? <Posted at={at} edited={edited} /> : null}
           </NameRow>
           {right}
         </Row>
@@ -163,7 +170,7 @@ function TalkLine({ talk, onOpen }: { talk?: api.Talk; onOpen: () => void }) {
       <T size={13.5} weight="regular" asis lines={1} style={{ flex: 1, minWidth: 0 }}><T size={13.5} weight="bold" asis>{talk.top.name.split(" ")[0]}</T>  {talk.top.body}</T>
       {/* a speech bubble, not an arrow: arrows on a card mean "this goes somewhere else" (an interest's board) */}
       <Icon name="chat" size={13} color={c.muted2} />
-      {talk.count > 1 ? <T size={12.5} weight="bold" color={c.muted2}>{talk.count}</T> : null}
+      <T size={12.5} weight="bold" color={c.muted2}>{talk.count}</T>
     </Pressable>
   );
 }
@@ -208,7 +215,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
         <NameRow>
           <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
-          {e.org?.kind === "official" ? <View style={mid}><OfficialTag /></View> : null}
+          {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
           <Posted at={item.at < e.created_at ? item.at : e.created_at} />
         </NameRow>
         <View style={{ flex: 1 }} />
@@ -341,7 +348,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod }: { pod?: { groups: 
             <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
             <NameRow>
               <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
-              {e.org?.kind === "official" ? <View style={mid}><OfficialTag /></View> : null}
+              {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
               <Posted at={e.created_at} color={cream} />
             </NameRow>
             <View style={{ flex: 1 }} />
@@ -431,7 +438,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
           <Avatar name={name} path={task.poster?.avatar_path} size={34} />
-          <NameRow><T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{name}</T><Posted at={task.created_at} /></NameRow>
+          <NameRow><T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{name}</T><Posted at={task.created_at} edited={!!task.edited_at} /></NameRow>
         </Pressable>
         {onMenu ? <Pressable accessibilityLabel="More options" hitSlop={12} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} /></Pressable> : null}
       </Row>
@@ -504,11 +511,12 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
       <Row gap={10} style={{ paddingHorizontal: 4, paddingBottom: 2 }}>
         <View style={{ flex: 1 }}>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
-          <NameRow><T size={12.5} color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{name}</T><Posted at={post.created_at} /></NameRow>
+          {/* a look back: who put it on, the day it happened (not when the album went up), how many photos */}
+          <T size={12.5} color={c.muted2} asis lines={1}>{name} · {wentOn((post as any).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
         </View>
         {post.org ? (
-          <Pressable accessibilityLabel={remind ? "Reminder on" : "Remind me about the next one"} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: remind ? c.ink : "transparent", justifyContent: "center" }}>
-            <T size={13} weight="bold" color={remind ? c.bg : c.ink}>{remind ? "we'll remind you" : "remind me"}</T>
+          <Pressable accessibilityLabel={remind ? `Following ${post.org.name}` : `Follow ${post.org.name} for the next one`} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: remind ? c.ink : "transparent", justifyContent: "center" }}>
+            <T size={13} weight="bold" color={remind ? c.bg : c.ink}>{remind ? "following" : "follow"}</T>
           </Pressable>
         ) : null}
       </Row>
@@ -529,7 +537,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
           </View>
         </View>
       ) : img ? <Cover path={img} h={180} /> : null}
-      <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at}
+      <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at} edited={!!post.edited_at}
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))}
         under={post.interest ? (
           // which interest's board it's from, tucked under the name like a reply: a little hooked line, then the name
@@ -596,23 +604,22 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
   // a quick check before something you saved starts: who's putting it on, when, and one tap. hold it for more.
   // slim, like the other cards in the today strip
   return (
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 10, paddingHorizontal: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }}>
-      <Row gap={10}>
-        <View style={{ width: 44, height: 44, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 8, paddingHorizontal: 9, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }}>
+      <Row gap={9}>
+        <View style={{ width: 38, height: 38, borderRadius: rad.sm + 2, overflow: "hidden", backgroundColor: c.soft }}>
           {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org as any) ?? null} />}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {host ? <T size={12} weight="bold" color={c.muted2} asis lines={1}>{host}</T> : null}
-          <T size={15} weight="black" asis lines={1}>{e.title}</T>
-          <T size={12} color={c.muted2} asis lines={1}>still going? · {when(e.starts_at)}</T>
+          <T size={14.5} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{e.title}</T>
+          <T size={12} color={c.muted2} asis lines={1} style={{ lineHeight: 16 }}>still going? · {when(e.starts_at)}{host ? ` · ${host}` : ""}</T>
         </View>
         <Row gap={6}>
           {([false, true] as const).map((yes) => {
             const lit = on === (yes ? 1 : 2), main = yes && !on;
             return (
               <Pressable key={String(yes)} accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)} hitSlop={4}
-                style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-                <T size={13} weight="bold" color={main || lit ? c.bg : c.ink}>{yes ? "going" : "can't"}</T>
+                style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                <T size={12.5} weight="bold" color={main || lit ? c.bg : c.ink}>{yes ? "going" : "can't"}</T>
               </Pressable>
             );
           })}

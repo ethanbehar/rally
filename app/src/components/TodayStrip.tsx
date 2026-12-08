@@ -52,31 +52,32 @@ export function TodayStrip({ children }: { children: ReactNode }) {
   );
 }
 
-/** One card in the today strip, kept slim: a 44-point picture, a small grey line saying who or what, the title, one
- *  line under it, and its answers (two short ones at the end of the line, otherwise a row underneath; the main one
- *  dark brown). Everything newer on home is built from this so the strip reads as one set. */
+/** One card in the today strip, kept slim (about 56 points, like the old hosting row): a 38-point picture, the
+ *  title, one grey line under it ("who or what · the detail"), and its answers at the end of the line (the main one
+ *  dark brown). More than two short answers go in a row underneath. Everything on home that waits on you today is
+ *  built from this so the strip reads as one set. */
 export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
-  /** what's in the 54-point square: a photo, an avatar or an icon */ thumb: ReactNode; /** the square's colour behind an icon */ tint?: string;
+  /** what's in the square: a photo, an avatar or an icon */ thumb: ReactNode; /** the square's colour behind an icon */ tint?: string;
   kicker?: string | null; title: string; sub?: string | null; onPress?: () => void; onClose?: () => void;
   actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width */ extra?: ReactNode; /** under the words, in their column (a thin progress bar) */ under?: ReactNode; label?: string; style?: any }) {
   const c = useColors();
-  // slim: up to two short answers sit at the right end of the line; more (or longer ones) go in a row underneath
-  const inline = !!actions?.length && actions.length <= 2 && actions.reduce((n, a) => n + a.label.length, 0) <= 14;
+  const inline = !!actions?.length && actions.length <= 2 && actions.reduce((n, a) => n + a.label.length, 0) <= 16;
   const btn = (a: NonNullable<typeof actions>[number], grow?: boolean) => (
-    <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} hitSlop={4}
-      style={({ pressed }) => ({ ...(grow ? { flex: 1 } : null), height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: a.main ? 0 : 1, borderColor: c.line, backgroundColor: a.main ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+    <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} hitSlop={6}
+      style={({ pressed }) => ({ ...(grow ? { flex: 1 } : null), height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: a.main ? 0 : 1, borderColor: c.line, backgroundColor: a.main ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       {a.icon && grow ? <Icon name={a.icon} size={12} color={a.main ? c.bg : c.ink} stroke={2.4} /> : null}
-      <T size={13} weight="bold" color={a.main ? c.bg : c.ink}>{a.label}</T>
+      <T size={12.5} weight="bold" color={a.main ? c.bg : c.ink}>{a.label}</T>
     </Pressable>
   );
+  // one grey line: who or what, then the detail ("Maya asked in costume crew · ends tomorrow")
+  const line = [kicker, sub].filter(Boolean).join(" · ");
   return (
-    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 10, paddingHorizontal: 10, gap: 9, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
-      <Row gap={10}>
-        <View style={{ width: 44, height: 44, borderRadius: rad.md, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
+    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 8, paddingHorizontal: 9, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
+      <Row gap={9}>
+        <View style={{ width: 38, height: 38, borderRadius: rad.sm + 2, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {kicker ? <T size={12} weight="bold" color={c.muted2} asis lines={1}>{kicker}</T> : null}
-          <T size={15} weight="black" asis lines={1}>{title}</T>
-          {sub ? <T size={12} color={c.muted2} asis lines={1}>{sub}</T> : null}
+          <T size={14.5} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{title}</T>
+          {line ? <T size={12} color={c.muted2} asis lines={1} style={{ lineHeight: 16 }}>{line}</T> : null}
           {under}
         </View>
         {inline ? <Row gap={6}>{actions!.map((a) => btn(a))}</Row> : null}

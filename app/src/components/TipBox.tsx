@@ -36,7 +36,7 @@ export function TipBox() {
     <View style={{ gap: 10, padding: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
       <View style={{ gap: 2 }}>
         <T size={16} weight="black">heard about something?</T>
-        <T size={13} color={c.muted2}>{sent ? "got it, thank you. if it goes up, it'll say you spotted it." : "an event, a flyer you walked past, free food somewhere. tell us in a line and we'll post it with your name on it."}</T>
+        <T size={13} color={c.muted2}>{sent ? "got it, thank you. if it goes up, it'll say you spotted it." : "an event, a flyer, free food. one line."}</T>
       </View>
       {photo ? (
         <View style={{ alignSelf: "flex-start" }}>

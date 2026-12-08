@@ -9,7 +9,7 @@ import { publicUrl } from "@/lib/supabase";
 import { Avatar, T } from "./ui";
 import { useColors, rad } from "@/lib/theme";
 
-export type DropFriend = { id?: string; user_id: string; body: string; user: { id: string; full_name: string; avatar_path: string | null } };
+export type DropFriend = { id?: string; user_id: string; body: string; /** when they answered */ created_at?: string; user: { id: string; full_name: string; avatar_path: string | null } };
 
 export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold }: { f: DropFriend; i: number; hidden?: boolean; mine?: boolean; width?: number | "auto"; /** the body is a photo (photo of the week) */ photo?: boolean; onHold?: () => void }) {
   const c = useColors();

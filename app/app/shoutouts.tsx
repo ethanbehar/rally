@@ -32,7 +32,7 @@ export default function Shoutouts() {
   };
   return (
     <Screen title="shoutouts" right={<Pressable accessibilityLabel="Give a shoutout" onPress={() => setOpen(true)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>give one</T></Pressable>}>
-      <T size={14} color={c.muted2}>thank someone out loud: the person at the dining hall who knows your order, a TA, whoever helped you move.</T>
+      <T size={14} color={c.muted2}>thank someone out loud.</T>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no shoutouts yet" sub="be the first to thank someone" action="give one" onAction={() => setOpen(true)} /> : (q.data ?? []).map((s) => (
         <View key={s.id} style={{ padding: 14, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
           <View>

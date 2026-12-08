@@ -782,10 +782,12 @@ export function Faces({ names, paths, size = 22 }: { names: string[]; paths?: (s
 
 /** The verified check for students: a soft round tick in the app's own pastel blue, flat with a hairline, like the
  *  rest of rally (not a saturated social-network seal). */
-export function VerifiedBadge({ size = 15 }: { size?: number }) {
+/** A tick after a name. Students get the dark one; an office the school runs (official) gets the blue one, so the
+ *  name line stays "name ✓ · date" instead of a word that reads like part of the name. */
+export function VerifiedBadge({ size = 15, official }: { size?: number; official?: boolean }) {
   const c = useColors();
   return (
-    <View accessibilityLabel="Verified student" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}>
+    <View accessibilityLabel={official ? "Official school office" : "Verified student"} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: official ? c.blueInk : c.ink, alignItems: "center", justifyContent: "center" }}>
       <Svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke={c.bg} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" /></Svg>
     </View>
   );
@@ -954,7 +956,8 @@ export function Empty({ title, sub, action, onAction, icon, quiet, duck = "plain
   return (
     <View style={{ padding: 28, alignItems: "center", gap: 4 }}>
       {/* the duck in its pose, the fact, and the duck's line underneath in quotes, as it always was */}
-      {quiet ? null : <Image source={POSES[duck]} style={{ height: 52, width: 52, marginBottom: 6 }} contentFit="contain" />}
+      {/* the sideways poses only work coming out of an edge; centred on their own, the duck stands up */}
+      {quiet ? null : <Image source={POSES[duck === "flat" || duck === "facedown" ? "plain" : duck]} style={{ height: 52, width: 52, marginBottom: 6 }} contentFit="contain" />}
       <T size={16} weight="bold" center>{title}</T>
       {sub ? <T size={13} color={c.muted2} center>{sub}</T> : null}
       {action && onAction ? <View style={{ marginTop: 10 }}><Button small label={action} icon={icon} onPress={onAction} /></View> : null}
@@ -962,3 +965,24 @@ export function Empty({ title, sub, action, onAction, icon, quiet, duck = "plain
     </View>
   );
 }
+
+/** How something works, in as few words as possible: one small card per step ("list it"), an arrow down to the next.
+ *  No descriptions; if a step needs one, the step is too long. */
+export function Steps({ steps }: { steps: { icon: IconName; label: string }[] }) {
+  const c = useColors();
+  const tints = [[c.pink, c.pinkInk], [c.blue, c.blueInk], [c.butter, c.butterInk], [c.tan, c.tanInk]];
+  return (
+    <View style={{ alignItems: "stretch" }}>
+      {steps.map((st, i) => (
+        <View key={st.label} style={{ alignItems: "center" }}>
+          {i ? <View style={{ height: 22, alignItems: "center", justifyContent: "center" }}><Svg width={12} height={14} viewBox="0 0 12 14"><Path d="M6 1v11M1.5 7.5L6 12l4.5-4.5" fill="none" stroke={c.muted} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></Svg></View> : null}
+          <View style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 12, height: 54, paddingHorizontal: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: tints[i % 4][0], alignItems: "center", justifyContent: "center" }}><Icon name={st.icon} size={16} color={tints[i % 4][1]} /></View>
+            <T size={15.5} weight="black" style={{ flex: 1 }}>{st.label}</T>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+

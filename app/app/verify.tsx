@@ -46,14 +46,14 @@ export default function Verify() {
     return (
       <Screen title="verified">
         <Row><Icon name="verified" size={28} color={fx.washSkyBlue} fill={fx.washSkyBlue} /><T size={18} weight="display">you have the check</T></Row>
-        <T size={14} color={c.muted2}>it shows next to your name everywhere. changing your name removes it until you scan your id again.</T>
+        <T size={14} color={c.muted2}>a check next to your name.</T>
       </Screen>
     );
   }
   return (
     <Screen title="get the verified check">
       {why && WHY[why] ? <T size={14} weight="black" color={c.roseInk}>{WHY[why]}</T> : null}
-      <T size={14} color={c.muted2}>scan your student id, then take a quick selfie. we match your face to your id photo. the images are handled by our verification partner and nobody at your school sees them.</T>
+      <T size={14} color={c.muted2}>scan your id, then a selfie. your school never sees them.</T>
       <Row>
         <Card style={{ flex: 1, alignItems: "center" }}><Icon name="idcard" size={44} color={c.muted2} stroke={1.4} /><T size={12} weight="bold">1 · your student id</T></Card>
         <Card style={{ flex: 1, alignItems: "center" }}><Icon name="camera" size={44} color={c.muted2} stroke={1.4} /><T size={12} weight="bold">2 · a quick selfie</T></Card>

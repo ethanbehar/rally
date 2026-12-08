@@ -25,7 +25,7 @@ import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
 import { PickTally } from "@/components/DropTally";
-import { WelcomeCard, useHomeCards, useHomeLook } from "@/components/HomeExtras";
+import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
@@ -95,7 +95,7 @@ export default function Home() {
     for (const v of viewableItems) { const i = v.item as any; if (i && (i.type === "event" || i.type === "task" || i.type === "post")) api.markSeen(api.seenKey(i)); }
   }).current;
   const scrollY = useRef(new Animated.Value(0)).current;
-  const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent; owner?: { key: string; name: string; userId?: string } } | null>(null);
+  const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent; owner?: { key: string; name: string; userId?: string }; /** theirs to change */ mine?: boolean } | null>(null);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   // things you hid stay hidden the next time you open the app
   useEffect(() => { AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {}); }, []);
@@ -166,6 +166,7 @@ export default function Home() {
   const sceneSwap = look.data?.art?.[gooseSceneKey()];
   const ride = (look.data?.ride ?? seasonRide()) as Ride | "none";
   const winW = Dimensions.get("window").width;
+  const hasGoal = !!useLiveGoal();
   const homeCards = useHomeCards(school.data?.short_name ?? school.data?.name);
   const [planning, setPlanning] = useState(false);
   const pocket = usePocket();   // a secret: ten quick taps on the goose in the corner
@@ -226,7 +227,7 @@ export default function Home() {
               <T size={12} weight="bold" color={c.muted2} style={{ opacity: 0.6 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
-            {photoDay ? <T size={13} color={c.muted2}>one from your camera roll. everyone votes this weekend, and the winner is the home banner next week.</T> : null}
+            {photoDay ? <T size={13} color={c.muted2}>send by friday. winner is the home banner.</T> : null}
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
@@ -287,28 +288,27 @@ export default function Home() {
     setAfterRate(null);
     try { await api.addComment("event", a.id, body.trim()); toast(`posted on ${a.title}`); } catch (e) { toast(friendlyError(e)); }
   };
+  // after a good rating: one slim card in the strip; the quick notes and the box open in a popup
+  const [noteOpen, setNoteOpen] = useState(false);
   const noteCard = afterRate ? (
-    <Appear from={6}>
-      <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
-        <Row gap={10}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={15.5} weight="black">{afterRate.loved ? "glad you loved it" : "glad it was good"}</T>
-            <T size={12.5} color={c.muted2} asis lines={1}>say something to {afterRate.host ?? "the host"}?</T>
-          </View>
-          <Pressable accessibilityLabel="No thanks" hitSlop={10} onPress={() => setAfterRate(null)}><Icon name="close" size={14} color={c.muted} /></Pressable>
-        </Row>
+    <TodayCard tint={c.pinkLight} thumb={<Icon name="heart" size={17} color={c.pinkInk} />} title={afterRate.loved ? "glad you loved it" : "glad it was good"} sub={`say something to ${afterRate.host ?? "the host"}?`}
+      onPress={() => setNoteOpen(true)} onClose={() => setAfterRate(null)} actions={[{ label: "say hi", main: true, onPress: () => setNoteOpen(true) }]} />
+  ) : null;
+  const noteSheet = (
+    <Sheet open={noteOpen && !!afterRate} onClose={() => setNoteOpen(false)} title={`say something to ${afterRate?.host ?? "the host"}`} sub={afterRate?.title}>
+      <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {(afterRate.loved ? ["do it again!!", "so fun", "thanks for hosting"] : ["thanks for hosting", "would come again"]).map((q) => (
-            <Pressable key={q} onPress={() => sendNote(q)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
+          {(afterRate?.loved ? ["do it again!!", "so fun", "thanks for hosting"] : ["thanks for hosting", "would come again"]).map((q) => (
+            <Pressable key={q} onPress={() => { setNoteOpen(false); sendNote(q); }} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
           ))}
         </View>
         <Row gap={8} style={{ height: 44, paddingLeft: 14, paddingRight: 5, borderRadius: rad.md, backgroundColor: c.soft }}>
-          <TextInput maxFontSizeMultiplier={1.3} value={note} onChangeText={setNote} placeholder="or write your own" placeholderTextColor={c.ph} maxLength={300} onSubmitEditing={() => sendNote(note)} returnKeyType="send" style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
-          <Pressable accessibilityLabel="Post" disabled={!note.trim()} onPress={() => sendNote(note)} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: note.trim() ? c.tanInk : "transparent" }}><Icon name="arrow" size={16} color={note.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
+          <TextInput maxFontSizeMultiplier={1.3} value={note} onChangeText={setNote} placeholder="or write your own" placeholderTextColor={c.ph} maxLength={300} onSubmitEditing={() => { setNoteOpen(false); sendNote(note); }} returnKeyType="send" style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
+          <Pressable accessibilityLabel="Post" disabled={!note.trim()} onPress={() => { setNoteOpen(false); sendNote(note); }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: note.trim() ? c.tanInk : "transparent" }}><Icon name="arrow" size={16} color={note.trim() ? c.bg : c.faint} stroke={2.3} /></Pressable>
         </Row>
       </View>
-    </Appear>
-  ) : null;
+    </Sheet>
+  );
   // what you went to, small (it's a look back, not a new event to go to), then one tap. hold it for more
   const [rateMenu, setRateMenu] = useState(false);
   const dealCheck = useDealCheck();
@@ -319,22 +319,19 @@ export default function Home() {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
     return (
-      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ paddingVertical: 10, paddingHorizontal: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
-        <Row gap={10} style={{ alignItems: "flex-start" }}>
-          <View style={{ width: 44, height: 44, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ paddingVertical: 8, paddingHorizontal: 9, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center" }}>
+        <Row gap={9}>
+          <View style={{ width: 38, height: 38, borderRadius: rad.sm + 2, overflow: "hidden", backgroundColor: c.soft }}>
             {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <OrgBanner org={ev.org ?? null} />}
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-            <Pressable accessibilityLabel={`About ${ev.host ?? "the host"}`} disabled={!ev.org} hitSlop={4} onPress={() => ev.org && peekOrg({ id: ev.org.id, name: ev.org.name, logo_path: ev.org.logo_path, color: ev.org.color })} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginLeft: -4, paddingHorizontal: 4, paddingVertical: 1, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent" })}>
-              {ev.org ? <Avatar name={ev.org.name} path={ev.org.logo_path} id={ev.org.id} size={16} square bg={ev.org.color} /> : null}
-              <T size={12.5} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{ev.host ?? "rally"}</T>
-            </Pressable>
-            <T size={15} weight="black" asis lines={1}>{ev.title}</T>
-            <T size={12} color={c.muted2} asis lines={1}>you went{day ? ` ${day}` : ""}{ev.location_name ? ` · ${ev.location_name}` : ""}</T>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={14.5} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{ev.title}</T>
+            <T size={12} color={c.muted2} asis lines={1} style={{ lineHeight: 16 }}>how was it? · you went{day ? ` ${day}` : ""}</T>
           </View>
-          <Pressable accessibilityLabel="Skip" hitSlop={10} onPress={() => rate(0)}><Icon name="close" size={14} color={c.muted} /></Pressable>
+          {/* the three ducks, small, at the end of the line */}
+          <RateThumbs key={ev.id} small onRate={(s2) => rate(s2)} />
+          <Pressable accessibilityLabel="Skip" hitSlop={10} onPress={() => rate(0)} style={{ alignSelf: "flex-start" }}><Icon name="close" size={13} color={c.muted} /></Pressable>
         </Row>
-        <RateThumbs key={ev.id} onRate={(s2) => rate(s2)} />
       </Bounce>
     );
   })() : null);
@@ -359,7 +356,7 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" };
+  type RowItem = api.FeedItem | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
@@ -372,6 +369,8 @@ export default function Home() {
   const rows: RowItem[] = sort === "tasks" ? (tasksOnly.length || !feed.data ? tasksOnly : [{ type: "tasksQuiet" } as RowItem]) : sort === "clubs" ? (mine_.length || !items.length ? mine_ : [{ type: "clubsQuiet" } as RowItem, ...items]) : [...items];
   if (sort === "you" && todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
+  // a school-wide goal is something going on, not something waiting on you, so it lives in the feed, not "today"
+  if (sort === "you" && hasGoal) rows.splice(Math.min(2, rows.length), 0, { type: "goal" });
   if (sort === "you" && me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
@@ -525,7 +524,7 @@ export default function Home() {
         })()}
           {(town ? [] : hosting).map((h) => (
           <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
-            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 54, height: 54 }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 54, height: 54, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={20} color={fx.cream} /></LinearGradient>}
+            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 38, height: 38 }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={20} color={fx.cream} /></LinearGradient>}
             kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
           {(town ? [] : checkins).map((i) => (
@@ -563,12 +562,12 @@ export default function Home() {
             {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
             {!town && !feed.isLoading ? <TipBox /> : null}
             {!town && shown.length && !feed.isFetching ? (
-              <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-                <Image source={POSES.flat} style={{ width: 52, height: 52 }} contentFit="contain" />
+              // the duck pokes in sideways from the card's right edge, its neck running off the side
+              <View style={{ gap: 4, paddingVertical: 18, paddingLeft: 16, paddingRight: 96, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+                <Image source={POSES.flat} style={{ position: "absolute", right: -1, top: "50%", marginTop: -46, width: 92, height: 92 }} contentFit="contain" />
                 <T size={16} weight="bold">you're all caught up</T>
-                <T size={13} color={c.muted2} center>that's everything on rally right now</T>
-                <T size={12.5} color={c.faint} center style={{ marginTop: 4 }}>“{quoteFor("caught-up")}”</T>
-                <Pressable onPress={toTop} style={({ pressed }) => ({ marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
+                <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{quoteFor("caught-up")}”</T>
+                <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>
             ) : null}
           </View>
@@ -596,7 +595,7 @@ export default function Home() {
                 </Row>
                 <View style={{ height: 1, backgroundColor: c.div }} />
               </View>
-            ) : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard :
+            ) : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard : item.type === "goal" ? <GoalCard feed /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "caught" ? (
                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 6 }}>
@@ -605,7 +604,7 @@ export default function Home() {
                  <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
                </View>
              ) :
-             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
+             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item), mine: !!me.data && ((item.event as any).created_by === me.data.id || (item.event as any).host_user_id === me.data.id) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>
@@ -616,9 +615,9 @@ export default function Home() {
                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>
                  </Pressable>
                ) : null}
-               <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item) })} />
+               <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
              </View> :
-             item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item) })} /> :
+             item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
              // an update is about an event, so holding it gives that event's menu
              <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
           </Appear></View>
@@ -668,6 +667,7 @@ export default function Home() {
         ) : null}
         {menu ? <ActionList items={[
           ...(menu.event ? [] : [{ label: "open", icon: "open" as const, onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } }]),
+          ...(menu.mine ? [{ label: "edit", icon: "edit" as const, onPress: () => { const m = menu; setMenu(null); router.push({ pathname: "/edit", params: { kind: m.kind, id: m.id } } as never); } }] : []),
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
           { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
@@ -677,6 +677,7 @@ export default function Home() {
       <OrgPeekHost />
       <CalendarSheet event={cal} onClose={() => setCal(null)} />
       <ReportSheet target={rep} onClose={() => setRep(null)} />
+      {noteSheet}
     </TabIn>
   );
 }

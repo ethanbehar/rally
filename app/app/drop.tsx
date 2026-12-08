@@ -12,6 +12,7 @@ import { Avatar, Loading, Screen, T, useToast } from "@/components/ui";
 import { useDailyDrop } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
+import { ago } from "@/lib/format";
 import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Today's question, everyone's answers once you've given yours, and the week behind it. */
@@ -46,7 +47,7 @@ export default function Drop() {
             </>
           ) : (
             <>
-              <T size={13.5} color={c.butterInk}>one from your camera roll. send it by friday night, everyone votes this weekend, and the winner is the home banner next week.</T>
+              <T size={13.5} color={c.butterInk}>send by friday. winner is the home banner.</T>
               <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: st?.entered ? c.card : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
                 <Icon name="camera" size={17} color={st?.entered ? c.ink : c.bg} /><T size={15} weight="bold" color={st?.entered ? c.ink : c.bg}>{st?.entered ? "swap your photo" : "pick a photo"}</T>
               </Pressable>
@@ -60,7 +61,7 @@ export default function Drop() {
           {d.kind === "pick" && d.options ? (
             <View style={{ gap: 8 }}>
               <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={post} />
-              {d.mine ? <T size={12.5} color={c.muted2}>{Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0)} people picked today · your friends are on the side they chose</T> : <T size={12.5} color={c.muted2}>pick one to see the tally</T>}
+              {d.mine ? <T size={12.5} color={c.muted2}>{Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0).toLocaleString()} picked today · your friends are on their side</T> : <T size={12.5} color={c.muted2}>pick one to see the tally</T>}
             </View>
           ) : d.mine && d.kind === "scale" ? (
             <View style={{ gap: 8 }}>
@@ -74,7 +75,7 @@ export default function Drop() {
                       {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((k) => <View key={k} style={{ flex: 1, height: Math.max(3, ((t[k] ?? 0) / max) * 60), borderRadius: 4, backgroundColor: d.mine === k ? c.ink : c.soft }} />)}
                     </View>
                     <View style={{ flexDirection: "row" }}>{Array.from({ length: 10 }, (_, i) => <T key={i} size={11} weight="bold" color={c.muted2} center style={{ flex: 1 }}>{i + 1}</T>)}</View>
-                    <T size={13} color={c.muted2}>you said {d.mine} · campus average {avg.toFixed(1)}</T>
+                    <T size={13} color={c.muted2}>you said {d.mine} · campus average {avg.toFixed(1)} · {tot.toLocaleString()} answers</T>
                   </>
                 );
               })()}
@@ -108,14 +109,7 @@ export default function Drop() {
             : d.kind === "vote" ? null
             : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : d.waiting ? `${d.waiting} ${d.waiting === 1 ? "friend has" : "friends have"} answered. answer to see what they said` : undefined} />}
           {d.kind === "text" || d.kind === "pick" || d.kind === "scale" ? d.mine && friendsToday.length ? (
-            <View style={{ gap: 14, marginTop: 6 }}>
-              {friendsToday.map((f, i) => (
-                <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-                  <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={34} />
-                  <View style={{ flex: 1, padding: 11, borderRadius: rad.md, borderTopLeftRadius: 5, backgroundColor: [c.pink, c.blue, c.butter, c.tan][i % 4] }}><T size={13} weight="black" asis>{f.user.full_name}</T><T size={15} asis>{f.body}</T></View>
-                </Pressable>
-              ))}
-            </View>
+            <FriendAnswers friends={friendsToday} kind={d.kind} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
           ) : null : null}
         </View>
       ) : null}
@@ -151,3 +145,41 @@ export default function Drop() {
     </Screen>
   );
 }
+
+/** What your friends said today: one tidy card each (face, name, when, their answer; a pick or a number as a small
+ *  chip), newest first. Past six it folds to the six newest and a row of the rest's faces to open them all. */
+function FriendAnswers({ friends, kind, onHold }: { friends: DropFriend[]; kind: string; onHold: (f: DropFriend) => void }) {
+  const c = useColors();
+  const [all, setAll] = useState(false);
+  const shown = all ? friends : friends.slice(0, 6), more = friends.slice(6);
+  return (
+    <View style={{ marginTop: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      {shown.map((f, i) => (
+        <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => onHold(f)} onPress={() => router.push(`/u/${f.user_id}`)}
+          style={({ pressed }) => ({ flexDirection: "row", gap: 10, alignItems: kind === "text" ? "flex-start" : "center", paddingVertical: 11, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={32} />
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+              <T size={13.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{f.user.full_name}</T>
+              {f.created_at ? <T size={11.5} color={c.faint}>{ago(f.created_at)}</T> : null}
+            </View>
+            {kind === "text" ? <T size={15} asis style={{ lineHeight: 20 }}>{f.body}</T> : null}
+          </View>
+          {kind === "text" ? null : (
+            <View style={{ maxWidth: "45%", height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: [c.pink, c.blue, c.butter, c.tan][i % 4] }}>
+              <T size={13} weight="black" asis lines={1} color={[c.pinkInk, c.blueInk, c.butterInk, c.tanInk][i % 4]}>{kind === "scale" ? `${f.body} / 10` : f.body}</T>
+            </View>
+          )}
+        </Pressable>
+      ))}
+      {more.length && !all ? (
+        <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: pressed ? c.press : c.soft })}>
+          <View style={{ flexDirection: "row" }}>{more.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.soft }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
+          <T size={13} weight="bold" style={{ flex: 1 }}>{more.length} more</T>
+          <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color={c.muted2} /></View>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+

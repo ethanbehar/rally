@@ -91,7 +91,7 @@ function List() {
 
   return (
     <Screen title="your list" right={<Pressable accessibilityLabel="Your passport" onPress={() => router.push("/passport")} hitSlop={8} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">passport</T></Pressable>}>
-      <T size={13.5} color={c.muted2} style={{ marginTop: -6 }}>things you want to do around here. cross them off as you go. anything with a date lives on your calendar.</T>
+      <T size={13.5} color={c.muted2} style={{ marginTop: -6 }}>things to do around here. cross them off.</T>
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1.5, borderColor: text ? c.ink : c.line }}>
           <Icon name="plus" size={16} color={c.muted2} />

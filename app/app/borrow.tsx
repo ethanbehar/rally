@@ -22,7 +22,7 @@ export default function BorrowPage() {
   const rows = (q.data ?? []).filter((b) => show === "all" || b.kind === show);
   return (
     <Screen title="borrow & lend" right={<Pressable accessibilityLabel="Post" onPress={() => setOpen(true)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>post</T></Pressable>}>
-      <T size={14} color={c.muted2}>need something for an hour, or have something to lend? it's free. hand it over somewhere public.</T>
+      <T size={14} color={c.muted2}>borrow or lend. free. meet somewhere public.</T>
       <Row gap={6}>{(["all", "need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: show === k }} onPress={() => setShow(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: show === k ? c.ink : c.soft }}><T size={13} weight="bold" color={show === k ? c.bg : c.ink}>{k === "all" ? "all" : k === "need" ? "looking for" : "can lend"}</T></Pressable>)}</Row>
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="nothing here yet" sub="ask for what you need, or offer what's sitting in your closet" action="post" onAction={() => setOpen(true)} /> : rows.map((b) => (
         <Row key={b.id} gap={10} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>

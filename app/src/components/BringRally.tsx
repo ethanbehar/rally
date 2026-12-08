@@ -11,7 +11,7 @@ export function BringRallySheet({ open, onClose }: { open: boolean; onClose: () 
   const toast = useToast();
   const refs = useQuery({ queryKey: ["myReferrals"], queryFn: api.myReferrals, enabled: open, staleTime: 60_000 });
   return (
-    <Sheet open={open} onClose={onClose} title="bring rally to another school" sub="send your link to friends at other schools. it puts them on their school's list, and the longest lists open first.">
+    <Sheet open={open} onClose={onClose} title="bring rally to another school" sub="longest lists open first.">
       <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.pink, gap: 6 }}>
         <T size={12.5} weight="bold" color={c.pinkInk}>your link</T>
         <T size={15} weight="bold" color={c.pinkInk} asis>{refs.data ? api.inviteLink(refs.data.code).replace("https://", "") : "…"}</T>

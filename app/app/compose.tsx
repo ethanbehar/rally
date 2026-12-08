@@ -284,7 +284,8 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const quick = src === "card" && !otherCard ? saved.data ?? null : null;
   const [busy, setBusy] = useState(false);
   useEffect(() => { report({ title, body }); }, [title, body, report]);
-  const ready = title.trim().length >= 3 && (!other || reward.trim().length >= 2);
+  const placed = remote || where.place.trim().length >= 2;   // a task says where it is, or that it can be done from anywhere
+  const ready = title.trim().length >= 3 && placed && (!other || reward.trim().length >= 2);
   const balance = (bal.data ?? 0) / 100;
 
   const post = async () => {
@@ -301,7 +302,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
         title: title.trim(), details: body.trim() || undefined, kind: !remote && drop?.trim() ? "pickup" : "service", ...(!remote && drop?.trim() ? { from_name: where.place.trim() || undefined, to_name: drop.trim() } : {}), pay_cents: other ? 0 : pay * 100, reward_text: other ? reward.trim() : null,
         est_minutes: dur, long_term: false, due_at: when.at ? when.at.toISOString() : undefined, when_hint: when.at ? null : when.hint ?? null,
         ...(remote ? {} : { lat: here?.lat, lng: here?.lng, ...(spotFor(where.place) ?? {}), ...(pinAt ?? {}) }),
-        location_name: remote ? undefined : where.place.trim() || undefined, directions: where.dir.trim() || null, photo_paths,
+        location_name: remote ? undefined : where.place.trim() || undefined, directions: where.dir.trim() || null, photo_paths, anywhere: remote,
       });
       if (!other) {
         if (src === "balance") await api.holdTaskFromBalance(created.id);
@@ -337,6 +338,8 @@ function TaskForm({ frame, report, restore }: FormProps) {
       <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky" />
       <Hair />
       <WhenField value={when} onChange={setWhen} rough />
+      {/* "now" comes down after three hours if nobody takes it */}
+      {!when.at && !when.hint ? <T size={12} color={c.muted2} style={{ paddingHorizontal: 16, marginTop: -8, paddingBottom: 10 }}>up for 3 hours</T> : null}
       <Hair />
       {remote ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
@@ -442,7 +445,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
     </FormCard>
     </>
   );
-  return <>{frame(body_, { label: !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
+  return <>{frame(body_, { label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }
 
 /** Rally's team can post as the Rally account at this school: asking for it (once) puts it in the "post as" list. */

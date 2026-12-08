@@ -280,7 +280,7 @@ export default function EventScreen() {
           <View style={{ gap: 1 }}>
             {/* what's already happening comes first: people going together catches the eye more than an offer to join */}
             <T size={15} weight="black">{pod.data?.thread_id ? "your group" : (pod.data?.groups ?? 0) > 1 ? `${pod.data!.groups} groups going · join one` : pod.data?.people ? `${pod.data.people} ${pod.data.people === 1 ? "person is" : "people are"} going together · join them` : "going alone? go with a group"}</T>
-            <T size={12} color={c.muted2}>{pod.data?.thread_id ? "a chat just for getting there. it closes after the event" : pod.data?.people ? "no one to go with? we'll put you with them. up to 6 a group, and you meet up first" : "we'll put you with a few others going. up to 6, a spot to meet, and a chat until it's over"}</T>
+            <T size={12} color={c.muted2}>{pod.data?.thread_id ? "a chat just for getting there. it closes after the event" : pod.data?.people ? "no one to go with? join a group." : "up to 6. meet first."}</T>
           </View>
           {pod.data?.thread_id && (pod.data.meet_spot || pod.data.meet_at) ? (
             <Pressable accessibilityLabel="Change where the group meets" onPress={() => { setSpot(pod.data?.meet_spot ?? ""); setSpotOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
@@ -384,6 +384,7 @@ export default function EventScreen() {
           }} />
           <Row gap={8}>
             {([
+              { icon: "edit", label: "edit", go: () => router.push({ pathname: "/edit", params: { kind: "event", id: e.id } } as never) },
               { icon: "megaphone", label: "update", go: () => setUpd(true) },
               { icon: "share", label: "flyer", go: () => router.push(`/flyer/${e.id}`) },
               { icon: "poll", label: "live vote", go: () => { setVq(""); setVopts(["", ""]); setVoteOpen(true); } },

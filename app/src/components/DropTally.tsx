@@ -29,21 +29,26 @@ function Marks({ n, color }: { n: number; color: string }) {
 export function PickTally({ options, tally, mine, friends, onPick, compact }: { options: string[]; tally: Record<string, number> | null; mine: string | null; friends: Friend[]; onPick: (o: string) => void; compact?: boolean }) {
   const c = useColors();
   const picked = !!mine;
+  // tally marks stay readable at any size: past 40 picks on the bigger side, each mark stands for a share, and the
+  // number and percentage carry the exact count ("62% · 1,240")
+  const two = options.slice(0, 2).map((o) => tally?.[o] ?? 0);
+  const top = Math.max(0, ...two), total = two.reduce((a, b) => a + b, 0);
+  const scale = top > MAX_MARKS ? MAX_MARKS / top : 1;
   return (
     <View style={{ flexDirection: "row", gap: 8 }}>
       {options.slice(0, 2).map((o) => {
         const n = tally?.[o] ?? 0, me = mine === o;
         const who = picked ? friends.filter((f) => f.body === o && f.user) : [];
         return (
-          <Pressable key={o} disabled={picked} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n} picks` : `Pick ${o}`} onPress={() => onPick(o)}
+          <Pressable key={o} disabled={picked} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n.toLocaleString()} picks${me ? ", yours" : ""}` : `Pick ${o}`} onPress={() => onPick(o)}
             style={({ pressed }) => ({ flex: 1, minHeight: picked ? (compact ? 96 : 120) : 64, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: c.card,
               borderWidth: me ? 2 : 1, borderColor: me ? c.ink : c.edge, justifyContent: picked ? "flex-start" : "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
             <T size={picked ? 15 : 17} weight="black" asis center={!picked} lines={2}>{o}</T>
             {picked ? (
               <>
-                <Marks n={n} color={me ? c.ink : c.muted2} />
+                <Marks n={Math.max(n ? 1 : 0, Math.round(n * scale))} color={me ? c.ink : c.muted2} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: "auto" }}>
-                  <T size={13} weight="black" color={me ? c.ink : c.muted2} style={{ flex: 1 }}>{n}{me ? " · you" : ""}</T>
+                  <T size={13} weight="black" color={me ? c.ink : c.muted2} style={{ flex: 1 }} lines={1}>{total > 0 ? `${Math.round((n / total) * 100)}%` : "0%"}<T size={12} weight="bold" color={c.muted2}> · {n.toLocaleString()}</T></T>
                   <View style={{ flexDirection: "row" }}>
                     {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.card }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
                     {who.length > 4 ? <T size={11} weight="bold" color={c.muted2} style={{ marginLeft: 3, alignSelf: "center" }}>+{who.length - 4}</T> : null}

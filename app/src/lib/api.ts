@@ -36,7 +36,7 @@ export type Task = {
   location_name: string | null; from_name: string | null; to_name: string | null; lat: number | null; lng: number | null;
   due_at: string | null; est_minutes: number | null; status: TaskStatus; step: number; claimer_id: string | null;
   proof_path: string | null; auto_confirm_at: string | null; thread_id: string | null; created_at: string;
-  when_hint?: "tonight" | "tomorrow" | "week" | "anytime" | null; expires_at?: string | null; expired?: boolean;
+  when_hint?: "tonight" | "tomorrow" | "week" | "anytime" | null; expires_at?: string | null; expired?: boolean; anywhere?: boolean; edited_at?: string | null; directions?: string | null;
   poster?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
   claimer?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
 };
@@ -373,7 +373,7 @@ export async function feed(): Promise<FeedItem[]> {
     supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`)
       .gte("starts_at", new Date(Date.now() - 12 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(60),
     supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card})`).eq("status", "open").order("created_at", { ascending: false }).limit(30),
-    supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card}), org:orgs(${orgCard})`).is("deleted_at", null).order("created_at", { ascending: false }).limit(40),
+    supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card}), org:orgs(${orgCard}), event:events(id, starts_at)`).is("deleted_at", null).order("created_at", { ascending: false }).limit(40),
     supabase.from("event_updates").select(`*, event:events(id, title, starts_at, location_name, cover_path, org:orgs(${orgCard}))`).order("created_at", { ascending: false }).limit(20),
     supabase.from("event_rsvps").select("event_id, user_id, status"),
     friends(),
@@ -668,11 +668,17 @@ export async function myActiveTasks() {
   return check(await supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card}), claimer:profiles!tasks_claimer_id_fkey(${card})`)
     .or(`claimer_id.eq.${me_},poster_id.eq.${me_}`).in("status", ["open", "claimed", "proof", "review", "disputed"]).order("created_at", { ascending: false })) as Task[];
 }
-export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; when_hint?: string | null; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[] }) {
+export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; when_hint?: string | null; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[]; anywhere?: boolean }) {
   const me_ = await uid();
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();
   return check(await supabase.from("tasks").insert({ ...t, school_id: p!.school_id, poster_id: me_ }).select().single()) as Task;
 }
+/** Change a task's words, time or place while nobody has it yet. The pay can't change. */
+export const editTask = async (id: string, x: { title?: string; details?: string | null; due_at?: string | null; when_hint?: string | null; location_name?: string | null; directions?: string | null; anywhere?: boolean }) => check(await supabase.rpc("task_edit", { t: id, x })) as Task;
+/** Fix a post's words (author, or an officer for an org's post). It then says "edited". */
+export const editPost = async (id: string, title: string | null, body: string | null) => check(await supabase.rpc("edit_post", { p: id, new_title: title, new_body: body }));
+/** Change an event. Moving the time or place tells everyone going or saved. */
+export const editEvent = async (id: string, x: { title?: string; description?: string | null; starts_at?: string; ends_at?: string | null; location_name?: string | null; directions?: string | null }) => check(await supabase.rpc("event_edit", { e: id, x }));
 export const claimTask = async (id: string) => check(await supabase.rpc("claim_task", { t: id })) as string;
 export const advanceTask = async (id: string) => check(await supabase.rpc("advance_task", { t: id })) as Task;
 export const submitProof = async (id: string, path: string) => check(await supabase.rpc("submit_task_proof", { t: id, photo_path: path })) as Task;
@@ -1143,7 +1149,7 @@ export async function dailyDrop() {
   if (kind === "photo" || kind === "vote") return { prompt, kind, options, tally, theme, potw, mine: potw?.status?.mine ?? null, waiting: 0, friends: potw?.friends ?? [] };
   const r = await supabase.from("drop_answers").select(`id, user_id, body, created_at, user:profiles(${card})`).eq("day", day).order("created_at", { ascending: false });
   if (r.error) return null;
-  const rows = r.data as any[] as { id?: string; user_id: string; body: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
+  const rows = r.data as any[] as { id?: string; user_id: string; body: string; created_at?: string; user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[];
   const mine = rows.find((x) => x.user_id === me_)?.body ?? null;
   // before you answer, friends' answers are hidden from you. how many are waiting is not
   let waiting = 0;
@@ -2059,6 +2065,8 @@ export const modUnsuspend = (uid: string) => rj<void>("mod_unsuspend", { uid });
 export const friendsElsewhere = async () => (Number((await supabase.rpc("friends_elsewhere")).data) || 0);
 /** Link (or with null, unlink) a Google Photos album on an event's album page. */
 export const eventAlbumLink = (e: string, link: string | null) => rj<void>("event_album_link", { e, link });
+/** Who sees an event's photos: everyone who can see the event, or only people who went. */
+export const eventAlbumWho = (e: string, who: "everyone" | "went") => rj<void>("event_album_who", { e, who });
 export type EventsBoard = { month: string; people: { id: string; full_name: string; avatar_path: string | null; ride: string | null; n: number; rank: number; me: boolean }[] };
 /** You and your friends, by how many events each went to this month. */
 export const eventsBoard = async () => (((await supabase.rpc("events_board")).data ?? null) as EventsBoard | null);

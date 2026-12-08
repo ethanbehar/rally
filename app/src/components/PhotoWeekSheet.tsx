@@ -121,7 +121,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
         </>
       ) : (
         <>
-          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>one from your camera roll is perfect. send it by friday night, everyone votes over the weekend, and the winner is everyone's home banner all next week.</T>
+          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>send by friday. winner is the home banner.</T>
           {/* the drop spot is the banner's own shape, so you can picture it up there */}
           <Pressable accessibilityLabel="Add a photo" onPress={pick} style={({ pressed }) => ({ height: Math.min(BH, 210), borderRadius: rad.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 10, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <LinearGradient colors={[c.pinkTint, c.blueTint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />

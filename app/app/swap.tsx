@@ -3,8 +3,8 @@
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pressable, Share, Text, View } from "react-native";
-import { Icon } from "@/components/Icon";
-import { Row, Screen, T, useToast } from "@/components/ui";
+import { Icon, type IconName } from "@/components/Icon";
+import { Row, Screen, Steps, T, useToast } from "@/components/ui";
 import { GooseBuggy } from "@/components/GooseBuggy";
 import { LinearGradient } from "expo-linear-gradient";
 import { useListings, useMe } from "@/hooks/data";
@@ -24,11 +24,7 @@ function season(now = new Date()) {
   const next = t < out[0] ? out[0] : win(3, 20, 4, 15, y + 1)[0];
   return { live: null, days: Math.ceil((next - t) / DAY) };
 }
-const STEPS = [
-  ["list it now or anytime", "snap a photo, set a price or make it free. pre-listed stuff goes live on day one."],
-  ["someone reserves it", "only verified students at your school can see and reserve it."],
-  ["they grab it from your dorm", "pick a pickup window that works with your move-out day."],
-];
+const STEPS: { icon: IconName; label: string }[] = [{ icon: "camera", label: "list it" }, { icon: "check", label: "someone reserves it" }, { icon: "box", label: "they pick it up" }];
 
 export default function Swap() {
   const c = useColors();
@@ -72,7 +68,7 @@ export default function Swap() {
               <T size={15} weight="bold" color={c.muted2}>{s.days === 1 ? "day" : "days"} till it opens</T>
             </Row>
           )}
-          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>every may people move out and toss perfectly good stuff. around move-out and move-in, rally turns into a free and cheap swap for everything in your dorm.</T>
+          <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>free and cheap dorm stuff, from people moving out.</T>
           <Row gap={8} style={{ marginTop: 2 }}>
             {s.live
               ? <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={14.5} weight="bold" color={c.bg}>browse the swap</T></Pressable>
@@ -85,22 +81,15 @@ export default function Swap() {
       </View>
 
       <T size={15} weight="black" style={{ marginTop: 6 }}>how it works</T>
-      <View style={{ backgroundColor: c.card, borderRadius: rad.xl, paddingHorizontal: 14, borderWidth: 1, borderColor: c.div }}>
-        {STEPS.map(([title, desc], i) => (
-          <Row key={title} gap={12} style={{ alignItems: "flex-start", paddingVertical: 13, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <View style={{ width: 30, height: 30, borderRadius: rad.sm, backgroundColor: i === 1 ? c.blue : c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={(["camera", "check", "box"] as const)[i]} size={15} color={i === 1 ? c.blueInk : c.pinkInk} /></View>
-            <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="black">{title}</T><T size={13} color={c.muted2} style={{ lineHeight: 18 }}>{desc}</T></View>
-          </Row>
-        ))}
-      </View>
+      <Steps steps={STEPS} />
 
       <T size={15} weight="black" style={{ marginTop: 6 }}>when it's open</T>
       <Row gap={10} style={{ alignItems: "stretch" }}>
         <View style={{ flex: 1, backgroundColor: c.pinkTint, borderRadius: rad.xl, padding: 14, gap: 4 }}>
-          <Text maxFontSizeMultiplier={1.3} style={hand(c.roseInk, 24)}>move-out</Text><T size={15} weight="black">apr 20 – may 15</T><T size={12.5} color={c.muted2}>sell or give away stuff before you leave</T>
+          <Text maxFontSizeMultiplier={1.3} style={hand(c.roseInk, 24)}>move-out</Text><T size={15} weight="black">apr 20 – may 15</T>
         </View>
         <View style={{ flex: 1, backgroundColor: c.blueTint, borderRadius: rad.xl, padding: 14, gap: 4 }}>
-          <Text maxFontSizeMultiplier={1.3} style={hand(c.blueInk, 24)}>move-in</Text><T size={15} weight="black">aug 15 – sep 10</T><T size={12.5} color={c.muted2}>stock your new room for cheap</T>
+          <Text maxFontSizeMultiplier={1.3} style={hand(c.blueInk, 24)}>move-in</Text><T size={15} weight="black">aug 15 – sep 10</T>
         </View>
       </Row>
       <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 56, paddingHorizontal: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>

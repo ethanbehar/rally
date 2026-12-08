@@ -20,11 +20,11 @@ export default function OrgSetup() {
   const members = (q.data?.members ?? []).length;
   const events = ((q.data as any)?.events ?? []).length;
   const steps: { key: string; icon: IconName; title: string; sub: string; done: boolean; go: () => void }[] = [
-    { key: "page", icon: "edit", title: "make your page yours", sub: "a banner, a line about what you do, your instagram", done: !!o.page?.banner_path || !!o.about, go: () => router.push(`/org/tools/${o.id}?tab=page` as never) },
-    { key: "invite", icon: "addfriend", title: "bring your members in", sub: "paste your email list and everyone is invited in one step", done: members > 1, go: () => setBulk(true) },
-    { key: "link", icon: "share", title: "drop the link in your group chat", sub: "for anyone not on your list. they join in one tap", done: members > 3, go: () => Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}) },
-    { key: "event", icon: "cal", title: "post your first event", sub: "even a casual meetup. it shows on the campus feed", done: events > 0, go: () => router.push(`/compose?kind=event&org=${o.id}` as never) },
-    { key: "dues", icon: "dollar", title: "set up dues", sub: "collect dues and ticket money in the app, no venmo chasing", done: !!o.money_on, go: () => router.push(`/org/dues/${o.id}` as never) },
+    { key: "page", icon: "edit", title: "make your page yours", sub: "banner and a line", done: !!o.page?.banner_path || !!o.about, go: () => router.push(`/org/tools/${o.id}?tab=page` as never) },
+    { key: "invite", icon: "addfriend", title: "bring your members in", sub: "paste your email list", done: members > 1, go: () => setBulk(true) },
+    { key: "link", icon: "share", title: "share your link", sub: "in your group chat", done: members > 3, go: () => Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}) },
+    { key: "event", icon: "cal", title: "post your first event", sub: "even a casual one", done: events > 0, go: () => router.push(`/compose?kind=event&org=${o.id}` as never) },
+    { key: "dues", icon: "dollar", title: "set up dues", sub: "no more venmo chasing", done: !!o.money_on, go: () => router.push(`/org/dues/${o.id}` as never) },
   ];
   const left = steps.filter((s) => !s.done).length;
   return (

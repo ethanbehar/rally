@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { MoneySetup } from "@/components/compose/MoneySetup";
-import { Button, Row, T, withSide } from "@/components/ui";
+import { Button, Row, Steps, T, withSide } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import { useColors, rad, fx } from "@/lib/theme";
 
@@ -20,11 +20,7 @@ function DuesIntro() {
   const q = useOrg(id);
   const o = q.data?.org as any;
   const [open, setOpen] = useState(false);
-  const how: { icon: IconName; title: string; body: string }[] = [
-    { icon: "dollar", title: "you set the amount", body: "per semester or per year, with a due date." },
-    { icon: "people", title: "members pay how you take it", body: "charged to their student account where your school has that on rally, venmo, or cash. they pick from your org's page." },
-    { icon: "check", title: "you see who's paid", body: "confirm venmo and cash as they come in, and download one sheet of everyone who agreed to a student-account charge." },
-  ];
+  const how: { icon: IconName; label: string }[] = [{ icon: "dollar", label: "set the amount" }, { icon: "people", label: "members pay" }, { icon: "check", label: "see who's paid" }];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
@@ -39,20 +35,11 @@ function DuesIntro() {
             <Row gap={6}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: fx.green, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={fx.cream} stroke={3} /></View><T size={13} weight="bold">paid · thanks!</T></Row>
           </View>
           <T size={32} weight="display" center>dues, without the chasing</T>
-          <T size={15} color={c.muted2} center>members see what they owe and pay the way your org takes it. you see who's paid without a spreadsheet.</T>
+          
         </LinearGradient>
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
-          {how.map((h, i) => (
-            <View key={h.title} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-              <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: [c.butter, c.pink, c.blue, c.tan][i % 4], alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={18} color={c.ink} /></View>
-              <View style={{ flex: 1, gap: 2 }}><T size={15.5} weight="black">{h.title}</T><T size={13.5} color={c.muted2}>{h.body}</T></View>
-            </View>
-          ))}
-          <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 4 }}>
-            <T size={14} weight="black">collecting the money</T>
-            <T size={13.5} color={c.muted2}>rally doesn't hold the money. student-account charges go through your school's office with the sheet you download; venmo and cash go straight to your org.</T>
-          </View>
-          <T size={12.5} color={c.muted2} center>you can change the amount or turn dues off anytime in your org's settings.</T>
+          <Steps steps={how} />
+          <T size={12.5} color={c.muted2} center>the money goes straight to your org. rally never holds it.</T>
         </View>
       </ScrollView>
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: insets.bottom + 16, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.div }}>

@@ -21,7 +21,7 @@ export default function PickSchool() {
       <View style={{ width: "100%", maxWidth: 520, gap: 14 }}>
         <T size={16} weight="black" onPress={() => router.push("/welcome")}>rally</T>
         <T size={34} weight="display">{add ? "add a school" : "pick a school"}</T>
-        <T size={15} color={c.muted2}>visiting, admitted, or still deciding? see what students are doing this week and ask them anything. no account needed.</T>
+        <T size={15} color={c.muted2}>see what students do here. ask anything.</T>
         <View style={{ height: 48, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.soft }}>
           <Icon name="search" size={17} color={c.muted2} />
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search schools" value={q} onChangeText={setQ} placeholder="search schools" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />

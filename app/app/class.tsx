@@ -133,7 +133,7 @@ function IncomingClass({ data, loading, guide, onLeave }: { data: api.IncomingSp
           );
         })}
       </View>
-      <T size={13} color={c.muted2}>only admitted students who sent in their acceptance letter, and current students helping as guides, can post here. be nice, everyone's new.</T>
+      <T size={13} color={c.muted2}>admitted students and guides only. be nice.</T>
       {guide ? <T size={13.5} weight="bold" color={c.muted2} center onPress={onLeave}>step out as a guide</T> : null}
     </Screen>
   );

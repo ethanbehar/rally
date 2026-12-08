@@ -20,7 +20,7 @@ export default function Regulars() {
   const more = (pop.data ?? []).filter((p) => !have.has(p.place.toLowerCase()));
   return (
     <Screen title="regular spots">
-      <T size={14} color={c.muted2}>somewhere you're always at? add it, and you'll see who else is a regular there. rally never works this out from your location. it's only the places you add, and only other people who added the same place can see you on it.</T>
+      <T size={14} color={c.muted2}>add a spot. see who else is a regular. only you add places, never your location.</T>
       <Row gap={8}>
         <View style={{ flex: 1 }}><Field value={place} onChangeText={setPlace} placeholder="a cafe, a library floor, the gym" maxLength={60} /></View>
         <Button small label="add" disabled={place.trim().length < 2} onPress={() => set(place, true)} />

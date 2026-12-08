@@ -35,7 +35,7 @@ export default function Rep() {
   };
   return (
     <Screen title="campus rep">
-      <T size={14} color={c.muted2}>you're how rally gets to your school. schools open in order of how many people are waiting, and they open faster when we know the five things below.</T>
+      <T size={14} color={c.muted2}>help rally open at your school. answer these five.</T>
       <Card style={{ gap: 10 }}>
         <Row gap={10}>
           {([["joined", refs.data?.joined ?? 0], ["waiting", refs.data?.waiting ?? 0]] as const).map(([l, n]) => (

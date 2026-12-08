@@ -162,9 +162,10 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
   return (
     <View style={{ flex: 1, backgroundColor: fx.paper, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
       {/* the one place the duck still gets a speech bubble: rare enough to land */}
+      {/* face down, hanging in from the left edge of the screen */}
+      <Image source={POSES.facedown} style={{ position: "absolute", left: 0, top: "18%", width: 130, height: 130 }} contentFit="contain" />
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4 }}>
-        <Image source={POSES.facedown} style={{ width: 96, height: 96 }} contentFit="contain" />
-        <View style={{ marginBottom: 44, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14, backgroundColor: fx.cream, borderWidth: 1.5, borderColor: fx.ink }}>
+        <View style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14, backgroundColor: fx.cream, borderWidth: 1.5, borderColor: fx.ink }}>
           <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 16, fontWeight: "800", color: fx.ink }}>something broke. wasn't me.</Text>
         </View>
       </View>
