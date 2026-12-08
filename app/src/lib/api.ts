@@ -527,7 +527,7 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 }
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean;
+export type ThreadRow = { id: string; kind: string; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean; last_read_at?: string;
   /** a message request to me that i haven't answered */ request?: boolean;
   /** i messaged them and they haven't accepted yet */ pending?: boolean;
   /** the chat began as a question about this task */ about_task?: string | null; about?: { status: string; claimer_id: string | null; poster_id: string } | null };
@@ -536,7 +536,7 @@ export async function threads(): Promise<ThreadRow[]> {
   const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const sch = await keepTo();
-  const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch)).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
+  const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch)).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), last_read_at: r.last_read_at, pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));
   ts.forEach((t, i) => (t.last = lasts[i].data as Message | null));
   return ts.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
@@ -1950,3 +1950,15 @@ export async function wrappedPhotos(): Promise<string[]> {
 
 export const taskSpot = async (id: string) => (((await supabase.rpc("task_spot", { t: id })).data ?? null) as string | null);
 export const orgGoalSave = (orgId: string, v: { title: string; target: number; count: number; blurb?: string | null; done?: boolean }) => rj<string>("org_goal_save", { o: orgId, title_: v.title, target_: v.target, count_: v.count, blurb_: v.blurb ?? null, done_: v.done ?? false });
+
+// ---------- asks in chats ----------
+export type AskPerson = { id: string; full_name: string; avatar_path: string | null };
+export type Ask = { id: string; thread_id: string; message_id: string; ends_at: string; created_at: string; nudged_at: string | null; body: string | null; asker: AskPerson; mine: boolean;
+  my_answer: "done" | "cant" | "replied" | null; need_me: boolean; answered: (AskPerson & { answer: "done" | "cant" | "replied" })[]; waiting: AskPerson[]; thread_name?: string };
+export const threadAsks = (t: string) => rj<Ask[]>("thread_asks", { t }).then((x) => x ?? []);
+export const asksWaiting = async () => (((await supabase.rpc("asks_waiting")).data ?? []) as Ask[]);
+export const askMake = (m: string, ends?: string | null) => rj<string>("ask_make", { m, ends: ends ?? null });
+export const askAnswer = (a: string, ans: "done" | "cant") => rj<void>("ask_answer", { a, ans });
+export const askNudge = (a: string) => rj<number>("ask_nudge", { a });
+export const askEnd = (a: string) => rj<void>("ask_end", { a });
+export const threadCatchup = (t: string, since: string) => rj<{ messages: number; asks: number } | null>("thread_catchup", { t, since });

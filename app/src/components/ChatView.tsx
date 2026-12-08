@@ -16,10 +16,11 @@ import { Icon, type IconName } from "./Icon";
 import { useVisibleArea } from "@/lib/keyboard";
 import { GooseNote, gooseKind } from "@/components/GooseNote";
 import { ReportSheet } from "./ReportSheet";
+import { AskBar, AskMakeSheet, CatchUp, useThreadAsks } from "./Asks";
 import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast, Left } from "./ui";
 
 type Person = { id: string; full_name: string; avatar_path: string | null };
-type Out = { id: string; body: string; reply: string | null; at: string; state: "sending" | "failed" };
+type Out = { id: string; body: string; reply: string | null; at: string; state: "sending" | "failed"; /** typed as "everyone: …": made an ask once it's sent */ ask?: boolean };
 
 // reactions are emoji, like Discord: the picker offers these six; older ones still show as their emoji
 const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laugh: "😂", fire: "🔥", party: "🎉", wow: "😮", sad: "😢", eyes: "👀", yes: "✅", no: "❌" };
@@ -169,7 +170,7 @@ const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$
 /** set when the last chat was pulled away, so the next one slides in from above */
 let cameByPull = false;
 
-export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+export function ChatView({ canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -191,6 +192,9 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
   const [picked, setPicked] = useState<api.Message | null>(null);
   const [replyTo, setReplyTo] = useState<api.Message | null>(null);
   const [rep, setRep] = useState<api.Message | null>(null);
+  const [askFor, setAskFor] = useState<api.Message | null>(null);
+  const asks = useThreadAsks(threadId);
+  const askOf = useMemo(() => new Map((asks.data ?? []).map((a) => [a.message_id, a])), [asks.data]);
   const [person, setPerson] = useState<Person | null>(null);
   const [add, setAdd] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
@@ -257,6 +261,9 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
   }, [msgs.data, outbox, threadId, myId]);
 
   useEffect(() => { setTimeout(() => list.current?.scrollToEnd({ animated: true }), 60); }, [rows.length]);
+  useEffect(() => { if (msgs.data) { qc.invalidateQueries({ queryKey: ["asks", threadId] }); qc.invalidateQueries({ queryKey: ["asksWaiting"] }); } }, [msgs.data?.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // opened from an ask's "reply": the reply starts here, ready to type
+  useEffect(() => { if (!replyStart || replyTo) return; const m = msgById.get(replyStart); if (m) { setReplyTo(m); setTimeout(() => box.current?.focus(), 300); } }, [replyStart, msgById]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast(friendlyError(e)); } };
   // what you send shows up at once, greyed, while it's on its way. if the connection gives nothing back in 15
@@ -268,6 +275,7 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
     try {
       const row = await api.sendMessage(threadId, o.body, undefined, o.reply, stop.signal);
       if (row) qc.setQueryData<api.Message[]>(["messages", threadId], (old) => (old?.some((m) => m.id === row.id) ? old : [...(old ?? []), row]));
+      if (row && o.ask) { try { await api.askMake(row.id, null); toast("it's an ask · everyone here sees it at the top until they answer"); } catch (e) { toast(friendlyError(e)); } qc.invalidateQueries({ queryKey: ["asks", threadId] }); }
       setOutbox((x) => x.filter((i) => i.id !== o.id));
       qc.invalidateQueries({ queryKey: ["threads"] });
     } catch (e) {
@@ -284,9 +292,12 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
   const tag = (p: Person) => { const l = labelOf(p); setDraft((d) => d.replace(/@([^\s@]*)$/, "@" + l + " ")); setTagged((t) => [...t.filter((x) => x.id !== p.id), { label: l, id: p.id }]); setTimeout(() => box.current?.focus(), 0); };
   const encode = (b: string) => tagged.reduce((acc, t) => acc.split("@" + t.label).join(`<@${t.id}>`), b);
   const send = async () => {
-    const b = encode(draft.trim());
+    let b = encode(draft.trim());
+    // "everyone: check in tonight" sends "check in tonight" as an ask
+    const ask = !!canAsk && /^everyone\s*:\s*\S/i.test(b);
+    if (ask) b = b.replace(/^everyone\s*:\s*/i, "");
     if (!b) return;
-    const o: Out = { id: "out-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), body: b, reply: replyTo?.id ?? null, at: new Date().toISOString(), state: "sending" };
+    const o: Out = { id: "out-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), body: b, reply: replyTo?.id ?? null, at: new Date().toISOString(), state: "sending", ask };
     setDraft(""); setReplyTo(null); setTagged([]);
     setOutbox((x) => [...x, o]);
     void deliver(o);
@@ -325,6 +336,8 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
           </View>
         </Pressable>
       ) : null}
+      <CatchUp threadId={threadId} since={since} />
+      <AskBar threadId={threadId} onReply={(a) => { const m = msgById.get(a.message_id) ?? ({ id: a.message_id, sender_id: a.asker.id, body: a.body } as api.Message); setReplyTo(m); setTimeout(() => box.current?.focus(), 50); }} />
       <View style={{ flex: 1 }}>
       <FlatList
         ref={list}
@@ -407,6 +420,12 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
+                {askOf.get(m.id) ? (() => { const a = askOf.get(m.id)!; const n = a.answered.length + a.waiting.length; return (
+                  <Row gap={6} style={{ marginTop: 2 }}>
+                    <View style={{ height: 18, paddingHorizontal: 6, borderRadius: 5, backgroundColor: a.need_me ? c.alert : c.soft, justifyContent: "center" }}><T size={10.5} weight="black" color={a.need_me ? c.bg : c.muted2}>ask</T></View>
+                    <T size={12} weight="bold" color={c.muted2}>{a.answered.length} of {n} answered{a.need_me ? " · waiting on you" : ""}</T>
+                  </Row>
+                ); })() : null}
                 {counts.size ? (
                   <Row gap={6} style={{ flexWrap: "wrap" }}>
                     {[...counts.entries()].map(([r, x]) => (
@@ -498,6 +517,7 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
         <ActionList items={[
           { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
           { label: picked?.pinned_at ? "unpin" : "pin to the top", icon: "pin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
+          ...(canAsk && picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !askOf.has(picked.id) ? [{ label: "make it an ask", icon: "check" as IconName, onPress: () => { setAskFor(picked); setPicked(null); } }] : []),
           ...(picked?.body ? [{ label: "copy text", icon: "copy" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
           ...(picked?.sender_id === myId
             ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }]
@@ -536,6 +556,7 @@ export function ChatView({ canRemove, boardOf, roles, pinsTick = 0, threadId, pe
       </Sheet>
 
       <ReportSheet target={rep ? { type: "message", id: rep.id } : null} onClose={() => setRep(null)} />
+      <AskMakeSheet message={askFor} onClose={() => setAskFor(null)} onMade={() => { qc.invalidateQueries({ queryKey: ["asks", threadId] }); }} />
       <PersonSheet person={person} onClose={() => setPerson(null)} />
       </Animated.View>
     </KeyboardAvoidingView>

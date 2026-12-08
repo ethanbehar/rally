@@ -10,6 +10,7 @@ import { Image } from "expo-image";
 import { Avatar, GOOSE_SCENES, Row, T, useToast } from "@/components/ui";
 import { GooseRide } from "@/components/GooseRide";
 import { PlanCard, usePlans } from "@/components/Plans";
+import { AskCard, useAsksWaiting } from "@/components/Asks";
 import { useMe, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -193,6 +194,7 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   const look = useHomeLook();
   const me = useMe();
   const plans = usePlans();
+  const asks = useAsksWaiting();
   const goals = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
   const moments = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
   const rk = recapKey();
@@ -204,7 +206,9 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   }, [rk]);
   if (!flags) return [];
   const out: React.ReactNode[] = [];
-  // plans waiting on your answer come first, then ones you're in that happen today
+  // asks waiting on you come first: they're the thing someone is actually waiting for
+  for (const a of asks.data ?? []) out.push(<AskCard key={"ask" + a.id} a={a} />);
+  // then plans waiting on your answer, then ones you're in that happen today
   const soon = Date.now() + 18 * 3_600_000;
   for (const p of plans.data ?? []) if (p.me === "asked" || (!p.me && !p.mine) || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
   const made = (me.data as any)?.created_at as string | undefined;

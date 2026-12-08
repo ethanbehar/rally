@@ -25,6 +25,7 @@ import { SpacesSheet } from "@/components/SpacesSheet";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
 import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { useAsksWaiting } from "@/components/Asks";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { placed } from "@/lib/places";
@@ -45,6 +46,9 @@ export default function Social() {
   const toast = useToast();
   const me = useMe();
   const threads = useThreads();
+  // chats with an ask waiting on me get a small "ask" mark in the list
+  const askIn = new Set((useAsksWaiting().data ?? []).map((a) => a.thread_id));
+  const askMark = <View style={{ height: 18, paddingHorizontal: 6, borderRadius: 5, backgroundColor: c.alert, justifyContent: "center" }}><T size={10.5} weight="black" color={c.bg}>ask</T></View>;
   const insets = useSafeAreaInsets();
   const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
   const { height: winH } = useWindowDimensions();
@@ -646,6 +650,7 @@ export default function Social() {
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
                 {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
+                {askIn.has(t.id) ? askMark : null}
               </Pressable>
             );
           }
@@ -660,7 +665,7 @@ export default function Social() {
                 </Row>
                 <Row gap={6}>
                   <T size={13.5} weight="regular" asis lines={1} color={c.muted2} style={{ flex: 1, marginTop: 1 }}>{preview(t)}</T>
-                  {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
+                  {askIn.has(t.id) ? askMark : t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                 </Row>
               </View>
             </Pressable>

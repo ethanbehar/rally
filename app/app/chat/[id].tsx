@@ -29,8 +29,8 @@ export default function Chat() {
   const qc = useQueryClient();
   // drawn inside the social tab's swipe preview, it takes its chat from there and skips its own frame and slide-in
   const peek = usePeek();
-  const routeParams = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string; via?: string }>();
-  const { id, open, post: forumPost, new: forumNew, via } = (peek?.params ?? routeParams) as typeof routeParams;
+  const routeParams = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string; via?: string; reply?: string }>();
+  const { id, open, post: forumPost, new: forumNew, via, reply: replyStart } = (peek?.params ?? routeParams) as typeof routeParams;
   const th = useThread(id);
   const me = useMe();
   const friends = useFriends();
@@ -72,6 +72,9 @@ export default function Chat() {
   const [events, setEvents] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
+  // when i'd last read this chat before opening it now (opening it marks it read), for the "catch me up" line
+  const [since, setSince] = useState<string | null | undefined>(undefined);
+  useEffect(() => { if (since !== undefined || !all.data) return; setSince(all.data.find((x) => x.id === id)?.last_read_at ?? null); }, [all.data, id]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
   const t = th.data;
   const people = t.members.map((m) => m.user);
@@ -149,7 +152,7 @@ export default function Chat() {
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t as any).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>
