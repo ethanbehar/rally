@@ -4,9 +4,46 @@ Written December 7, 2026, at the end of a very long working session, for whoever
 a fresh Claude session). It lists the work Ethan has asked for that isn't built, in the order to do it, and the
 working rules he has set. Read `docs/STATUS.md` and `docs/LAUNCH.md` for the wider picture.
 
-## Update from Ethan, 11:35 pm December 7 (after the task prompt for the next session was written)
+## Status, December 8 (end of the build session)
 
-He has now said yes to the two things the list below marked "ask first". Build them. Where this section and the
+Everything in "To build" and all eight items of the hardening pass below are built and pushed (migrations 197 to 208).
+Each was checked in the test browser (light and dark) and against a real Postgres; none of it has been tried on a
+phone or the live site. Where each piece lives:
+
+| What | Where |
+|---|---|
+| Asks in chats | `src/components/Asks.tsx`, wired into `ChatView.tsx`, `chat/[id].tsx`, home's strip and the chat list; migration 197 |
+| Today cards in one format | `TodayCard` in `src/components/TodayStrip.tsx`; every card on home's strip uses it |
+| Quests on a schedule | release list at the top of `app/quest-admin.tsx`; migration 198 (daily job `quest_schedule_tick`) |
+| Golden egg hunt | `app/egg-admin.tsx` (team, stickers), `app/hunt.tsx`, `app/egg/[code].tsx`, `src/components/EggHunt.tsx`; migration 199 |
+| Founding lists, org welcome | `src/components/Founding.tsx`, `src/components/OrgWelcome.tsx`; migration 200 |
+| Sample content only at Rally University | migration 201 (`keep_to_school`, the drop filler and sample notifications need the hidden school) |
+| Reports on the item | migrations 202 (new report kinds) and 203 (queue, resolve, auto-hide) |
+| Privacy, export, deletion | `app/privacy.tsx`, `settings.tsx`; migration 204 |
+| Games in chats | `src/components/Games.tsx`; migration 205 |
+| Personal rides | `PersonRide` in `GooseRide.tsx`, `src/components/RidePicker.tsx`; migration 206 |
+| Notification kinds | migration 207 (plan, drawing, founding; folded into the six switches) |
+| Album photo check | migration 208 and `supabase/functions/moderate` |
+| Sign-up ends on the wall | `app/(auth)/onboarding.tsx` (it used to finish one step early and skip the wall) |
+
+Still open from this session:
+- `supabase/tests/10_flows.sql` fails at the class-year space check in `20_more.sql` ("changing year should move
+  spaces"). It failed earlier still (at a two-step check) before December 8; the sign-in helper now has a two-step
+  session, so it gets further. Nothing changed around class spaces.
+- The chat catch-up line counts from when the chat list last loaded; opened straight from a notification it may not show.
+- Join an org, make a plan, draw and post were exercised as page loads (smoke test) and in the database, not tapped
+  through end to end in the test browser.
+- Older screens (not built December 7) still need a dark-mode look (audit #14).
+
+New tools: `tools/db/run.sh <db>` applies every migration to a throwaway Postgres 16 (with stand-ins for auth, cron
+and net), `tools/db/people.sql` adds five RPI students and one admin, and `supabase/tests/30_*.sql` to `48_*.sql` test
+each piece as different people. Sample answers for new server functions go in `app/checks/fixtures_more.js`, which
+both the smoke test and `tools/appshot` read. The harness now runs from the repo (`PORT=4181 node look.js` to run two
+at once). The last migration is 208.
+
+## Update from Ethan, 11:35 pm December 7 (done December 8)
+
+He said yes to the two things the list below marked "ask first". Build them. Where this section and the
 task prompt disagree, this section is the newer instruction.
 
 - **Games in chats: three of them.** Connect four and tic tac toe, played against one friend inside a chat (a
@@ -43,12 +80,11 @@ task prompt disagree, this section is the newer instruction.
 - `cd app && npx tsc --noEmit`, then `node checks/smoke.js` (needs a web build first).
 - `tools/appshot/` is the screenshot harness used so far: `build.sh` makes a static web build, `lib.js` opens a
   page against fake data from `fixtures.js`, `look.js` screenshots a list of pages
-  (`PAGES='/,home;/wall,wall' PRE=x node look.js`). `ph.jpg` is the stand-in photo `lib.js` serves for images (it looks for it at `/home/claude/work/render/ph.jpg`). Paths inside assume the repo is at `/home/claude/rally` and
-  the harness at `/home/claude/work/appshot`; adjust them if it lives elsewhere. Add a `case 'rpc/<name>'` to
+  (`PAGES='/,home;/wall,wall' PRE=x node look.js`). `ph.jpg` is the stand-in photo `lib.js` serves for images. It runs from the repo now (no copying). Add a `case 'rpc/<name>'` to
   `fixtures.js` for any new server function a screen calls.
 - Every database change so far was first run against an in-memory Postgres (pglite) with stub tables. Keep doing
   that: a migration that fails stops the backend deploy.
-- Migrations live in `supabase/migrations/20261205000NNN_name.sql`. The last one is 195. `set_config('rally.bypass',
+- Migrations live in `supabase/migrations/20261205000NNN_name.sql`. The last one is 208. Test them with `tools/db/run.sh`. `set_config('rally.bypass',
   'on', true)` gets past the guard triggers inside a security-definer function.
 - After pushing: the commit status on GitHub is the site deploy; the `backend.yml` workflow run is the database.
 - Gotchas met so far: pages opened from settings must be listed in `SIDE_PAGES` in `app/app/_layout.tsx` or use a
@@ -56,7 +92,7 @@ task prompt disagree, this section is the newer instruction.
   gesture system from hearing them. Two components subscribing to one realtime channel name crash. Hooks after an
   early return crash.
 
-## To build, in order
+## To build, in order (all done December 8; kept for reference)
 
 1. **Asks in chats.** Ethan's words: in a group chat, people who show up late never scroll back, pins get
    forgotten, and nobody wants an AI summary; they only care whether anything needs them.
@@ -88,7 +124,7 @@ task prompt disagree, this section is the newer instruction.
      once;
    - games in chats and personal rides: now approved, see the update at the top of this file.
 
-## After the features: a hardening pass
+## After the features: a hardening pass (all done December 8)
 
 Ethan asked for this after the feature list (December 7, 11:37 pm). Everything built on December 7 was checked only
 in a test browser with fake data.
