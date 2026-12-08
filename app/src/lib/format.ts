@@ -16,6 +16,10 @@ export function when(iso: string, now = new Date()): string {
   if (diff === 0) return (d.getHours() >= 17 ? "tonight " : "today ") + clock(d);
   if (diff === 1) return "tomorrow " + clock(d);
   if (diff > 1 && diff < 7) return DAYS[d.getDay()] + " " + clock(d);
+  if (diff === -1) return "yesterday";
+  // a week or more out, the weekday alone would read as this week's: say the date, then the time
+  if (diff >= 7) return `${DAYS[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()]} ${d.getDate()} · ${clock(d)}`;
+  // in the past: the date, never a bare weekday (that would sound like the one coming up)
   return `${DAYS[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 

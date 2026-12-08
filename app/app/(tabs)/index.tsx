@@ -19,7 +19,7 @@ import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
 import { TodayStrip } from "@/components/TodayStrip";
 import { DrawField } from "@/components/DrawField";
-import { PlanSheet, PlansRow } from "@/components/Plans";
+import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
 import { WelcomeCard, useHomeCards, useHomeLook } from "@/components/HomeExtras";
@@ -505,7 +505,6 @@ export default function Home() {
             <Pressable accessibilityLabel="Dismiss" hitSlop={10} onPress={async () => { const id = alert.data!.id; qc.setQueryData(["adminAlert"], null); try { await api.clearAdminAlert(id); } catch { /* shows again */ } }}><Icon name="close" size={13} color={c.roseInk} /></Pressable>
           </Pressable>
         ) : null}
-        <PlansRow />
         <PlanSheet open={planning} onClose={() => setPlanning(false)} />
         <TodayStrip>
           {homeCards}
@@ -550,7 +549,7 @@ export default function Home() {
           {town ? null : rateCard}
           {!town && dealCheck.data ? <DealCheckCard deal={dealCheck.data} onDone={() => qc.setQueryData(["dealToCheck"], null)} /> : null}
         </TodayStrip>
-        <View style={{ marginTop: 10 }}><WelcomeCard /></View>
+        <View style={{ marginTop: 10, marginHorizontal: 4 }}><WelcomeCard strip /></View>
         <View style={{ height: 2 }} />
       </HeroSheet>
     </View>
@@ -588,7 +587,7 @@ export default function Home() {
         }
         ListHeaderComponent={header}
         // the empty page is solid all the way down: the banner photo behind the list must not show through
-        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: 900 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
+        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
