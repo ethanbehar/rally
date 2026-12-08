@@ -319,9 +319,9 @@ export default function Home() {
     const ev = toRate.data!;
     const day = ev.starts_at ? new Date(ev.starts_at).toLocaleDateString("en", { weekday: "long" }).toLowerCase() : "";
     return (
-      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ paddingVertical: 8, paddingHorizontal: 9, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center" }}>
+      <Bounce scale={0.99} onPress={() => router.push(`/event/${ev.id}`)} onLongPress={() => { tap(); setRateMenu(true); }} style={{ paddingVertical: 11, paddingHorizontal: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center" }}>
         <Row gap={9}>
-          <View style={{ width: 38, height: 38, borderRadius: rad.sm + 2, overflow: "hidden", backgroundColor: c.soft }}>
+          <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
             {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <OrgBanner org={ev.org ?? null} />}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -524,7 +524,7 @@ export default function Home() {
         })()}
           {(town ? [] : hosting).map((h) => (
           <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
-            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 38, height: 38 }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={20} color={fx.cream} /></LinearGradient>}
+            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={20} color={fx.cream} /></LinearGradient>}
             kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
           {(town ? [] : checkins).map((i) => (
@@ -609,7 +609,7 @@ export default function Home() {
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>
                ) : item.task.id === firstTaskId && taskCount ? (
-                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingLeft: 14, paddingRight: 8, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 66, paddingVertical: 4, paddingLeft: 14, paddingRight: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
                    <T size={26} weight="display" color={c.money}>{dollars(taskTotal)}</T>
                    <View style={{ flex: 1 }}><T size={14.5} weight="bold">in paid tasks near you</T><T size={12.5} color={c.muted2}>{taskCount} open</T></View>
                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>

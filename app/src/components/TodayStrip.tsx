@@ -72,9 +72,9 @@ export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, a
   // one grey line: who or what, then the detail ("Maya asked in costume crew · ends tomorrow")
   const line = [kicker, sub].filter(Boolean).join(" · ");
   return (
-    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 8, paddingHorizontal: 9, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
+    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 11, paddingHorizontal: 10, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
       <Row gap={9}>
-        <View style={{ width: 38, height: 38, borderRadius: rad.sm + 2, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
+        <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={14.5} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{title}</T>
           {line ? <T size={12} color={c.muted2} asis lines={1} style={{ lineHeight: 16 }}>{line}</T> : null}

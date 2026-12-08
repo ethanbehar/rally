@@ -62,7 +62,7 @@ export function AskCard({ a, style }: { a: api.Ask; style?: any }) {
   return (
     // tapping the card opens the chat ready to reply; the two quick answers sit on the card
     <TodayCard style={style} label={`${a.asker.full_name} asked: ${a.body ?? ""}`} onPress={() => router.push(`/chat/${a.thread_id}?reply=${a.message_id}` as never)}
-      thumb={<Avatar name={a.asker.full_name} path={a.asker.avatar_path} id={a.asker.id} size={38} square />}
+      thumb={<Avatar name={a.asker.full_name} path={a.asker.avatar_path} id={a.asker.id} size={42} square />}
       kicker={`${first(a.asker.full_name)} asked in ${a.thread_name ?? "a group chat"}`} title={api.plainMentions(a.body ?? "", [])} sub={askEnds(a.ends_at)}
       actions={[{ label: "can't", icon: "close", onPress: () => answer(a, "cant") }, { label: "done", icon: "check", main: true, onPress: () => answer(a, "done") }]} />
   );

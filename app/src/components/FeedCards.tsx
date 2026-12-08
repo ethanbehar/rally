@@ -604,9 +604,9 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
   // a quick check before something you saved starts: who's putting it on, when, and one tap. hold it for more.
   // slim, like the other cards in the today strip
   return (
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 8, paddingHorizontal: 9, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 11, paddingHorizontal: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }}>
       <Row gap={9}>
-        <View style={{ width: 38, height: 38, borderRadius: rad.sm + 2, overflow: "hidden", backgroundColor: c.soft }}>
+        <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
           {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org as any) ?? null} />}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>

@@ -1,99 +1,174 @@
-// The wall: one small mark from everyone at the school, left when they joined (or later, from here). The founding
-// members' marks come first with a gold edge. You can see which are your friends', and change or remove your own.
+// The wall: one small mark from everyone at the school, left when they joined (or later, from here). It's the whole
+// screen, like a pinboard: marks scattered as if stuck up by hand, no tiles or outlines. With few marks they're big;
+// as more go up they shrink to fit, and once they'd get too small the board grows and scrolls. Tap (or hover) a mark
+// for a small bubble with whose it is, the way the map shows a pin; your own bubble has change / remove.
 import { FoundingBadge } from "@/components/Founding";
 import { ReportSheet } from "@/components/ReportSheet";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 import { DrawView } from "@/components/Draw";
+import { Icon, type IconName } from "@/components/Icon";
 import { MarkMaker } from "@/components/MarkMaker";
 import { useHomeLook } from "@/components/HomeExtras";
-import { Avatar, Button, Founding, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Loading, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors, rad } from "@/lib/theme";
+import { useColors, useIsDark, rad, shadow } from "@/lib/theme";
+
+// a sticker is drawn in the ink that goes with the colour it was picked in, with no tile behind it
+const STICKER_INK: Record<string, string> = { "#D5E3E8": "#6699a4", "#DCE5D2": "#7FA06C", "#F8E3C2": "#D18F2A", "#ffd5d8": "#C2737B", "#F3B9A6": "#C4614F", "#EBD7C3": "#94603B", "#C9E2E8": "#6699a4", "#FFF0C4": "#D18F2A" };
+// the same scatter every time for the same mark
+const rnd = (seed: string, k: number) => { let h = 2166136261 ^ k; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
+
+// on the web, a slight wobble on the stickers' lines so they read as drawn by hand, like the drawings next to them
+function useRoughFilter() {
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined" || document.getElementById("rl-rough")) return;
+    const box = document.createElement("div");
+    box.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+    box.innerHTML = '<svg><filter id="rl-rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></svg>';
+    box.id = "rl-rough";
+    document.body.appendChild(box);
+  }, []);
+}
+
+function Mark({ m, size }: { m: api.Mark; size: number }) {
+  if (m.kind !== "sticker" || !m.sticker) return <DrawView strokes={m.strokes} size={size} />;
+  const ink = STICKER_INK[m.color ?? ""] ?? "#4E4440";
+  return (
+    <View style={[{ width: size, height: size, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ filter: "url(#rl-rough)" } as object) : null]}>
+      <Icon name={m.sticker as IconName} size={Math.round(size * 0.7)} color={ink} stroke={2.6} />
+    </View>
+  );
+}
 
 export default function Wall() {
   const c = useColors();
+  const dark = useIsDark();
   const toast = useToast();
-  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const look = useHomeLook();
   const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const wall = useQuery({ queryKey: ["drawField", null], queryFn: () => api.drawField(null) });
   const [pick, setPick] = useState<api.Mark | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
   const [rep, setRep] = useState<{ id: string; name: string } | null>(null);
   const [making, setMaking] = useState(false);
   const [friendsOn, setFriendsOn] = useState(false);
+  useRoughFilter();
   const marks = wall.data ?? [];
   const mine = marks.find((m) => m.mine) ?? null;
   const up = marks.filter((m) => m.status === "approved" || m.mine);
-  const W = Math.min(width, 520) - 32;
-  const per = W > 360 ? 6 : 5, gap = 8, cell = Math.floor((W - 24 - gap * (per - 1)) / per);
   const friendCount = up.filter((m) => m.friend).length;
   const done = () => { setMaking(false); wall.refetch(); look.refetch(); };
+
+  // the board: as big as the screen; marks shrink to fit until they'd be too small, then the board grows and scrolls
+  const W = Math.min(width, 720), top = insets.top + 64, bottom = insets.bottom + 92;
+  const H = Math.max(300, height - top - bottom);
+  const layout = useMemo(() => {
+    const n = Math.max(1, up.length);
+    let cell = Math.max(50, Math.min(128, Math.sqrt((W * H) / n)));
+    const cols = Math.max(1, Math.floor((W - 16) / cell));
+    cell = (W - 16) / cols;
+    const rows = Math.ceil(n / cols);
+    // a shuffled order, so the founders' marks and the newest aren't all bunched in one corner
+    const order = [...up].sort((a, b) => rnd(a.id, 7) - rnd(b.id, 7));
+    const spots = order.map((m, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const s = cell * (0.66 + rnd(m.id, 1) * 0.26);
+      return { m, s, x: 8 + col * cell + (cell - s) / 2 + (rnd(m.id, 2) - 0.5) * cell * 0.44, y: row * cell + (cell - s) / 2 + (rnd(m.id, 3) - 0.5) * cell * 0.44, r: (rnd(m.id, 4) - 0.5) * 30 };
+    });
+    return { spots, h: Math.max(H, rows * cell + 40), cell };
+  }, [up, W, H]);
+
+  const shown = pick ?? (hover ? up.find((m) => m.id === hover) ?? null : null);
+  const spot = shown ? layout.spots.find((s) => s.m.id === shown.id) : null;
+  const board = dark ? "#2A2522" : "#FBF8F1", dots = dark ? "rgba(255,240,220,0.09)" : "rgba(78,68,64,0.12)";
+
   return (
-    <Screen title="the wall">
-      <T size={14} color={c.muted2}>one mark each. first ones get gold.</T>
-      {wall.isLoading ? <Loading /> : (
-        <View style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, gap: 10 }}>
-          <Row gap={8}>
-            <T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{up.length} mark{up.length === 1 ? "" : "s"}</T>
-            {friendCount ? (
-              <Pressable accessibilityRole="switch" accessibilityState={{ checked: friendsOn }} onPress={() => setFriendsOn(!friendsOn)} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: friendsOn ? c.ink : c.soft }}>
-                <T size={12} weight="bold" color={friendsOn ? c.bg : c.ink}>{friendsOn ? "showing your friends" : `find your ${friendCount} friend${friendCount === 1 ? "" : "s"}`}</T>
+    <View style={{ flex: 1, backgroundColor: board }}>
+      <ScrollView contentContainerStyle={{ paddingTop: top, paddingBottom: bottom, alignItems: "center" }} onScrollBeginDrag={() => setPick(null)}>
+        <Pressable accessible={false} onPress={() => setPick(null)} style={{ width: W, height: layout.h }}>
+          {/* a dotted board, like a whiteboard */}
+          <Svg width={W} height={layout.h} style={{ position: "absolute", left: 0, top: 0 }}>
+            <Defs><Pattern id="dots" width={22} height={22} patternUnits="userSpaceOnUse"><Circle cx={2} cy={2} r={1.3} fill={dots} /></Pattern></Defs>
+            <Rect width={W} height={layout.h} fill="url(#dots)" />
+          </Svg>
+          {wall.isLoading ? <Loading /> : !up.length ? (
+            <View style={{ position: "absolute", left: 0, right: 0, top: H / 2 - 30, alignItems: "center" }}><T size={15} weight="bold" color={c.muted2}>nobody's here yet. be first.</T></View>
+          ) : layout.spots.map(({ m, s, x, y, r }) => {
+            const faded = m.status === "pending" ? 0.45 : friendsOn && !m.friend && !m.mine ? 0.15 : 1;
+            return (
+              <Pressable key={m.id} accessibilityLabel={`${m.mine ? "Your" : m.name + "'s"} mark`} onPress={() => setPick(pick?.id === m.id ? null : m)}
+                onHoverIn={() => setHover(m.id)} onHoverOut={() => setHover((h) => (h === m.id ? null : h))}
+                style={{ position: "absolute", left: x, top: y, width: s, height: s, opacity: faded, transform: [{ rotate: `${r}deg` }, { scale: shown?.id === m.id ? 1.12 : 1 }] }}>
+                <Mark m={m} size={s} />
+                {/* the first people here get a small gold dot */}
+                {m.founding ? <View style={{ position: "absolute", right: s * 0.08, bottom: s * 0.08, width: 7, height: 7, borderRadius: 4, backgroundColor: "#E0A23A" }} /> : null}
               </Pressable>
-            ) : null}
-          </Row>
-          {up.length ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
-              {up.map((m) => (
-                <Pressable key={m.id} accessibilityLabel={`${m.mine ? "Your" : m.name + "'s"} mark`} onPress={() => setPick(m)}
-                  style={{ width: cell, height: cell, borderRadius: cell * 0.3, alignItems: "center", justifyContent: "center", backgroundColor: m.kind === "draw" ? c.bg : "transparent",
-                    borderWidth: m.founding || m.mine ? 2.5 : m.kind === "draw" ? 1 : 0, borderColor: m.mine ? c.ink : m.founding ? "#E0A23A" : c.div, opacity: m.status === "pending" ? 0.5 : friendsOn && !m.friend && !m.mine ? 0.22 : 1 }}>
-                  <DrawView strokes={m.strokes} sticker={m.sticker} color={m.color} size={m.founding || m.mine || m.kind === "draw" ? cell - 6 : cell} />
+            );
+          })}
+          {/* whose it is: a small bubble just above the mark, like a pin on the map */}
+          {shown && spot ? (
+            <View style={{ position: "absolute", left: Math.max(6, Math.min(W - 226, spot.x + spot.s / 2 - 110)), top: Math.max(4, spot.y - 50), width: 220, alignItems: "center" }} pointerEvents="box-none">
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 5, paddingRight: 10, height: 38, borderRadius: 19, backgroundColor: c.card, ...shadow.lift }}>
+                <Pressable onPress={() => { setPick(null); router.push(`/u/${shown.user_id}`); }} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+                  <Avatar name={shown.name} path={shown.avatar_path} id={shown.user_id} size={28} />
+                  <T size={13.5} weight="black" asis lines={1} style={{ maxWidth: 110 }}>{shown.mine ? "you" : shown.name.split(" ")[0]}</T>
                 </Pressable>
-              ))}
+                {shown.founding ? <FoundingBadge /> : null}
+                {pick?.id === shown.id ? (shown.mine ? (
+                  <>
+                    <T size={12.5} weight="bold" color={c.muted2} onPress={() => { setPick(null); setMaking(true); }}>change</T>
+                    <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { setPick(null); try { await api.drawingMineRemove(null); done(); toast("taken off the wall"); } catch (e) { toast(friendlyError(e)); } }}>remove</T>
+                  </>
+                ) : (
+                  <>
+                    <T size={12.5} weight="bold" color={c.muted2} onPress={() => { const t = { id: shown.id, name: shown.name }; setPick(null); setRep(t); }}>report</T>
+                    {role.data === "admin" || role.data === "mod" ? <T size={12.5} weight="bold" color={c.alert} onPress={async () => { const id = shown.id; setPick(null); try { await api.drawingReview(id, false); wall.refetch(); toast("taken down · they've been told"); } catch (e) { toast(friendlyError(e)); } }}>take down</T> : null}
+                  </>
+                )) : null}
+              </View>
+              <View style={{ width: 10, height: 10, marginTop: -5, backgroundColor: c.card, transform: [{ rotate: "45deg" }] }} />
             </View>
-          ) : <T size={14} color={c.muted2} center style={{ paddingVertical: 20 }}>nobody's left a mark yet. yours can be the first.</T>}
+          ) : null}
+        </Pressable>
+      </ScrollView>
+
+      {/* floating header: back, the count, find your friends */}
+      <View style={{ position: "absolute", left: 12, right: 12, top: insets.top + 10, flexDirection: "row", alignItems: "center", gap: 8 }} pointerEvents="box-none">
+        <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.card, alignItems: "center", justifyContent: "center", ...shadow.lift }}><Icon name="back" size={17} color={c.ink} /></Pressable>
+        <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: c.card, justifyContent: "center", ...shadow.lift }}>
+          <T size={14.5} weight="black">the wall <T size={13} weight="bold" color={c.muted2}>· {up.length}</T></T>
         </View>
-      )}
-      {making || (!wall.isLoading && !mine) ? (
-        <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, gap: 10 }}>
-          <T size={17} weight="display">{mine ? "change your mark" : "leave your mark"}</T>
-          <MarkMaker week={null} label={mine ? "replace mine" : "add it to the wall"} onDone={done} />
-          {mine ? <T size={13} weight="bold" color={c.muted2} center onPress={() => setMaking(false)}>keep the one i have</T> : null}
-        </View>
-      ) : mine ? (
-        <Row gap={12} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
-          <DrawView strokes={mine.strokes} sticker={mine.sticker} color={mine.color} size={52} />
-          <View style={{ flex: 1 }}>
-            <T size={15} weight="bold">{mine.status === "pending" ? "yours is waiting for a quick look" : "yours is on the wall"}</T>
-            <T size={12.5} color={c.muted2}>{mine.status === "pending" ? "a campus mod checks drawings before everyone sees them" : "you can change it whenever you like"}</T>
-          </View>
-          <Button small kind="soft" label="change" onPress={() => setMaking(true)} />
-        </Row>
-      ) : null}
-      <Sheet open={!!pick} onClose={() => setPick(null)} title={pick?.mine ? "your mark" : pick ? pick.name : ""}>
-        {pick ? (
-          <>
-            <View style={{ alignSelf: "center" }}><DrawView strokes={pick.strokes} sticker={pick.sticker} color={pick.color} size={150} /></View>
-            <Row gap={8} style={{ alignSelf: "center" }}>
-              <Avatar name={pick.name} path={pick.avatar_path} id={pick.user_id} size={30} /><T size={14} weight="bold" asis>{pick.name}</T>
-              {pick.founding ? <FoundingBadge /> : null}{pick.friend ? <T size={12.5} color={c.muted2}>your friend</T> : null}
-            </Row>
-            {pick.mine ? (
-              <>
-                <Button label="change it" onPress={() => { setPick(null); setMaking(true); }} />
-                <Button kind="outline" label="take it off the wall" onPress={async () => { setPick(null); try { await api.drawingMineRemove(null); done(); toast("taken off the wall"); } catch (e) { toast(friendlyError(e)); } }} />
-              </>
-            ) : <Button kind="soft" label="see their profile" onPress={() => { const id = pick.user_id; setPick(null); router.push(`/u/${id}`); }} />}
-            {pick.mine ? null : <T size={13} weight="bold" color={c.muted2} center onPress={() => { const t = { id: pick.id, name: pick.name }; setPick(null); setRep(t); }}>report this</T>}
-            {!pick.mine && (role.data === "admin" || role.data === "mod") ? <Button kind="outline" label="take it down" onPress={async () => { const id = pick.id; setPick(null); try { await api.drawingReview(id, false); wall.refetch(); toast("taken down · they've been told"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
-          </>
+        <View style={{ flex: 1 }} />
+        {friendCount ? (
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: friendsOn }} onPress={() => setFriendsOn(!friendsOn)} style={{ height: 40, paddingHorizontal: 13, borderRadius: 20, justifyContent: "center", backgroundColor: friendsOn ? c.ink : c.card, ...shadow.lift }}>
+            <T size={12.5} weight="bold" color={friendsOn ? c.bg : c.ink}>{friendsOn ? "your friends" : `friends · ${friendCount}`}</T>
+          </Pressable>
         ) : null}
+      </View>
+
+      {/* your mark: leave one, or it's waiting for a look */}
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 20, alignItems: "center" }} pointerEvents="box-none">
+        {mine && mine.status === "pending" ? (
+          <View style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.card, justifyContent: "center", ...shadow.lift }}><T size={13.5} weight="bold" color={c.muted2}>yours is waiting for a quick look</T></View>
+        ) : !mine && !wall.isLoading ? (
+          <Pressable accessibilityRole="button" onPress={() => setMaking(true)} style={({ pressed }) => ({ height: 50, paddingHorizontal: 22, borderRadius: 25, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }], ...shadow.fab })}>
+            <Icon name="edit" size={16} color={c.bg} /><T size={15} weight="bold" color={c.bg}>leave your mark</T>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <Sheet open={making} onClose={() => setMaking(false)} title={mine ? "change your mark" : "leave your mark"}>
+        <MarkMaker week={null} label={mine ? "replace mine" : "put it up"} onDone={done} />
       </Sheet>
       <ReportSheet target={rep ? { type: "drawing", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
-    </Screen>
+    </View>
   );
 }

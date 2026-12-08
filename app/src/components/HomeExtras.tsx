@@ -3,8 +3,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { POSES } from "@/lib/duck";
 import { Image } from "expo-image";
@@ -97,7 +97,7 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
             const on = x.key === focus.key;
             return (
               <Pressable key={x.key} accessibilityRole="button" accessibilityLabel={`${x.label}${x.done ? ", done" : ""}`} accessibilityState={{ selected: on, checked: x.done }} onPress={() => setPick(x.key)} hitSlop={6} style={{ alignItems: "center", gap: 5, width: S + 18, marginHorizontal: -9 }}>
-                {on ? <Image source={all ? POSES.party : POSES.plain} style={{ position: "absolute", top: -21, width: 24, height: 24 }} contentFit="contain" /> : null}
+                {on ? <DuckPop key={x.key} party={all} /> : null}
                 <View style={{ width: S, height: S, borderRadius: S / 2, alignItems: "center", justifyContent: "center",
                   backgroundColor: x.done ? c.rose : c.card, borderWidth: x.done ? 0 : 1.8, borderColor: on ? c.ink : c.line, borderStyle: x.done || on ? "solid" : "dashed",
                   transform: [{ rotate: x.done ? (x.key.length % 2 ? "-8deg" : "7deg") : "0deg" }] }}>
@@ -144,6 +144,20 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
   );
 }
 
+/** Whack-a-mole: the duck pops up out of the stamp you tapped (and ducks back down out of the last one). */
+function DuckPop({ party }: { party?: boolean }) {
+  const y = useRef(new Animated.Value(26)).current;
+  useEffect(() => { Animated.spring(y, { toValue: 0, useNativeDriver: Platform.OS !== "web", speed: 22, bounciness: 14 }).start(); }, [y]);
+  return (
+    // clipped at the stamp's top edge, so it comes up out of the hole rather than appearing in the air
+    <View pointerEvents="none" style={{ position: "absolute", top: -24, width: 30, height: 26, overflow: "hidden", alignItems: "center" }}>
+      <Animated.View style={{ transform: [{ translateY: y }] }}>
+        <Image source={party ? POSES.party : POSES.plain} style={{ width: 26, height: 26 }} contentFit="contain" />
+      </Animated.View>
+    </View>
+  );
+}
+
 /** The school just passed a head count worth marking: fireworks, once, until you close it. */
 export function MilestoneCard({ school, strip, onClose, style }: { style?: any; school?: string | null; strip?: boolean; onClose?: () => void }) {
   const c = useColors();
@@ -155,7 +169,7 @@ export function MilestoneCard({ school, strip, onClose, style }: { style?: any; 
   const swap = look.data?.art?.fireworks;
   return (
     <TodayCard style={[strip ? null : { marginHorizontal: 14, marginBottom: 10 }, style]} tint={c.blue}
-      thumb={<Image source={swap ? { uri: publicUrl("media", swap)! } : GOOSE_SCENES.fireworks} style={{ width: 38, height: 38 }} contentFit="cover" />}
+      thumb={<Image source={swap ? { uri: publicUrl("media", swap)! } : GOOSE_SCENES.fireworks} style={{ width: 42, height: 42 }} contentFit="cover" />}
       kicker="a milestone" title={school ? `${school} just hit ${p.goal} people` : `${p.goal} people are here now`} sub="you were here for it"
       onClose={() => { setSeen(p.key); AsyncStorage.setItem("rally.partySeen", p.key).catch(() => {}); onClose?.(); }} />
   );
@@ -202,7 +216,7 @@ export function MomentCard({ strip, style }: { style?: any; strip?: boolean } = 
   const go = () => router.push(`/moment/${m.id}` as never);
   return (
     <TodayCard style={[strip ? null : { marginHorizontal: 14, marginBottom: 10 }, style]} label={`${m.title}: add your photos`} onPress={go} tint={c.blue}
-      thumb={m.covers.length ? <Image source={{ uri: publicUrl("media", m.covers[0])! }} style={{ width: 38, height: 38 }} contentFit="cover" /> : <Icon name="camera" size={20} color={c.blueInk} />}
+      thumb={m.covers.length ? <Image source={{ uri: publicUrl("media", m.covers[0])! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <Icon name="camera" size={20} color={c.blueInk} />}
       kicker="one album for everyone" title={m.title} sub={m.n ? `${m.n} photo${m.n === 1 ? "" : "s"} so far` : m.blurb ?? "nobody's added one yet"}
       actions={[{ label: "add yours", icon: "camera", main: true, onPress: go }]} />
   );

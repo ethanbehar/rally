@@ -196,7 +196,7 @@ export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
   const open = p.me === "asked" || (!p.me && !p.mine);
   return (
     <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
-      thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={38} square />}
+      thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} square />}
       kicker={p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} invited you · want in?`} title={p.what}
       sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
       actions={open ? [{ label: "can't", icon: "close", onPress: () => answer(false) }, { label: "i'm in", icon: "check", main: true, onPress: () => answer(true) }] : undefined} />
