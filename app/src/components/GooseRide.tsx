@@ -13,9 +13,10 @@ const INK = "#6B5048";
 export const seasonRide = (d = new Date()): Ride => { const m = d.getMonth(); return m === 11 || m < 2 ? "plane" : m < 5 ? "bike" : m < 8 ? "boat" : "buggy"; };
 
 /** One ride, drawn 120 wide and 84 tall. The goose's own picture sits in it. */
-function RideArt({ ride, h }: { ride: Ride; h: number }) {
+function RideArt({ ride, h, rider }: { ride: Ride; h: number; rider?: (size: number) => React.ReactNode }) {
   const u = h / 84, w = 120 * u;
-  const goose = (x: number, y: number, s: number) => <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: x * u, top: y * u, width: s * (400 / 388) * u, height: s * u }} contentFit="contain" />;
+  // someone else in the seat (a profile picture, an org's logo): a round one sits where the goose's head would be
+  const goose = (x: number, y: number, s: number) => rider ? <View style={{ position: "absolute", left: (x + s * 0.08) * u, top: (y - s * 0.02) * u }}>{rider(Math.round(s * 0.88 * u))}</View> : <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: x * u, top: y * u, width: s * (400 / 388) * u, height: s * u }} contentFit="contain" />;
   const sw = 3;
   const wheel = (cx: number, cy: number, r: number) => (<><Circle cx={cx} cy={cy} r={r} fill="#fffdf6" stroke={INK} strokeWidth={sw} /><Circle cx={cx} cy={cy} r={2.4} fill={INK} /></>);
   const svg = (children: React.ReactNode) => <Svg width={w} height={h} viewBox="0 0 120 84" style={{ position: "absolute", left: 0, top: 0 }}>{children}</Svg>;
@@ -37,7 +38,7 @@ function RideArt({ ride, h }: { ride: Ride; h: number }) {
       </>) : ride === "rocket" ? (<>
         {svg(<><Path d="M4 44 q10 -6 18 0 q-8 6 -18 0 Z" fill="#E0A23A" stroke={INK} strokeWidth={2.4} strokeLinejoin="round" /><Path d="M22 30 H84 Q110 34 116 44 Q110 54 84 58 H22 Z" fill="#fffdf6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M24 30 L10 16 H34 L44 30 M24 58 L10 72 H34 L44 58" fill="#F3B9A6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /></>)}
         <View style={{ position: "absolute", left: 60 * u, top: 28 * u, width: 30 * u, height: 30 * u, borderRadius: 15 * u, backgroundColor: "#C9E2E8", borderWidth: 2.4, borderColor: INK, overflow: "hidden" }}>
-          <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: 2 * u, top: 3 * u, width: 30 * (400 / 388) * u, height: 30 * u }} contentFit="contain" />
+          {rider ? rider(Math.round(26 * u)) : <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: 2 * u, top: 3 * u, width: 30 * (400 / 388) * u, height: 30 * u }} contentFit="contain" />}
         </View>
       </>) : (<>
         {goose(40, 0, 50)}
@@ -46,6 +47,9 @@ function RideArt({ ride, h }: { ride: Ride; h: number }) {
     </View>
   );
 }
+
+/** A ride with someone other than the goose in it, standing still (the caller moves it). */
+export function RideWith({ ride, height = 54, rider }: { ride: Ride; height?: number; rider: (size: number) => React.ReactNode }) { return <RideArt ride={ride} h={height} rider={rider} />; }
 
 export function GooseRide({ ride, height = 54, play = true }: { ride: Ride; height?: number; /** ride in once (off: just sits there) */ play?: boolean }) {
   const x = useRef(new Animated.Value(play ? 0 : 1)).current;

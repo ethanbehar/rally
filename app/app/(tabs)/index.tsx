@@ -22,7 +22,7 @@ import { DrawField } from "@/components/DrawField";
 import { PlanSheet, PlansRow } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
-import { useHomeCards, useHomeLook } from "@/components/HomeExtras";
+import { WelcomeCard, useHomeCards, useHomeLook } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
@@ -475,7 +475,7 @@ export default function Home() {
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
-          {town ? null : <Pressable accessibilityLabel="Ask friends along" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
+          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {town ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.blueInk, grad: null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
@@ -550,6 +550,7 @@ export default function Home() {
           {town ? null : rateCard}
           {!town && dealCheck.data ? <DealCheckCard deal={dealCheck.data} onDone={() => qc.setQueryData(["dealToCheck"], null)} /> : null}
         </TodayStrip>
+        <View style={{ marginTop: 10 }}><WelcomeCard /></View>
         <View style={{ height: 2 }} />
       </HeroSheet>
     </View>

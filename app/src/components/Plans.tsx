@@ -89,7 +89,7 @@ export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; o
   };
   const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
   return (
-    <Sheet open={open} onClose={onClose} title={fromChat ? "make it a plan" : "ask friends along"} sub={fromChat ? `everyone in ${fromChat.name} can say they're in` : "they each get a notification, not a post"}>
+    <Sheet open={open} onClose={onClose} title={fromChat ? "make it a plan" : "make a plan"} sub={fromChat ? `everyone in ${fromChat.name} can say they're in` : "the friends you pick each get asked. it isn't posted anywhere"}>
       <Field value={what} onChangeText={setWhat} placeholder="dinner at commons" maxLength={80} />
       <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet (optional)" maxLength={80} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
@@ -136,7 +136,7 @@ export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; o
           <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLimit(null)}>no limit</T>
         </Row>
       )}
-      <Button label={fromChat ? "make it a plan" : chat ? `ask ${chat.name}` : "ask them"} loading={busy} onPress={send} />
+      <Button label={fromChat ? "make it a plan" : chat ? `ask ${chat.name}` : picked.length ? `ask ${picked.length === 1 ? "them" : "all " + picked.length}` : "make the plan"} loading={busy} onPress={send} />
     </Sheet>
   );
 }

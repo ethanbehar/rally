@@ -1937,3 +1937,13 @@ export const firstWeekQuest = async () => (((await supabase.rpc("first_week_ques
 
 export const eggFound = (egg: string) => rj<{ first: boolean; rank: number; total: number }>("egg_found", { egg_: egg });
 export const eggsMine = async () => (((await supabase.rpc("eggs_mine")).data ?? []) as string[]);
+
+/** Covers of events you went to in the last few months, newest first, for the prints in your recap. */
+export async function wrappedPhotos(): Promise<string[]> {
+  const me_ = await uid();
+  const since = new Date(Date.now() - 150 * 864e5).toISOString();
+  const r = await supabase.from("event_rsvps").select("status, event:events(cover_path, starts_at)").eq("user_id", me_).neq("status", "not_going").limit(80);
+  const rows = ((r.data ?? []) as any[]).map((x) => x.event).filter((e) => e?.cover_path && e.starts_at >= since && e.starts_at <= new Date().toISOString());
+  rows.sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)));
+  return [...new Set(rows.map((e) => e.cover_path as string))].slice(0, 6);
+}

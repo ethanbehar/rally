@@ -8,6 +8,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Image } from "expo-image";
 import { Avatar, GOOSE_SCENES, Row, T, useToast } from "@/components/ui";
+import { GooseRide } from "@/components/GooseRide";
 import { useMe, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -158,19 +159,30 @@ export function MomentCard({ strip }: { strip?: boolean } = {}) {
 
 /** The last weeks of a semester: your recap is ready, and it's made to be shared. */
 export const recapSeason = (d = new Date()) => { const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 7) || (m === 3 && day >= 25) || m === 4; };
-export function RecapCard({ strip, onClose }: { strip?: boolean; onClose?: () => void } = {}) {
+/** Enough has happened for a recap to say something: three events, or a couple plus tasks or orgs. */
+export const recapEnough = (w?: api.Wrapped | null) => !!w && (w.events >= 3 || (w.events >= 1 && w.tasks_done + w.tasks_posted + w.orgs >= 2));
+/** Where "i've opened this term's recap" is remembered. Opening it moves it off the feed and onto your profile. */
+export const recapKey = () => "rally.recapSeen." + new Date().getFullYear() + (new Date().getMonth() > 6 ? "f" : "s");
+/** The way in to the recap: a strip of the app's own colours with the goose on it, not a plain row. */
+export function RecapCard({ strip, onClose, profile }: { strip?: boolean; onClose?: () => void; /** on your profile: no close button, it just stays for the season */ profile?: boolean } = {}) {
   const c = useColors();
-  const [off, setOff] = useState<boolean | null>(null);
-  const key = "rally.recapOff." + new Date().getFullYear() + (new Date().getMonth() > 6 ? "f" : "s");
-  useEffect(() => { AsyncStorage.getItem(key).then((v) => setOff(v === "1")).catch(() => setOff(false)); }, [key]);
-  if (!recapSeason() || off !== false) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Your semester on rally" onPress={() => router.push("/wrapped" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 12, borderRadius: rad.lg, backgroundColor: c.blue, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="star" size={18} color={c.blueInk} /></View>
-      <View style={{ flex: 1 }}><T size={15.5} weight="black">your semester on rally</T><T size={12.5} color={c.blueInk}>where you went, who with, what you joined</T></View>
-      <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => { setOff(true); AsyncStorage.setItem(key, "1").catch(() => {}); onClose?.(); }}><Icon name="close" size={12} color={c.blueInk} /></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Your semester on rally" onPress={() => { router.push("/wrapped" as never); onClose?.(); }} style={({ pressed }) => ({ ...(strip || profile ? null : { marginHorizontal: 14, marginBottom: 10 }), height: 92, borderRadius: rad.lg, overflow: "hidden", flexDirection: "row", opacity: pressed ? 0.88 : 1 })}>
+      {["#C9E2E8", "#FFF0C4", "#ffd5d8", "#DCE5D2", "#F3B9A6"].map((k) => <View key={k} style={{ flex: 1, backgroundColor: k }} />)}
+      <View style={{ position: "absolute", left: 14, top: 12, right: 110 }}>
+        <T size={19} weight="display" color="#4E4440">your semester on rally</T>
+        <T size={12.5} weight="bold" color="#6E5A50">where you went, who with, what you joined</T>
+      </View>
+      <View pointerEvents="none" style={{ position: "absolute", right: 12, bottom: 6 }}><GooseRide ride="rocket" height={54} play={false} /></View>
+      {profile ? null : <Pressable accessibilityLabel="Not now" hitSlop={10} onPress={() => { AsyncStorage.setItem(recapKey(), "1").catch(() => {}); onClose?.(); }} style={{ position: "absolute", right: 8, top: 8, width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.8)" }}><Icon name="close" size={10} color={c.ink} stroke={2.6} /></Pressable>}
     </Pressable>
   );
+}
+/** On your profile, for the rest of the season, once it's been opened or put away on the feed. */
+export function RecapOnProfile() {
+  const w = useQuery({ queryKey: ["wrapped"], queryFn: api.wrapped, staleTime: 30 * 60_000, enabled: recapSeason() });
+  if (!recapSeason() || !recapEnough(w.data)) return null;
+  return <RecapCard profile />;
 }
 
 /** Which of the cards above have something to say right now, in the order they matter, ready to sit in the "today"
@@ -180,21 +192,22 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   const me = useMe();
   const goals = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
   const moments = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
-  const recapKey = "rally.recapOff." + new Date().getFullYear() + (new Date().getMonth() > 6 ? "f" : "s");
+  const rk = recapKey();
+  const wr = useQuery({ queryKey: ["wrapped"], queryFn: api.wrapped, staleTime: 30 * 60_000, enabled: recapSeason() });
   const [flags, setFlags] = useState<{ welcome: boolean; party: string | null; recap: boolean } | null>(null);
   useEffect(() => {
-    Promise.all([AsyncStorage.getItem("rally.welcomeOff"), AsyncStorage.getItem("rally.partySeen"), AsyncStorage.getItem(recapKey)])
+    Promise.all([AsyncStorage.getItem("rally.welcomeOff"), AsyncStorage.getItem("rally.partySeen"), AsyncStorage.getItem(rk)])
       .then(([w, p, r]) => setFlags({ welcome: w === "1", party: p, recap: r === "1" })).catch(() => setFlags({ welcome: false, party: null, recap: false }));
-  }, [recapKey]);
+  }, [rk]);
   if (!flags) return [];
   const out: React.ReactNode[] = [];
   const made = (me.data as any)?.created_at as string | undefined;
   const w = look.data?.week, party = look.data?.party;
   if (party && flags.party !== party.key) out.push(<MilestoneCard key="party" strip school={school} onClose={() => setFlags({ ...flags, party: party.key })} />);
-  if (made && Date.now() - new Date(made).getTime() <= 8 * DAY && !flags.welcome) out.push(<WelcomeCard key="welcome" strip onClose={() => setFlags({ ...flags, welcome: true })} />);
+  // the welcome card is taller than the strip's cards, so it sits under the strip, not in it
   if (w && (w.open || (w.showing && w.n > 0))) out.push(<DrawWeekCard key="draw" strip />);
   if ((moments.data ?? []).some((x) => x.open)) out.push(<MomentCard key="moment" strip />);
   if ((goals.data ?? []).some((x) => x.live && (!x.ends_at || new Date(x.ends_at).getTime() > Date.now()))) out.push(<GoalCard key="goal" strip />);
-  if (recapSeason() && !flags.recap) out.push(<RecapCard key="recap" strip onClose={() => setFlags({ ...flags, recap: true })} />);
+  if (recapSeason() && !flags.recap && recapEnough(wr.data)) out.push(<RecapCard key="recap" strip onClose={() => setFlags({ ...flags, recap: true })} />);
   return out;
 }

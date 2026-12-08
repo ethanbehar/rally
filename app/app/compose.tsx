@@ -1,5 +1,6 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
+import { announcePosted } from "@/lib/posted";
 import { found } from "@/lib/fold";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -319,6 +320,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
       registerForPush().catch(() => {});
       for (const k of ["activeTasks", "feed", "myWeek", "balance", "ledger"]) qc.invalidateQueries({ queryKey: [k] });
       report({ title: "", body: "" });
+      announcePosted();
       toast(other ? `posted · for ${reward.trim()}` : `posted · $${pay} is held until it's done`);
       router.replace(`/task/${created.id}`);
     } catch (e) {
@@ -582,6 +584,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       qc.invalidateQueries({ queryKey: ["feed"] });
       report({ title: "", body: "" });
       toast(later ? `scheduled · goes up ${dayLabel(later)} ${timeLabel(later)}` : "your event is up");
+      announcePosted();
       router.replace(`/event/${id}`);
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
@@ -978,6 +981,7 @@ function PostForm({ frame, report, restore }: FormProps) {
       await api.postToCampus(tag, title, body, path, interest);
       qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
       report({ title: "", body: "" });
+      announcePosted();
       toast(tag === "opportunity" ? "posted · it's on opportunities too" : "posted");
       close();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
@@ -1079,6 +1083,7 @@ function PinForm({ frame, report, restore }: FormProps) {
       await api.dropPin(pk, body.trim(), spot.lat, spot.lng, place.trim() || undefined, mins, path);
       qc.invalidateQueries({ queryKey: ["pins"] });
       report({ title: "", body: "" });
+      announcePosted();
       toast(mins ? `posted · up for ${mins < 60 ? mins + " min" : mins / 60 + (mins === 60 ? " hour" : " hours")}` : "posted · stays up until it's resolved");
       close();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }

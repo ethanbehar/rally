@@ -1,3 +1,4 @@
+import { RecapOnProfile } from "@/components/HomeExtras";
 import SettingsPage from "../settings";
 import { PeekCtx } from "@/lib/peek";
 import { IgChip } from "@/components/Instagram";
@@ -221,6 +222,7 @@ export default function You() {
 
         {/* people you may know: friends of your friends first, named by the friend you're closest to. it goes away
             for good once you close it, and isn't there at all when there's nobody to suggest */}
+        <RecapOnProfile />
         {maybe.length && !maybeOff ? (
           <View style={{ gap: 8 }}>
             <Row style={{ paddingHorizontal: 2 }}>

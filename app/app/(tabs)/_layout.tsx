@@ -1,3 +1,4 @@
+import { Takeoff } from "@/components/Takeoff";
 import { tap } from "@/lib/haptics";
 import SiteHome from "@/components/site/Home";
 import { SiteHead } from "@/components/site/SiteHead";
@@ -159,6 +160,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
           <Appear delay={150} from={6}><View style={{ marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glass }}><T size={11} weight="bold" color={c.muted2}>tap + to post a task</T></View></Appear>
         </View>
       ) : null}
+      <Takeoff />
       <Animated.View style={{ position: "absolute", right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: -10, top: -20, zIndex: 0, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "-12deg" }] }}>
           <Image source={require("../../assets/goose.png")} style={{ width: 35, height: 34 }} contentFit="contain" />
