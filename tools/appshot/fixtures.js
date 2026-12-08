@@ -27,6 +27,7 @@ const locs=[maya,jordan,alex,priya,devin].map((u,i)=>({user_id:u.id,lat:42.7302+
 if(process.env.FAR){locs.push({user_id:nora.id,lat:42.6526,lng:-73.7562,place_name:'Albany',updated_at:iso(-5*60e3),user:nora});locs.push({user_id:marcus.id,lat:42.81,lng:-73.66,place_name:'Lansingburgh',updated_at:iso(-5*60e3),user:marcus});}
 const eq=(qs,k)=>{const v=qs.get(k);return v&&v.startsWith('eq.')?v.slice(3):null;};
 module.exports=function(name,qs,body,method,single){
+ {const x=require('../../app/checks/fixtures_more.js')(name,qs,body,method,single);if(x!==undefined)return x;}
  if(name.includes('functions/v1/payments'))return {client_secret:'pi_x_secret_y',customer:'cus_x',ephemeral_key:'ek_x'};
  if(method==='POST'&&name==='tasks')return Object.assign({},tasks[0],{id:id(399)});
  if(name==='rpc/cancel_task')return null;
