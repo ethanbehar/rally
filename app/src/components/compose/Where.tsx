@@ -1,5 +1,7 @@
 // "where?" with campus buildings suggested as you type, an optional room, and "+ how to find it".
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Animated } from "react-native";
+import { onNudge, scrollToNode } from "@/lib/nudge";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
@@ -36,20 +38,29 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
   const [dirOpen, setDirOpen] = useState(!!value.dir);
   const sugs = focus ? suggestPlaces(value.place) : [];
   const has = !!value.place.trim();
+  // pressing post with no place brings you here: it flashes and takes the cursor
+  const input = useRef<TextInput>(null);
+  const row = useRef<View>(null);
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => onNudge("where", () => {
+    scrollToNode(row.current);
+    Animated.sequence([Animated.delay(120), Animated.timing(glow, { toValue: 1, duration: 300, useNativeDriver: false }), Animated.timing(glow, { toValue: 0, duration: 620, useNativeDriver: false })]).start();
+    input.current?.focus();
+  }), [glow]);
   return (
     <View style={{ paddingLeft: 16, paddingRight: 12, zIndex: 30 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 }}>
+      <Animated.View ref={row as never} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, marginLeft: -12, paddingLeft: 12, borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.32)"] }) }}>
         <Icon name={online ? "eye" : "pin"} size={16} color={c.muted2} />
         {online ? (
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Meeting link" value={link ?? ""} onChangeText={onLink} placeholder="paste the zoom link" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} maxLength={200}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
         ) : (
-          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where" value={value.place} onChangeText={(t) => onChange({ ...value, place: t.slice(0, 48) })} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
+          <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Where" value={value.place} onChangeText={(t) => onChange({ ...value, place: t.slice(0, 48) })} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
             placeholder={hint ?? "where? · e.g. Union 121, DCC 308"} placeholderTextColor={c.ph} autoCorrect={false}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
         )}
         {online ? <Pressable accessibilityLabel="Not online" onPress={onOnlineX} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
-      </View>
+      </Animated.View>
       {sugs.length ? (
         <View style={{ height: 0, zIndex: 30 }}>
           <View accessibilityRole="list" style={{ position: "absolute", top: -6, left: 22, right: 0, padding: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>

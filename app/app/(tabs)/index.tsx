@@ -551,6 +551,9 @@ export default function Home() {
       <FlatList
         ref={list}
         style={pull.listStyle}
+        // the feed is at most a few dozen cards: render them all ahead of time, so scrolling to the bottom never
+        // shows the list's blank placeholder space for cards it hasn't drawn yet
+        initialNumToRender={14} maxToRenderPerBatch={20} windowSize={61}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}

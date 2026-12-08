@@ -28,6 +28,7 @@ import { PinSelector } from "@/components/PinSelector";
 import { Avatar, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { nudge, onNudge, scrollToNode } from "@/lib/nudge";
 import { currentSpot } from "@/lib/location";
 import { paymentsAvailable, useStripe } from "@/lib/pay";
 import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
@@ -44,7 +45,7 @@ const saveDrafts = (d: Draft[]) => AsyncStorage.setItem(DRAFTS, JSON.stringify(d
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 /** What each form hands the frame: its body, and how the bar at the bottom should read. */
-type Bar = { label: string; ready: boolean; busy: boolean; onPost: () => void; onSchedule: () => void; scheduled: boolean; note?: string };
+type Bar = { label: string; ready: boolean; busy: boolean; onPost: () => void; onSchedule: () => void; scheduled: boolean; note?: string; /** post pressed before it's ready: take them to what's missing */ onBlocked?: () => void };
 type FormProps = { frame: (body: ReactNode, bar: Bar) => ReactNode; report: (t: { title: string; body: string }) => void; restore: Draft | null };
 
 export default function Compose() {
@@ -103,7 +104,7 @@ export default function Compose() {
           {drafts.length ? <View style={{ position: "absolute", top: 5, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.white} style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
         </Pressable>
         <View style={{ flex: 1, flexDirection: "row", borderRadius: rad.md, overflow: "hidden" }}>
-          <Pressable accessibilityRole="button" disabled={!bar.ready || bar.busy} onPress={bar.onPost} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: bar.ready ? c.ink : c.soft, paddingHorizontal: 8 }}>
+          <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: bar.ready ? c.ink : c.soft, paddingHorizontal: 8 }}>
             <T size={14} weight="bold" color={bar.ready ? c.bg : c.faint} lines={1}>{bar.busy ? "posting…" : bar.label}</T>
           </Pressable>
           <Pressable accessibilityLabel="Schedule post" accessibilityState={{ selected: bar.scheduled }} onPress={bar.onSchedule}
@@ -221,17 +222,25 @@ function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra }:
   const c = useColors();
   const tool = { width: 32, height: 30, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center" as const, justifyContent: "center" as const };
   const glow = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
+  const input = useRef<TextInput>(null);
+  const box = useRef<View>(null);
+  const flash = (wait: number) => {
     const beat = (to: number, ms: number) => Animated.timing(glow, { toValue: to, duration: ms, useNativeDriver: false });
-    // one soft beige flash, to show where to start
-    const a = Animated.sequence([Animated.delay(380), beat(1, 300), beat(0, 620)]);
+    const a = Animated.sequence([Animated.delay(wait), beat(1, 300), beat(0, 620)]);
     a.start();
-    return () => a.stop();
-  }, [glow]);
+    return a;
+  };
+  useEffect(() => {
+    // one soft beige flash, to show where to start
+    const a = flash(380);
+    // pressing post with no title brings you back here, flashes it again and puts the cursor in it
+    const off = onNudge("title", () => { scrollToNode(box.current); flash(120); input.current?.focus(); });
+    return () => { a.stop(); off(); };
+  }, [glow]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <Animated.View style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next" autoCapitalize="sentences"
+      <Animated.View ref={box as never} style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
+        <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next" autoCapitalize="sentences"
           style={{ flex: 1, minHeight: 52, paddingTop: 4, paddingLeft: 12, paddingRight: 36, fontSize: 18, fontFamily: fonts.bodyBold, color: c.ink }} />
         {!title.trim() ? <T size={18} weight="bold" color={c.roseInk} style={{ position: "absolute", right: 14, top: 18 }}>*</T> : null}
       </Animated.View>
@@ -276,7 +285,6 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const [other, setOther] = useState(false);
   const [reward, setReward] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
-  const [more, setMore] = useState(false);
   const [src, setSrc] = useState<"card" | "balance">("card");
   // the card they used last time is kept, so posting holds the money on it in one tap with no card form
   const saved = useQuery({ queryKey: ["savedCard"], queryFn: api.savedCard, staleTime: 60_000, enabled: paymentsAvailable });
@@ -374,7 +382,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
           <Pressable accessibilityLabel="Remove the drop-off" hitSlop={10} onPress={() => setDrop(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
         </View>
       )}
-      {!more ? (
+      {(
         <>
           <Hair />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
@@ -405,7 +413,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <T size={15} weight="black">{photos.length ? `${photos.length} photo${photos.length > 1 ? "s" : ""} · add more` : "add a photo"}</T>
-              <T size={12} weight="semi" color={c.muted}>like the couch, the box, the spot. tasks with a photo get picked up about 2x faster</T>
+              <T size={12} weight="semi" color={c.muted}>gets picked up faster</T>
             </View>
           </Pressable>
           {photos.length ? (
@@ -418,34 +426,26 @@ function TaskForm({ frame, report, restore }: FormProps) {
               ))}
             </ScrollView>
           ) : null}
-          <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: c.div }}>
-            <View style={{ flex: 1 }}><T size={14} weight="semi">more options</T><T size={12} color={c.muted} lines={1} asis>how you pay · {src === "balance" ? "rally balance" : quick ? api.cardName(quick) : "card"}</T></View>
-            <Icon name="chevron" size={13} color={c.muted} />
-          </Pressable>
+          {/* how you pay: the one thing that used to hide behind "more options", so it's just here */}
+          {other ? null : (
+            <Pressable onPress={() => {
+              // tap through the ways to pay: your saved card, a different card, your rally balance
+              if (src === "card" && saved.data && !otherCard) { setOtherCard(true); return; }
+              if (src === "card") { if (balance < pay) { toast(`your rally balance is $${balance.toFixed(2)} · not enough for $${pay}`); setOtherCard(false); return; } setSrc("balance"); return; }
+              setSrc("card"); setOtherCard(false);
+            }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: c.div }}>
+              <View style={{ flex: 1, gap: 1 }}><T size={14} weight="semi">how you pay</T><T size={11} weight="semi" color={c.muted}>held until it's done</T></View>
+              <T size={13} weight="bold" asis>{src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"}</T>
+              <Icon name="chevron" size={12} color={c.muted} />
+            </Pressable>
+          )}
         </>
-      ) : (
-        <View style={{ paddingBottom: 6 }}>
-          <Hair />
-          <Pressable onPress={() => {
-            // tap through the ways to pay: your saved card, a different card, your rally balance
-            if (src === "card" && saved.data && !otherCard) { setOtherCard(true); return; }
-            if (src === "card") { if (balance < pay) { toast(`your rally balance is $${balance.toFixed(2)} · not enough for $${pay}`); setOtherCard(false); return; } setSrc("balance"); return; }
-            setSrc("card"); setOtherCard(false);
-          }}
-            style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16 }}>
-            <View style={{ flex: 1, gap: 1 }}><T size={14} weight="semi">pay from</T><T size={11} weight="semi" color={c.muted}>{quick ? "no card form · held until it's done" : src === "card" ? "held until it's done · the card is kept for next time" : "held until it's done · refunded if nobody takes it"}</T></View>
-            <T size={13} weight="bold" asis>{src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"}</T>
-            <Icon name="chevron" size={12} color={c.muted} />
-          </Pressable>
-          <Pressable onPress={() => setMore(false)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: c.div }}>
-            <Icon name="back" size={13} color={c.ink} /><T size={14} weight="semi">fewer options</T>
-          </Pressable>
-        </View>
       )}
     </FormCard>
     </>
   );
-  return <>{frame(body_, { label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 3 ? nudge("title") : !placed ? nudge("where") : other ? toast("say what you'll give") : undefined), label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }
 
 /** Rally's team can post as the Rally account at this school: asking for it (once) puts it in the "post as" list. */
@@ -929,7 +929,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       </Sheet>
     </>
   );
-  return <>{frame(body_, { label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 2 ? nudge("title") : !when.at ? toast("pick a time") : undefined), label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
 }
 
 /** Three stops on a line (invite only · members · campus); the line fills up to the picked one. Tap or drag. */
@@ -1046,7 +1046,7 @@ function PostForm({ frame, report, restore }: FormProps) {
       <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>everyone at your school can see it and reply. to find people for something at a time and place, post an event instead.</T>
     </>
   );
-  return <>{frame(body_, { label: "post", ready: title.trim().length >= 3, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
+  return <>{frame(body_, { onBlocked: () => nudge("title"), label: "post", ready: title.trim().length >= 3, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
 }
 
 function PinForm({ frame, report, restore }: FormProps) {
