@@ -1,5 +1,6 @@
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
+import { lineFor } from "@/lib/duck";
 import { recapSeason } from "@/components/HomeExtras";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestSheet } from "@/components/SuggestSheet";
@@ -152,7 +153,7 @@ export default function Settings() {
       ]} />
 
       <Group rows={[
-        { title: "sign out", plain: true, onPress: () => api.signOut() },
+        { title: "sign out", plain: true, onPress: () => { toast(lineFor("leaving")); setTimeout(() => { void api.signOut(); }, 900); } },
         { title: "delete account", plain: true, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
       ]} />
 
@@ -249,7 +250,7 @@ export default function Settings() {
       </Sheet>
 
       <Sheet open={open === "notif"} onClose={close} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
-        {NOTIFY.map(([kind, label, sub]) => toggle(label, sub, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : "off")))}
+        {NOTIFY.map(([kind, label, sub]) => toggle(label, sub, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : lineFor("notificationsOff"))))}
         <T size={12} color={c.muted2}>account and safety notices always come through</T>
       </Sheet>
 

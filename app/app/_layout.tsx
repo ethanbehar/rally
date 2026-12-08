@@ -1,4 +1,6 @@
 import * as api from "@/lib/api";
+import { POSES } from "@/lib/duck";
+import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
 import { Outfit_700Bold } from "@expo-google-fonts/outfit";
@@ -159,7 +161,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
   const btn = { height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: fx.paper, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
-      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 22, fontWeight: "800", color: fx.ink }}>something broke</Text>
+      <Image source={POSES.facedown} style={{ width: 96, height: 96 }} contentFit="contain" />
+      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 22, fontWeight: "800", color: fx.ink }}>something broke. wasn't me.</Text>
       <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15, color: fx.inkFaint, textAlign: "center", maxWidth: 320 }}>we've been told what happened. head back and carry on.</Text>
       <Pressable onPress={home} style={[btn, { backgroundColor: fx.ink, marginTop: 8, alignSelf: "stretch", maxWidth: 320 }]}><Text maxFontSizeMultiplier={1.3} style={{ color: fx.paper, fontSize: 16, fontWeight: "700" }}>go back</Text></Pressable>
       <Text maxFontSizeMultiplier={1.3} selectable style={{ fontSize: 11, color: "#a8968a", textAlign: "center", maxWidth: 340, marginTop: 10 }}>{String(error?.message ?? error).slice(0, 160)}</Text>

@@ -1,4 +1,6 @@
 import { TipBox } from "@/components/TipBox";
+import { LINES, lineFor } from "@/lib/duck";
+import { DuckSays } from "@/components/DuckSays";
 import { tap } from "@/lib/haptics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
@@ -529,7 +531,7 @@ export default function Home() {
           {(town ? [] : checkins).map((i) => (
           <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {
             setAnswered({ ...answered, [i.event.id]: true });
-            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? "you're going" : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
+            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? lineFor("going") : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
           }} />
         ))}
           {town ? null : rateCard}
@@ -562,10 +564,9 @@ export default function Home() {
             {!town && !feed.isLoading ? <TipBox /> : null}
             {!town && shown.length && !feed.isFetching ? (
               <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-                <Logo height={40} />
-                <T size={16} weight="bold">you're all caught up</T>
+                <DuckSays pose="flat" line={quoteFor("caught-up")} size="md" />
+                <T size={16} weight="bold" style={{ marginTop: 8 }}>you're all caught up</T>
                 <T size={13} color={c.muted2} center>that's everything on rally right now</T>
-                <T size={12.5} color={c.faint} center style={{ marginTop: 4 }}>“{quoteFor("caught-up")}”</T>
                 <Pressable onPress={toTop} style={({ pressed }) => ({ marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>
             ) : null}
@@ -573,7 +574,7 @@ export default function Home() {
         }
         ListHeaderComponent={header}
         // the empty page is solid all the way down: the banner photo behind the list must not show through
-        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
+        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty duck="flat" says={LINES.emptyFeed} title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty duck="flat" says={LINES.emptyFeed} title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>

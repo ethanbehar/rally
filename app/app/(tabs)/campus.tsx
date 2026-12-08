@@ -1,4 +1,5 @@
 import { OrgListCard } from "@/components/OrgListCard";
+import { LINES } from "@/lib/duck";
 import { SuggestRow } from "@/components/SuggestSheet";
 import { searchInterests } from "@/lib/interests";
 import { found } from "@/lib/fold";
@@ -626,8 +627,8 @@ export default function Campus() {
           </View>
         ) : hot.length && !q.trim() ? trendRow : null}
         ListEmptyComponent={listSeg === "events" && evDay !== null
-          ? <Empty title={`nothing on ${evDay === 0 ? "today" : new Date(Date.now() + evDay * 864e5).toLocaleDateString("en", { weekday: "long" }).toLowerCase()} yet`} sub="be the one who makes the plan" action="post an event" icon="plus" onAction={() => router.push("/compose?kind=event" as never)} />
-          : <Empty title="nothing here yet" />}
+          ? <Empty title={`nothing on ${evDay === 0 ? "today" : new Date(Date.now() + evDay * 864e5).toLocaleDateString("en", { weekday: "long" }).toLowerCase()} yet`} duck={evDay === 0 ? "bed" : "plain"} says={evDay === 0 ? LINES.noEventsTonight : undefined} sub="be the one who makes the plan" action="post an event" icon="plus" onAction={() => router.push("/compose?kind=event" as never)} />
+          : <Empty duck="flat" says={LINES.emptyFeed} title="nothing here yet" />}
         renderItem={({ item }) =>
           listSeg === "tasks" ? <TaskCard task={item} /> :
           listSeg === "events" ? (

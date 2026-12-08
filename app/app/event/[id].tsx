@@ -1,4 +1,6 @@
 import { SpottedBy } from "@/components/TipBox";
+import { DuckSays } from "@/components/DuckSays";
+import { lineFor } from "@/lib/duck";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
@@ -114,7 +116,7 @@ export default function EventScreen() {
   const set = async (st: "saved" | "going" | null) => {
     // an event that takes sign-ups asks its few questions first (and shows your spot if you already have one)
     if (e.signup_required && (st === "going" || mine === "going")) { setSignOpen(true); return; }
-    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st === "going" && owesTicket) setPayOpen(true); else if (st) maybeAskNotify(); } catch (er) { toast(friendlyError(er)); }
+    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st === "going" && owesTicket) setPayOpen(true); else if (st) { toast(lineFor(st === "going" ? "going" : "saved")); maybeAskNotify(); } } catch (er) { toast(friendlyError(er)); }
   };
   // it costs money and you haven't picked how you'll pay: saying you're going carries straight on to paying
   const owesTicket = tixOn && !!tix.data?.methods.length && !tix.data?.charge && !canEdit;
@@ -270,7 +272,7 @@ export default function EventScreen() {
             <T size={14} weight="bold" asis style={{ flex: 1 }}>{proofLine(going.map((r) => r.user.full_name), going.length, ended ? "went" : "going") || `${rows.length} saved`}</T></Row>
           <T size={12.5} color={c.muted2}>{going.length} {ended ? "went" : "going"} · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
         </Card>
-      ) : null}
+      ) : !ended && !started && !canEdit ? <View style={{ paddingVertical: 4 }}><DuckSays spot="noneGoing" size="sm" center={false} /></View> : null}
       {started ? <EventPhotos eventId={e.id} canAdd={mine === "going" || !!myRow?.checked_in_at || canEdit} /> : null}
       {/* going alone is the hard part: join a small group of others going and meet up first */}
       {!past ? (

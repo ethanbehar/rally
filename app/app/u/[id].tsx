@@ -1,5 +1,6 @@
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
+import { lineFor } from "@/lib/duck";
 import { PersonRide } from "@/components/GooseRide";
 import { FoundingBadge } from "@/components/Founding";
 import { IgChip } from "@/components/Instagram";
@@ -112,7 +113,7 @@ export default function ProfileScreen() {
           <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <FoundingBadge /> : null}{(u as any).ride ? <View style={{ marginLeft: 4 }}><PersonRide name={u.full_name} path={u.avatar_path} id={u.id} ride={(u as any).ride} size={30} /></View> : null}
         </View>
         {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
-        {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : null}
+        {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : <T size={13.5} color={c.faint}>{lineFor("emptyBio")}</T>}
         <ProgramLines userId={u.id} schoolName={school.data?.name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
         {pills.length || u.instagram ? (

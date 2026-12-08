@@ -1,18 +1,17 @@
-// What the goose says on empty pages and at the end of the feed. Swap these for your own: one line each, short
-// enough to fit on a phone. The app picks one a day per spot, so a page doesn't change its line while you look at it.
+import { seasonLine } from "./duck";
+// What the duck says on empty pages and at the end of the feed: the plain fact, then a one-to-three-word shrug (see
+// lib/duck.ts). One line each, short enough to fit on a phone. A seasonal line (finals week, move-in) takes over. The app picks one a day per spot, so a page doesn't change its line while you look at it.
 export const quotes = [
-  "if a duck can fly, so can you",
-  "quack if you showed up today",
-  "nobody ever regretted going to the thing",
-  "the group chat won't plan itself",
-  "one small plan beats ten big ideas",
-  "go where the free food is",
-  "you miss every event you don't save",
-  "bring a friend. ducks fly in a v for a reason",
-  "today is a good day to say hi first",
-  "a little chaos is how the best nights start",
-  "even ducks take the scenic route",
-  "be the one who makes the plan",
+  "that's everything. go outside.",
+  "all caught up. impressive.",
+  "the group chat won't plan itself. just saying.",
+  "free food exists somewhere. probably.",
+  "one plan beats ten ideas. allegedly.",
+  "you could go to the thing. or not.",
+  "nobody regrets going. mostly.",
+  "say hi first. no pressure.",
+  "someone saved you a seat. maybe.",
+  "it's quiet out there. suspiciously.",
 ];
 
 // The list an admin saved in the app replaces the built-in one as soon as it loads.
@@ -24,6 +23,8 @@ export function quoteFor(spot: string): string {
   const d = new Date();
   let h = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
   for (let i = 0; i < spot.length; i++) h = (h * 31 + spot.charCodeAt(i)) >>> 0;
+  const season = seasonLine(d);
+  if (season) return season;
   const list = live ?? quotes;
   return list[h % list.length];
 }

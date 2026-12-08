@@ -1,4 +1,5 @@
 import { OrgWelcome } from "@/components/OrgWelcome";
+import { lineFor } from "@/lib/duck";
 import { OrgSectionsView } from "@/components/OrgSections";
 import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
@@ -67,6 +68,7 @@ export default function OrgScreen() {
     setBusy(true);
     try {
       await api.joinOrg(o2.id, null);
+      toast(lineFor("joinedClub"));
       qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgFollow", o2.id] });
       q.refetch(); status.refetch();
       // straight into the org: its channels and board, in social

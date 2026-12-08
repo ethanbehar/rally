@@ -16,6 +16,7 @@ import { Icon, type IconName } from "./Icon";
 import { useVisibleArea } from "@/lib/keyboard";
 import { GooseNote, gooseKind } from "@/components/GooseNote";
 import { ReportSheet } from "./ReportSheet";
+import { DUCK_STICKERS, duckSticker } from "@/lib/duck";
 import { AskBar, AskMakeSheet, CatchUp, useThreadAsks } from "./Asks";
 import { GameCard, GameStartSheet } from "./Games";
 import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast, Left } from "./ui";
@@ -420,6 +421,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
                   : m.kind === "share" && meta.type === "game" && (meta as any).game_id ? <GameCard id={(meta as any).game_id} v={Number((meta as any).v ?? 0)} myId={myId} />
+                  : duckSticker(m.body) ? <Image source={duckSticker(m.body)![2]} accessibilityLabel={`Sticker: ${duckSticker(m.body)![1]}`} style={{ width: 140, height: 140, marginVertical: 2 }} contentFit="contain" />
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
@@ -536,7 +538,15 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
           { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setListOpen(true); } },
           ...(canGame ? [{ label: "play a game", icon: "people" as IconName, onPress: () => { setAdd(false); setGaming(true); } }] : []),
         ]} />
-        <T size={13} weight="black" color={c.muted2}>stickers</T>
+        <T size={13} weight="black" color={c.muted2}>the duck</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {DUCK_STICKERS.map(([key, caption, img]) => (
+            <Pressable key={key} accessibilityLabel={`Sticker ${caption}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[duck:${key}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: "23%", aspectRatio: 1, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+              <Image source={img} style={{ width: "92%", height: "92%" }} contentFit="contain" />
+            </Pressable>
+          ))}
+        </View>
+        <T size={13} weight="black" color={c.muted2}>word stickers</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {STICKERS.map(([word, tint]) => (
             <Pressable key={word} accessibilityLabel={`Sticker ${word}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[${word}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ paddingHorizontal: 14, height: 40, borderRadius: 20, justifyContent: "center", backgroundColor: c[tint] as string, transform: [{ rotate: pressed ? "0deg" : "-2deg" }, { scale: pressed ? 0.94 : 1 }] })}>

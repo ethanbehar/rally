@@ -1,5 +1,6 @@
 // Tapping a search bar opens this: a full page with your recent searches and some suggestions while it's empty,
 // and grouped results as you type. Each page (campus, social) brings its own suggestions and results.
+import { DuckSays } from "./DuckSays";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestRow } from "./SuggestSheet";
 import { Image } from "expo-image";
@@ -142,8 +143,8 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
               {term ? (
                 found.length ? found.map(section) : (
                   <View style={{ alignItems: "center", paddingTop: 60, gap: 6, paddingHorizontal: 30 }}>
-                    <Icon name="search" size={26} color={c.muted2} />
-                    <T size={15} weight="bold" center asis>nothing matches “{term}”</T>
+                    <DuckSays pose="shrug" spot="noResults" />
+                    <T size={15} weight="bold" center asis style={{ marginTop: 8 }}>nothing matches “{term}”</T>
                     <T size={13} color={c.muted2} center>try a shorter word, or a name</T>
                     <SuggestRow label="should it be here? suggest it" prefill={term} />
                   </View>

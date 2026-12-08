@@ -24,6 +24,10 @@ Still open from this round:
 - Not decided: whether primary buttons should be rose (the palette brief) or stay dark brown (Ethan's call on the plan
   card). They stay dark brown for now.
 - Not built, by Ethan's choice: achievements on profiles, a step-count competition.
+- The duck spec (third push of the day, migration 216): voice lines on empty pages, loading, errors, search, empty
+  chats, events nobody's going to yet, going / saved / joined, empty bio, notifications off, signing out; notifications
+  for friends going, reminders, board posts and task pay; seasonal lines; `DuckSays`; 14 placeholder poses; 10 duck
+  stickers in the chat sticker tray. Not done: the snow-day line (needs weather), the tagline (an idea, not placed).
 
 ## Status, December 8 (end of the build session)
 
@@ -100,6 +104,14 @@ task prompt disagree, this section is the newer instruction.
 - Unread counts and dots use `c.alert` (pink ink, #9C3D52).
 - The mascot is a white duck. Code names keep "goose" (GooseRide, goose_quotes, the `goose` game kind); words people
   see say duck.
+- The duck's voice (`src/lib/duck.ts`): the plain fact, then a one-to-three-word shrug. "nothing here yet. same."
+  Lowercase, dry, never hype, never mean, no emoji, talks to "you". New lines go in `LINES` there. `<DuckSays>`
+  (`src/components/DuckSays.tsx`) is the duck with a speech bubble. Seasonal lines (finals, move-in, spring break)
+  take over the general spots by date.
+- All duck pictures in `assets/duck/` (poses) and `assets/stickers/duck-*.png` (chat stickers, words baked in) are
+  PLACEHOLDERS made from the current icon, which came from a stock graphic and can't be trademarked. Replace each
+  file with original art of the same name (square, transparent PNG) and no code changes. Art rules: brown outline
+  #8A6F5F, cream body #FAF7EF, shadow #E5D3BB, honey beak #D5A352, sand #EBD7C3; few lines, readable small.
 - Times read "7pm" (and "7:30pm"), no space. A date a week or more away reads "sat, dec 20 · 7pm".
 - Don't advertise features that aren't built.
 - Secrets never go in chat or in the repo. Stripe is test keys only.
@@ -181,7 +193,8 @@ in a test browser with fake data.
 
 ## Things only Ethan can do (unchanged)
 
-Apple Team ID for the link file; `OPENAI_API_KEY` and `RESEND_API_KEY` in Supabase edge function secrets; the
+Original duck art (icon, the 14 poses in `assets/duck`, the 10 stickers), drawn from scratch: the current duck can't
+be trademarked. Apple Team ID for the link file; `OPENAI_API_KEY` and `RESEND_API_KEY` in Supabase edge function secrets; the
 Union's real bursar sheet; a TestFlight build; goose illustrations by one hand if he wants better than the
 built-in drawn scenes; RPI's traditions written up.
 

@@ -15,6 +15,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
 import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
+import { DuckSays } from "./DuckSays";
+import type { Pose } from "@/lib/duck";
 import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
@@ -939,21 +941,22 @@ export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }
       {bar(24, 9)}
     </View>
   );
-  const boat = <View style={{ alignItems: "center", paddingTop: 6, paddingBottom: 2 }}><GooseBoat size={56} /></View>;
+  // the duck, waddling slowly: "loading. no rush."
+  const boat = <View style={{ alignItems: "center", paddingTop: 6, paddingBottom: 2 }}><DuckSays pose="waddle1" spot="loading" size="sm" /></View>;
   if (kind === "chats") return <View style={{ paddingVertical: 4 }}>{boat}{[0, 1, 2, 3, 4, 5].map(row)}</View>;
   if (kind === "posts") return <View style={{ padding: 12, gap: 12 }}>{boat}{post(true, 0)}{post(false, 1)}</View>;
   return <View style={{ padding: 12, gap: 12 }}>{boat}{post(false, 0)}<View>{[0, 1, 2].map(row)}</View></View>;
 }
 /** An empty page: the goose, what's missing, what to do about it, and a line from the goose. */
-export function Empty({ title, sub, action, onAction, icon, quiet }: { title: string; sub?: string; action?: string; onAction?: () => void; icon?: IconName; /** no duck or quote: for a small gap inside a page */ quiet?: boolean }) {
+export function Empty({ title, sub, action, onAction, icon, quiet, duck = "plain", says }: { title: string; sub?: string; action?: string; onAction?: () => void; icon?: IconName; /** no duck: for a small gap inside a page */ quiet?: boolean;
+  /** the duck's pose */ duck?: Pose; /** what the duck says (one line, or a few to pick from for the day); otherwise the day's line */ says?: string | readonly string[] }) {
   const c = useColors();
   return (
     <View style={{ padding: 28, alignItems: "center", gap: 4 }}>
-      {quiet ? null : <Image source={require("../../assets/goose.png")} style={{ height: 46, width: 46 * (400 / 388), marginBottom: 6 }} contentFit="contain" />}
+      {quiet ? null : <View style={{ marginBottom: 10 }}><DuckSays pose={duck} line={says ?? quoteFor(title)} size="md" /></View>}
       <T size={16} weight="bold" center>{title}</T>
       {sub ? <T size={13} color={c.muted2} center>{sub}</T> : null}
       {action && onAction ? <View style={{ marginTop: 10 }}><Button small label={action} icon={icon} onPress={onAction} /></View> : null}
-      {quiet ? null : <T size={12.5} color={c.faint} center style={{ marginTop: 12 }}>“{quoteFor(title)}”</T>}
     </View>
   );
 }

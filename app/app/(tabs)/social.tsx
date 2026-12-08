@@ -1,4 +1,5 @@
 import { found } from "@/lib/fold";
+import { duckSticker } from "@/lib/duck";
 import ChatPage from "../chat/[id]";
 import BoardPage from "../board/[id]";
 import { onOpenSpace } from "@/lib/openSpace";
@@ -232,6 +233,9 @@ export default function Social() {
     if (!m) return "say hi";
     if (m.kind === "system") return m.body ?? "";
     // just the message, like a text thread: no name in front, yours or anyone's
+    // a sticker reads as the words on it
+    const st = m.body?.match(/^\[\[(?:duck:)?([^\]]{1,24})\]\]$/)?.[1];
+    if (st) return duckSticker(m.body)?.[1] ?? st;
     return m.kind === "photo" ? "sent a photo" : m.body ?? "";
   };
 

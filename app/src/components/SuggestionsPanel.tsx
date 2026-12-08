@@ -50,7 +50,7 @@ export function QuotesPanel() {
   };
   return (
     <View style={{ gap: 10 }}>
-      <T size={13.5} color={c.muted2}>what the duck says on empty pages and at the end of the feed. one line each, short enough for a phone (90 letters at most). everyone on rally sees the same list.</T>
+      <T size={13.5} color={c.muted2}>what the duck says on empty pages and at the end of the feed. the plain fact, then a one-to-three-word shrug: "nothing here yet. same." lowercase, dry, never mean. one line each (90 letters at most). everyone on rally sees the same list.</T>
       <Field value={cur} onChangeText={setText} multiline autoCapitalize="none" style={{ minHeight: 260 }} />
       <Row gap={8}>
         <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{lines.length} {lines.length === 1 ? "line" : "lines"}{(q.data ?? []).length ? "" : " · these are the built-in ones until you save"}</T>

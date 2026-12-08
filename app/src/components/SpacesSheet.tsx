@@ -1,5 +1,6 @@
 // "your spaces" from social's + menu: your class, student groups anyone can join, and where you live.
 // Everything you can be part of without an invite, in one place.
+import { lineFor } from "@/lib/duck";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -33,7 +34,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
   const join = async (o: any) => {
     if (myIds.has(o.id)) { onClose(); onOpenOrg(o.id); return; }
     setBusy(o.id);
-    try { await api.joinOrg(o.id); await qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${o.name}`); }
+    try { await api.joinOrg(o.id); await qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); toast(lineFor("joinedClub")); }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(null); }
   };
   const live = async (h: api.HomeRow) => {

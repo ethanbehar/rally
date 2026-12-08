@@ -1,4 +1,5 @@
 import { PlanSheet, usePlans } from "@/components/Plans";
+import { DuckSays } from "@/components/DuckSays";
 import { useSpaceMods } from "@/components/SpaceMods";
 import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { Image } from "expo-image";
@@ -159,6 +160,7 @@ export default function Chat() {
           <View style={{ gap: 6, paddingBottom: 18 }}>
             {dm ? <Avatar name={dm.full_name} path={dm.avatar_path} id={dm.id} size={72} /> : others.length ? <GroupAvatar people={others} size={72} /> : null}
             <T size={24} weight="display" asis style={{ marginTop: 6 }}>{dm ? dm.full_name : title}</T>
+            {dm ? null : <View style={{ marginTop: 10, marginBottom: 2 }}><DuckSays pose="peek" spot="emptyChat" size="sm" center={false} /></View>}
             <T size={14} color={c.muted2} asis>{dm ? `this is the start of your messages with ${dm.full_name.split(" ")[0]}. say hi!` : t.kind === "org_channel" ? `this is the start of ${title}.` : `this is the start of ${title}. ${others.length + 1} people are in here.`}</T>
             {/* like discord's "wave to say hi": one tap, and the duck waves for you */}
             {dm ? (

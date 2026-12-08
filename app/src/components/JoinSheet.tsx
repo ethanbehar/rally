@@ -1,5 +1,6 @@
 // Joining an org, said plainly before you commit. Joining makes you a member: you're on the list, in the chat,
 // and dues apply. "get updates" is the light option: their events and news in your feed, nothing else.
+import { lineFor } from "@/lib/duck";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
@@ -33,7 +34,7 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
     try {
       const st = await api.joinOrg(org.id, asks ? note : null);
       qc.invalidateQueries({ queryKey: ["org", org.id] }); qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgFollow", org.id] });
-      toast(st === "requested" ? "request sent · the officers will get back to you" : i?.chat ? "you're in · the chat is in social" : "you're in");
+      toast(st === "requested" ? "request sent · the officers will get back to you" : lineFor("joinedClub"));
       setNote(""); onDone?.(st); onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
