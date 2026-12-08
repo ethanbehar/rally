@@ -64,7 +64,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             </Pressable>
           </Animated.View>
           {/* an event right this minute is the rare case: it's the small button, after the date */}
-          {event && !at ? (
+          {event ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null })}
               style={{ width: 56, height: 48, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}>
               <T size={13} weight="black">now</T>

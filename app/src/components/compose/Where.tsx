@@ -30,7 +30,7 @@ export function suggestPlaces(q: string): [string, string][] {
 export type WhereVal = { place: string; dir: string };
 
 /** The where row. `note` is the small line under it (e.g. "exact spot only shared once someone takes it"). */
-export function WhereField({ value, onChange, note, online, onOnlineX, link, onLink }: { value: WhereVal; onChange: (v: WhereVal) => void; note?: string | null; online?: boolean; onOnlineX?: () => void; link?: string; onLink?: (v: string) => void }) {
+export function WhereField({ value, onChange, note, online, onOnlineX, link, onLink, hint, dirLabel, dirHint }: { /** the where box's placeholder */ hint?: string; /** what the second, optional line is called and suggests (a task keeps it private until someone takes it) */ dirLabel?: string; dirHint?: string; value: WhereVal; onChange: (v: WhereVal) => void; note?: string | null; online?: boolean; onOnlineX?: () => void; link?: string; onLink?: (v: string) => void }) {
   const c = useColors();
   const [focus, setFocus] = useState(false);
   const [dirOpen, setDirOpen] = useState(!!value.dir);
@@ -45,7 +45,7 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
         ) : (
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where" value={value.place} onChangeText={(t) => onChange({ ...value, place: t.slice(0, 48) })} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
-            placeholder="where? · e.g. Union 121, DCC 308" placeholderTextColor={c.ph} autoCorrect={false}
+            placeholder={hint ?? "where? · e.g. Union 121, DCC 308"} placeholderTextColor={c.ph} autoCorrect={false}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
         )}
         {online ? <Pressable accessibilityLabel="Not online" onPress={onOnlineX} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
@@ -65,14 +65,14 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
       {!online && has && dirOpen ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, marginTop: -6, marginBottom: 6 }}>
           <Icon name="send" size={14} color={c.muted2} />
-          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="How to find it" value={value.dir} onChangeText={(t) => onChange({ ...value, dir: t.slice(0, 50) })} autoFocus placeholder="how to find it · e.g. side door, 3rd floor" placeholderTextColor={c.ph}
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="How to find it" value={value.dir} onChangeText={(t) => onChange({ ...value, dir: t.slice(0, 50) })} autoFocus placeholder={dirHint ?? "how to find it · e.g. side door, 3rd floor"} placeholderTextColor={c.ph}
             style={{ flex: 1, minWidth: 0, minHeight: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
           <Pressable accessibilityLabel="Remove directions" onPress={() => { onChange({ ...value, dir: "" }); setDirOpen(false); }} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable>
         </View>
       ) : null}
       {!online && has && !dirOpen ? (
         <Pressable onPress={() => setDirOpen(true)} style={{ alignSelf: "flex-start", height: 32, marginTop: -8, marginBottom: 8, marginLeft: 27, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, justifyContent: "center" }}>
-          <T size={12} weight="bold" color={c.muted2}>+ how to find it</T>
+          <T size={12} weight="bold" color={c.muted2}>{dirLabel ?? "+ how to find it"}</T>
         </Pressable>
       ) : null}
       {note && (has || online) ? <T size={11} weight="semi" color={c.muted} style={{ marginTop: -6, marginBottom: 10, marginLeft: 27 }}>{note}</T> : null}

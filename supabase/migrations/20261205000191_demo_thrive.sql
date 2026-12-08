@@ -103,7 +103,7 @@ begin
       insert into moments (school_id, title, blurb, created_by) values (demo, 'first snow', 'show us the quad', ppl[1]);
     end if;
     if not exists (select 1 from campus_goals where school_id = demo) then
-      insert into campus_goals (school_id, title, blurb, kind, target, manual_count, created_by) values (demo, '1,000 cans for the food drive', 'drop them at the union front desk', 'manual', 1000, 412, ppl[1]);
+      insert into campus_goals (school_id, title, blurb, kind, target, manual_count, created_by) values (demo, '500 check-ins at events this month', null, 'checkins', 500, 0, ppl[1]);
     end if;
     for i in 1 .. least(9, cardinality(ppl)) loop
       insert into regular_spots (user_id, school_id, place, key) values (ppl[i], demo, (array['jacob''s cafe', 'folsom 3rd floor', 'the mueller center'])[1 + i % 3], (array['jacobs cafe', 'folsom 3rd floor', 'mueller center'])[1 + i % 3]) on conflict do nothing;

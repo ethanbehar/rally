@@ -1,6 +1,6 @@
 // The things on home that are waiting on you today (a check-in, an event you're hosting, "still going?", how was it),
 // as one card you slide through instead of a stack that pushes the feed down the page.
-import { Children, useRef, useState, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, ScrollView, View } from "react-native";
 import { useColors } from "@/lib/theme";
 import { Row, T } from "./ui";
@@ -16,6 +16,13 @@ export function TodayStrip({ children }: { children: ReactNode }) {
   if (!kids.length) return null;
   if (kids.length === 1) return <View key="one" style={{ marginHorizontal: 4 }}>{kids[0]}</View>;
   const gap = 8, cw = Math.max(0, w - 36);
+  // every card is as tall as the tallest one, so the strip doesn't change height as you slide and the feed below stays put
+  const tall = Math.max(0, ...Object.values(hs));
+  const fill = (k: ReactNode) => {
+    if (!tall || !isValidElement(k)) return k;
+    const st = (k.props as any).style;
+    return cloneElement(k as any, { style: typeof st === "function" ? (a: unknown) => [st(a), { minHeight: tall }] : [st, { minHeight: tall }] });
+  };
   return (
     // its own key: going from one card to several must mount a fresh view, or the web never measures it and the cards don't appear
     <View key="many" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 6 }}>
@@ -34,10 +41,10 @@ export function TodayStrip({ children }: { children: ReactNode }) {
       {w ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} pagingEnabled={false} snapToInterval={cw + gap} snapToAlignment="start" decelerationRate="fast" scrollEventThrottle={16}
           // on the web the browser does the snapping itself, one card per flick
-          style={[hs[at] ? { height: hs[at] + 2 } : null, Platform.OS === "web" ? ({ scrollSnapType: "x mandatory", overscrollBehaviorX: "contain" } as object) : null]}
+          style={[tall ? { height: tall + 2 } : null, Platform.OS === "web" ? ({ scrollSnapType: "x mandatory", overscrollBehaviorX: "contain" } as object) : null]}
           onScroll={(e) => { x.setValue(e.nativeEvent.contentOffset.x); setAt(Math.max(0, Math.min(kids.length - 1, Math.round(e.nativeEvent.contentOffset.x / (cw + gap))))); }}
           contentContainerStyle={{ paddingHorizontal: 4, gap, alignItems: "flex-start" }}>
-          {kids.map((k, i) => <View key={i} style={[{ width: cw }, Platform.OS === "web" ? ({ scrollSnapAlign: "start", scrollSnapStop: "always", scrollMarginLeft: 4 } as object) : null]} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h && hs[i] !== h) setHs((x) => ({ ...x, [i]: h })); }}>{k}</View>)}
+          {kids.map((k, i) => <View key={i} style={[{ width: cw }, Platform.OS === "web" ? ({ scrollSnapAlign: "start", scrollSnapStop: "always", scrollMarginLeft: 4 } as object) : null]} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h && (hs[i] ?? 0) < h) setHs((x) => ({ ...x, [i]: h })); }}>{fill(k)}</View>)}
         </ScrollView>
       ) : null}
     </View>

@@ -345,7 +345,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
         </View>
       ) : (
         <>
-          <WhereField value={where} onChange={setWhere} note="exact spot only shared once someone takes it" />
+          <WhereField value={where} onChange={setWhere} hint="where? · the building or area" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
           {/* the spot: drag the map under the pin. it opens on the place you typed, or where you are */}
           <View style={{ paddingHorizontal: 12, paddingBottom: 10, gap: 8 }}>
             <PlaceMap start={spotFor(where.place) ?? hereAt ?? CAMPUS_AT} onMove={setPinAt} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={132} />

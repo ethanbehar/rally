@@ -3,7 +3,7 @@ import { HINTS } from "@/components/compose/When";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Linking, Platform, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
@@ -68,6 +68,18 @@ export default function TaskScreen() {
             </Row>
           ))}
         </Card>
+        {/* the room and the exact pin are for the two people doing it: whoever posted, and whoever took it */}
+        {(poster || doer) && ((t as any).directions || ((t as any).lat && (t as any).lng) || t.location_name) ? (
+          <Card style={{ gap: 8 }}>
+            {(t as any).directions ? <Row gap={8}><Icon name="send" size={15} color={c.muted2} /><View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>{poster ? "exact spot · only you and whoever takes it see this" : "exact spot"}</T><T size={15} weight="bold" asis>{(t as any).directions}</T></View></Row> : null}
+            {doer || (poster && t.claimer_id) ? <Button small kind="soft" icon="pin" label="open in maps" onPress={() => {
+              const lat = (t as any).lat, lng = (t as any).lng, q = encodeURIComponent(t.location_name ?? "");
+              const apple = Platform.OS === "ios" || (Platform.OS === "web" && typeof navigator !== "undefined" && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
+              const url = apple ? (lat && lng ? `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w` : `https://maps.apple.com/?q=${q}`) : (lat && lng ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking` : `https://www.google.com/maps/search/?api=1&query=${q}`);
+              Linking.openURL(url).catch(() => {});
+            }} /> : null}
+          </Card>
+        ) : null}
         {t.details ? <Rich text={t.details} /> : null}
         <T size={12} weight="black" color={c.muted2}>how it goes</T>
         <Row gap={0} style={{ alignItems: "flex-start" }}>
