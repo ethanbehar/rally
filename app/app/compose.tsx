@@ -14,7 +14,9 @@ import { Clip } from "@/components/Clip";
 import { Chip, FormCard, Hair, IconInput, LineRow, Slide, Stepper, Toggle, Label } from "@/components/compose/kit";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { RichEditor, richBold, richList } from "@/components/compose/RichEditor";
-import { DURS, DurWheel, PayAmount } from "@/components/compose/TaskBits";
+import { DURS, PayAmount } from "@/components/compose/TaskBits";
+// how long a task takes: five plain choices
+const DUR_OPTS = [["15", "15m"], ["30", "30m"], ["60", "1h"], ["120", "2h"], ["240", "½ day"]] as const;
 import { WhenField, dayLabel, timeLabel, type When } from "@/components/compose/When";
 import { PlaceMap, type Spot } from "@/components/compose/PlaceMap";
 import { WhereField, type WhereVal } from "@/components/compose/Where";
@@ -25,7 +27,7 @@ import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
+import { Avatar, Button, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { setTrackSection } from "@/lib/track";
@@ -296,6 +298,10 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const [reward, setReward] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [src, setSrc] = useState<"card" | "balance">("card");
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapStart, setMapStart] = useState<Spot | null>(null);   // where the popup map opens (fixed while you drag)
+  const [pinMoved, setPinMoved] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   // the card they used last time is kept, so posting holds the money on it in one tap with no card form
   const saved = useQuery({ queryKey: ["savedCard"], queryFn: api.savedCard, staleTime: 60_000, enabled: paymentsAvailable });
   const [otherCard, setOtherCard] = useState(false);
@@ -364,10 +370,19 @@ function TaskForm({ frame, report, restore }: FormProps) {
         </View>
       ) : (
         <>
-          <WhereField value={where} onChange={setWhere} hint="where? · the building or area" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
+          <WhereField value={where} onChange={setWhere} hint="where · the building or area" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
           {/* the spot: drag the map under the pin. it opens on the place you typed, or where you are */}
           <View style={{ paddingHorizontal: 12, paddingBottom: 10, gap: 8 }}>
-            <PlaceMap start={spotFor(where.place) ?? hereAt ?? CAMPUS_AT} onMove={setPinAt} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={132} />
+            {/* the exact spot: a popup with the map, so the form stays short */}
+            <Pressable accessibilityRole="button" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
+              <Icon name="map" size={16} color={c.muted2} />
+              <T size={15} weight="body" color={pinMoved ? c.ink : c.muted2} style={{ flex: 1 }}>{pinMoved ? "pin dropped · change it" : "drop a pin on the map (optional)"}</T>
+              <Icon name="chevron" size={12} color={c.muted} />
+            </Pressable>
+            <Sheet open={mapOpen} onClose={() => setMapOpen(false)} title="the exact spot" sub="drag the map under the pin · only whoever takes it sees this">
+              <PlaceMap start={mapStart ?? CAMPUS_AT} onMove={(p) => { setPinAt(p); }} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={320} />
+              <Button label="done" onPress={() => { setPinMoved(true); setMapOpen(false); }} />
+            </Sheet>
 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               <Pressable accessibilityRole="button" onPress={() => { setRemote(true); setDrop(null); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
               <Icon name="globe" size={13} color={c.ink} /><T size={13} weight="semi">from anywhere</T>
@@ -393,22 +408,21 @@ function TaskForm({ frame, report, restore }: FormProps) {
       {(
         <>
           <Hair />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
-            <Label icon="clock" style={{ flex: 1 }}>how long</Label>
-            <DurWheel value={dur} onChange={setDur} />
+          <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
+            <Label icon="clock">how long</Label>
+            <Slide height={36} options={DUR_OPTS} value={String(DUR_OPTS.some(([k]) => Number(k) === dur) ? dur : 60) as string} onChange={(k) => setDur(Number(k))} />
           </View>
           <Hair />
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, height: 74, paddingLeft: 16, paddingRight: 12 }}>
-            <View style={{ alignItems: "flex-start", gap: 6 }}>
-              <Label icon="dollar">{other ? "you give" : "you pay"}</Label>
-              <Pressable onPress={() => setOther(!other)} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
-                <T size={12} weight="semi" color={c.muted2}>{other ? "use $ instead" : "or something else"}</T>
-              </Pressable>
-            </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, paddingLeft: 16, paddingRight: 12 }}>
+            <Label icon="dollar">{other ? "you give" : "you pay"}</Label>
+            <Pressable accessibilityRole="button" onPress={() => setOther(!other)} hitSlop={8}>
+              <T size={13} weight="body" color={c.muted}>{other ? "or $" : "or trade"}</T>
+            </Pressable>
+            <View style={{ flex: 1 }} />
             {other ? (
               <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you'll give" value={reward} onChangeText={(v) => setReward(v.slice(0, 18))} placeholder="pizza, a coffee…" placeholderTextColor={c.ph} autoFocus
-                style={{ flex: 1, minWidth: 0, height: 44, paddingLeft: 10, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }} />
-            ) : <PayAmount dollars={pay} onDollars={setPay} onOther={() => setOther(true)} />}
+                style={{ width: 140, height: 44, textAlign: "right", fontSize: 17, fontFamily: fonts.bodySemi, color: c.ink }} />
+            ) : <PayAmount dollars={pay} onDollars={setPay} />}
           </View>
           <View style={{ height: 1, marginTop: 4, marginHorizontal: 16, backgroundColor: c.div }} />
           <Pressable accessibilityLabel="Add photos" onPress={async () => { const got = await pickPhotos(6 - photos.length); if (got.length) setPhotos([...photos, ...got].slice(0, 6)); }}
@@ -436,17 +450,28 @@ function TaskForm({ frame, report, restore }: FormProps) {
           ) : null}
           {/* how you pay: the one thing that used to hide behind "more options", so it's just here */}
           {other ? null : (
-            <Pressable onPress={() => {
-              // tap through the ways to pay: your saved card, a different card, your rally balance
-              if (src === "card" && saved.data && !otherCard) { setOtherCard(true); return; }
-              if (src === "card") { if (balance < pay) { toast(`your rally balance is $${balance.toFixed(2)} · not enough for $${pay}`); setOtherCard(false); return; } setSrc("balance"); return; }
-              setSrc("card"); setOtherCard(false);
-            }}
+            <Pressable accessibilityRole="button" onPress={() => setPayOpen(true)}
               style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: c.div }}>
-              <View style={{ flex: 1, gap: 1 }}><Label icon="bank">how you pay</Label><T size={11} weight="body" color={c.muted} style={{ marginLeft: 24 }}>held until it's done</T></View>
+              <View style={{ flex: 1, gap: 1 }}><Label icon="bank">how you pay</Label><T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>held until it's done</T></View>
               <T size={13} weight="semi" asis>{src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"}</T>
               <Icon name="chevron" size={12} color={c.muted} />
             </Pressable>
+          )}
+          {other ? null : (
+            <Sheet open={payOpen} onClose={() => setPayOpen(false)} title="how you pay" sub={`$${pay} is held now and only charged once it's done`}>
+              {[
+                ...(saved.data ? [{ k: "saved", label: api.cardName(saved.data), sub: "your saved card", icon: "idcard" as const, on: src === "card" && !otherCard, go: () => { setSrc("card"); setOtherCard(false); } }] : []),
+                { k: "card", label: saved.data ? "a different card" : "card or apple pay", sub: "you'll enter it when you post", icon: "idcard" as const, on: src === "card" && (otherCard || !saved.data), go: () => { setSrc("card"); setOtherCard(!!saved.data); } },
+                { k: "balance", label: "rally balance", sub: balance >= pay ? `$${balance.toFixed(2)} available` : `$${balance.toFixed(2)} · not enough for $${pay}`, icon: "bank" as const, on: src === "balance", off: balance < pay, go: () => setSrc("balance") },
+              ].map((o) => (
+                <Pressable key={o.k} accessibilityRole="radio" accessibilityState={{ checked: o.on, disabled: !!o.off }} disabled={!!o.off} onPress={() => { o.go(); setPayOpen(false); }}
+                  style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: o.on ? c.ink : c.edge, backgroundColor: pressed ? c.press : c.card, opacity: o.off ? 0.45 : 1 })}>
+                  <Icon name={o.icon} size={18} color={c.ink} />
+                  <View style={{ flex: 1 }}><T size={15} weight="semi" asis>{o.label}</T><T size={12.5} color={c.muted2}>{o.sub}</T></View>
+                  {o.on ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}
+                </Pressable>
+              ))}
+            </Sheet>
           )}
         </>
       )}
@@ -809,14 +834,14 @@ function EventForm({ frame, report, restore }: FormProps) {
                     <View style={{ position: "absolute", right: -5, top: -5, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></View>
                   </Pressable>
                 ) : null}
-                <View><Label icon="camera">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</Label>{cover || clip ? <T size={11} weight="body" color={c.muted} style={{ marginLeft: 24 }}>{coverIsFlyer ? "tap flyer to edit it" : "shows on the event"}</T> : null}</View>
+                <View><Label icon="camera">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</Label>{cover || clip ? <T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>{coverIsFlyer ? "tap flyer to edit it" : "shows on the event"}</T> : null}</View>
               </View>
               <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
               <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="semi">photo/video</T></Pressable>
             </View>
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
             <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: c.div, marginHorizontal: -2 }}>
-              <View style={{ flex: 1 }}><Label icon="more">more options</Label><T size={12} color={c.muted} lines={1} style={{ marginLeft: 24 }}>repeats, perks, co-hosts</T></View>
+              <View style={{ flex: 1 }}><Label icon="more">more options</Label><T size={12} color={c.muted} lines={1} style={{ marginLeft: 26 }}>repeats, perks, co-hosts</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
           </View>

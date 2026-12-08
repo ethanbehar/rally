@@ -1,11 +1,11 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";
-import { Label } from "@/components/compose/kit";
+import { Label, Slide } from "@/components/compose/kit";
 import { Sheet, T, useToast } from "@/components/ui";
 import { useColors, rad } from "@/lib/theme";
 
@@ -48,34 +48,17 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   const sub = at ? (event && value.end ? `${timeLabel(at)}–${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : timeLabel(at)) : "";
   const pickAt = () => { if (!at) onChange({ at: nextSlot(), end: null }); setOpen(true); };
   // tasks: four equal tiles, two by two (now, tonight, this week, pick a time), and a line under it says how long the post stays up
+  // tasks: one segmented control, no outlines. asap / by tonight / this week are deadlines; "schedule" opens the
+  // calendar and then shows the time picked
   const grid = rough ? (() => {
-    const tile = (key: string, on: boolean, onPress: () => void, child: ReactNode, label?: string) => (
-      <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { tick(); onPress(); }}
-        style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.soft : pressed ? c.press : "transparent",
-          alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, paddingHorizontal: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-        {child}
-      </Pressable>
-    );
-    const word = (on: boolean, text: string) => <T size={14} weight={on ? "semi" : "body"} color={c.ink} lines={1}>{text}</T>;
-    const nowOn = !at && !value.hint;
-    const opts = [
-      tile("now", nowOn, () => { onChange({ at: null, end: null }); setOpen(false); }, word(nowOn, "asap")),
-      // tonight and this week cover most rough times; "tomorrow" and "anytime" only show on a task that already has one
-      ...HINTS.filter(([k]) => k === "tonight" || k === "week" || value.hint === k).map(([k, label]) => { const on = !at && value.hint === k; return tile(k, on, () => onChange({ at: null, end: null, hint: k }), word(on, k === "tonight" ? "by tonight" : label)); }),
-      tile("at", !!at, pickAt, at ? (
-        <View style={{ minWidth: 0, alignItems: "center" }}>
-          <T size={12.5} weight="semi" color={c.ink} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at).replace(/^\w+, /, "")}</T>
-          <T size={11} weight="body" color={c.muted2} lines={1} style={{ lineHeight: 13 }}>{timeLabel(at)}</T>
-        </View>
-      ) : <><Icon name="cal" size={15} color={c.ink} />{word(false, "schedule")}</>, at ? "Change the scheduled time" : "Schedule it for a set time"),
-    ];
-    // asap / by tonight / this week are deadlines (done anytime before then); "schedule" is a set time to do it at.
-    // One time, not a range: "help me move at 3" is how people say it, and any slack goes in the details
+    const key = at ? "at" : value.hint ?? "now";
+    const opts: [string, string][] = [["now", "asap"], ...HINTS.filter(([k]) => k === "tonight" || k === "week" || value.hint === k).map(([k, label]) => [k, k === "tonight" ? "by tonight" : label] as [string, string]),
+      ["at", at ? `${DOW[at.getDay()]} ${timeLabel(at)}` : "schedule"]];
     const up = at ? `done at ${timeLabel(at)}, ${dayLabel(at)}` : value.hint === "tonight" ? "done anytime before midnight" : value.hint === "tomorrow" ? "done anytime before midnight tomorrow"
-      : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "as soon as someone can · comes down after 3 hours"
+      : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "as soon as someone can · comes down after 3 hours";
     return (
       <View style={{ gap: 8 }}>
-        {Array.from({ length: Math.ceil(opts.length / 2) }, (_, r) => <View key={r} style={{ flexDirection: "row", gap: 8 }}>{opts.slice(r * 2, r * 2 + 2)}</View>)}
+        <Slide height={36} options={opts} value={key} onChange={(k) => { tick(); if (k === "at") pickAt(); else if (k === "now") { onChange({ at: null, end: null }); setOpen(false); } else { onChange({ at: null, end: null, hint: k as Hint }); setOpen(false); } }} />
         <T size={12.5} weight="body" color={c.muted2}>{up}</T>
       </View>
     );
@@ -124,7 +107,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
       ) : null}
       {note && at ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: -2 }}><Icon name="people" size={13} color={c.roseInk} /><T size={12.5} weight="semi" color={c.roseInk} style={{ flex: 1 }}>{note}</T></View> : null}
       {/* the calendar and the time, in a popup so the form underneath doesn't jump */}
-      <Sheet open={open && !!at} onClose={() => setOpen(false)} title={event ? "when is it?" : "when?"}>
+      <Sheet open={open && !!at} onClose={() => setOpen(false)} title={event ? "date and time" : "schedule it"}>
         {at ? <SchedPanel value={value} onChange={onChange} event={event} onDone={() => setOpen(false)} /> : null}
       </Sheet>
     </View>
@@ -241,63 +224,62 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
 const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
 const MINS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
 
-/** One row of a wheel: the picked value in the middle, its neighbours faded above and below.
- *  Drag it up or down, scroll it with a mouse, or tap the arrows. */
+/** One column of a wheel, like a phone's time picker: it scrolls under your finger with momentum and snaps to the
+ *  row in the middle band. Hours and minutes go round and round (the list is repeated, and quietly re-centred after
+ *  it stops); am/pm doesn't. A tap on a row picks it too. */
 function Wheel({ items, index, onChange, loop = true, label }: { items: string[]; index: number; onChange: (i: number) => void; loop?: boolean; label: string }) {
   const c = useColors();
-  const ROW = 36, PEEK = 22, SP = 27;   // the middle row, the faded bands, and the spacing between values
+  const ROW = 40, VIS = 5, H = ROW * VIS, PAD = ROW * 2;
   const n = items.length;
-  const wrap = (i: number) => (loop ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
-  const [shown, setShown] = useState(index);
-  useEffect(() => setShown(index), [index]);
-  const drag = useRef(new Animated.Value(0)).current;
-  const live = useRef({ index, steps: 0 });
-  live.current.index = index;
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
-    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderMove: (_, g) => {
-      const steps = Math.round(-g.dy / SP);
-      if (steps !== live.current.steps) { live.current.steps = steps; setShown(wrap(live.current.index + steps)); tick(); }
-      drag.setValue(g.dy + steps * SP);
-    },
-    onPanResponderRelease: (_, g) => {
-      // a flick carries a few more rows
-      const steps = Math.round(-g.dy / SP) + Math.round(-g.vy * 3);
-      live.current.steps = 0;
-      const to = wrap(live.current.index + steps);
-      setShown(to); onChange(to);
-      Animated.spring(drag, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 4 }).start();
-    },
-    onPanResponderTerminate: () => { live.current.steps = 0; setShown(live.current.index); drag.setValue(0); },
-  }), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const nudge = (d: number) => { const to = wrap(index + d); if (to !== index) { onChange(to); tick(); } };
-  const lastWheel = useRef(0);
-  const onWheel = (e: any) => { const now = Date.now(); if (now - lastWheel.current < 90) return; lastWheel.current = now; nudge(e.deltaY > 0 ? 1 : -1); e.preventDefault?.(); };
+  const REP = loop ? 7 : 1, MID = loop ? 3 : 0;     // copies of the list; we live in the middle one
+  const list = useMemo(() => Array.from({ length: n * REP }, (_, k) => items[k % n]), [items, n, REP]);
+  const ref = useRef<ScrollView>(null);
+  const [y, setY] = useState((MID * n + index) * ROW);
+  const yRef = useRef(y);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPicked = useRef(index);
+  const toRow = (row: number, animated: boolean) => { const yy = row * ROW; ref.current?.scrollTo({ y: yy, animated }); yRef.current = yy; setY(yy); };
+  // a new value from outside (the calendar, a reset) moves the wheel to it, unless it's the one already showing
+  useEffect(() => { if (index !== lastPicked.current) { lastPicked.current = index; toRow(MID * n + index, true); } }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => toRow(MID * n + index, false), 0); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const commit = () => {
+    const row = Math.max(0, Math.min(list.length - 1, Math.round(yRef.current / ROW)));
+    const i = row % n;
+    if (Math.abs(yRef.current - row * ROW) > 1) toRow(row, true);
+    // back to the middle copy, so it never runs out of rows
+    if (loop && Math.floor(row / n) !== MID) setTimeout(() => toRow(MID * n + i, false), 260);
+    if (i !== lastPicked.current) { lastPicked.current = i; onChange(i); }
+  };
+  const onScroll = (e: any) => {
+    const yy = e.nativeEvent.contentOffset.y; yRef.current = yy;
+    const was = Math.round(y / ROW), now = Math.round(yy / ROW);
+    setY(yy);
+    if (was !== now) tick();
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(commit, 140);   // the web has no "momentum ended": settle once it's been still a moment
+  };
+  const centre = y / ROW;
   return (
-    <View {...NO_SCROLL} {...pan.panHandlers} {...({ onWheel } as object)} accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: items[index] }}
-      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === "increment" ? 1 : -1)}
-      style={{ flex: 1, height: ROW + PEEK * 2, borderRadius: rad.md, backgroundColor: c.card, overflow: "hidden", cursor: "ns-resize" } as object}>
-      <View pointerEvents="none" style={{ position: "absolute", left: 4, right: 4, top: PEEK, height: ROW, borderRadius: rad.sm, backgroundColor: c.soft }} />
-      {[-2, -1, 0, 1, 2].map((k) => {
-        const i = loop ? wrap(shown + k) : shown + k;
-        if (i < 0 || i >= n) return null;
-        return (
-          <Animated.View key={k} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: PEEK + k * SP, height: ROW, alignItems: "center", justifyContent: "center", transform: [{ translateY: drag }] }}>
-            <T size={k === 0 ? 19 : 14} weight={k === 0 ? "semi" : "body"} color={k === 0 ? c.ink : c.muted2}>{items[i]}</T>
-          </Animated.View>
-        );
-      })}
-      <LinearGradient pointerEvents="none" colors={[c.card, c.card + "00"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: PEEK - 4 }} />
-      <LinearGradient pointerEvents="none" colors={[c.card + "00", c.card]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: PEEK - 4 }} />
-      {/* the arrows sit in the faded parts: up shows the one before, down the one after */}
-      <Pressable accessibilityLabel={`Earlier ${label}`} hitSlop={4} disabled={!loop && index === 0} onPress={() => nudge(-1)} style={{ position: "absolute", top: 0, left: 0, right: 0, height: PEEK, alignItems: "flex-end", justifyContent: "center", paddingRight: 7 }}>
-        <View style={{ transform: [{ rotate: "-90deg" }], opacity: !loop && index === 0 ? 0.25 : 0.7 }}><Icon name="chevron" size={10} color={c.ink} stroke={2.8} /></View>
-      </Pressable>
-      <Pressable accessibilityLabel={`Later ${label}`} hitSlop={4} disabled={!loop && index === n - 1} onPress={() => nudge(1)} style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: PEEK, alignItems: "flex-end", justifyContent: "center", paddingRight: 7 }}>
-        <View style={{ transform: [{ rotate: "90deg" }], opacity: !loop && index === n - 1 ? 0.25 : 0.7 }}><Icon name="chevron" size={11} color={c.ink} stroke={2.8} /></View>
-      </Pressable>
+    <View {...NO_SCROLL} accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: items[index] }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={(e) => { const d = e.nativeEvent.actionName === "increment" ? 1 : -1; const to = loop ? (index + d + n) % n : Math.max(0, Math.min(n - 1, index + d)); onChange(to); }}
+      style={{ flex: 1, height: H, overflow: "hidden", borderRadius: rad.md, backgroundColor: c.card }}>
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: PAD, height: ROW, borderRadius: rad.sm, backgroundColor: c.soft }} />
+      <ScrollView ref={ref} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16} snapToInterval={ROW} decelerationRate="fast"
+        onMomentumScrollEnd={commit} nestedScrollEnabled
+        style={[{ height: H }, Platform.OS === "web" ? ({ scrollSnapType: "y mandatory", overscrollBehavior: "contain" } as object) : null]}
+        contentContainerStyle={{ paddingVertical: PAD }}>
+        {list.map((it, k) => {
+          const d = Math.abs(k - centre);
+          return (
+            <Pressable key={k} onPress={() => { toRow(k, true); setTimeout(commit, 280); }}
+              style={[{ height: ROW, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ scrollSnapAlign: "center" } as object) : null]}>
+              <T size={d < 0.5 ? 20 : 17} weight={d < 0.5 ? "semi" : "body"} color={d < 0.5 ? c.ink : c.muted2} style={{ opacity: Math.max(0.25, 1 - d * 0.32) }}>{it}</T>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <LinearGradient pointerEvents="none" colors={[c.card, c.card + "00"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: PAD - 6 }} />
+      <LinearGradient pointerEvents="none" colors={[c.card + "00", c.card]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: PAD - 6 }} />
     </View>
   );
 }

@@ -59,9 +59,9 @@ export function UpDown({ onUp, onDown }: { onUp: () => void; onDown: () => void 
 export function Label({ icon, children, style }: { icon: IconName; children: ReactNode; style?: ViewStyle }) {
   const c = useColors();
   return (
-    <View style={[{ flexDirection: "row", alignItems: "center", gap: 8 }, style]}>
-      <Icon name={icon} size={16} color={c.muted2} stroke={2} />
-      <T size={14} weight="body">{children}</T>
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 10 }, style]}>
+      <Icon name={icon} size={16} color={c.muted2} />
+      <T size={16} weight="body" color={c.muted2}>{children}</T>
     </View>
   );
 }

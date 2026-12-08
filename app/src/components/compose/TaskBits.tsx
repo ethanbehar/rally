@@ -52,47 +52,23 @@ export function DurWheel({ value, onChange }: { value: number | null; onChange: 
   );
 }
 
-/** "$15" you can type into, step with the keys, or drag up and down. Pull it far down to give something else instead. */
-export function PayAmount({ dollars, onDollars, onOther, min = 5, max = 500 }: { dollars: number; onDollars: (n: number) => void; onOther: () => void; min?: number; max?: number }) {
+/** − $15 +: step it, or tap the number and type one. */
+export function PayAmount({ dollars, onDollars, min = 5, max = 500 }: { dollars: number; onDollars: (n: number) => void; min?: number; max?: number }) {
   const c = useColors();
-  const [hint, setHint] = useState("");
-  const y = useRef(new Animated.Value(0)).current;
-  const start = useRef(dollars);
-  const now = useRef(dollars);
-  now.current = dollars;
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: () => { start.current = now.current; },
-    onPanResponderMove: (_, g) => {
-      const n = Math.max(min, Math.min(max, start.current + Math.round(-g.dy / 9)));
-      if (n !== now.current) onDollars(n);
-      // past the bottom of the range, it stretches and offers the other kind of reward
-      const over = n === min ? Math.max(0, g.dy - (start.current - min) * 9) / 9 : 0;
-      y.setValue(over > 0 ? Math.min(18, Math.pow(over * 9, 0.7)) : 0);
-      setHint(over > 4 ? (over > 9 ? "let go · give something else" : "keep pulling for something else") : "");
-    },
-    onPanResponderRelease: (_, g) => {
-      const over = Math.max(0, g.dy - (start.current - min) * 9) / 9;
-      Animated.spring(y, { toValue: 0, useNativeDriver: false, speed: 18, bounciness: 10 }).start();
-      setHint("");
-      if (now.current === min && over > 9) onOther();
-    },
-  }), [min, max, onDollars, onOther, y]);
   const txt = String(dollars);
+  const step = (d: number) => onDollars(Math.max(min, Math.min(max, (dollars < min ? min : dollars) + d)));
+  const b = { width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" } as const;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Animated.View {...pan.panHandlers} {...NO_SCROLL} style={{ alignItems: "flex-end", transform: [{ translateY: y }] }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-          <T size={30} weight="display" color={c.money}>$</T>
-          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Amount in dollars" value={txt} keyboardType="number-pad" selectTextOnFocus maxLength={3}
-            onChangeText={(v) => { const n = Number(v.replace(/\D/g, "")); onDollars(Math.min(max, n || 0)); }}
-            onBlur={() => { if (dollars < min) onDollars(min); }}
-            style={{ width: Math.max(1, txt.length) * 19 + 4, fontSize: 30, fontFamily: "Outfit_700Bold", color: c.money, padding: 0 }} />
-        </View>
-        {hint ? <T size={11} weight="semi" color={c.roseInk} style={{ position: "absolute", right: 0, bottom: -16, width: 220, textAlign: "right" }}>{hint}</T> : null}
-      </Animated.View>
-      <UpDown onUp={() => onDollars(Math.min(max, dollars + 5))} onDown={() => onDollars(Math.max(min, dollars - 5))} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <Pressable accessibilityLabel="Pay less" onPress={() => step(dollars > 20 ? -5 : -1)} style={[b, { opacity: dollars <= min ? 0.35 : 1 }]}><T size={18} weight="semi">−</T></Pressable>
+      <View style={{ flexDirection: "row", alignItems: "baseline", minWidth: 48, justifyContent: "center" }}>
+        <T size={24} weight="display" color={c.money}>$</T>
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Amount in dollars" value={txt} keyboardType="number-pad" selectTextOnFocus maxLength={3}
+          onChangeText={(v) => { const n = Number(v.replace(/\D/g, "")); onDollars(Math.min(max, n || 0)); }}
+          onBlur={() => { if (dollars < min) onDollars(min); }}
+          style={{ width: Math.max(1, txt.length) * 15 + 4, fontSize: 24, fontFamily: "Outfit_700Bold", color: c.money, padding: 0 }} />
+      </View>
+      <Pressable accessibilityLabel="Pay more" onPress={() => step(dollars >= 20 ? 5 : 1)} style={[b, { opacity: dollars >= max ? 0.35 : 1 }]}><T size={18} weight="semi">+</T></Pressable>
     </View>
   );
 }
