@@ -1,4 +1,4 @@
-import { PlanSheet } from "@/components/Plans";
+import { PlanSheet, usePlans } from "@/components/Plans";
 import { useSpaceMods } from "@/components/SpaceMods";
 import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { Image } from "expo-image";
@@ -74,6 +74,7 @@ export default function Chat() {
   const [name, setName] = useState("");
   // when i'd last read this chat before opening it now (opening it marks it read), for the "catch me up" line
   const [since, setSince] = useState<string | null | undefined>(undefined);
+  const plansQ = usePlans();
   useEffect(() => { if (since !== undefined || !all.data) return; setSince(all.data.find((x) => x.id === id)?.last_read_at ?? null); }, [all.data, id]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
   const t = th.data;
@@ -152,7 +153,7 @@ export default function Chat() {
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t as any).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView canGame={!peek && !t.org_id && !homeId && !(t as any).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t as any).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>

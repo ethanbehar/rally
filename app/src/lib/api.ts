@@ -2003,3 +2003,13 @@ export const orgWelcomeGet = async (o: string) => (((await supabase.rpc("org_wel
 export const orgWelcomeNote = async (o: string) => (((await supabase.rpc("org_welcome_note", { o })).data ?? null) as string | null);
 export const orgWelcomeSet = (o: string, note: string) => rj<void>("org_welcome_set", { o, note });
 export const orgWelcomeSeen = (o: string) => rj<void>("org_welcome_seen", { o });
+
+// ---------- games in chats ----------
+export type GamePlayer = { id: string; full_name: string; avatar_path: string | null; run: number | null };
+export type Game = { id: string; kind: "connect4" | "tictactoe" | "goose"; board: string; turn: string | null; winner: string | null; loser: string | null; draw: boolean; stake: string | null; finished: boolean; started_by: string; moves: number; players: GamePlayer[]; going: number };
+export const gameGet = async (g: string) => (((await supabase.rpc("game_get", { g })).data ?? null) as Game | null);
+export const gameStart = (t: string, kind: Game["kind"], opponent?: string | null, stake?: string | null) => rj<string>("game_start", { t, kind_: kind, opponent: opponent ?? null, stake_: stake ?? null });
+export const gameMove = (g: string, cell: number) => rj<{ board: string; result: string | null }>("game_move", { g, cell });
+export const gooseRun = (g: string) => rj<number>("goose_run", { g });
+export const gooseFinish = (g: string) => rj<void>("goose_finish", { g });
+export const gamesMyTurn = async () => (((await supabase.rpc("games_my_turn")).data ?? []) as string[]);

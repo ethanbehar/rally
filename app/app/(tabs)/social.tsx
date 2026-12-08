@@ -26,6 +26,7 @@ import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, L
 import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useAsksWaiting } from "@/components/Asks";
+import { useGamesMyTurn } from "@/components/Games";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { placed } from "@/lib/places";
@@ -48,6 +49,8 @@ export default function Social() {
   const threads = useThreads();
   // chats with an ask waiting on me get a small "ask" mark in the list
   const askIn = new Set((useAsksWaiting().data ?? []).map((a) => a.thread_id));
+  const turnIn = new Set(useGamesMyTurn().data ?? []);
+  const turnMark = <View style={{ height: 18, paddingHorizontal: 6, borderRadius: 5, backgroundColor: c.blueInk, justifyContent: "center" }}><T size={10.5} weight="black" color={c.bg}>your turn</T></View>;
   const askMark = <View style={{ height: 18, paddingHorizontal: 6, borderRadius: 5, backgroundColor: c.alert, justifyContent: "center" }}><T size={10.5} weight="black" color={c.bg}>ask</T></View>;
   const insets = useSafeAreaInsets();
   const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
@@ -665,7 +668,7 @@ export default function Social() {
                 </Row>
                 <Row gap={6}>
                   <T size={13.5} weight="regular" asis lines={1} color={c.muted2} style={{ flex: 1, marginTop: 1 }}>{preview(t)}</T>
-                  {askIn.has(t.id) ? askMark : t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
+                  {askIn.has(t.id) ? askMark : turnIn.has(t.id) ? turnMark : t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                 </Row>
               </View>
             </Pressable>

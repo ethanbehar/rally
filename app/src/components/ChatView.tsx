@@ -17,6 +17,7 @@ import { useVisibleArea } from "@/lib/keyboard";
 import { GooseNote, gooseKind } from "@/components/GooseNote";
 import { ReportSheet } from "./ReportSheet";
 import { AskBar, AskMakeSheet, CatchUp, useThreadAsks } from "./Asks";
+import { GameCard, GameStartSheet } from "./Games";
 import { ActionList, Appear, Avatar, BOUNCE, Button, Field, IconButton, Row, Sheet, T, useToast, Left } from "./ui";
 
 type Person = { id: string; full_name: string; avatar_path: string | null };
@@ -170,7 +171,7 @@ const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$
 /** set when the last chat was pulled away, so the next one slides in from above */
 let cameByPull = false;
 
-export function ChatView({ canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** games can be started here */ canGame?: boolean; /** this is a plan's chat (the goose race) */ planChat?: boolean; /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -193,6 +194,7 @@ export function ChatView({ canAsk, since, replyStart, canRemove, boardOf, roles,
   const [replyTo, setReplyTo] = useState<api.Message | null>(null);
   const [rep, setRep] = useState<api.Message | null>(null);
   const [askFor, setAskFor] = useState<api.Message | null>(null);
+  const [gaming, setGaming] = useState(false);
   const asks = useThreadAsks(threadId);
   const askOf = useMemo(() => new Map((asks.data ?? []).map((a) => [a.message_id, a])), [asks.data]);
   const [person, setPerson] = useState<Person | null>(null);
@@ -417,6 +419,7 @@ export function ChatView({ canAsk, since, replyStart, canRemove, boardOf, roles,
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
+                  : m.kind === "share" && meta.type === "game" && (meta as any).game_id ? <GameCard id={(meta as any).game_id} v={Number((meta as any).v ?? 0)} myId={myId} />
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
@@ -531,6 +534,7 @@ export function ChatView({ canAsk, since, replyStart, canRemove, boardOf, roles,
           { label: "photo", icon: "camera", onPress: photo },
           { label: "poll", icon: "poll", onPress: () => { setAdd(false); setPollOpen(true); } },
           { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setListOpen(true); } },
+          ...(canGame ? [{ label: "play a game", icon: "people" as IconName, onPress: () => { setAdd(false); setGaming(true); } }] : []),
         ]} />
         <T size={13} weight="black" color={c.muted2}>stickers</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -556,6 +560,7 @@ export function ChatView({ canAsk, since, replyStart, canRemove, boardOf, roles,
       </Sheet>
 
       <ReportSheet target={rep ? { type: "message", id: rep.id } : null} onClose={() => setRep(null)} />
+      <GameStartSheet open={gaming} onClose={() => setGaming(false)} threadId={threadId} people={people} myId={myId} planChat={!!planChat} />
       <AskMakeSheet message={askFor} onClose={() => setAskFor(null)} onMade={() => { qc.invalidateQueries({ queryKey: ["asks", threadId] }); }} />
       <PersonSheet person={person} onClose={() => setPerson(null)} />
       </Animated.View>
