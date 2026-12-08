@@ -46,7 +46,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   );
   const sub = at ? (event && value.end ? `${timeLabel(at)}–${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : timeLabel(at)) : "";
   const pickAt = () => { if (!at) onChange({ at: nextSlot(), end: null }); setOpen(true); };
-  // tasks: every option is one equal tile in a 3 × 2 grid, and a line under it says how long the post stays up
+  // tasks: four equal tiles, two by two (now, tonight, this week, pick a time), and a line under it says how long the post stays up
   const grid = rough ? (() => {
     const tile = (key: string, on: boolean, onPress: () => void, child: ReactNode, label?: string) => (
       <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { tick(); onPress(); }}
@@ -58,21 +58,21 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
     const word = (on: boolean, text: string) => <T size={14} weight={on ? "black" : "bold"} color={on ? c.bg : c.ink} lines={1}>{text}</T>;
     const nowOn = !at && !value.hint;
     const opts = [
-      tile("now", nowOn, () => { onChange({ at: null, end: null }); setOpen(false); }, word(nowOn, "now")),
-      ...HINTS.map(([k, label]) => { const on = !at && value.hint === k; return tile(k, on, () => onChange({ at: null, end: null, hint: k }), word(on, label)); }),
+      tile("now", nowOn, () => { onChange({ at: null, end: null }); setOpen(false); }, word(nowOn, "asap")),
+      // tonight and this week cover most rough times; "tomorrow" and "anytime" only show on a task that already has one
+      ...HINTS.filter(([k]) => k === "tonight" || k === "week" || value.hint === k).map(([k, label]) => { const on = !at && value.hint === k; return tile(k, on, () => onChange({ at: null, end: null, hint: k }), word(on, label)); }),
       tile("at", !!at, pickAt, at ? (
         <View style={{ minWidth: 0, alignItems: "center" }}>
           <T size={12.5} weight="black" color={c.bg} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at).replace(/^\w+, /, "")}</T>
           <T size={11} weight="bold" color={c.bg} lines={1} style={{ opacity: 0.8, lineHeight: 13 }}>{timeLabel(at)}</T>
         </View>
-      ) : <><Icon name="cal" size={15} color={c.ink} />{word(false, "pick")}</>, at ? "Change the date and time" : "Pick a date and time"),
+      ) : <><Icon name="cal" size={15} color={c.ink} />{word(false, "pick a time")}</>, at ? "Change the date and time" : "Pick a date and time"),
     ];
     const up = at ? "comes down 2 hours after" : value.hint === "tonight" ? "up through tonight" : value.hint === "tomorrow" ? "up through tomorrow night"
       : value.hint === "week" ? "up for a week" : value.hint === "anytime" ? "up for two weeks" : "up for 3 hours";
     return (
       <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: "row", gap: 8 }}>{opts.slice(0, 3)}</View>
-        <View style={{ flexDirection: "row", gap: 8 }}>{opts.slice(3)}</View>
+        {Array.from({ length: Math.ceil(opts.length / 2) }, (_, r) => <View key={r} style={{ flexDirection: "row", gap: 8 }}>{opts.slice(r * 2, r * 2 + 2)}</View>)}
         <T size={12} color={c.muted2}>{up}{at ? ` · ${dayLabel(at)}` : ""}</T>
       </View>
     );

@@ -74,5 +74,5 @@ export function roughWhen(t: { when_hint?: string | null; created_at?: string })
   if (h === "tomorrow") { const c = t.created_at ? new Date(t.created_at) : new Date(); return c.toDateString() === new Date().toDateString() ? "tomorrow" : "today"; }
   if (h === "week") return "this week";
   if (h === "anytime") return "anytime";
-  return "today";
+  return "asap";
 }
