@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Faces, Field, Row, Sheet, T, useToast } from "@/components/ui";
-import { useCloseness, useFriends } from "@/hooks/data";
+import { useCloseness, useFriends, useThreads } from "@/hooks/data";
+import { found } from "@/lib/fold";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -30,72 +31,112 @@ function times(): { label: string; at: Date }[] {
   return out;
 }
 
-/** Making one. From a group chat, the chat's people are the ones asked and there's nobody to pick. */
+/** Reads a typed time: "7", "7pm", "7:30", "19:15", with "tomorrow" or a weekday in front if it isn't today. */
+export function readWhen(text: string): Date | null {
+  const t = text.trim().toLowerCase(); if (!t) return null;
+  const m = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?\s*$/); if (!m) return null;
+  let h = parseInt(m[1], 10); const min = m[2] ? parseInt(m[2], 10) : 0; if (h > 23 || min > 59) return null;
+  const ap = m[3]?.[0];
+  if (ap === "p" && h < 12) h += 12; else if (ap === "a" && h === 12) h = 0; else if (!ap && h >= 1 && h <= 7) h += 12;   // "6" means this evening
+  const d = new Date(); d.setHours(h, min, 0, 0);
+  const days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], wd = days.findIndex((x) => t.includes(x));
+  if (t.includes("tomorrow") || t.includes("tmrw")) d.setDate(d.getDate() + 1);
+  else if (wd >= 0) { let add = (wd - d.getDay() + 7) % 7; if (add === 0 && d.getTime() < Date.now()) add = 7; d.setDate(d.getDate() + add); }
+  else if (d.getTime() < Date.now() - 5 * 60000) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+/** Making one. A few of the people and group chats you talk to most are right there; everyone else is a search away.
+ *  From a group chat, the chat's people are the ones asked and there's nobody to pick. */
 export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; onClose: () => void; fromChat?: { id: string; name: string; count: number } | null; start?: { what?: string; place?: string } }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const friends = useFriends();
+  const threads = useThreads();
   const close = useCloseness();
   const [what, setWhat] = useState("");
   const [place, setPlace] = useState("");
   const opts = useMemo(times, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [ti, setTi] = useState(1);
-  const [seats, setSeats] = useState(5);
+  const [own, setOwn] = useState<string | null>(null);   // a time typed in, when none of the quick ones fit
+  const [limit, setLimit] = useState<number | null>(null);
   const [ask, setAsk] = useState<Record<string, boolean>>({});
+  const [chat, setChat] = useState<{ id: string; name: string } | null>(null);   // ask a whole group chat
+  const [find, setFind] = useState("");
   const [everyone, setEveryone] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setWhat(start?.what ?? ""); setPlace(start?.place ?? ""); setTi(1); setSeats(fromChat ? Math.max(2, Math.min(12, fromChat.count)) : 5); setAsk({}); setEveryone(false); } }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // the friends you're closest to come first: they're the ones most likely to say yes
-  const list = useMemo(() => ((friends.data ?? []) as any[]).slice().sort((a, b) => (close.get(b.id) ?? 0) - (close.get(a.id) ?? 0)), [friends.data, close]);
+  useEffect(() => { if (open) { setWhat(start?.what ?? ""); setPlace(start?.place ?? ""); setTi(1); setOwn(null); setLimit(null); setAsk({}); setChat(null); setFind(""); setEveryone(false); } }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => ((friends.data ?? []) as any[]).slice().sort((a, b) => (close.get(b.id) ?? 0) - (close.get(a.id) ?? 0)), [friends.data, close]);
+  const groups = useMemo(() => ((threads.data ?? []) as any[]).filter((t) => t.kind === "group" && !t.event_id && t.name).slice(0, 3), [threads.data]);
   const picked = Object.keys(ask).filter((k) => ask[k]);
+  // what's on show: the five you're closest to and anyone already picked; typing looks through everyone
+  const shown = find.trim() ? all.filter((f) => found(f.full_name, find)).slice(0, 8) : [...all.slice(0, 5), ...all.slice(5).filter((f) => ask[f.id])];
+  const ownAt = own !== null ? readWhen(own) : null;
+  const at = own !== null ? ownAt : opts[ti].at;
   const send = async () => {
     if (what.trim().length < 2) { toast("say what the plan is"); return; }
-    if (!fromChat && !everyone && !picked.length) { toast("pick who to ask"); return; }
+    if (!at) { toast("that time didn't read. try 7:30 pm, or tomorrow 6"); return; }
+    const target = fromChat ?? chat;
+    if (!target && !everyone && !picked.length) { toast("pick who to ask"); return; }
     setBusy(true);
     try {
-      const id = await api.planMake({ what: what.trim(), place: place.trim() || null, at: opts[ti].at.toISOString(), seats, ask: picked, everyone, fromChat: fromChat?.id ?? null });
-      qc.invalidateQueries({ queryKey: ["plans"] });
-      toast(fromChat ? "it's a plan · everyone in the chat can say they're in" : `asked ${everyone && !picked.length ? "your friends" : picked.length === 1 ? "them" : picked.length + " people"}`);
+      const id = await api.planMake({ what: what.trim(), place: place.trim() || null, at: at.toISOString(), seats: limit, ask: target ? [] : picked, everyone: target ? false : everyone, fromChat: target?.id ?? null });
+      qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] });
+      toast(target ? `it's a plan · everyone in ${target.name} can say they're in` : `asked ${everyone && !picked.length ? "your friends" : picked.length === 1 ? "them" : picked.length + " people"}`);
       onClose(); router.push(`/plan/${id}` as never);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
   return (
     <Sheet open={open} onClose={onClose} title={fromChat ? "make it a plan" : "ask friends along"} sub={fromChat ? `everyone in ${fromChat.name} can say they're in` : "they each get a notification, not a post"}>
       <Field value={what} onChangeText={setWhat} placeholder="dinner at commons" maxLength={80} />
-      <Field value={place} onChangeText={setPlace} placeholder="where (optional)" maxLength={80} />
-      <T size={13} weight="bold" color={c.muted2}>when</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
-        {opts.map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: ti === i }} onPress={() => setTi(i)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: ti === i ? c.ink : c.soft }}><T size={13} weight="bold" color={ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
+      <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet (optional)" maxLength={80} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
+        {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
+        <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own ?? "")} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.bg : c.ink}>another time</T></Pressable>
       </ScrollView>
-      <Row gap={10}>
-        <View style={{ flex: 1 }}><T size={13} weight="bold" color={c.muted2}>how many, counting you</T></View>
-        <Pressable accessibilityLabel="Fewer" hitSlop={6} onPress={() => setSeats(Math.max(2, seats - 1))} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">−</T></Pressable>
-        <T size={16} weight="black" style={{ width: 22, textAlign: "center" }}>{seats}</T>
-        <Pressable accessibilityLabel="More" hitSlop={6} onPress={() => setSeats(Math.min(12, seats + 1))} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">+</T></Pressable>
-      </Row>
+      {own !== null ? (
+        <View style={{ gap: 4 }}>
+          <Field value={own} onChangeText={setOwn} placeholder="7:30 pm, tomorrow 6, sat 2" autoCapitalize="none" autoFocus />
+          <T size={12.5} weight="bold" color={ownAt ? c.muted2 : c.ph} asis>{ownAt ? planWhen(ownAt.toISOString()) + (ownAt.toDateString() !== new Date().toDateString() ? ` · ${ownAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : "") : own.trim() ? "can't read that yet" : "type a time"}</T>
+        </View>
+      ) : null}
       {fromChat ? null : (
         <>
           <Row gap={8}>
-            <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>who to ask{picked.length ? ` · ${picked.length}` : ""}</T>
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: everyone ? c.ink : c.soft }}><T size={12} weight="bold" color={everyone ? c.bg : c.ink}>{everyone ? "any friend can join" : "also let any friend join"}</T></Pressable>
+            <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>who{chat ? ` · everyone in ${chat.name}` : picked.length ? ` · ${picked.length}` : ""}</T>
+            {chat ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: everyone ? c.ink : c.soft }}><T size={12} weight="bold" color={everyone ? c.bg : c.ink}>{everyone ? "any friend can join" : "let any friend join"}</T></Pressable>}
           </Row>
-          {list.length ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {list.slice(0, 24).map((f) => {
-                const on = !!ask[f.id];
-                return (
-                  <Pressable key={f.id} accessibilityLabel={`Ask ${f.full_name}`} accessibilityState={{ selected: on }} onPress={() => setAsk({ ...ask, [f.id]: !on })} style={{ width: 64, alignItems: "center", gap: 4 }}>
-                    <View style={{ borderRadius: 30, borderWidth: 2.5, borderColor: on ? c.ink : "transparent", padding: 2 }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={46} /></View>
-                    <T size={11.5} weight={on ? "black" : "semi"} asis lines={1}>{String(f.full_name).split(" ")[0]}</T>
-                  </Pressable>
-                );
-              })}
+          {groups.length && !find.trim() ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {groups.map((g) => { const on = chat?.id === g.id; return <Pressable key={g.id} accessibilityLabel={`Ask everyone in ${g.name}`} accessibilityState={{ selected: on }} onPress={() => setChat(on ? null : { id: g.id, name: g.name })} style={{ height: 36, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: c.card }}><Icon name="people" size={14} color={c.ink} /><T size={13} weight="bold" asis lines={1} style={{ maxWidth: 150 }}>{g.name}</T></Pressable>; })}
             </View>
-          ) : <T size={13.5} color={c.muted2}>add some friends first, then you can ask them along.</T>}
+          ) : null}
+          {chat ? null : (
+            <>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {shown.map((f) => { const on = !!ask[f.id]; return (
+                  <Pressable key={f.id} accessibilityLabel={`Ask ${f.full_name}`} accessibilityState={{ selected: on }} onPress={() => setAsk({ ...ask, [f.id]: !on })} style={{ height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.soft : c.card }}>
+                    <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={26} /><T size={13} weight="bold" asis>{String(f.full_name).split(" ")[0]}</T>
+                  </Pressable>
+                ); })}
+              </View>
+              {all.length > 5 ? <Field value={find} onChangeText={setFind} placeholder={`search your ${all.length} friends`} autoCapitalize="none" /> : !all.length ? <T size={13.5} color={c.muted2}>add some friends first, then you can ask them along.</T> : null}
+            </>
+          )}
         </>
       )}
-      <Button label={fromChat ? "make it a plan" : "ask them"} loading={busy} onPress={send} />
+      {limit === null ? <T size={13} weight="bold" color={c.muted2} onPress={() => setLimit(4)}>+ add a limit (seats in a car, a table for four)</T> : (
+        <Row gap={10}>
+          <View style={{ flex: 1 }}><T size={13} weight="bold" color={c.muted2}>room for, counting you</T></View>
+          <Pressable accessibilityLabel="Fewer" hitSlop={6} onPress={() => setLimit(limit <= 2 ? null : limit - 1)} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">−</T></Pressable>
+          <T size={16} weight="black" style={{ width: 24, textAlign: "center" }}>{limit}</T>
+          <Pressable accessibilityLabel="More" hitSlop={6} onPress={() => setLimit(Math.min(50, limit + 1))} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">+</T></Pressable>
+          <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLimit(null)}>no limit</T>
+        </Row>
+      )}
+      <Button label={fromChat ? "make it a plan" : chat ? `ask ${chat.name}` : "ask them"} loading={busy} onPress={send} />
     </Sheet>
   );
 }
@@ -108,6 +149,7 @@ export function PlansRow() {
   const [making, setMaking] = useState(false);
   const rows = plans.data ?? [];
   const answer = async (p: api.Plan, yes: boolean) => { try { await api.planAnswer(p.id, yes); plans.refetch(); toast(yes ? "you're in · there's a chat for it" : "no worries"); } catch (e) { toast(friendlyError(e)); plans.refetch(); } };
+  if (!rows.length) return null;   // nothing to show: making one lives in the header, by the swap button
   return (
     <View style={{ marginBottom: 10 }}>
       {rows.length ? (
@@ -125,7 +167,7 @@ export function PlansRow() {
                 </Row>
                 <Row gap={8}>
                   <Faces names={inn.map((x) => x.full_name)} paths={inn.map((x) => x.avatar_path)} size={22} />
-                  <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{inn.length} of {p.seats} in</T>
+                  <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}</T>
                   {p.me === "asked" || (!p.me && !p.mine) ? (
                     <>
                       <Pressable accessibilityLabel="Can't make it" hitSlop={6} onPress={() => answer(p, false)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold">can't</T></Pressable>
@@ -138,13 +180,7 @@ export function PlansRow() {
           })}
           <Pressable accessibilityLabel="Make a plan" onPress={() => setMaking(true)} style={({ pressed }) => ({ width: 96, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: pressed ? c.press : c.soft })}><Icon name="plus" size={18} color={c.ink} /><T size={12} weight="bold">new plan</T></Pressable>
         </ScrollView>
-      ) : (
-        <Pressable accessibilityRole="button" onPress={() => setMaking(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 14, height: 46, paddingHorizontal: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
-          <Icon name="walk" size={17} color={c.ink} />
-          <T size={14} weight="bold" style={{ flex: 1 }}>heading somewhere? ask friends along</T>
-          <Icon name="chevron" size={12} color={c.muted2} />
-        </Pressable>
-      )}
+      ) : null}
       <PlanSheet open={making} onClose={() => setMaking(false)} />
     </View>
   );

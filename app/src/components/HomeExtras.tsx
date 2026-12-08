@@ -19,7 +19,7 @@ const until = (iso: string) => { const d = new Date(iso).getTime() - Date.now();
 export function useHomeLook() { return useQuery({ queryKey: ["homeLook"], queryFn: api.homeLook, staleTime: 5 * 60_000 }); }
 
 /** The drawing week, while you can still draw: the prompt, when it closes, and the way in. */
-export function DrawWeekCard() {
+export function DrawWeekCard({ strip }: { strip?: boolean } = {}) {
   const c = useColors();
   const look = useHomeLook();
   const w = look.data?.week;
@@ -28,7 +28,7 @@ export function DrawWeekCard() {
   if (!w.open && !w.n) return null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={w.prompt} onPress={() => router.push(`/draw?week=${w.id}` as never)}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 14, marginBottom: 10, padding: 12, borderRadius: rad.lg, backgroundColor: c.butter, opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 12, borderRadius: rad.lg, backgroundColor: c.butter, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={18} color={c.butterInk} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={15.5} weight="black" asis lines={1}>{w.prompt}</T>
@@ -40,7 +40,7 @@ export function DrawWeekCard() {
 }
 
 /** Someone's first few days: who they may know (add in one tap) and one thing to do next. They can close it. */
-export function WelcomeCard() {
+export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () => void } = {}) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -54,7 +54,7 @@ export function WelcomeCard() {
   const made = (me.data as any)?.created_at as string | undefined;
   if (off !== false || !me.data || !made || Date.now() - new Date(made).getTime() > 8 * DAY) return null;
   const people = ((sugg.data ?? []) as any[]).slice(0, 8);
-  const close = () => { setOff(true); AsyncStorage.setItem("rally.welcomeOff", "1").catch(() => {}); };
+  const close = () => { setOff(true); AsyncStorage.setItem("rally.welcomeOff", "1").catch(() => {}); onClose?.(); };
   const add = async (id: string) => { setAsked((a) => ({ ...a, [id]: true })); try { await api.requestFriend(id); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { setAsked((a) => ({ ...a, [id]: false })); toast(friendlyError(e)); } };
   const first = (me.data.full_name ?? "").split(" ")[0];
   const steps: { label: string; icon: "people" | "save" | "edit" | "compass"; go: () => void }[] = [
@@ -64,7 +64,7 @@ export function WelcomeCard() {
     ...(look.data && !look.data.wall ? [{ label: "leave your mark on the wall", icon: "edit" as const, go: () => router.push("/wall" as never) }] : []),
   ];
   return (
-    <View style={{ marginHorizontal: 14, marginBottom: 10, padding: 14, gap: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+    <View style={{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 14, gap: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
       <Row gap={8}>
         <View style={{ flex: 1 }}>
           <T size={18} weight="display" asis>{first ? `you're in, ${first}` : "you're in"}</T>
@@ -99,7 +99,7 @@ export function WelcomeCard() {
 }
 
 /** The school just passed a head count worth marking: fireworks, once, until you close it. */
-export function MilestoneCard({ school }: { school?: string | null }) {
+export function MilestoneCard({ school, strip, onClose }: { school?: string | null; strip?: boolean; onClose?: () => void }) {
   const c = useColors();
   const look = useHomeLook();
   const p = look.data?.party;
@@ -108,26 +108,26 @@ export function MilestoneCard({ school }: { school?: string | null }) {
   if (!p || seen === undefined || seen === p.key) return null;
   const swap = look.data?.art?.fireworks;
   return (
-    <View style={{ marginHorizontal: 14, marginBottom: 10, height: 150, borderRadius: rad.lg, overflow: "hidden", backgroundColor: "#3f4a5c" }}>
+    <View style={{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), height: 150, borderRadius: rad.lg, overflow: "hidden", backgroundColor: "#3f4a5c" }}>
       <Image source={swap ? { uri: publicUrl("media", swap)! } : GOOSE_SCENES.fireworks} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} contentFit="cover" />
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 12, backgroundColor: "rgba(44,52,67,0.72)" }}>
         <T size={18} weight="display" color="#fffdf6" asis>{school ? `${school} just hit ${p.goal} people` : `${p.goal} people are here now`}</T>
         <T size={12.5} color="#fffdf6" style={{ opacity: 0.85 }}>you were here for it</T>
       </View>
-      <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => { setSeen(p.key); AsyncStorage.setItem("rally.partySeen", p.key).catch(() => {}); }} style={{ position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.85)" }}><Icon name="close" size={11} color={c.ink} stroke={2.6} /></Pressable>
+      <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => { setSeen(p.key); AsyncStorage.setItem("rally.partySeen", p.key).catch(() => {}); onClose?.(); }} style={{ position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.85)" }}><Icon name="close" size={11} color={c.ink} stroke={2.6} /></Pressable>
     </View>
   );
 }
 
 /** A goal the whole school is moving, as a bar. Shows the newest one that's still running. */
-export function GoalCard() {
+export function GoalCard({ strip }: { strip?: boolean } = {}) {
   const c = useColors();
   const q = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
   const g = (q.data ?? []).find((x) => x.live && (!x.ends_at || new Date(x.ends_at).getTime() > Date.now()));
   if (!g) return null;
   const pct = Math.max(0.02, Math.min(1, g.count / g.target));
   return (
-    <View style={{ marginHorizontal: 14, marginBottom: 10, padding: 12, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+    <View style={{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 12, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
       <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>{g.title}</T><T size={12.5} weight="bold" color={c.muted2}>{g.count.toLocaleString()} of {g.target.toLocaleString()}</T></Row>
       <View style={{ height: 10, borderRadius: 5, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 10, borderRadius: 5, backgroundColor: g.count >= g.target ? c.sageInk : c.blueInk }} /></View>
       <T size={12.5} color={c.muted2} asis>{g.count >= g.target ? "done. everyone here did that" : g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one")}</T>
@@ -136,13 +136,13 @@ export function GoalCard() {
 }
 
 /** A moment album that's open: the day's name, a few of the photos, and the way in. */
-export function MomentCard() {
+export function MomentCard({ strip }: { strip?: boolean } = {}) {
   const c = useColors();
   const q = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
   const m = (q.data ?? []).find((x) => x.open);
   if (!m) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${m.title}: add your photos`} onPress={() => router.push(`/moment/${m.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 14, marginBottom: 10, padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${m.title}: add your photos`} onPress={() => router.push(`/moment/${m.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
       <Row gap={2} style={{ width: 86, height: 56, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.blue }}>
         {m.covers.slice(0, 2).map((p) => <Image key={p} source={{ uri: publicUrl("media", p)! }} style={{ flex: 1, height: 56 }} contentFit="cover" />)}
         {!m.covers.length ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={18} color={c.blueInk} /></View> : null}
@@ -158,17 +158,43 @@ export function MomentCard() {
 
 /** The last weeks of a semester: your recap is ready, and it's made to be shared. */
 export const recapSeason = (d = new Date()) => { const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 7) || (m === 3 && day >= 25) || m === 4; };
-export function RecapCard() {
+export function RecapCard({ strip, onClose }: { strip?: boolean; onClose?: () => void } = {}) {
   const c = useColors();
   const [off, setOff] = useState<boolean | null>(null);
   const key = "rally.recapOff." + new Date().getFullYear() + (new Date().getMonth() > 6 ? "f" : "s");
   useEffect(() => { AsyncStorage.getItem(key).then((v) => setOff(v === "1")).catch(() => setOff(false)); }, [key]);
   if (!recapSeason() || off !== false) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Your semester on rally" onPress={() => router.push("/wrapped" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 14, marginBottom: 10, padding: 12, borderRadius: rad.lg, backgroundColor: c.blue, opacity: pressed ? 0.85 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Your semester on rally" onPress={() => router.push("/wrapped" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 12, borderRadius: rad.lg, backgroundColor: c.blue, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="star" size={18} color={c.blueInk} /></View>
       <View style={{ flex: 1 }}><T size={15.5} weight="black">your semester on rally</T><T size={12.5} color={c.blueInk}>where you went, who with, what you joined</T></View>
-      <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => { setOff(true); AsyncStorage.setItem(key, "1").catch(() => {}); }}><Icon name="close" size={12} color={c.blueInk} /></Pressable>
+      <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => { setOff(true); AsyncStorage.setItem(key, "1").catch(() => {}); onClose?.(); }}><Icon name="close" size={12} color={c.blueInk} /></Pressable>
     </Pressable>
   );
+}
+
+/** Which of the cards above have something to say right now, in the order they matter, ready to sit in the "today"
+ *  strip as cards you slide through (so they share one card's height instead of stacking above the feed). */
+export function useHomeCards(school?: string | null): React.ReactNode[] {
+  const look = useHomeLook();
+  const me = useMe();
+  const goals = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
+  const moments = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
+  const recapKey = "rally.recapOff." + new Date().getFullYear() + (new Date().getMonth() > 6 ? "f" : "s");
+  const [flags, setFlags] = useState<{ welcome: boolean; party: string | null; recap: boolean } | null>(null);
+  useEffect(() => {
+    Promise.all([AsyncStorage.getItem("rally.welcomeOff"), AsyncStorage.getItem("rally.partySeen"), AsyncStorage.getItem(recapKey)])
+      .then(([w, p, r]) => setFlags({ welcome: w === "1", party: p, recap: r === "1" })).catch(() => setFlags({ welcome: false, party: null, recap: false }));
+  }, [recapKey]);
+  if (!flags) return [];
+  const out: React.ReactNode[] = [];
+  const made = (me.data as any)?.created_at as string | undefined;
+  const w = look.data?.week, party = look.data?.party;
+  if (party && flags.party !== party.key) out.push(<MilestoneCard key="party" strip school={school} onClose={() => setFlags({ ...flags, party: party.key })} />);
+  if (made && Date.now() - new Date(made).getTime() <= 8 * DAY && !flags.welcome) out.push(<WelcomeCard key="welcome" strip onClose={() => setFlags({ ...flags, welcome: true })} />);
+  if (w && (w.open || (w.showing && w.n > 0))) out.push(<DrawWeekCard key="draw" strip />);
+  if ((moments.data ?? []).some((x) => x.open)) out.push(<MomentCard key="moment" strip />);
+  if ((goals.data ?? []).some((x) => x.live && (!x.ends_at || new Date(x.ends_at).getTime() > Date.now()))) out.push(<GoalCard key="goal" strip />);
+  if (recapSeason() && !flags.recap) out.push(<RecapCard key="recap" strip onClose={() => setFlags({ ...flags, recap: true })} />);
+  return out;
 }

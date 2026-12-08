@@ -19,9 +19,10 @@ import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
 import { TodayStrip } from "@/components/TodayStrip";
 import { DrawField } from "@/components/DrawField";
-import { PlansRow } from "@/components/Plans";
+import { PlanSheet, PlansRow } from "@/components/Plans";
+import { usePocket } from "@/components/OutOfPocket";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
-import { DrawWeekCard, GoalCard, MilestoneCard, MomentCard, RecapCard, WelcomeCard, useHomeLook } from "@/components/HomeExtras";
+import { useHomeCards, useHomeLook } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
@@ -162,6 +163,9 @@ export default function Home() {
   const sceneSwap = look.data?.art?.[gooseSceneKey()];
   const ride = (look.data?.ride ?? seasonRide()) as Ride | "none";
   const winW = Dimensions.get("window").width;
+  const homeCards = useHomeCards(school.data?.short_name ?? school.data?.name);
+  const [planning, setPlanning] = useState(false);
+  const pocket = usePocket();   // a secret: ten quick taps on the goose in the corner
   // how many are going together to each event on screen, for the line on its card
   const evIds = useMemo(() => items.filter((i) => i.type === "event").map((i: any) => i.event.id as string).slice(0, 40), [items]);
   const pods = useQuery({ queryKey: ["podCounts", evIds.join(",")], queryFn: () => api.podCounts(evIds), enabled: evIds.length > 0, staleTime: 2 * 60_000 });
@@ -387,6 +391,7 @@ export default function Home() {
       <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : showField ? null : publicUrl("media", heroCover) ?? (sceneSwap ? publicUrl("media", sceneSwap) : null) ?? gooseScene()}
         background={!town && showField ? <DrawField marks={field.data ?? []} scene={dweek!.scene} width={winW} height={290 + insets.top} floor={112} ceil={insets.top + 64} /> : undefined}>
       </Hero>
+      {pocket.card}
       {/* on a photo, the goose rides in along the bottom once (the drawn scenes already have their goose) */}
       {!town && !showField && heroCover && ride !== "none" ? <View pointerEvents="none" style={{ position: "absolute", left: 16, top: insets.top + 92 }}><GooseRide ride={ride} height={52} play={!rodeOnce} /></View> : null}
       {!town && showField ? (
@@ -423,7 +428,7 @@ export default function Home() {
         <LinearGradient colors={[c.bg, c.bg, "rgba(250,246,238,0)"]} locations={[0, 0.55, 1]} style={{ flex: 1 }} />
       </Animated.View>
       <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
-        <Pressable accessibilityLabel="Back to top" onPress={toTop}><Logo height={42} /></Pressable>
+        <Pressable accessibilityLabel="Back to top" onPress={() => { toTop(); pocket.tap(); }}><Logo height={42} /></Pressable>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
           <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
@@ -469,6 +474,8 @@ export default function Home() {
           </View>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
+          {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
+          {town ? null : <Pressable accessibilityLabel="Ask friends along" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {town ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.blueInk, grad: null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
@@ -498,14 +505,10 @@ export default function Home() {
             <Pressable accessibilityLabel="Dismiss" hitSlop={10} onPress={async () => { const id = alert.data!.id; qc.setQueryData(["adminAlert"], null); try { await api.clearAdminAlert(id); } catch { /* shows again */ } }}><Icon name="close" size={13} color={c.roseInk} /></Pressable>
           </Pressable>
         ) : null}
-        <MilestoneCard school={school.data?.short_name ?? school.data?.name} />
-        <WelcomeCard />
-        <DrawWeekCard />
-        <RecapCard />
-        <MomentCard />
-        <GoalCard />
         <PlansRow />
+        <PlanSheet open={planning} onClose={() => setPlanning(false)} />
         <TodayStrip>
+          {homeCards}
           {(() => {
           const p = me.data as any;
           if (!p || town || p.role !== "student" || !p.class_year || p.incoming || ["away", "graduating"].includes(p.grad_status) || gradDone) return null;

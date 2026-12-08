@@ -1892,10 +1892,10 @@ export const artSet = async (key: string, path: string | null) => check(await su
 export const podMeetSet = async (eventId: string, spot: string, at?: string | null) => check(await supabase.rpc("pod_meet_set", { e: eventId, spot_: spot, at_: at ?? null }));
 export const podCounts = async (ids: string[]) => (ids.length ? (((await supabase.rpc("pod_counts", { ids })).data ?? {}) as Record<string, { groups: number; people: number }>) : {});
 export type PlanPerson = { id: string; full_name: string; avatar_path: string | null; status: "asked" | "in" | "out" };
-export type Plan = { id: string; what: string; place: string | null; at: string; seats: number; everyone: boolean; thread_id: string | null; cancelled: boolean; mine: boolean; host: { id: string; full_name: string; avatar_path: string | null }; me: PlanPerson["status"] | null; people: PlanPerson[] };
+export type Plan = { id: string; what: string; place: string | null; at: string; seats: number | null; everyone: boolean; thread_id: string | null; cancelled: boolean; mine: boolean; host: { id: string; full_name: string; avatar_path: string | null }; me: PlanPerson["status"] | null; people: PlanPerson[] };
 export const plansMine = async () => (((await supabase.rpc("plans_mine")).data ?? []) as Plan[]).filter(Boolean);
 export const planGet = async (id: string) => (check(await supabase.rpc("plan_get", { p: id })) as Plan | null);
-export const planMake = async (v: { what: string; place?: string | null; at: string; seats: number; ask: string[]; everyone: boolean; fromChat?: string | null }) =>
+export const planMake = async (v: { what: string; place?: string | null; at: string; seats: number | null; ask: string[]; everyone: boolean; fromChat?: string | null }) =>
   check(await supabase.rpc("plan_make", { what_: v.what, place_: v.place ?? null, at_: v.at, seats_: v.seats, ask: v.ask, everyone_: v.everyone, from_chat: v.fromChat ?? null })) as string;
 export const planAnswer = async (id: string, yes: boolean) => check(await supabase.rpc("plan_answer", { p: id, in_: yes })) as "in" | "out";
 export const planCancel = async (id: string) => check(await supabase.rpc("plan_cancel", { p: id }));
@@ -1934,3 +1934,6 @@ export const borrowPost = (kind: "need" | "have", what: string, note?: string | 
 export const borrowClose = (id: string) => rj<void>("borrow_close", { b: id });
 export const questFirstWeek = (id: string, on: boolean) => rj<void>("quest_first_week", { q: id, on_: on });
 export const firstWeekQuest = async () => (((await supabase.rpc("first_week_quest")).data ?? null) as { id: string; title: string; blurb: string | null; stops: number; mine: number } | null);
+
+export const eggFound = (egg: string) => rj<{ first: boolean; rank: number; total: number }>("egg_found", { egg_: egg });
+export const eggsMine = async () => (((await supabase.rpc("eggs_mine")).data ?? []) as string[]);

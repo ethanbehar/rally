@@ -19,7 +19,7 @@ export default function PlanPage() {
   const p = q.data;
   if (!p) return <Screen title="plan"><Empty title="this plan isn't open to you" sub="plans are between friends" /></Screen>;
   const inn = p.people.filter((x) => x.status === "in"), asked = p.people.filter((x) => x.status === "asked"), out = p.people.filter((x) => x.status === "out");
-  const full = inn.length >= p.seats;
+  const full = !!p.seats && inn.length >= p.seats;
   const answer = async (yes: boolean) => { try { await api.planAnswer(p.id, yes); await q.refetch(); qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["threads"] }); toast(yes ? "you're in" : "no worries"); } catch (e) { toast(friendlyError(e)); q.refetch(); } };
   const person = (x: api.PlanPerson, note?: string) => (
     <Pressable key={x.id} onPress={() => router.push(`/u/${x.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 }}>
@@ -56,7 +56,7 @@ export default function PlanPage() {
           )
         )}
       </View>
-      <T size={13} weight="black" color={c.muted2}>in · {inn.length} of {p.seats}</T>
+      <T size={13} weight="black" color={c.muted2}>in · {p.seats ? `${inn.length} of ${p.seats}` : inn.length}</T>
       <View>{inn.map((x) => person(x, x.id === p.host.id ? "made it" : undefined))}</View>
       {asked.length ? (<><T size={13} weight="black" color={c.muted2}>asked</T><View>{asked.map((x) => person(x, "hasn't answered"))}</View></>) : null}
       {out.length ? (<><T size={13} weight="black" color={c.muted2}>can't make it</T><View>{out.map((x) => person(x))}</View></>) : null}
