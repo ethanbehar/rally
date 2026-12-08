@@ -107,10 +107,11 @@ export async function deleteAccount() {
 // ---------- an admin looking at another school ----------
 // An admin can switch which school the app shows. Their own chats, friends, orgs and friends-on-the-map belong to
 // the school they were made in, so each list keeps to the school on screen: RPI's stay in RPI. For everyone else
-// (one school, no switching) this is null and nothing is filtered.
+// (one school, no switching) this is null and nothing is filtered. Worked out on the server (keep_to_school).
 let keeping: Promise<string | null> | null = null;
 const keepTo = () => (keeping ??= (async () => {
-  try { const [a, sc] = await Promise.all([supabase.rpc("is_admin"), supabase.rpc("current_school")]); return a.data ? ((sc.data as any)?.id as string) ?? null : null; } catch { return null; }
+  // the team, and anyone with friends on the hidden sample campus, keep to the school on screen (no two-step needed)
+  try { return ((await supabase.rpc("keep_to_school")).data as string | null) ?? null; } catch { return null; }
 })());
 supabase.auth.onAuthStateChange(() => { keeping = null; });
 
