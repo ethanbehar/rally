@@ -1914,7 +1914,7 @@ export const momentAdd = (id: string, path: string, caption?: string | null) => 
 export const momentPhotoRemove = (id: string) => rj<void>("moment_photo_remove", { ph: id });
 export const momentSave = (w: { id?: string; title: string; blurb?: string | null; closes_at?: string | null; live?: boolean }) => rj<string>("moment_save", { w });
 export const momentDelete = (id: string) => rj<void>("moment_delete", { m: id });
-export type Goal = { id: string; title: string; blurb: string | null; kind: "visits" | "checkins" | "manual"; place: string | null; target: number; count: number; manual_count: number; starts_at: string; ends_at: string | null; live: boolean };
+export type Goal = { org_id?: string | null; org_name?: string | null; mine?: boolean; id: string; title: string; blurb: string | null; kind: "visits" | "checkins" | "manual"; place: string | null; target: number; count: number; manual_count: number; starts_at: string; ends_at: string | null; live: boolean };
 export const goalsList = () => rj<Goal[]>("goals_list").then((x) => x ?? []);
 export const goalSave = (w: Partial<Goal> & { title: string; target: number }) => rj<string>("goal_save", { w });
 export const goalDelete = (id: string) => rj<void>("goal_delete", { g: id });
@@ -1947,3 +1947,6 @@ export async function wrappedPhotos(): Promise<string[]> {
   rows.sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)));
   return [...new Set(rows.map((e) => e.cover_path as string))].slice(0, 6);
 }
+
+export const taskSpot = async (id: string) => (((await supabase.rpc("task_spot", { t: id })).data ?? null) as string | null);
+export const orgGoalSave = (orgId: string, v: { title: string; target: number; count: number; blurb?: string | null; done?: boolean }) => rj<string>("org_goal_save", { o: orgId, title_: v.title, target_: v.target, count_: v.count, blurb_: v.blurb ?? null, done_: v.done ?? false });

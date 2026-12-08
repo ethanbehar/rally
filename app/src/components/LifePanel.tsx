@@ -85,3 +85,33 @@ export function LifePanel() {
     </View>
   );
 }
+
+/** For an org's officers: one goal the org is working toward (a food drive, a fundraiser, hours of service) and
+ *  where it stands. It shows on everyone's home as a bar with the org's name on it. */
+export function OrgGoalEditor({ orgId }: { orgId: string }) {
+  const c = useColors();
+  const toast = useToast();
+  const goals = useQuery({ queryKey: ["goals"], queryFn: api.goalsList });
+  const cur = (goals.data ?? []).find((g) => g.org_id === orgId && g.live);
+  const [title, setTitle] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  const [count, setCount] = useState<string | null>(null);
+  const t = title ?? cur?.title ?? "", tg = target ?? (cur ? String(cur.target) : ""), ct = count ?? (cur ? String(cur.manual_count) : "0");
+  const save = async (done = false) => {
+    const n = parseInt(tg, 10);
+    if (t.trim().length < 3 || !n) { toast("it needs a name and a target"); return; }
+    try { await api.orgGoalSave(orgId, { title: t.trim(), target: n, count: parseInt(ct, 10) || 0, done }); setTitle(null); setTarget(null); setCount(null); goals.refetch(); toast(done ? "goal closed" : "saved · it's on everyone's home"); } catch (e) { toast(friendlyError(e)); }
+  };
+  return (
+    <View style={{ gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+      <T size={15} weight="black">a goal for the whole school to see</T>
+      <T size={12.5} color={c.muted2}>a food drive, a fundraiser, hours of service. you keep the number current; everyone sees the bar on home with your org's name.</T>
+      <Field value={t} onChangeText={setTitle} placeholder="1,000 cans for the food drive" maxLength={80} />
+      <Row gap={8}>
+        <View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>target</T><Field value={tg} onChangeText={(v) => setTarget(v.replace(/[^0-9]/g, ""))} placeholder="1000" keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>so far</T><Field value={ct} onChangeText={(v) => setCount(v.replace(/[^0-9]/g, ""))} placeholder="0" keyboardType="number-pad" /></View>
+      </Row>
+      <Row gap={8}><View style={{ flex: 1 }}><Button small label={cur ? "update" : "start it"} onPress={() => save(false)} /></View>{cur ? <Button small kind="outline" label="close it" onPress={() => save(true)} /> : null}</Row>
+    </View>
+  );
+}

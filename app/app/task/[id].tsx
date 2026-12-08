@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Platform, Pressable, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
@@ -31,6 +32,8 @@ export default function TaskScreen() {
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
   const [rated, setRated] = useState<boolean | null>(null);
+  // the room or exact spot: the server only hands it to the poster and whoever took the task
+  const spot = useQuery({ queryKey: ["taskSpot", id, q.data?.claimer_id ?? ""], queryFn: () => api.taskSpot(String(id)), enabled: !!id });
 
   if (!q.data || !me.data) return <Screen title=""><Loading /></Screen>;
   const t = q.data;
@@ -69,9 +72,9 @@ export default function TaskScreen() {
           ))}
         </Card>
         {/* the room and the exact pin are for the two people doing it: whoever posted, and whoever took it */}
-        {(poster || doer) && ((t as any).directions || ((t as any).lat && (t as any).lng) || t.location_name) ? (
+        {(poster || doer) && (spot.data || ((t as any).lat && (t as any).lng) || t.location_name) ? (
           <Card style={{ gap: 8 }}>
-            {(t as any).directions ? <Row gap={8}><Icon name="send" size={15} color={c.muted2} /><View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>{poster ? "exact spot · only you and whoever takes it see this" : "exact spot"}</T><T size={15} weight="bold" asis>{(t as any).directions}</T></View></Row> : null}
+            {spot.data ? <Row gap={8}><Icon name="send" size={15} color={c.muted2} /><View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>{poster ? "exact spot · only you and whoever takes it see this" : "exact spot"}</T><T size={15} weight="bold" asis>{spot.data}</T></View></Row> : null}
             {doer || (poster && t.claimer_id) ? <Button small kind="soft" icon="pin" label="open in maps" onPress={() => {
               const lat = (t as any).lat, lng = (t as any).lng, q = encodeURIComponent(t.location_name ?? "");
               const apple = Platform.OS === "ios" || (Platform.OS === "web" && typeof navigator !== "undefined" && /iPhone|iPad|Macintosh/.test(navigator.userAgent));

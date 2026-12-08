@@ -1,3 +1,4 @@
+import { OrgGoalEditor } from "@/components/LifePanel";
 import { OrgSectionsEditor } from "@/components/OrgSections";
 import { igHandle } from "@/components/Instagram";
 import { Image } from "expo-image";
@@ -131,6 +132,7 @@ export default function OrgTools() {
           )}
           <T size={13} weight="black" color={c.muted2} style={label}>sections</T>
           <T size={12.5} color={c.muted2}>what you do, how to join, a note from you, questions, each part of the club, when you meet, how to reach you. they show on your page in this order, and each change saves.</T>
+          <OrgGoalEditor orgId={String(id)} />
           <OrgSectionsEditor sections={page.sections ?? []} accent={page.accent} onChange={(next) => save({ ...page, sections: next })} onAccent={(hex) => save({ ...page, accent: hex })} />
           <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

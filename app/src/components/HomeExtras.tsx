@@ -130,6 +130,7 @@ export function GoalCard({ strip, style }: { style?: any; strip?: boolean } = {}
   const pct = Math.max(0.02, Math.min(1, g.count / g.target));
   return (
     <View style={[{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 12, gap: 8, justifyContent: "center", borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }, style]}>
+      {g.org_name ? <T size={12} weight="bold" color={c.muted2} asis lines={1}>{g.org_name}</T> : null}
       <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>{g.title}</T><T size={12.5} weight="bold" color={c.muted2}>{g.count.toLocaleString()} of {g.target.toLocaleString()}</T></Row>
       <View style={{ height: 10, borderRadius: 5, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 10, borderRadius: 5, backgroundColor: g.count >= g.target ? c.sageInk : c.blueInk }} /></View>
       <T size={12.5} color={c.muted2} asis>{g.count >= g.target ? "done. everyone here did that" : g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one")}</T>
