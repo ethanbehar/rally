@@ -231,7 +231,7 @@ export default function Home() {
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
-            <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={postDrop} compact />
+            <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={postDrop} onOpen={() => router.push("/drop")} compact />
           ) : (
             <DropNotesRow friends={who} photo={photoDay} hidden={!answered}
               mine={photoDay ? (st?.mine && me_ ? { user_id: me_.id, body: st.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null) : mineNote}

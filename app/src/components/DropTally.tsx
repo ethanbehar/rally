@@ -26,7 +26,11 @@ function Marks({ n, color }: { n: number; color: string }) {
   );
 }
 
-export function PickTally({ options, tally, mine, friends, onPick, compact }: { options: string[]; tally: Record<string, number> | null; mine: string | null; friends: Friend[]; onPick: (o: string) => void; compact?: boolean }) {
+/** Each side of a "this or that" has its own colour everywhere it shows: the first pink, the second blue. */
+export const sideColors = (c: ReturnType<typeof useColors>, i: number) => (i === 1 ? { bg: c.blue, ink: c.blueInk } : { bg: c.pink, ink: c.pinkInk });
+
+export function PickTally({ options, tally, mine, friends, onPick, onOpen, compact }: { options: string[]; tally: Record<string, number> | null; mine: string | null; friends: Friend[]; onPick: (o: string) => void;
+  /** once you've picked, tapping a side opens the drop page (like the rest of the card) */ onOpen?: () => void; compact?: boolean }) {
   const c = useColors();
   const picked = !!mine;
   // tally marks stay readable at any size: past 40 picks on the bigger side, each mark stands for a share, and the
@@ -36,21 +40,21 @@ export function PickTally({ options, tally, mine, friends, onPick, compact }: { 
   const scale = top > MAX_MARKS ? MAX_MARKS / top : 1;
   return (
     <View style={{ flexDirection: "row", gap: 8 }}>
-      {options.slice(0, 2).map((o) => {
-        const n = tally?.[o] ?? 0, me = mine === o;
+      {options.slice(0, 2).map((o, i) => {
+        const n = tally?.[o] ?? 0, me = mine === o, side = sideColors(c, i);
         const who = picked ? friends.filter((f) => f.body === o && f.user) : [];
         return (
-          <Pressable key={o} disabled={picked} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n.toLocaleString()} picks${me ? ", yours" : ""}` : `Pick ${o}`} onPress={() => onPick(o)}
-            style={({ pressed }) => ({ flex: 1, minHeight: picked ? (compact ? 96 : 120) : 64, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: c.card,
-              borderWidth: me ? 2 : 1, borderColor: me ? c.ink : c.edge, justifyContent: picked ? "flex-start" : "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          <Pressable key={o} disabled={picked && !onOpen} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n.toLocaleString()} picks${me ? ", yours" : ""}` : `Pick ${o}`} onPress={() => (picked ? onOpen?.() : onPick(o))}
+            style={({ pressed }) => ({ flex: 1, minHeight: picked ? (compact ? 96 : 120) : 64, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: picked ? side.bg : c.card,
+              borderWidth: me ? 2 : 1, borderColor: me ? side.ink : c.edge, justifyContent: picked ? "flex-start" : "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
             <T size={picked ? 15 : 17} weight="black" asis center={!picked} lines={2}>{o}</T>
             {picked ? (
               <>
-                <Marks n={Math.max(n ? 1 : 0, Math.round(n * scale))} color={me ? c.ink : c.muted2} />
+                <Marks n={Math.max(n ? 1 : 0, Math.round(n * scale))} color={side.ink} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: "auto" }}>
-                  <T size={13} weight="black" color={me ? c.ink : c.muted2} style={{ flex: 1 }} lines={1}>{total > 0 ? `${Math.round((n / total) * 100)}%` : "0%"}<T size={12} weight="bold" color={c.muted2}> · {n.toLocaleString()}</T></T>
+                  <T size={13} weight="black" color={side.ink} style={{ flex: 1 }} lines={1}>{total > 0 ? `${Math.round((n / total) * 100)}%` : "0%"}<T size={12} weight="bold" color={c.muted2}> · {n.toLocaleString()}</T></T>
                   <View style={{ flexDirection: "row" }}>
-                    {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.card }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
+                    {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: side.bg }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
                     {who.length > 4 ? <T size={11} weight="bold" color={c.muted2} style={{ marginLeft: 3, alignSelf: "center" }}>+{who.length - 4}</T> : null}
                   </View>
                 </View>

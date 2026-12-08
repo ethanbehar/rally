@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { PickTally } from "@/components/DropTally";
+import { PickTally, sideColors } from "@/components/DropTally";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { useMe } from "@/hooks/data";
@@ -109,7 +109,7 @@ export default function Drop() {
             : d.kind === "vote" ? null
             : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : d.waiting ? `${d.waiting} ${d.waiting === 1 ? "friend has" : "friends have"} answered. answer to see what they said` : undefined} />}
           {d.kind === "text" || d.kind === "pick" || d.kind === "scale" ? d.mine && friendsToday.length ? (
-            <FriendAnswers friends={friendsToday} kind={d.kind} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
+            <FriendAnswers friends={friendsToday} kind={d.kind} options={d.options ?? null} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
           ) : null : null}
         </View>
       ) : null}
@@ -148,10 +148,12 @@ export default function Drop() {
 
 /** What your friends said today: one tidy card each (face, name, when, their answer; a pick or a number as a small
  *  chip), newest first. Past six it folds to the six newest and a row of the rest's faces to open them all. */
-function FriendAnswers({ friends, kind, onHold }: { friends: DropFriend[]; kind: string; onHold: (f: DropFriend) => void }) {
+function FriendAnswers({ friends, kind, options, onHold }: { friends: DropFriend[]; kind: string; options: string[] | null; onHold: (f: DropFriend) => void }) {
   const c = useColors();
   const [all, setAll] = useState(false);
   const shown = all ? friends : friends.slice(0, 6), more = friends.slice(6);
+  // a pick takes its side's colour (the same as on the tally); a number out of ten is one plain colour
+  const pill = (body: string) => (kind === "pick" && options ? sideColors(c, options.indexOf(body) === 1 ? 1 : 0) : { bg: c.tan, ink: c.tanInk });
   return (
     <View style={{ marginTop: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
       {shown.map((f, i) => (
@@ -166,8 +168,8 @@ function FriendAnswers({ friends, kind, onHold }: { friends: DropFriend[]; kind:
             {kind === "text" ? <T size={15} asis style={{ lineHeight: 20 }}>{f.body}</T> : null}
           </View>
           {kind === "text" ? null : (
-            <View style={{ maxWidth: "45%", height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: [c.pink, c.blue, c.butter, c.tan][i % 4] }}>
-              <T size={13} weight="black" asis lines={1} color={[c.pinkInk, c.blueInk, c.butterInk, c.tanInk][i % 4]}>{kind === "scale" ? `${f.body} / 10` : f.body}</T>
+            <View style={{ maxWidth: "45%", height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pill(f.body).bg }}>
+              <T size={13} weight="black" asis lines={1} color={pill(f.body).ink}>{kind === "scale" ? `${f.body} / 10` : f.body}</T>
             </View>
           )}
         </Pressable>
