@@ -27,7 +27,7 @@ working rules he has set. Read `docs/STATUS.md` and `docs/LAUNCH.md` for the wid
 - `cd app && npx tsc --noEmit`, then `node checks/smoke.js` (needs a web build first).
 - `tools/appshot/` is the screenshot harness used so far: `build.sh` makes a static web build, `lib.js` opens a
   page against fake data from `fixtures.js`, `look.js` screenshots a list of pages
-  (`PAGES='/,home;/wall,wall' PRE=x node look.js`). Paths inside assume the repo is at `/home/claude/rally` and
+  (`PAGES='/,home;/wall,wall' PRE=x node look.js`). `ph.jpg` is the stand-in photo `lib.js` serves for images (it looks for it at `/home/claude/work/render/ph.jpg`). Paths inside assume the repo is at `/home/claude/rally` and
   the harness at `/home/claude/work/appshot`; adjust them if it lives elsewhere. Add a `case 'rpc/<name>'` to
   `fixtures.js` for any new server function a screen calls.
 - Every database change so far was first run against an in-memory Postgres (pglite) with stub tables. Keep doing
