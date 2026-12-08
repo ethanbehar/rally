@@ -43,7 +43,7 @@ export type Task = {
 export type Message = {
   id: string; thread_id: string; sender_id: string | null; kind: "text" | "photo" | "system" | "share";
   body: string | null; image_path: string | null; meta: Record<string, unknown>; created_at: string; deleted_at: string | null;
-  reply_to: string | null; reactions?: { user_id: string; reaction: Reaction }[]; pinned_at?: string | null; pinned_by?: string | null;
+  reply_to: string | null; reactions?: { user_id: string; reaction: Reaction }[]; pinned_at?: string | null; pinned_by?: string | null; /** set once it's been edited */ edited_at?: string | null;
 };
 export type Pin = {
   id: string; author_id: string; kind: PinKind; body: string; location_name: string | null;
@@ -562,7 +562,8 @@ export async function thread(id: string) {
   return { ...t, members: ms.filter((m) => m.user), request: ms.some((m) => m.user_id === me_ && m.request), pending: t.kind === "dm" && ms.some((m) => m.user_id !== me_ && m.request) };
 }
 export async function messages(threadId: string, before?: string) {
-  let q = supabase.from("messages").select("*, reactions:message_reactions(user_id, reaction)").eq("thread_id", threadId).is("deleted_at", null).order("created_at", { ascending: false }).limit(50);
+  // an unsent message comes back as an empty placeholder ("Ethan unsent a message"); other removed ones stay out
+  let q = supabase.from("messages").select("*, reactions:message_reactions(user_id, reaction)").eq("thread_id", threadId).or("deleted_at.is.null,meta->>unsent.eq.true").order("created_at", { ascending: false }).limit(50);
   if (before) q = q.lt("created_at", before);
   return (check(await q) as Message[]).reverse();
 }
@@ -2053,3 +2054,8 @@ export const savedCount = async () => (((await supabase.from("event_rsvps").sele
 export const peopleFind = async (q: string) => (((await supabase.rpc("people_find", { q })).data ?? []) as { id: string; full_name: string; avatar_path: string | null; class_year: number | null; major: string | null; friend: boolean }[]);
 /** A group chat with friends (the database keeps groups to friends). */
 export const startGroupChat = async (title: string, ids: string[]) => check(await supabase.rpc("create_group", { title, member_ids: ids } as never)) as string;
+
+/** Change one of your messages, for 15 minutes after sending (it then says "edited"). */
+export const editMessage = (m: string, body: string) => rj<void>("edit_message", { m, body_: body });
+/** What a message said before each edit, oldest first. */
+export const messageEdits = async (m: string) => (check(await supabase.from("message_edits").select("body, edited_at").eq("message_id", m).order("edited_at")) ?? []) as { body: string | null; edited_at: string }[];

@@ -193,6 +193,9 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
   const [litems, setLitems] = useState(["", "", ""]);
   const [picked, setPicked] = useState<api.Message | null>(null);
   const [replyTo, setReplyTo] = useState<api.Message | null>(null);
+  // editing one of your messages (for 15 minutes after sending): the box holds its words, send saves them
+  const [editing, setEditing] = useState<api.Message | null>(null);
+  const [history, setHistory] = useState<api.Message | null>(null);
   const [rep, setRep] = useState<api.Message | null>(null);
   const [askFor, setAskFor] = useState<api.Message | null>(null);
   const [gaming, setGaming] = useState(false);
@@ -236,7 +239,11 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
       onPanResponderTerminate: () => Animated.spring(pullY, { toValue: 0, useNativeDriver: false }).start(),
     });
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  // people who wrote here but aren't in the chat any more (they left, or were taken off) still have their name on what
+  // they wrote: their cards are looked up separately. someone whose account was deleted shows as "deleted account"
+  const gone = useMemo(() => { const inIt = new Set(people.map((p) => p.id)); return [...new Set((msgs.data ?? []).map((m) => m.sender_id).filter((x): x is string => !!x && !inIt.has(x)))].sort(); }, [msgs.data, people]);
+  const goneQ = useQuery({ queryKey: ["chatGone", threadId, gone.join(",")], queryFn: () => api.profilesMany(gone), enabled: gone.length > 0, staleTime: 10 * 60_000 });
+  const byId = useMemo(() => new Map([...((goneQ.data ?? []) as Person[]).map((p) => [p.id, { id: p.id, full_name: p.full_name, avatar_path: p.avatar_path }] as const), ...people.map((p) => [p.id, p] as const)]), [people, goneQ.data]);
   const msgById = useMemo(() => new Map((msgs.data ?? []).map((m) => [m.id, m])), [msgs.data]);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["messages", threadId] }); qc.invalidateQueries({ queryKey: ["pins", threadId] }); };
   const pinsQ = useQuery({ queryKey: ["pins", threadId], queryFn: () => api.pinnedMessages(threadId) });
@@ -295,6 +302,14 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
   const tag = (p: Person) => { const l = labelOf(p); setDraft((d) => d.replace(/@([^\s@]*)$/, "@" + l + " ")); setTagged((t) => [...t.filter((x) => x.id !== p.id), { label: l, id: p.id }]); setTimeout(() => box.current?.focus(), 0); };
   const encode = (b: string) => tagged.reduce((acc, t) => acc.split("@" + t.label).join(`<@${t.id}>`), b);
   const send = async () => {
+    if (editing) {
+      const b = encode(draft.trim()), m = editing;
+      if (!b) return;
+      setEditing(null); setDraft(""); setTagged([]);
+      qc.setQueryData<api.Message[]>(["messages", threadId], (old) => old?.map((x) => (x.id === m.id ? { ...x, body: b, edited_at: new Date().toISOString() } : x)));
+      await run(() => api.editMessage(m.id, b));
+      return;
+    }
     let b = encode(draft.trim());
     // "everyone: check in tonight" sends "check in tonight" as an ask
     const ask = !!canAsk && /^everyone\s*:\s*\S/i.test(b);
@@ -374,8 +389,11 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
           }
           if (m.kind === "system") {
             const money = !!(m.meta as any)?.money;
+            // "Ethan pinned a message" and "made an earlier message an ask" go to that message when tapped
+            const to = (m.meta as any)?.message_id as string | undefined;
+            const goTo = to ? () => { const i = rows.findIndex((r) => r.m.id === to); if (i >= 0) list.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.3 }); else if ((m.meta as any)?.type === "pin") setPinsOpen(true); else toast("that one's further up than this chat has loaded"); } : undefined;
             return (
-              <Row gap={8} style={{ marginTop: 12, marginBottom: 4 }}>
+              <Pressable disabled={!goTo} onPress={goTo} accessibilityRole={goTo ? "button" : undefined} accessibilityHint={goTo ? "Goes to the message" : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, marginBottom: 4 }}>
                 <View style={{ flex: 1, height: 1, backgroundColor: c.div }} />
                 <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: money ? c.money : c.rose, alignItems: "center", justifyContent: "center" }}>
                   <Icon name={money ? "dollar" : "check"} size={9} color={fx.cream} stroke={3.4} />
@@ -384,10 +402,15 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
                   {m.body}<T size={12} color={c.faint}> · {clock(new Date(m.created_at))}</T>
                 </T>
                 <View style={{ flex: 1, height: 1, backgroundColor: c.div }} />
-              </Row>
+              </Pressable>
             );
           }
-          const who = byId.get(m.sender_id ?? "") ?? { id: "", full_name: "someone", avatar_path: null };
+          if (m.deleted_at && (m.meta as any)?.unsent) {
+            // unsent: a quiet line where it was, so replies to it still make sense
+            const by = m.sender_id === myId ? "you" : (() => { const p = byId.get(m.sender_id ?? ""); return p ? labelOf(p) : "someone"; })();
+            return <View style={{ flexDirection: "row", gap: 12, marginTop: first ? 10 : 2 }}><View style={{ width: 38 }} /><T size={13} color={c.faint} style={{ fontStyle: "italic" }} asis>{by} unsent a message</T></View>;
+          }
+          const who = byId.get(m.sender_id ?? "") ?? { id: "", full_name: m.sender_id ? "someone" : "deleted account", avatar_path: null };
           const meta = m.meta as { type?: string; poll_id?: string; event_id?: string; proof?: boolean };
           const parent = m.reply_to ? msgById.get(m.reply_to) : null;
           const counts = new Map<api.Reaction, { n: number; mine: boolean }>();
@@ -425,6 +448,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
+                {m.edited_at ? <T size={11.5} color={c.faint} onPress={() => setHistory(m)}>edited</T> : null}
                 {askOf.get(m.id) ? (() => { const a = askOf.get(m.id)!; const n = a.answered.length + a.waiting.length; return (
                   <Row gap={6} style={{ marginTop: 2 }}>
                     <View style={{ height: 18, paddingHorizontal: 6, borderRadius: 5, backgroundColor: a.need_me ? c.alert : c.soft, justifyContent: "center" }}><T size={10.5} weight="black" color={a.need_me ? c.bg : c.muted2}>ask</T></View>
@@ -457,6 +481,13 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
       </View>
       <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: kb ? 8 : 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
         {bottom}
+        {editing ? (
+          <Row gap={8} style={{ paddingHorizontal: 6 }}>
+            <Icon name="edit" size={14} color={c.muted2} />
+            <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>editing your message</T>
+            <IconButton name="close" label="Cancel edit" size={14} onPress={() => { setEditing(null); setDraft(""); }} />
+          </Row>
+        ) : null}
         {replyTo ? (
           <Row gap={8} style={{ paddingHorizontal: 6 }}>
             <Icon name="reply" size={14} color={c.muted2} />
@@ -499,6 +530,9 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         )}
       </View>
 
+      <Sheet open={!!history} onClose={() => setHistory(null)} title="edited" sub="what it said before, oldest first">
+        {history ? <EditHistory m={history} people={people} myId={myId} /> : null}
+      </Sheet>
       <Sheet open={pinsOpen} onClose={() => setPinsOpen(false)} title="pinned">
         {pins.map((m) => (
           <View key={m.id} style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 4 }}>
@@ -521,11 +555,13 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         </Row>
         <ActionList items={[
           { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
+          ...(picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !/^\[\[[^\]]{1,24}\]\]$/.test(picked.body) && Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000
+            ? [{ label: "edit", icon: "edit" as IconName, onPress: () => { const m = picked!; setPicked(null); setReplyTo(null); setEditing(m); setDraft(api.plainMentions(m.body, people)); setTimeout(() => box.current?.focus(), 50); } }] : []),
           { label: picked?.pinned_at ? "unpin" : "pin to the top", icon: "pin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
           ...(canAsk && picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !askOf.has(picked.id) ? [{ label: "make it an ask", icon: "check" as IconName, onPress: () => { setAskFor(picked); setPicked(null); } }] : []),
           ...(picked?.body ? [{ label: "copy text", icon: "copy" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
           ...(picked?.sender_id === myId
-            ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }]
+            ? (Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000 ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }] : [])
             : [...((boardOf && roles?.has(myId ?? "")) || canRemove ? [{ label: boardOf ? "remove (officer)" : "remove (moderator)", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.removeMessage(m.id)); } }] : []),
                { label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
         ]} />
@@ -725,4 +761,17 @@ function OrgLiveCard({ orgId }: { orgId: string }) {
       ) : null}
     </Pressable>
   );
+}
+
+/** A message's earlier versions, oldest first, then what it says now. */
+function EditHistory({ m, people, myId }: { m: api.Message; people: Person[]; myId: string }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["messageEdits", m.id], queryFn: () => api.messageEdits(m.id) });
+  const row = (body: string | null, at: string, now?: boolean) => (
+    <View key={at} style={{ padding: 12, gap: 4, borderRadius: rad.md, backgroundColor: now ? c.card : c.soft, borderWidth: now ? 1 : 0, borderColor: c.edge }}>
+      <T size={11.5} weight="bold" color={c.muted2}>{now ? "now" : clock(new Date(at))}</T>
+      {body ? <Linked text={body} people={people} myId={myId} /> : null}
+    </View>
+  );
+  return <View style={{ gap: 8 }}>{(q.data ?? []).map((e) => row(e.body, e.edited_at))}{row(m.body, m.edited_at ?? m.created_at, true)}</View>;
 }

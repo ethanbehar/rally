@@ -234,6 +234,7 @@ export default function Social() {
     if (!m) return "say hi";
     if (m.kind === "system") return m.body ?? "";
     // just the message, like a text thread: no name in front, yours or anyone's
+    if (m.deleted_at && (m.meta as any)?.unsent) return "unsent a message";
     // a sticker reads as the words on it
     const st = m.body?.match(/^\[\[(?:duck:)?([^\]]{1,24})\]\]$/)?.[1];
     if (st) return duckSticker(m.body)?.[1] ?? st;

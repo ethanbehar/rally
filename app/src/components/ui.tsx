@@ -16,7 +16,7 @@ import { quoteFor } from "@/lib/quotes";
 import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { DuckSays } from "./DuckSays";
-import type { Pose } from "@/lib/duck";
+import { POSES, lineFor, type Pose } from "@/lib/duck";
 import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
@@ -953,10 +953,12 @@ export function Empty({ title, sub, action, onAction, icon, quiet, duck = "plain
   const c = useColors();
   return (
     <View style={{ padding: 28, alignItems: "center", gap: 4 }}>
-      {quiet ? null : <View style={{ marginBottom: 10 }}><DuckSays pose={duck} line={says ?? quoteFor(title)} size="md" /></View>}
+      {/* the duck in its pose, the fact, and the duck's line underneath in quotes, as it always was */}
+      {quiet ? null : <Image source={POSES[duck]} style={{ height: 52, width: 52, marginBottom: 6 }} contentFit="contain" />}
       <T size={16} weight="bold" center>{title}</T>
       {sub ? <T size={13} color={c.muted2} center>{sub}</T> : null}
       {action && onAction ? <View style={{ marginTop: 10 }}><Button small label={action} icon={icon} onPress={onAction} /></View> : null}
+      {quiet ? null : <T size={12.5} color={c.faint} center style={{ marginTop: 12 }}>“{says ? (typeof says === "string" ? says : lineFor(says, says.join("|"))) : quoteFor(title)}”</T>}
     </View>
   );
 }

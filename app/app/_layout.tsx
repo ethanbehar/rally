@@ -161,8 +161,13 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
   const btn = { height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: fx.paper, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
-      <Image source={POSES.facedown} style={{ width: 96, height: 96 }} contentFit="contain" />
-      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 22, fontWeight: "800", color: fx.ink }}>something broke. wasn't me.</Text>
+      {/* the one place the duck still gets a speech bubble: rare enough to land */}
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4 }}>
+        <Image source={POSES.facedown} style={{ width: 96, height: 96 }} contentFit="contain" />
+        <View style={{ marginBottom: 44, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14, backgroundColor: fx.cream, borderWidth: 1.5, borderColor: fx.ink }}>
+          <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 16, fontWeight: "800", color: fx.ink }}>something broke. wasn't me.</Text>
+        </View>
+      </View>
       <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15, color: fx.inkFaint, textAlign: "center", maxWidth: 320 }}>we've been told what happened. head back and carry on.</Text>
       <Pressable onPress={home} style={[btn, { backgroundColor: fx.ink, marginTop: 8, alignSelf: "stretch", maxWidth: 320 }]}><Text maxFontSizeMultiplier={1.3} style={{ color: fx.paper, fontSize: 16, fontWeight: "700" }}>go back</Text></Pressable>
       <Text maxFontSizeMultiplier={1.3} selectable style={{ fontSize: 11, color: "#a8968a", textAlign: "center", maxWidth: 340, marginTop: 10 }}>{String(error?.message ?? error).slice(0, 160)}</Text>

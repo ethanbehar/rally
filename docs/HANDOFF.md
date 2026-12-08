@@ -86,7 +86,8 @@ task prompt disagree, this section is the newer instruction.
 
 - Keep going without asking permission. Do the work, check it, then report. Push commits; group them so Vercel
   isn't building every few minutes.
-- When he asks "what do you think" or "should we", give an opinion and wait. Don't build.
+- When he asks "should we" or "what do you think", decide and build it, then tell him what you decided and why (Ethan,
+  Dec 8: "I ask it as a question but I want you to decide and then implement automatically with no further approval").
 - Number answers and suggestions so he can reply by number.
 - He tests on his iPhone through the web app at rallyu.app. Nothing below has been tried on a phone by the builder.
 

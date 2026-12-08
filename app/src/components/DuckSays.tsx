@@ -1,5 +1,6 @@
-// The duck, talking straight to you: its picture and a rounded speech bubble beside it, with a small tail pointing at
-// the duck. The bubble is the card colour with a 1.5pt ink border, the words in ink, bold and lowercase.
+// The duck and its line. Plain by default: the duck, and the line under it in small faint text, like the quotes always
+// were (a speech bubble on every empty page got old fast). `bubble` gives the speech bubble, kept for the rare spot
+// where it still lands (the error screen draws its own, as it shows before the app is up).
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -9,9 +10,9 @@ import { T } from "./ui";
 
 const SIZES = { sm: { duck: 40, text: 13, pad: 9 }, md: { duck: 64, text: 15, pad: 11 }, lg: { duck: 96, text: 17, pad: 13 } } as const;
 
-export function DuckSays({ pose = "plain", line, spot, size = "md", center = true }: {
+export function DuckSays({ pose = "plain", line, spot, size = "md", center = true, bubble = false }: {
   pose?: Pose; /** the words, or a few to pick one from for the day */ line?: string | readonly string[]; /** or a named spot from LINES */ spot?: Spot;
-  size?: keyof typeof SIZES; center?: boolean }) {
+  size?: keyof typeof SIZES; center?: boolean; /** the speech bubble, for the rare spot that earns it */ bubble?: boolean }) {
   const c = useColors();
   const z = SIZES[size];
   const words = line == null ? lineFor(spot ?? "emptyFeed") : typeof line === "string" ? line : lineFor(line, line.join("|"));
@@ -19,6 +20,12 @@ export function DuckSays({ pose = "plain", line, spot, size = "md", center = tru
   const [step, setStep] = useState(0);
   useEffect(() => { if (pose !== "waddle1") return; const t = setInterval(() => setStep((s) => 1 - s), 450); return () => clearInterval(t); }, [pose]);
   const src = pose === "waddle1" ? (step ? POSES.waddle2 : POSES.waddle1) : POSES[pose];
+  if (!bubble) return (
+    <View accessible accessibilityLabel={words} style={{ alignItems: center ? "center" : "flex-start", gap: 6, alignSelf: center ? "center" : "flex-start", maxWidth: "100%" }}>
+      <Image source={src} style={{ width: z.duck * 0.8, height: z.duck * 0.8 }} contentFit="contain" />
+      <T size={size === "lg" ? 14 : 12.5} color={c.faint} center={center}>{words}</T>
+    </View>
+  );
   return (
     <View accessible accessibilityLabel={words} style={{ flexDirection: "row", alignItems: "flex-end", gap: 2, alignSelf: center ? "center" : "flex-start", maxWidth: "100%" }}>
       <Image source={src} style={{ width: z.duck, height: z.duck }} contentFit="contain" />

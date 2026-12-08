@@ -1,5 +1,5 @@
 import { TipBox } from "@/components/TipBox";
-import { LINES, lineFor } from "@/lib/duck";
+import { LINES, POSES, lineFor } from "@/lib/duck";
 import { DuckSays } from "@/components/DuckSays";
 import { tap } from "@/lib/haptics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -564,9 +564,10 @@ export default function Home() {
             {!town && !feed.isLoading ? <TipBox /> : null}
             {!town && shown.length && !feed.isFetching ? (
               <View style={{ alignItems: "center", gap: 4, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-                <DuckSays pose="flat" line={quoteFor("caught-up")} size="md" />
-                <T size={16} weight="bold" style={{ marginTop: 8 }}>you're all caught up</T>
+                <Image source={POSES.flat} style={{ width: 52, height: 52 }} contentFit="contain" />
+                <T size={16} weight="bold">you're all caught up</T>
                 <T size={13} color={c.muted2} center>that's everything on rally right now</T>
+                <T size={12.5} color={c.faint} center style={{ marginTop: 4 }}>“{quoteFor("caught-up")}”</T>
                 <Pressable onPress={toTop} style={({ pressed }) => ({ marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>
             ) : null}
