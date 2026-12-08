@@ -1,5 +1,6 @@
 // The wall: one small mark from everyone at the school, left when they joined (or later, from here). The founding
 // members' marks come first with a gold edge. You can see which are your friends', and change or remove your own.
+import { FoundingBadge } from "@/components/Founding";
 import { ReportSheet } from "@/components/ReportSheet";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -79,7 +80,7 @@ export default function Wall() {
             <View style={{ alignSelf: "center" }}><DrawView strokes={pick.strokes} sticker={pick.sticker} color={pick.color} size={150} /></View>
             <Row gap={8} style={{ alignSelf: "center" }}>
               <Avatar name={pick.name} path={pick.avatar_path} id={pick.user_id} size={30} /><T size={14} weight="bold" asis>{pick.name}</T>
-              {pick.founding ? <Founding /> : null}{pick.friend ? <T size={12.5} color={c.muted2}>your friend</T> : null}
+              {pick.founding ? <FoundingBadge /> : null}{pick.friend ? <T size={12.5} color={c.muted2}>your friend</T> : null}
             </Row>
             {pick.mine ? (
               <>

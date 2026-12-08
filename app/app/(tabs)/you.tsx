@@ -1,3 +1,4 @@
+import { FoundingBadge } from "@/components/Founding";
 import { RecapOnProfile } from "@/components/HomeExtras";
 import SettingsPage from "../settings";
 import { PeekCtx } from "@/lib/peek";
@@ -204,7 +205,7 @@ export default function You() {
           <Row gap={12}>
             <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={60} />
             <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-              <Row gap={5}><T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <Founding /> : null}</Row>
+              <Row gap={5}><T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <FoundingBadge /> : null}</Row>
               <T size={13} color={c.muted2} asis lines={1}>{pills.slice(0, 2).join(" · ") || "add your year and major"}</T>
               {p.bio ? <T size={13} asis lines={1}>{p.bio}</T> : null}
             </View>

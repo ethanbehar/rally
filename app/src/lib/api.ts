@@ -1992,3 +1992,13 @@ export const huntSetLive = (h: string, on: boolean) => rj<void>("hunt_set_live",
 export const huntStandings = (h: string) => rj<HuntStanding[]>("hunt_standings", { h }).then((x) => x ?? []);
 export const huntDelete = (h: string) => rj<void>("hunt_delete", { h });
 export const eggLink = (code: string) => `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/egg/${code}`;
+
+// ---------- founding members, and the welcome when someone joins an org ----------
+export type FoundingPerson = { id: string; full_name: string; avatar_path: string | null; n: number; me: boolean };
+export const foundingMembers = async () => (((await supabase.rpc("founding_members")).data ?? null) as { school: string; cap: number; people: FoundingPerson[] } | null);
+export type FoundingAdminRow = { id: string; full_name: string; avatar_path: string | null; at: string; how: "auto" | "hand"; by: string | null; gone: boolean };
+export const foundingAdminList = (s?: string | null) => rj<{ school: string; cap: number; auto: number; people: FoundingAdminRow[] }>("founding_admin_list", { s: s ?? null });
+export const orgWelcomeGet = async (o: string) => (((await supabase.rpc("org_welcome_get", { o })).data ?? null) as { note: string; org: string; by: string | null; by_id: string | null } | null);
+export const orgWelcomeNote = async (o: string) => (((await supabase.rpc("org_welcome_note", { o })).data ?? null) as string | null);
+export const orgWelcomeSet = (o: string, note: string) => rj<void>("org_welcome_set", { o, note });
+export const orgWelcomeSeen = (o: string) => rj<void>("org_welcome_seen", { o });

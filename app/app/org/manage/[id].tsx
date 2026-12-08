@@ -1,3 +1,4 @@
+import { WelcomeNoteField } from "@/components/OrgWelcome";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -85,6 +86,7 @@ export default function ManageOrg() {
 
   return (
     <Screen title={o.name}>
+      <WelcomeNoteField orgId={o.id} />
       <Segmented look="tabs" options={(o.kind === "greek" ? [["people", "people"], ["rush", "rush"], ["dues", "dues"], ["attendance", "attendance"]] : [["people", "people"], ["dues", "dues"], ["attendance", "attendance"]]) as [Tab, string][]} value={tab} onChange={setTab} />
 
       {tab === "rush" ? (

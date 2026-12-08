@@ -1,3 +1,4 @@
+import { FoundingAdmin } from "@/components/Founding";
 import { LifePanel } from "@/components/LifePanel";
 import { DrawPanel } from "@/components/DrawPanel";
 import { LookPanel } from "@/components/LookPanel";
@@ -227,6 +228,7 @@ export default function Admin() {
             </Pressable>
           ))}
         </View>
+        {isMod ? null : <><T size={17} weight="display" style={{ marginTop: 8 }}>founding members</T><FoundingAdmin /></>}
         </>
       ) : tab === "life" ? <LifePanel /> : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (

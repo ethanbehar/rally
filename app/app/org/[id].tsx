@@ -1,3 +1,4 @@
+import { OrgWelcome } from "@/components/OrgWelcome";
 import { OrgSectionsView } from "@/components/OrgSections";
 import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
@@ -240,6 +241,7 @@ export default function OrgScreen() {
           <Button label="leave" style={{ flex: 1 }} loading={busy} onPress={async () => { setLeaveAsk(false); await join(); }} />
         </Row>
       </Sheet>
+      <OrgWelcome orgId={o.id} member={!!mine && (mine as any).status !== "requested" && (mine as any).status !== "invited"} />
     </SheetScreen>
   );
 }
