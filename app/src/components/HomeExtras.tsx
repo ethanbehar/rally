@@ -13,7 +13,7 @@ import { PlanCard, usePlans } from "@/components/Plans";
 import { TodayCard } from "@/components/TodayStrip";
 import { AskCard, useAsksWaiting } from "@/components/Asks";
 import { EggHuntCard, useHunt } from "@/components/EggHunt";
-import { useMe, useSuggestions } from "@/hooks/data";
+import { useFriends, useMe, useMyOrgs, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -40,7 +40,9 @@ export function DrawWeekCard({ strip, style }: { style?: any; strip?: boolean } 
   );
 }
 
-/** Someone's first few days: who they may know (add in one tap) and one thing to do next. They can close it. */
+/** Someone's first few days, as a checklist: five things that make rally worth opening, each ticking itself off as
+ *  it happens, with "2 of 5" and a bar. People they may know sit under "add 3 friends", which is the way to do it.
+ *  Done steps drop to the bottom. When everything is done it says so and can be closed; it goes after 8 days anyway. */
 export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () => void } = {}) {
   const c = useColors();
   const toast = useToast();
@@ -48,6 +50,9 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
   const me = useMe();
   const sugg = useSuggestions();
   const look = useHomeLook();
+  const friends = useFriends();
+  const orgs = useMyOrgs();
+  const saved = useQuery({ queryKey: ["savedCount"], queryFn: api.savedCount, staleTime: 60_000 });
   const fwq = useQuery({ queryKey: ["firstWeekQuest"], queryFn: api.firstWeekQuest, staleTime: 10 * 60_000 });
   const [off, setOff] = useState<boolean | null>(null);
   const [asked, setAsked] = useState<Record<string, boolean>>({});
@@ -58,62 +63,53 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
   const close = () => { setOff(true); AsyncStorage.setItem("rally.welcomeOff", "1").catch(() => {}); onClose?.(); };
   const add = async (id: string) => { setAsked((a) => ({ ...a, [id]: true })); try { await api.requestFriend(id); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { setAsked((a) => ({ ...a, [id]: false })); toast(friendlyError(e)); } };
   const first = (me.data.full_name ?? "").split(" ")[0];
-  const steps: { label: string; icon: "people" | "save" | "edit" | "compass"; go: () => void; pair?: boolean }[] = [
-    ...(fwq.data ? [{ label: `start here: ${fwq.data.title}${fwq.data.stops ? ` · ${fwq.data.mine} of ${fwq.data.stops}` : ""}`, icon: "compass" as const, go: () => router.push(`/quest/${fwq.data!.id}` as never) }] : []),
-    { label: "find an org", icon: "people", pair: true, go: () => router.navigate("/campus?seg=orgs" as never) },
-    { label: "save an event", icon: "save", pair: true, go: () => router.navigate("/campus?seg=events" as never) },
-    ...(look.data && !look.data.wall ? [{ label: "leave your mark on the wall", icon: "edit" as const, go: () => router.push("/wall" as never) }] : []),
+  const nFriends = (friends.data ?? []).length, nAsked = Object.values(asked).filter(Boolean).length;
+  const q = fwq.data;
+  const steps: { key: string; label: string; sub?: string; done: boolean; go: () => void }[] = [
+    { key: "friends", label: "add 3 friends", sub: nFriends < 3 ? `${nFriends} so far${nAsked ? ` · ${nAsked} asked` : ""}` : undefined, done: nFriends >= 3, go: () => router.push("/friends" as never) },
+    { key: "org", label: "join an org", done: (orgs.data ?? []).length > 0, go: () => router.navigate("/campus?seg=orgs" as never) },
+    { key: "save", label: "save an event", done: (saved.data ?? 0) > 0, go: () => router.navigate("/campus?seg=events" as never) },
+    ...(look.data ? [{ key: "wall", label: "leave your mark on the wall", done: !!look.data.wall, go: () => router.push("/wall" as never) }] : []),
+    ...(q ? [{ key: "quest", label: `finish ${q.title}`, sub: q.stops && q.mine < q.stops ? `${q.mine} of ${q.stops}` : undefined, done: !!q.stops && q.mine >= q.stops, go: () => router.push(`/quest/${q.id}` as never) }] : []),
   ];
+  const done = steps.filter((x) => x.done).length, all = done === steps.length;
+  const order = [...steps.filter((x) => !x.done), ...steps.filter((x) => x.done)];
   return (
-    <View style={{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 12, gap: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+    <View style={{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 12, gap: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       <Row gap={8}>
         <View style={{ flex: 1 }}>
-          <T size={16.5} weight="display" asis>{first ? `you're in, ${first}` : "you're in"}</T>
-          <T size={12.5} color={c.muted2}>{people.length ? `${people.length === 8 ? "people" : people.length + (people.length === 1 ? " person" : " people")} you may know ${people.length === 1 ? "is" : "are"} already here` : "you're one of the first here. here's where to start"}</T>
+          <T size={16.5} weight="display" asis>{all ? `you're all set${first ? `, ${first}` : ""}` : first ? `you're in, ${first}` : "you're in"}</T>
+          <T size={12.5} color={c.muted2}>{all ? "that's everything. rally's yours now" : `${done} of ${steps.length} · your first week`}</T>
         </View>
         <Pressable accessibilityLabel="Close" hitSlop={10} onPress={close}><Icon name="close" size={13} color={c.muted2} /></Pressable>
       </Row>
-      {people.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
-          {people.map((p) => (
-            <View key={p.id} style={{ width: 104, alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 6, borderRadius: rad.md, backgroundColor: c.soft }}>
-              <Pressable onPress={() => router.push(`/u/${p.id}`)}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={48} /></Pressable>
-              <View style={{ alignItems: "center", alignSelf: "stretch" }}>
-                <T size={13} weight="bold" asis lines={1}>{String(p.full_name).split(" ")[0]}</T>
-                <T size={11} color={c.muted2} asis lines={1} center>{p.why ?? " "}</T>
-              </View>
-              <Pressable accessibilityLabel={`Add ${p.full_name}`} disabled={asked[p.id]} onPress={() => add(p.id)} style={{ height: 30, alignSelf: "stretch", borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: asked[p.id] ? c.card : c.ink }}>
-                <T size={12.5} weight="bold" color={asked[p.id] ? c.muted2 : c.bg}>{asked[p.id] ? "requested" : "add"}</T>
-              </Pressable>
-            </View>
-          ))}
-        </ScrollView>
-      ) : null}
-      <View style={{ gap: 6 }}>
-        {steps.filter((s) => s.icon === "compass").map((s) => (
-          <Pressable key={s.label} accessibilityRole="button" onPress={s.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-            <Icon name={s.icon} size={16} color={c.ink} />
-            <T size={14} weight="bold" style={{ flex: 1 }}>{s.label}</T>
-            <Icon name="chevron" size={12} color={c.muted2} />
+      <View style={{ height: 5, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round((done / steps.length) * 100)}%`, height: 5, borderRadius: 3, backgroundColor: c.rose }} /></View>
+      {all ? null : order.map((x) => (
+        <View key={x.key} style={{ gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityState={{ checked: x.done }} disabled={x.done} onPress={x.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : x.done ? "transparent" : c.soft })}>
+            <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: x.done ? 0 : 1.8, borderColor: c.line, backgroundColor: x.done ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}>{x.done ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
+            <T size={14} weight="bold" color={x.done ? c.muted2 : c.ink} asis lines={1} style={[{ flex: 1 }, x.done ? { textDecorationLine: "line-through" } : null]}>{x.label}</T>
+            {x.sub ? <T size={12} color={c.muted2}>{x.sub}</T> : null}
+            {x.done ? null : <Icon name="chevron" size={12} color={c.muted2} />}
           </Pressable>
-        ))}
-        {/* the first-week quest leads; the two everyday ones side by side; the wall on its own line */}
-        <Row gap={6}>
-          {steps.filter((s) => s.pair).map((s) => (
-            <Pressable key={s.label} accessibilityRole="button" onPress={s.go} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-              <Icon name={s.icon} size={15} color={c.ink} />
-              <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{s.label}</T>
-            </Pressable>
-          ))}
-        </Row>
-        {steps.filter((s) => !s.pair && s.icon !== "compass").map((s) => (
-          <Pressable key={s.label} accessibilityRole="button" onPress={s.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-            <Icon name={s.icon} size={16} color={c.ink} />
-            <T size={14} weight="bold" style={{ flex: 1 }}>{s.label}</T>
-            <Icon name="chevron" size={12} color={c.muted2} />
-          </Pressable>
-        ))}
-      </View>
+          {x.key === "friends" && !x.done && people.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+              {people.map((p) => (
+                <View key={p.id} style={{ width: 104, alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 6, borderRadius: rad.md, borderWidth: 1, borderColor: c.div }}>
+                  <Pressable onPress={() => router.push(`/u/${p.id}`)}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} /></Pressable>
+                  <View style={{ alignItems: "center", alignSelf: "stretch" }}>
+                    <T size={13} weight="bold" asis lines={1}>{String(p.full_name).split(" ")[0]}</T>
+                    <T size={11} color={c.muted2} asis lines={1} center>{p.why ?? " "}</T>
+                  </View>
+                  <Pressable accessibilityLabel={`Add ${p.full_name}`} disabled={asked[p.id]} onPress={() => add(p.id)} style={{ height: 30, alignSelf: "stretch", borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: asked[p.id] ? c.soft : c.ink }}>
+                    <T size={12.5} weight="bold" color={asked[p.id] ? c.muted2 : c.bg}>{asked[p.id] ? "requested" : "add"}</T>
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
+      ))}
     </View>
   );
 }
@@ -144,7 +140,7 @@ export function GoalCard({ strip, style }: { style?: any; strip?: boolean } = {}
   const pct = Math.max(0.02, Math.min(1, g.count / g.target));
   const done = g.count >= g.target;
   return (
-    <TodayCard style={[strip ? null : { marginHorizontal: 14, marginBottom: 10 }, style]} tint={c.sage} thumb={<Icon name="flag" size={20} color={c.sageInk} />}
+    <TodayCard style={[strip ? null : { marginHorizontal: 14, marginBottom: 10 }, style]} tint={c.blue} thumb={<Icon name="flag" size={20} color={c.blueInk} />}
       kicker={g.org_name ?? "a goal for everyone here"} title={g.title}
       sub={done ? "done. everyone here did that" : `${g.count.toLocaleString()} of ${g.target.toLocaleString()} · ${g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one")}`}
       under={<View style={{ height: 5, marginTop: 5, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 5, borderRadius: 3, backgroundColor: done ? c.sageInk : c.blueInk }} /></View>} />

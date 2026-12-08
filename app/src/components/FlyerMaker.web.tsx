@@ -19,7 +19,7 @@ type CP = { t: "pal" | "box" | "field" | "ink" | "acc"; n: 1 | 2; k?: string };
 
 const FAMS = { clean: "Outfit, Figtree, sans-serif", hand: "Caveat, cursive", serif: "Georgia, 'Times New Roman', serif" } as const;
 const WEIGHT = { clean: 800, hand: 700, serif: 700 } as const;
-const SWS = [fx.ink, "#1d1a16", fx.cream, fx.rose, "#e2354f", "#e8602c", "#f2c230", "#9cbf8f", "#0d6b58", "#3fb6c6", "#4a4fe0", "#7a2a91", "#f06ca5", "#b9a3e3"];
+const SWS = [fx.ink, "#1d1a16", fx.cream, fx.rose, "#e2354f", "#e8602c", "#E5B472", "#9cbf8f", "#0d6b58", "#3fb6c6", "#456673", "#7a2a91", "#f06ca5", "#D5E3E8"];
 const FREE = ["nothing", "snacks", "free food", "food trucks", "free drinks", "free swag", "free entry"];
 const FX: [string, string][] = [["doodles", "doodles"], ["grain", "paper grain"], ["scribble", "scribble"], ["wave", "rally wave"], ["sparkles", "sparkles"], ["dots", "dots"], ["tape", "tape"], ["duck", "duck"], ["snow", "snow"]];
 const isHex = (c?: string | null) => /^#[0-9a-f]{6}$/i.test(c || "");
@@ -324,12 +324,12 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
             <span data-flyguide="h" aria-hidden style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 1, background: fx.rose, opacity: 0, pointerEvents: "none" }} />
             {hits.map((h) => (
               <button key={h.k} aria-label={`Edit ${(FL[h.k] ?? ["text"])[0]}`} onClick={() => { setSel(null); setField(h.k); setTimeout(() => { const el = document.getElementById("fly-field") as HTMLInputElement | null; el?.focus(); el?.select(); }, 60); }}
-                style={{ position: "absolute", left: h.l + "%", top: h.t + "%", width: h.w + "%", height: h.h + "%", border: 0, outline: field === h.k ? "2px dashed #c8878b" : "0", outlineOffset: 1, borderRadius: 6, background: "transparent", cursor: "pointer", padding: 0 }} />
+                style={{ position: "absolute", left: h.l + "%", top: h.t + "%", width: h.w + "%", height: h.h + "%", border: 0, outline: field === h.k ? "2px dashed #C2737B" : "0", outlineOffset: 1, borderRadius: 6, background: "transparent", cursor: "pointer", padding: 0 }} />
             ))}
             {boxes.map((b) => {
               const on = b.id === sel, isImg = b.kind === "img", al = b.align ?? "center";
               return (
-                <div key={b.id} data-flybox={b.id} onPointerDown={boxDown(b)} style={{ position: "absolute", left: (b.x * 100).toFixed(2) + "%", top: (b.y * 100).toFixed(2) + "%", transform: `translate(${isImg ? "-50%" : al === "left" ? "0" : al === "right" ? "-100%" : "-50%"}, -50%)`, touchAction: "none", cursor: "grab", borderRadius: 6, boxShadow: on ? "0 0 0 1.5px #c8878b, 0 0 0 4px rgba(200,135,139,0.22)" : "none", width: isImg ? (b.w ?? 0.4) * 100 + "%" : "max-content", maxWidth: isImg ? undefined : stageW * 0.86 }}>
+                <div key={b.id} data-flybox={b.id} onPointerDown={boxDown(b)} style={{ position: "absolute", left: (b.x * 100).toFixed(2) + "%", top: (b.y * 100).toFixed(2) + "%", transform: `translate(${isImg ? "-50%" : al === "left" ? "0" : al === "right" ? "-100%" : "-50%"}, -50%)`, touchAction: "none", cursor: "grab", borderRadius: 6, boxShadow: on ? "0 0 0 1.5px #C2737B, 0 0 0 4px rgba(200,135,139,0.22)" : "none", width: isImg ? (b.w ?? 0.4) * 100 + "%" : "max-content", maxWidth: isImg ? undefined : stageW * 0.86 }}>
                   {isImg ? <img src={b.src} alt="" draggable={false} style={{ width: "100%", display: "block", borderRadius: b.rad === "50%" ? "50%" : b.rad ? 9 : 0, pointerEvents: "none" }} /> : (
                     <span data-flytext={b.id} contentEditable={on} suppressContentEditableWarning spellCheck={false}
                       onInput={(e) => { txt.current = { id: b.id, t: (e.currentTarget as HTMLElement).innerText.replace(/\n$/, "") }; }}

@@ -2047,3 +2047,5 @@ export const eventAlbumLink = (e: string, link: string | null) => rj<void>("even
 export type EventsBoard = { month: string; people: { id: string; full_name: string; avatar_path: string | null; ride: string | null; n: number; rank: number; me: boolean }[] };
 /** You and your friends, by how many events each went to this month. */
 export const eventsBoard = async () => (((await supabase.rpc("events_board")).data ?? null) as EventsBoard | null);
+/** How many events I've saved or said I'm going to (for the first-week checklist). */
+export const savedCount = async () => (((await supabase.from("event_rsvps").select("event_id", { count: "exact", head: true }).eq("user_id", await uid()).in("status", ["saved", "going"])).count) ?? 0);

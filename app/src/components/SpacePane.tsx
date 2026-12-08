@@ -63,7 +63,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     if (d && !d.guide) empty = { text: "current students help the incoming class as guides: answer questions, say hi", action: "help as a guide", go: () => onGuide?.() };
   } else {
     const mine = homes.data?.mine ?? null;
-    bg = mine ? c.sage : c.soft; icon = mine?.kind === "off" ? "pin" : "home"; page = "/home-space";
+    bg = mine ? c.blue : c.soft; icon = mine?.kind === "off" ? "pin" : "home"; page = "/home-space";
     title = mine ? (mine.kind === "off" ? "off campus" : mine.name) : "where you live";
     sub = mine ? `${mine.people} ${mine.people === 1 ? "member" : "members"}${mine.ra ? ` · ra ${mine.ra.full_name.split(" ")[0].toLowerCase()}` : mine.i_am_ra ? " · you're the ra" : ""}` : "";
     chans = (mine?.channels ?? []).map((ch) => ({ id: ch.id, name: ch.name, icon: (ch.ra_only ? "megaphone" : mine?.kind === "off" && ch.name === mine.area ? "home" : "chat") as IconName, unread: ch.unread, note: ch.ra_only ? "from your ra" : undefined }));

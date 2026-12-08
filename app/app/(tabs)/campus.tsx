@@ -200,7 +200,7 @@ export default function Campus() {
     <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
       <T size={14} weight="black" color={light ? cream : c.ink}>{title}</T>
       {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>{count}</T> : null}
-      {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: c.rose, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
+      {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: c.alert, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
       <View style={{ flex: 1 }} />
       <T size={13} weight="bold" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>›</T>
     </Row>
@@ -446,7 +446,7 @@ export default function Campus() {
               head={(i) => headN("orgs", (orgs.data ?? []).length, true, i, hotFor("orgs").length, newer(orgs.data))}
               page={(i) => { const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
                 <>
-                  <View style={{ height: 112, backgroundColor: o?.color ?? c.sage }}>
+                  <View style={{ height: 112, backgroundColor: o?.color ?? c.soft }}>
                     <LinearGradient colors={WASH[(i + 1) % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={[FILL, { opacity: 0.85 }]} />
                     {ban ? <Image source={{ uri: ban }} style={FILL} contentFit="cover" transition={250} /> : null}
                     <LinearGradient colors={["rgba(20,14,10,0.45)", "rgba(20,14,10,0)"]} locations={[0, 0.5]} style={FILL} />

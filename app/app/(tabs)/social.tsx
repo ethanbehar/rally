@@ -485,7 +485,7 @@ export default function Social() {
               ) : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
           {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
-            <SpaceAvatar bg={hasHome ? c.sage : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
+            <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
           {(() => {
             const allO = orgList.map((m: any) => m.org);
             const stale = allO.filter((o: any) => isStale(o.id));

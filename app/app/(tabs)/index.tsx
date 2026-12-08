@@ -381,7 +381,7 @@ export default function Home() {
     <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
       <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : fx.cream} /></Nudge>
       {/* a plain dot, no number: there's something for you, not a score to clear */}
-      {unreadNotes ? <View style={{ position: "absolute", top: 1, right: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: "#E11D48", borderWidth: 2, borderColor: ink ? c.bg : fx.cream }} /> : null}
+      {unreadNotes ? <View style={{ position: "absolute", top: 1, right: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.alert, borderWidth: 2, borderColor: ink ? c.bg : fx.cream }} /> : null}
     </Pressable>
   );
   // the photo: fixed behind everything, it only grows a little while you pull

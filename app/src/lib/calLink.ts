@@ -18,7 +18,7 @@ async function rallyCalendar(): Promise<string> {
   if (have) return have.id;
   const def = Platform.OS === "ios" ? await Calendar.getDefaultCalendarAsync() : null;
   return Calendar.createCalendarAsync({
-    title: "Rally", name: "rally", color: "#c8878b", entityType: Calendar.EntityTypes.EVENT,
+    title: "Rally", name: "rally", color: "#C2737B", entityType: Calendar.EntityTypes.EVENT,
     ...(def ? { sourceId: def.source.id, source: def.source } : { source: { isLocalAccount: true, name: "Rally", type: "LOCAL" } as Calendar.Source }),
     ownerAccount: "personal", accessLevel: Calendar.CalendarAccessLevel.OWNER,
   });

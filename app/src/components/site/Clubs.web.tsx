@@ -88,7 +88,7 @@ const CSS = `
 .rs .card .chip2 { font-size: 12.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 4px 9px; border-radius: 999px; background: #f1e8da; color: #4E4440; white-space: nowrap; }
 .rs .card .chip2.live { background: #dcebdd; color: #2f6b45; }
 .rs .card .go { position: absolute; right: 14px; bottom: 14px; }
-.rs .newtag { font-size: 11.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 3px 8px; border-radius: 999px; background: #c8878b; color: #fffdf6; letter-spacing: 0.02em; }
+.rs .newtag { font-size: 11.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 3px 8px; border-radius: 999px; background: #C2737B; color: #fffdf6; letter-spacing: 0.02em; }
 .rs .greeklink { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: #efe3f6; text-decoration: none; color: var(--ink); margin-bottom: 30px; }
 .rs .greeklink b { font-family: RallyDisplay, sans-serif; font-size: 22px; letter-spacing: -0.02em; }
 .rs .greeklink span { color: #6b5d55; font-size: 15px; }

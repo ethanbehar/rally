@@ -4,22 +4,24 @@ import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const light = {
-  bg: "#faf6ee", card: "#fffdf6", paper: "#fffdf6", soft: "#F1E8DA", warm: "#F7F1E7",
+  bg: "#faf6ee", card: "#fffdf6", paper: "#fffdf6", soft: "#F1E8DA", warm: "#FAF6EE",
   ink: "#4E4440", muted: "#8A6450", muted2: "#6E5A50", faint: "#806A5E",
-  line: "#E2D6C4", div: "#F3E8E2", grey1: "#d8cbc2", grey3: "#EEE3D3",
+  line: "#E5C9C2", div: "#F1E8DA", grey1: "#d8cbc2", grey3: "#F1E8DA",
   // pink is now the notification badge's rose, with cream on it. the old light pink is kept as pinkLight (and its
   // text colour as pinkLightInk) in case we want it back somewhere
   // pinkLight / pinkLightInk mirror pink for places that must stay the soft pink; roseDeep is the darker rose
   // (the colour dates are written in) we tried as the accent, kept in case
-  pink: "#ffd5d8", pinkInk: "#9C3D52", roseInk: "#9A565C", rose: "#c8878b", roseSoft: "#c8878b", roseDeep: "#9A565C", pinkLight: "#ffd5d8", pinkLightInk: "#9C3D52",
-  blue: "#C9E2E8", blueInk: "#46717B", butter: "#FFF0C4", butterInk: "#8A5A12",
-  tan: "#EBD7C3", tanInk: "#94603B", sage: "#DCE5D2", lav: "#e3d9f3",
-  // coral: the soft one is a default tile colour; alert is the faded terracotta every unread count and dot uses
-  coral: "#F3B9A6", alert: "#C4614F",
-  money: "#3d7480", danger: "#b0565c", map: "#3f4a5c",
+  pink: "#FFD9DE", pinkInk: "#9C3D52", roseInk: "#9A565C", rose: "#C2737B", roseSoft: "#C2737B", roseDeep: "#9A565C", pinkLight: "#FFD9DE", pinkLightInk: "#9C3D52",
+  blue: "#D5E3E8", blueInk: "#456673", butter: "#F8E3C2", butterInk: "#8A5A12",
+  tan: "#EBD7C3", tanInk: "#80522F", sage: "#DCE5D2", lav: "#D5E3E8",
+  // honey is the beak's colour, for small moments only. alert is every unread count and dot: the pink ink, dark enough for
+  // cream numbers on it. coral and lav now point at pink and dusty blue (peach and lavender left the palette)
+  honey: "#E5B472",
+  coral: "#FFD9DE", alert: "#9C3D52",
+  money: "#456673", danger: "#b0565c", map: "#3f4a5c",
   // the prototype's finer tokens
-  tile: "#ffffff", stone: "#EEE1CF", sageInk: "#4F6B45", btnGray: "#5E5651", btnGrayFg: "#fffdf6", btnTan: "#B8875F",
-  dimPink: "#f2dfdd", grey2: "#b8a99f", pinkTint: "#FFF1F2", tanTint: "#F7EEE4", blueTint: "#EBF3F5",
+  tile: "#ffffff", stone: "#F1E8DA", sageInk: "#4F6B45", btnGray: "#5E5651", btnGrayFg: "#fffdf6", btnTan: "#94603B",
+  dimPink: "#E5C9C2", grey2: "#b8a99f", pinkTint: "#FFF1F2", tanTint: "#FAF6EE", blueTint: "#EDF3F5",
   glassLine: "rgba(255,255,255,0.75)", glass: "rgba(255,253,246,0.72)", ph: "#756E6A", press: "rgba(78,68,64,0.09)",
   scrim: "rgba(40,20,10,0.4)", scrimSoft: "rgba(40,20,10,0.25)",
   // edge: the beige outline on chips and choices you tap (the pinker `line` is for cards and dividers)
@@ -27,16 +29,17 @@ const light = {
   edge: "#E2D6C4", glassBar: "rgba(255,250,240,0.82)", glassBarPress: "rgba(255,250,240,0.95)", glassBtn: "rgba(255,253,246,0.78)",
 };
 const dark: typeof light = {
-  bg: "#211a16", card: "#30271f", paper: "#2d251e", soft: "#3a3029", warm: "#352c25",
+  bg: "#211a16", card: "#30271f", paper: "#2d251e", soft: "#3a3029", warm: "#211A16",
   ink: "#F3EBE3", muted: "#B89F8E", muted2: "#A8968A", faint: "#9A8A80",
-  line: "#4d4138", div: "#3e342c", grey1: "#4A413A", grey3: "#3c332c",
-  pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#c8878b", roseSoft: "#c8878b", roseDeep: "#9A565C", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
-  blue: "#22434A", blueInk: "#9ADCE8", butter: "#3D3220", butterInk: "#F2CF85",
-  tan: "#45382e", tanInk: "#D9A67D", sage: "#2C3A28", lav: "#3b3346",
-  coral: "#4E332B", alert: "#D0715F",
-  money: "#8FCAD6", danger: "#EDA3AA", map: "#2b2f38",
-  tile: "#3a3029", stone: "#3a3330", sageInk: "#B5D1A8", btnGray: "#D9D1C7", btnGrayFg: "#241F1B", btnTan: "#D9A67D",
-  dimPink: "#4a3537", grey2: "#6b5f57", pinkTint: "#3a2a2c", tanTint: "#372d25", blueTint: "#23363a",
+  line: "#5A4B40", div: "#3A3029", grey1: "#4A413A", grey3: "#3A3029",
+  pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#D98C93", roseSoft: "#D98C93", roseDeep: "#9A565C", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
+  blue: "#263A40", blueInk: "#A9C8D2", butter: "#3F3220", butterInk: "#F2CF85",
+  tan: "#45382e", tanInk: "#D9A67D", sage: "#2C3A28", lav: "#263A40",
+  honey: "#E5B472",
+  coral: "#4D2D32", alert: "#A8505C",
+  money: "#A9C8D2", danger: "#EDA3AA", map: "#2b2f38",
+  tile: "#3a3029", stone: "#3A3029", sageInk: "#B5D1A8", btnGray: "#D9D1C7", btnGrayFg: "#241F1B", btnTan: "#D9A67D",
+  dimPink: "#5A4B40", grey2: "#6b5f57", pinkTint: "#3a2a2c", tanTint: "#211A16", blueTint: "#22333A",
   glassLine: "rgba(255,255,255,0.07)", glass: "rgba(48,39,31,0.72)", ph: "#9a938f", press: "rgba(255,240,220,0.08)",
   scrim: "rgba(0,0,0,0.5)", scrimSoft: "rgba(0,0,0,0.35)",
   edge: "#4d4138", glassBar: "rgba(44,36,29,0.84)", glassBarPress: "rgba(44,36,29,0.96)", glassBtn: "rgba(44,36,29,0.8)",
@@ -85,10 +88,14 @@ export function colorKey(name?: string | null): string {
   return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}` : w[0];
 }
 /** Pastel used for a tile when there's no photo, stable per name. */
+/** The text colour that goes on a tile of `pastelFor`'s colour. */
+export function inkOn(bg: string, c: Colors): string {
+  return bg === c.blue ? c.blueInk : bg === c.tan ? c.tanInk : bg === c.butter ? c.butterInk : bg === c.pinkLight || bg === c.pink ? c.pinkInk : c.ink;
+}
 export function pastelFor(seed: string, c: Colors): string {
   // two cool, three warm, none of them the page's own beige (a beige tile on a beige page reads as empty). pink is
   // back now that unread counts have their own colour
-  const opts = [c.blue, c.sage, c.butter, c.pinkLight, c.coral];
+  const opts = [c.blue, c.tan, c.butter, c.pinkLight];
   let h = 7;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return opts[(h >>> 3) % opts.length];
@@ -119,12 +126,12 @@ export const fx = {
   cream: "#fffdf6", creamWarm: "#fffbf2", paper: "#faf6ee", white: "#fff", black: "#000",
   ink: "#4E4440", inkDeep: "#3a302c", inkDark: "#3c3230", inkMid: "#5b4f4a", inkSoft: "#6b5d55", inkFaint: "#7a6d66", night: "#1c1410",
   shadow: "#28140a", shadowDeep: "#140e0a",
-  rose: "#c8878b", roseDusk: "#c98e8e", pink: "#ffd5d8", pinkInk: "#9C3D52", blush: "#f3c9c6", red: "#9a3b33",
-  blue: "#C9E2E8", sky: "#9CCBD4", slate: "#3f4a5c", green: "#4E9A6B",
-  butter: "#FFF0C4", butterInk: "#8A5A12", gold: "#d9a441", tanInk: "#94603B",
+  rose: "#C2737B", roseDusk: "#c98e8e", pink: "#FFD9DE", pinkInk: "#9C3D52", blush: "#f3c9c6", red: "#9a3b33",
+  blue: "#D5E3E8", sky: "#9CCBD4", slate: "#3f4a5c", green: "#4E9A6B",
+  butter: "#F8E3C2", butterInk: "#8A5A12", gold: "#d9a441", honey: "#E5B472", tanInk: "#94603B",
   // the soft washes behind covers and headers
   washSlate: "#8E9AB8", washSage: "#8FA89A", washTan: "#B9A083", washRose: "#D2A2A6", washClay: "#c79a8f", washOlive: "#b9b38a", washStone: "#a9a58f",
-  washLav: "#a7a0c0", washMint: "#9cb7a6", washSea: "#93BFB0", washMist: "#93afb5", washSkyBlue: "#8fc1e3", washTeal: "#8fb0b5",
+  washLav: "#a7a0c0", washMint: "#9cb7a6", washSea: "#93BFB0", washMist: "#93afb5", washSkyBlue: "#A9C8D2", washTeal: "#8fb0b5",
 } as const;
 
 /** Shadows, named for where the prototype uses them. */

@@ -26,7 +26,7 @@ export default function BigScreenVote() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <T size={22} weight="display" color={CREAM} asis style={{ flex: 1 }}>{ev.data?.title ?? "rally"}</T>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 34, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: CREAM }}>
-            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: v?.open ? fx.rose : "#A08A7E" }} />
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: v?.open ? fx.rose : fx.inkFaint }} />
             <T size={14} weight="black" color={fx.ink}>{v?.open ? "voting is open" : "voting closed"}</T>
           </View>
           <Pressable accessibilityLabel="Close" hitSlop={10} onPress={() => (router.canGoBack() ? router.back() : router.replace(`/event/${id}`))}><Icon name="close" size={26} color={CREAM} /></Pressable>

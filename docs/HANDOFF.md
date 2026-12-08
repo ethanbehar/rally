@@ -4,6 +4,27 @@ Written December 7, 2026, at the end of a very long working session, for whoever
 a fresh Claude session). It lists the work Ethan has asked for that isn't built, in the order to do it, and the
 working rules he has set. Read `docs/STATUS.md` and `docs/LAUNCH.md` for the wider picture.
 
+## Second round, December 8 (Ethan's list of changes, built and pushed; migrations 209 to 215)
+
+Duck wording everywhere; mods see only what they can use, and mod actions now need two-step (`mod_ok` lacked it);
+admin "to do" is one page, content is five pages, and `school › people` is a logged search for mods; slim today cards
+(`TodayCard` in `TodayStrip.tsx`, answers on the line); plan cards say "invited you"; the daily drop shows which
+friends answered before you do, is a plain card, and "this or that" days are a tally (`DropTally.tsx`); post times
+centred; the rocket duck's head in its window; a small round founding badge; mutuals and suggestions keep to the
+community on screen; suggestions say why; the "you're in" card is a first-week checklist; times read "7pm"; albums
+swipe (`PhotoSwiper.tsx`), add several at once, shrink uploads on the web, 30 each / 500 per album / two weeks, and can
+link a Google Photos album; "most events this month" leaderboard (`EventsBoard` in `Local.tsx`); Apple-style group
+pictures; the "sunset + sand + honey" palette.
+
+Still open from this round:
+- The gap on home between the snowshoe trip recap and "heard about something?" did not show with the test data.
+  Needs a screenshot from Ethan.
+- Photos taken in the iPhone app (not the web) are not shrunk before upload; that needs `expo-image-manipulator` in
+  the next native build.
+- Not decided: whether primary buttons should be rose (the palette brief) or stay dark brown (Ethan's call on the plan
+  card). They stay dark brown for now.
+- Not built, by Ethan's choice: achievements on profiles, a step-count competition.
+
 ## Status, December 8 (end of the build session)
 
 Everything in "To build" and all eight items of the hardening pass below are built and pushed (migrations 197 to 208).
@@ -68,9 +89,17 @@ task prompt disagree, this section is the newer instruction.
 ## House rules for the app
 
 - Interface text is lowercase; people's and places' names keep capitals (the `asis` prop). No emojis in the app.
-- Palette: cream, pink, blue, brown. Outlines are beige (`c.edge`). Buttons are rounded rectangles, not pills.
-- Default tile colours come from the name (`colorKey`), never an id: blue, sage, butter, pink, coral.
-- Unread counts and dots use `c.alert` (terracotta).
+- Palette ("sunset + sand + honey", December 8): cream and card, ink brown text; sand (`tan`/`tanInk`) for tags and
+  secondary; pink (`pink`, `rose` #C2737B, `pinkInk`) as the main colour; dusty blue (`blue`/`blueInk`) second; beak
+  tint (`butter`) for fills; honey (`honey` #E5B472) for small moments only. Sage is only for success. Every colour has a
+  dark value in `theme.ts`; never hard-code one. Small text never sits on rose (3.4:1); use `pinkInk` or `alert`.
+  Outlines are beige (`c.edge`); `line` is the dusty pink divider. Main text buttons stay dark brown (Ethan, Dec 8).
+  Buttons are rounded rectangles, not pills.
+- Default tile colours come from the name (`colorKey`), never an id: dusty blue, sand, beak tint, pink, each with its
+  own ink (`inkOn`); a blank name gets `soft`.
+- Unread counts and dots use `c.alert` (pink ink, #9C3D52).
+- The mascot is a white duck. Code names keep "goose" (GooseRide, goose_quotes, the `goose` game kind); words people
+  see say duck.
 - Times read "7pm" (and "7:30pm"), no space. A date a week or more away reads "sat, dec 20 · 7pm".
 - Don't advertise features that aren't built.
 - Secrets never go in chat or in the repo. Stripe is test keys only.

@@ -13,7 +13,7 @@ import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
-import { ease, fonts, heroGradient, pastelFor, colorKey, shadow, useColors, rad, fx, snap } from "@/lib/theme";
+import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
@@ -722,9 +722,11 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { na
   // the spaces on social's strip: a hairline edge and initials in ink, no sheen. `bg` (an org's own colour) is no
   // longer used for this, but stays so callers needn't change
   void bg; void id;
+  // a blank name gets the plain soft tile; a name gets pink, sand, dusty blue or beak tint, with that colour's own ink
+  const tile = colorKey(name) === "?" ? c.soft : pastelFor(colorKey(name), c);
   return (
-    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: pastelFor(colorKey(name), c), borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: c.ink, letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
+    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: tile, borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: inkOn(tile, c), letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
     </View>
   );
 }

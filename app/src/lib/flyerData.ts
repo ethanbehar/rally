@@ -3,17 +3,17 @@
 export type FlyBg = { k: string; name: string; grad?: string[]; mesh?: [string, [number, number, string][]]; fill?: string; photo?: string; ink: string; accent?: string; [x: string]: any };
 export type FlyPreset = { id: string; name: string; tpl: string; bg: string; fx: Record<string, boolean>; font: string; theme?: string };
 export const GR: FlyBg[] = [
-{ k: 'g:cotton', name: 'cotton candy', mesh: ['#ffd5d8', [[0.15, 0.15, '#b9f0f9'], [0.85, 0.75, '#FFF0C4'], [0.9, 0.1, '#f7b8c4']]], ink: '#4E4440' },
-{ k: 'g:sunset', name: 'sunset', grad: ['#ffb199', '#ffd5d8', '#FFF0C4'], ink: '#4E4440' },
-{ k: 'g:lagoon', name: 'lagoon', mesh: ['#b9f0f9', [[0.1, 0.8, '#DCE5D2'], [0.85, 0.2, '#e3d9ff'], [0.6, 0.95, '#ffd5d8']]], ink: '#2f4f57', accent: '#46717B' },
+{ k: 'g:cotton', name: 'cotton candy', mesh: ['#FFD9DE', [[0.15, 0.15, '#D5E3E8'], [0.85, 0.75, '#F8E3C2'], [0.9, 0.1, '#f7b8c4']]], ink: '#4E4440' },
+{ k: 'g:sunset', name: 'sunset', grad: ['#ffb199', '#FFD9DE', '#F8E3C2'], ink: '#4E4440' },
+{ k: 'g:lagoon', name: 'lagoon', mesh: ['#D5E3E8', [[0.1, 0.8, '#DCE5D2'], [0.85, 0.2, '#D5E3E8'], [0.6, 0.95, '#FFD9DE']]], ink: '#2f4f57', accent: '#46717B' },
 { k: 'g:peach', name: 'peach', grad: ['#ffe0c2', '#ffb3a7', '#f48fa0'], ink: '#4E2f2f', accent: '#d9566f' },
-{ k: 'g:matcha', name: 'matcha', grad: ['#e9f3d9', '#c9e0b4', '#FFF0C4'], ink: '#33492c', accent: '#4F6B45' },
-{ k: 'g:dusk', name: 'dusk', grad: ['#3b3a6b', '#c8878b'], ink: '#fffdf6', accent: '#e0738a' },
-{ k: 'g:midnight', name: 'midnight', mesh: ['#1f1d2e', [[0.2, 0.25, '#5b3f8c'], [0.85, 0.8, '#c8878b'], [0.8, 0.15, '#2b4f6b']]], ink: '#fffdf6', accent: '#f4a9b6' },
+{ k: 'g:matcha', name: 'matcha', grad: ['#e9f3d9', '#c9e0b4', '#F8E3C2'], ink: '#33492c', accent: '#4F6B45' },
+{ k: 'g:dusk', name: 'dusk', grad: ['#3b3a6b', '#C2737B'], ink: '#fffdf6', accent: '#e0738a' },
+{ k: 'g:midnight', name: 'midnight', mesh: ['#1f1d2e', [[0.2, 0.25, '#5b3f8c'], [0.85, 0.8, '#C2737B'], [0.8, 0.15, '#2b4f6b']]], ink: '#fffdf6', accent: '#f4a9b6' },
 { k: 'g:berry', name: 'berry', grad: ['#f4a9b6', '#9b6ad1'], ink: '#fffdf6', accent: '#5b3a8f' },
 { k: 'g:snow', name: 'fresh snow', mesh: ['#eef6fb', [[0.2, 0.2, '#cfe8f5'], [0.8, 0.85, '#ffffff'], [0.85, 0.12, '#b9d9ee']]], ink: '#24435e', accent: '#4f86b5' },
-{ k: 'g:alpine', name: 'alpine', grad: ['#1f3a5a', '#4f7fa8', '#cfe8f5'], ink: '#fffdf6', accent: '#ffd5d8' },
-{ k: 'g:forest', name: 'forest', grad: ['#2f4a3a', '#5f7f5a', '#DCE5D2'], ink: '#fffdf6', accent: '#FFF0C4' },
+{ k: 'g:alpine', name: 'alpine', grad: ['#1f3a5a', '#4f7fa8', '#cfe8f5'], ink: '#fffdf6', accent: '#FFD9DE' },
+{ k: 'g:forest', name: 'forest', grad: ['#2f4a3a', '#5f7f5a', '#DCE5D2'], ink: '#fffdf6', accent: '#F8E3C2' },
 { k: 'g:space', name: 'deep space', mesh: ['#0e1022', [[0.2, 0.2, '#2b2f6b'], [0.8, 0.85, '#5b3f8c'], [0.85, 0.15, '#1b4a6b']]], ink: '#fffdf6', accent: '#ffb199' },
 { k: 'g:gold', name: 'gold', grad: ['#2b2233', '#6b4d2e', '#d9b56b'], ink: '#fffdf6', accent: '#f3d58c' },
 { k: 'g:navy', name: 'navy & gold', grad: ['#22385c', '#2f4a73'], ink: '#fffdf6', accent: '#e6cf8f', navy: '#22385c', gold: '#b8903f', paper: '#f4ecd9' },
@@ -21,20 +21,20 @@ export const GR: FlyBg[] = [
 { k: 'g:forestpro', name: 'hunter green', grad: ['#1f3b2f', '#2e5240'], ink: '#fffdf6', accent: '#e6cf8f', navy: '#1f3b2f', gold: '#b08a3c', paper: '#f3efe2' },
 { k: 'g:onyx', name: 'onyx', grad: ['#141419', '#26262e'], ink: '#fffdf6', accent: '#e6cf8f', deep: '#141419', navy: '#141419', gold: '#c9a24c', paper: '#f4efe4' },
 { k: 'f:mustard', name: 'mustard', fill: '#e9b64a', ink: '#1d1a16', accent: '#fffdf6', accent2: '#c8432f' },
-{ k: 'f:cream', name: 'diner cream', fill: '#f6efdc', ink: '#1f2a4a', accent: '#e8602c', accent2: '#f2c230', navy: '#1f2a4a' },
-{ k: 'f:blush', name: 'blush', fill: '#fbdfe2', ink: '#4E4440', accent: '#e2354f', accent2: '#f2c230', deep: '#7a2a91' },
+{ k: 'f:cream', name: 'diner cream', fill: '#f6efdc', ink: '#1f2a4a', accent: '#e8602c', accent2: '#E5B472', navy: '#1f2a4a' },
+{ k: 'f:blush', name: 'blush', fill: '#fbdfe2', ink: '#4E4440', accent: '#e2354f', accent2: '#E5B472', deep: '#7a2a91' },
 { k: 'f:mint', name: 'mint sky', fill: '#b3e6dd', ink: '#2b3a55', accent: '#6fa8b8', accent2: '#fbe08a' },
-{ k: 'f:sage', name: 'sage', fill: '#a7c4ad', ink: '#fffdf6', accent: '#c64b3c', accent2: '#FFF0C4' },
-{ k: 'f:chalk', name: 'chalkboard', fill: '#23211f', ink: '#fffdf6', accent: '#e2354f', accent2: '#f2c230' },
+{ k: 'f:sage', name: 'sage', fill: '#a7c4ad', ink: '#fffdf6', accent: '#c64b3c', accent2: '#F8E3C2' },
+{ k: 'f:chalk', name: 'chalkboard', fill: '#23211f', ink: '#fffdf6', accent: '#e2354f', accent2: '#E5B472' },
 { k: 'f:riso', name: 'riso pink', fill: '#f7d3e0', ink: '#4E4440', accent: '#f2a9c9', accent2: '#2a43a0', deep: '#2a43a0' },
 { k: 'f:fiesta', name: 'fiesta', fill: '#f4a51c', ink: '#fffdf6', accent: '#b8322a', accent2: '#3fb6c6' },
 { k: 'f:ink', name: 'ink & pop', fill: '#26232a', ink: '#fffdf6', accent: '#f06ca5', accent2: '#f5b82e' },
-{ k: 'f:paleblue', name: 'pale blue', fill: '#c4e1ea', ink: '#1f1d2e', accent: '#4a4fe0', accent2: '#e8602c' },
+{ k: 'f:paleblue', name: 'pale blue', fill: '#c4e1ea', ink: '#1f1d2e', accent: '#456673', accent2: '#e8602c' },
 { k: 'f:lilac', name: 'lilac', fill: '#2a2533', ink: '#fffdf6', accent: '#d6b8ff', accent2: '#f7f08a' }
 ];
 export const PHS: FlyBg[] = [["leaves", "leaves"], ["sunset", "sunset"], ["river", "river"], ["crowd", "peoples"], ["concert", "concert"], ["costume", "costume"], ["pumpkin", "pumpkin"], ["street", "street"], ["tree", "tree"], ["jump", "jump"], ["food", "cheesecake"]]
-  .map(([name, f], i) => ({ k: "p:" + i, name, photo: "/demo/" + f + ".jpg", ink: "#fffdf6", accent: "#c8878b" }));
-export const PAL = ['#ffd5d8', '#f2a9b0', '#c8878b', '#b9f0f9', '#7fd3e2', '#e3d9ff', '#9b6ad1', '#FFF0C4', '#ffb199', '#DCE5D2', '#4E4440', '#1f1d2e'];
+  .map(([name, f], i) => ({ k: "p:" + i, name, photo: "/demo/" + f + ".jpg", ink: "#fffdf6", accent: "#C2737B" }));
+export const PAL = ['#FFD9DE', '#f2a9b0', '#C2737B', '#D5E3E8', '#A9C8D2', '#D5E3E8', '#9b6ad1', '#F8E3C2', '#ffb199', '#DCE5D2', '#4E4440', '#1f1d2e'];
 const row = ([id, name, tpl, bg, fx, font]: any[]): FlyPreset => ({ id, name, tpl, bg, fx, font: font || "" });
 const PRESETS_RAW: any[] = [['meraki', 'stacked doodle', 'stacked', 'f:blush', { grain: true }], ['woodcut', 'woodcut fest', 'woodcut', 'f:fiesta', {}], ['diner', 'diner', 'diner', 'f:cream', { grain: true }], ['riso', 'riso circle', 'riso', 'f:riso', {}], ['repeat', 'repeat + doodle', 'repeat', 'f:blush', {}], ['editorial', 'editorial', 'editorial', 'f:mustard', { grain: true }], ['chalk', 'chalkboard', 'chalk', 'f:chalk', {}], ['frame', 'handwritten frame', 'frame', 'f:sage', { grain: true }], ['pattern', 'pattern letters', 'pattern', 'f:ink', {}], ['vertical', 'vertical gig', 'vertical', 'f:lilac', {}], ['stripes', 'stripes', 'stripes', 'g:dusk', {}], ['sky', 'open air', 'sky', 'f:mint', {}], ['dashes', 'talk', 'dashes', 'f:paleblue', {}], ['pastel', 'pastel pop', 'bold', 'g:cotton', { wave: true }], ['vintage', 'vintage', 'vintage', 'p:1', {}], ['notebook', 'notebook', 'notebook', 'g:cotton', {}], ['sunset', 'sunset poster', 'poster', 'g:sunset', { sparkles: true }],
 ['midnight', 'midnight', 'sticker', 'g:midnight', { dots: true, duck: true }], ['ticket', 'ticket stub', 'ticket', 'g:lagoon', { wave: true, tape: true }], ['berry', 'berry', 'bold', 'g:berry', { sparkles: true }], ['peach', 'peach note', 'poster', 'g:peach', {}, 'hand'],

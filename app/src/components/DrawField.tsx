@@ -7,10 +7,10 @@ import { DrawView } from "@/components/Draw";
 import type { Mark } from "@/lib/api";
 
 export const SCENES: Record<string, { label: string; sky: string; far: string; ground: string; line: string }> = {
-  pumpkins: { label: "pumpkin field", sky: "#FFF0C4", far: "#F3B9A6", ground: "#EBD7C3", line: "#6B5048" },
-  snow: { label: "snowy hill", sky: "#C9E2E8", far: "#EEF4F5", ground: "#fffdf6", line: "#6B5048" },
+  pumpkins: { label: "pumpkin field", sky: "#F8E3C2", far: "#F3B9A6", ground: "#EBD7C3", line: "#6B5048" },
+  snow: { label: "snowy hill", sky: "#D5E3E8", far: "#EEF4F5", ground: "#fffdf6", line: "#6B5048" },
   hearts: { label: "hearts", sky: "#ffd5d8", far: "#F3B9A6", ground: "#FFF1F2", line: "#6B5048" },
-  flowers: { label: "flower garden", sky: "#C9E2E8", far: "#B9CDAE", ground: "#DCE5D2", line: "#6B5048" },
+  flowers: { label: "flower garden", sky: "#D5E3E8", far: "#B9CDAE", ground: "#DCE5D2", line: "#6B5048" },
   meadow: { label: "meadow", sky: "#EBF3F5", far: "#DCE5D2", ground: "#B9CDAE", line: "#6B5048" },
   night: { label: "night sky", sky: "#3f4a5c", far: "#2c3443", ground: "#2c3443", line: "#fffdf6" },
 };
@@ -38,7 +38,7 @@ export function DrawField({ marks, scene, width, height, floor = 14, ceil = 0, o
       <Svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0 }}>
         {scene === "night" ? [0.1, 0.24, 0.4, 0.55, 0.7, 0.86, 0.33, 0.62, 0.92].map((f, i) => <Circle key={i} cx={width * f} cy={12 + ((i * 37) % (horizon - 10))} r={1.6 + (i % 3) * 0.6} fill="#fffdf6" opacity={0.8} />) : (
           <>
-            <Circle cx={width * 0.82} cy={horizon * 0.42} r={22} fill={scene === "snow" ? "#fffdf6" : "#FFF0C4"} stroke={sc.line} strokeWidth={2.5} />
+            <Circle cx={width * 0.82} cy={horizon * 0.42} r={22} fill={scene === "snow" ? "#fffdf6" : "#F8E3C2"} stroke={sc.line} strokeWidth={2.5} />
             <Ellipse cx={width * 0.2} cy={horizon * 0.5} rx={30} ry={11} fill="#fffdf6" stroke={sc.line} strokeWidth={2.5} />
           </>
         )}
@@ -53,7 +53,7 @@ export function DrawField({ marks, scene, width, height, floor = 14, ceil = 0, o
       {/* back rows first, so the front row overlaps them */}
       {marks.slice(0, spots.length).map((m, i) => ({ m, p: spots[i] })).reverse().map(({ m, p }) => (
         <Pressable key={m.id} accessibilityLabel={`Drawing by ${m.name}`} disabled={!onPick} onPress={() => onPick?.(m)} style={{ position: "absolute", left: p.x, top: p.y, width: p.s, height: p.s, opacity: m.status === "pending" ? 0.55 : 1 }}>
-          {friends && m.friend ? <View style={{ position: "absolute", left: -3, top: -3, right: -3, bottom: -3, borderRadius: p.s * 0.32, borderWidth: 2, borderColor: "#6699a4", borderStyle: "dashed" }} /> : null}
+          {friends && m.friend ? <View style={{ position: "absolute", left: -3, top: -3, right: -3, bottom: -3, borderRadius: p.s * 0.32, borderWidth: 2, borderColor: "#456673", borderStyle: "dashed" }} /> : null}
           <DrawView strokes={m.strokes} sticker={m.sticker} color={m.color} size={m.kind === "sticker" ? p.s * 0.78 : p.s} />
         </Pressable>
       ))}

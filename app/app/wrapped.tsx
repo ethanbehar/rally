@@ -22,7 +22,7 @@ import { rad, useIsDark } from "@/lib/theme";
 // the recap's own paper colours, and deeper ones of the same hues in dark mode
 const pal = (dark: boolean) => dark
   ? { INK: "#F1E6DC", SOFT: "#CBBCB0", CARD: "#3A302A", PAPER: ["#283A3F", "#3B3524", "#40292D", "#2D3527", "#45302A", "#3A3027", "#283A3F"] }
-  : { INK: "#4E4440", SOFT: "#6E5A50", CARD: "#fffdf6", PAPER: ["#C9E2E8", "#FFF0C4", "#ffd5d8", "#DCE5D2", "#F3B9A6", "#EBD7C3", "#C9E2E8"] };
+  : { INK: "#4E4440", SOFT: "#6E5A50", CARD: "#fffdf6", PAPER: ["#D5E3E8", "#F8E3C2", "#ffd5d8", "#DCE5D2", "#F3B9A6", "#EBD7C3", "#D5E3E8"] };
 const RIDES: Ride[] = ["run", "bike", "buggy", "boat", "plane", "rocket", "rocket"];
 
 /** A few photos set down like prints on a table, each tipped a little. */

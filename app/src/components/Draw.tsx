@@ -9,10 +9,10 @@ import type { Stroke } from "@/lib/api";
 import { useColors, rad } from "@/lib/theme";
 
 /** What you can draw with: the app's ink, its soft colours a shade deeper so they show on cream, and the goose's beak. */
-export const INKS = ["#4E4440", "#C4614F", "#E0A23A", "#6699a4", "#7FA06C", "#c8878b", "#fffdf6"];
+export const INKS = ["#4E4440", "#C4614F", "#E0A23A", "#6699a4", "#7FA06C", "#C2737B", "#fffdf6"];
 /** Ready-made marks for people who'd rather not draw: an icon on a soft tile. */
 export const STICKERS: IconName[] = ["star", "heart", "smile", "thumb", "fist", "handshake", "cap", "globe", "camera", "megaphone", "compass", "home"];
-export const TILES = ["#C9E2E8", "#DCE5D2", "#FFF0C4", "#ffd5d8", "#F3B9A6", "#EBD7C3"];
+export const TILES = ["#D5E3E8", "#DCE5D2", "#F8E3C2", "#ffd5d8", "#F3B9A6", "#EBD7C3"];
 
 const d = (p: number[]) => {
   if (p.length < 2) return "";

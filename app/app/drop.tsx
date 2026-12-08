@@ -112,7 +112,7 @@ export default function Drop() {
               {friendsToday.map((f, i) => (
                 <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} onPress={() => router.push(`/u/${f.user_id}`)} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
                   <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={34} />
-                  <View style={{ flex: 1, padding: 11, borderRadius: rad.md, borderTopLeftRadius: 5, backgroundColor: [c.coral, c.blue, c.sage, c.butter, c.tan][i % 5] }}><T size={13} weight="black" asis>{f.user.full_name}</T><T size={15} asis>{f.body}</T></View>
+                  <View style={{ flex: 1, padding: 11, borderRadius: rad.md, borderTopLeftRadius: 5, backgroundColor: [c.pink, c.blue, c.butter, c.tan][i % 4] }}><T size={13} weight="black" asis>{f.user.full_name}</T><T size={15} asis>{f.body}</T></View>
                 </Pressable>
               ))}
             </View>

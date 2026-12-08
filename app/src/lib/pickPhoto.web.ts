@@ -23,7 +23,7 @@ function crop(src: string, ratio: number): Promise<string | null> {
     const zoom = document.createElement("input");
     zoom.type = "range"; zoom.min = "1"; zoom.max = "4"; zoom.step = "0.01"; zoom.value = "1";
     zoom.setAttribute("aria-label", "Zoom");
-    zoom.style.cssText = `width:${Math.min(W, 260)}px;accent-color:#c8878b`;
+    zoom.style.cssText = `width:${Math.min(W, 260)}px;accent-color:#C2737B`;
     const row = document.createElement("div");
     row.style.cssText = `display:flex;gap:10px;width:${W}px`;
     const mk = (label: string, solid: boolean) => { const b = document.createElement("button"); b.textContent = label; b.style.cssText = `flex:1;height:48px;border-radius:14px;border:${solid ? "0" : "1px solid rgba(255,253,246,.4)"};background:${solid ? "#fffdf6" : "transparent"};color:${solid ? "#4E4440" : "#fffdf6"};font:inherit;font-size:15px;cursor:pointer`; return b; };
