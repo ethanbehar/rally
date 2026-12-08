@@ -6,7 +6,7 @@ import { Animated, Easing, Modal, Platform, Pressable, Share, View } from "react
 import Svg, { Path, Rect } from "react-native-svg";
 import { Button, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
-import { rad } from "@/lib/theme";
+import { rad, useColors } from "@/lib/theme";
 
 const DENIM = "#6699a4", DEEP = "#4d7f8a", STITCH = "#F2CF85";
 
@@ -19,6 +19,7 @@ export function usePocket() {
 }
 
 export function OutOfPocket({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const c = useColors();
   const toast = useToast();
   const up = useRef(new Animated.Value(0)).current;
   const [got, setGot] = useState<{ first: boolean; rank: number; total: number } | null>(null);
@@ -37,7 +38,7 @@ export function OutOfPocket({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(40,30,25,0.6)", alignItems: "center", justifyContent: "center", padding: 24 }}>
-        <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 340, borderRadius: 26, backgroundColor: "#fffdf6", overflow: "hidden", alignItems: "center" }}>
+        <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 340, borderRadius: 26, backgroundColor: c.card, overflow: "hidden", alignItems: "center" }}>
           {/* the card people screenshot: denim, a pocket, and the goose coming up out of it */}
           <View style={{ width: "100%", height: 250, backgroundColor: DENIM, alignItems: "center", justifyContent: "flex-end", overflow: "hidden" }}>
             <Svg width={340} height={250} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -56,10 +57,10 @@ export function OutOfPocket({ open, onClose }: { open: boolean; onClose: () => v
           </View>
           <View style={{ padding: 20, gap: 10, alignItems: "center", alignSelf: "stretch" }}>
             <T size={26} weight="display" center>you're out of pocket</T>
-            <T size={14} center color="#6E5A50" asis>{got?.rank ? `you're the ${nth(got.rank)} person at your school to find the goose${got.first ? "" : ". you found it before, but it's still funny"}` : "you found the goose"}</T>
+            <T size={14} center color={c.muted2} asis>{got?.rank ? `you're the ${nth(got.rank)} person at your school to find the goose${got.first ? "" : ". you found it before, but it's still funny"}` : "you found the goose"}</T>
             <View style={{ alignSelf: "stretch", gap: 8, marginTop: 4 }}>
               <Button label="tell people" onPress={share} />
-              <T size={13} weight="bold" color="#6E5A50" center onPress={onClose}>put it back</T>
+              <T size={13} weight="bold" color={c.muted2} center onPress={onClose}>put it back</T>
             </View>
           </View>
         </Pressable>

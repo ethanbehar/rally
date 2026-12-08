@@ -17,14 +17,17 @@ import * as api from "@/lib/api";
 import { firstName } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
-import { rad } from "@/lib/theme";
+import { rad, useIsDark } from "@/lib/theme";
 
-const INK = "#4E4440", SOFT = "#6E5A50", CARD = "#fffdf6";
-const PAPER = ["#C9E2E8", "#FFF0C4", "#ffd5d8", "#DCE5D2", "#F3B9A6", "#EBD7C3", "#C9E2E8"];
+// the recap's own paper colours, and deeper ones of the same hues in dark mode
+const pal = (dark: boolean) => dark
+  ? { INK: "#F1E6DC", SOFT: "#CBBCB0", CARD: "#3A302A", PAPER: ["#283A3F", "#3B3524", "#40292D", "#2D3527", "#45302A", "#3A3027", "#283A3F"] }
+  : { INK: "#4E4440", SOFT: "#6E5A50", CARD: "#fffdf6", PAPER: ["#C9E2E8", "#FFF0C4", "#ffd5d8", "#DCE5D2", "#F3B9A6", "#EBD7C3", "#C9E2E8"] };
 const RIDES: Ride[] = ["run", "bike", "buggy", "boat", "plane", "rocket", "rocket"];
 
 /** A few photos set down like prints on a table, each tipped a little. */
 function Prints({ paths, size }: { paths: string[]; size: number }) {
+  const { CARD } = pal(useIsDark());
   const tilt = ["-6deg", "4deg", "-2deg"];
   if (!paths.length) return null;
   return (
@@ -39,6 +42,7 @@ function Prints({ paths, size }: { paths: string[]; size: number }) {
 }
 
 export default function Wrapped() {
+  const { INK, SOFT, CARD, PAPER } = pal(useIsDark());
   const me = useMe();
   const q = useWrapped();
   const insets = useSafeAreaInsets();
@@ -75,11 +79,11 @@ export default function Wrapped() {
     <Modal visible transparent animationType="fade" onRequestClose={closeIt}>
       <View style={{ flex: 1, backgroundColor: PAPER[at % PAPER.length], paddingTop: insets.top }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
         <View style={{ flexDirection: "row", gap: 4, paddingHorizontal: 12, paddingTop: 8 }}>
-          {Array.from({ length: total }).map((_, n) => <View key={n} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: n <= at ? INK : "rgba(78,68,64,0.18)" }} />)}
+          {Array.from({ length: total }).map((_, n) => <View key={n} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: n <= at ? INK : INK + "2e" }} />)}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 10 }}>
           <T size={15} weight="display" color={INK} style={{ flex: 1 }}>rally</T>
-          <Pressable accessibilityLabel="Close" hitSlop={10} onPress={closeIt} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.7)" }}><Icon name="close" size={14} color={INK} stroke={2.6} /></Pressable>
+          <Pressable accessibilityLabel="Close" hitSlop={10} onPress={closeIt} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: CARD + "b3" }}><Icon name="close" size={14} color={INK} stroke={2.6} /></Pressable>
         </View>
         {loading ? <Loading /> : thin || !pages.length ? (
           <View style={{ flex: 1, justifyContent: "center", padding: 28, gap: 8 }}>
@@ -112,7 +116,7 @@ export default function Wrapped() {
         )}
         {/* the goose makes its way across as you go, on a different ride each page */}
         <View pointerEvents="none" style={{ height: 70, marginBottom: last ? 0 : insets.bottom + 14 }}>
-          <View style={{ position: "absolute", left: 20, right: 20, bottom: 8, borderBottomWidth: 2, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.3)" }} />
+          <View style={{ position: "absolute", left: 20, right: 20, bottom: 8, borderBottomWidth: 2, borderStyle: "dashed", borderColor: INK + "4d" }} />
           <Animated.View style={{ position: "absolute", bottom: 10, left: 14, transform: [{ translateX: ride.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0, width - 28 - 86)] }) }] }}>
             <GooseRide ride={RIDES[at % RIDES.length]} height={56} play={false} />
           </Animated.View>
