@@ -113,7 +113,7 @@ export function OrgSectionsEditor({ sections, onChange, accent, onAccent }: { se
       ))}
       {sections.length < 24 ? <Button small kind="outline" icon="plus" label="add a section" onPress={() => setAdding(true)} /> : null}
       <Row gap={8} style={{ marginTop: 4 }}>
-        <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>accent colour</T>
+        <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>accent color</T>
         {ACCENTS.map((hex) => <Pressable key={hex} accessibilityLabel={`Accent ${hex}`} accessibilityState={{ selected: (accent ?? ACCENTS[0]) === hex }} onPress={() => onAccent(hex)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: hex, borderWidth: 3, borderColor: (accent ?? ACCENTS[0]) === hex ? c.edge : c.bg }} />)}
       </Row>
 
