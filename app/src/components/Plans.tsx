@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { TodayCard } from "@/components/TodayStrip";
 import { Avatar, Button, Faces, Field, Row, Sheet, T, useToast } from "@/components/ui";
 import { useCloseness, useFriends, useThreads } from "@/hooks/data";
 import { found } from "@/lib/fold";
@@ -188,28 +189,16 @@ export function PlansRow() {
 
 /** One plan as a card for home's "today" strip: who, what, when, and your answer in a tap. */
 export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
-  const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const inn = p.people.filter((x) => x.status === "in");
   const answer = async (yes: boolean) => { try { await api.planAnswer(p.id, yes); qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] }); toast(yes ? "you're in · there's a chat for it" : "no worries"); } catch (e) { toast(friendlyError(e)); qc.invalidateQueries({ queryKey: ["plans"] }); } };
   const open = p.me === "asked" || (!p.me && !p.mine);
   return (
-    <Pressable accessibilityLabel={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)} style={({ pressed }) => [{ padding: 12, gap: 10, justifyContent: "center", borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge }, style]}>
-      <Row gap={10}>
-        <Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={38} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={12} weight="bold" color={c.muted2} asis lines={1}>{p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} asked you along`}</T>
-          <T size={15.5} weight="black" asis lines={1}>{p.what}</T>
-          <T size={12.5} color={c.muted2} asis lines={1}>{planWhen(p.at)}{p.place ? ` · ${p.place}` : ""} · {p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}</T>
-        </View>
-      </Row>
-      {open ? (
-        <Row gap={8}>
-          <Pressable accessibilityLabel="Can't make it" onPress={() => answer(false)} style={{ flex: 1, height: 38, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={13.5} weight="bold">can't</T></Pressable>
-          <Pressable accessibilityLabel="I'm in" onPress={() => answer(true)} style={{ flex: 1, height: 38, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><T size={13.5} weight="bold" color={c.bg}>i'm in</T></Pressable>
-        </Row>
-      ) : null}
-    </Pressable>
+    <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
+      thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={54} square />}
+      kicker={p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} asked you along`} title={p.what}
+      sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
+      actions={open ? [{ label: "can't", icon: "close", onPress: () => answer(false) }, { label: "i'm in", icon: "check", main: true, onPress: () => answer(true) }] : undefined} />
   );
 }

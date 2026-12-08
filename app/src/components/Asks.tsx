@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { TodayCard } from "@/components/TodayStrip";
 import { Avatar, Button, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -55,22 +56,14 @@ function Answers({ a, onReply }: { a: api.Ask; onReply: () => void }) {
   return <Row gap={8}>{btn("can't", () => answer(a, "cant"))}{btn("reply", onReply)}{btn("done", () => answer(a, "done"), true)}</Row>;
 }
 
-/** On home, in the today strip: an ask waiting on you, the same shape as a plan's card. */
+/** On home, in the today strip: an ask waiting on you, in the same format as the other today cards. */
 export function AskCard({ a, style }: { a: api.Ask; style?: any }) {
-  const c = useColors();
-  const open = () => router.push(`/chat/${a.thread_id}` as never);
+  const answer = useAnswer();
   return (
-    <Pressable accessibilityLabel={`${a.asker.full_name} asked: ${a.body ?? ""}`} onPress={open} style={({ pressed }) => [{ padding: 12, gap: 10, justifyContent: "center", borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge }, style]}>
-      <Row gap={10}>
-        <Avatar name={a.asker.full_name} path={a.asker.avatar_path} id={a.asker.id} size={38} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={12} weight="bold" color={c.muted2} asis lines={1}>{first(a.asker.full_name)} asked in {a.thread_name ?? "a group chat"}</T>
-          <T size={15.5} weight="black" asis lines={2}>{api.plainMentions(a.body ?? "", [])}</T>
-          <T size={12.5} color={c.muted2} lines={1}>{askEnds(a.ends_at)}</T>
-        </View>
-      </Row>
-      <Answers a={a} onReply={() => router.push(`/chat/${a.thread_id}?reply=${a.message_id}` as never)} />
-    </Pressable>
+    <TodayCard style={style} label={`${a.asker.full_name} asked: ${a.body ?? ""}`} onPress={() => router.push(`/chat/${a.thread_id}` as never)}
+      thumb={<Avatar name={a.asker.full_name} path={a.asker.avatar_path} id={a.asker.id} size={54} square />}
+      kicker={`${first(a.asker.full_name)} asked in ${a.thread_name ?? "a group chat"}`} title={api.plainMentions(a.body ?? "", [])} sub={askEnds(a.ends_at)}
+      actions={[{ label: "can't", icon: "close", onPress: () => answer(a, "cant") }, { label: "reply", icon: "reply", onPress: () => router.push(`/chat/${a.thread_id}?reply=${a.message_id}` as never) }, { label: "done", icon: "check", main: true, onPress: () => answer(a, "done") }]} />
   );
 }
 

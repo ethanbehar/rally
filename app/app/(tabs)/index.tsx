@@ -17,7 +17,7 @@ import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
-import { TodayStrip } from "@/components/TodayStrip";
+import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
@@ -518,27 +518,14 @@ export default function Home() {
           if (new Date(p.created_at) >= since || Date.now() - new Date(p.created_at).getTime() < 30 * 864e5) return null;
           const term = `${p.grad_month === 12 ? "december" : "may"} ${p.class_year}`;
           return (
-            <View style={{ padding: 14, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
-              <Row gap={10}><View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={16} color={c.ink} /></View>
-                <View style={{ flex: 1 }}><T size={15} weight="black">graduation check-in</T><T size={12.5} color={c.muted2}>still finishing in {term}?</T></View></Row>
-              <Row gap={8}>
-                <Button small kind="soft" label="change it" style={{ flex: 1 }} onPress={() => router.push("/graduating" as never)} />
-                <Button small label="yep, that's right" style={{ flex: 1.4 }} onPress={async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } }} />
-              </Row>
-            </View>
+            <TodayCard tint={c.soft} thumb={<Icon name="cap" size={20} color={c.ink} />} kicker="graduation check-in" title={`still finishing in ${term}?`} sub="so the right things show up for you"
+              actions={[{ label: "change it", onPress: () => router.push("/graduating" as never) }, { label: "yep, that's right", icon: "check", main: true, onPress: async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } } }]} />
           );
         })()}
           {(town ? [] : hosting).map((h) => (
-          <Pressable key={h.key} onPress={() => router.push(`/event/${h.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 58, paddingHorizontal: 8, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: c.div })}>
-            <View style={{ borderRadius: rad.lg, borderWidth: 2, borderColor: c.card }}>
-              {h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42, borderRadius: rad.md }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 42, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={17} color={fx.cream} /></LinearGradient>}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Row gap={4}><Icon name="pin" size={10} color={c.roseInk} stroke={2.6} /><T size={11} weight="black" color={c.roseInk} style={{ lineHeight: 13 }}>hosting</T></Row>
-              <T size={15} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{h.title}</T>
-            </View>
-            {h.going ? <T size={13} weight="black" color={c.muted2} style={{ paddingHorizontal: 8 }}>+{h.going}</T> : <Icon name="chevron" size={14} color={c.muted} />}
-          </Pressable>
+          <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
+            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 54, height: 54 }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 54, height: 54, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={20} color={fx.cream} /></LinearGradient>}
+            kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
           {(town ? [] : checkins).map((i) => (
           <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {

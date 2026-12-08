@@ -1,9 +1,10 @@
 // The things on home that are waiting on you today (a check-in, an event you're hosting, "still going?", how was it),
 // as one card you slide through instead of a stack that pushes the feed down the page.
 import { Children, cloneElement, isValidElement, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, ScrollView, View } from "react-native";
-import { useColors } from "@/lib/theme";
-import { Row, T } from "./ui";
+import { Animated, Platform, Pressable, ScrollView, View } from "react-native";
+import { rad, useColors } from "@/lib/theme";
+import { Icon, type IconName } from "./Icon";
+import { Bounce, Row, T } from "./ui";
 
 export function TodayStrip({ children }: { children: ReactNode }) {
   const c = useColors();
@@ -48,5 +49,40 @@ export function TodayStrip({ children }: { children: ReactNode }) {
         </ScrollView>
       ) : null}
     </View>
+  );
+}
+
+/** One card in the today strip, in the format the first ones set (the check-in and "how was it"): a 54-point
+ *  picture, a small grey line saying who or what, the title, one line under it, and up to three answers as outlined
+ *  buttons. Everything newer on home is built from this so the strip reads as one set. */
+export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, actions, extra, label, style }: {
+  /** what's in the 54-point square: a photo, an avatar or an icon */ thumb: ReactNode; /** the square's colour behind an icon */ tint?: string;
+  kicker?: string | null; title: string; sub?: string | null; onPress?: () => void; onClose?: () => void;
+  actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width (a progress bar) */ extra?: ReactNode; label?: string; style?: any }) {
+  const c = useColors();
+  return (
+    <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ padding: 12, gap: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
+      <Row gap={12} style={{ alignItems: "flex-start" }}>
+        <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          {kicker ? <T size={12.5} weight="bold" color={c.muted2} asis lines={1}>{kicker}</T> : null}
+          <T size={16.5} weight="display" asis lines={kicker ? 1 : 2}>{title}</T>
+          {sub ? <T size={12.5} color={c.muted2} asis lines={1}>{sub}</T> : null}
+        </View>
+        {onClose ? <Pressable accessibilityLabel="Not now" hitSlop={10} onPress={onClose}><Icon name="close" size={14} color={c.muted} /></Pressable> : null}
+      </Row>
+      {extra}
+      {actions?.length ? (
+        <Row gap={8}>
+          {actions.map((a) => (
+            <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress}
+              style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: a.main ? c.grey3 : c.line, backgroundColor: a.main ? c.grey3 : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              {a.icon ? <Icon name={a.icon} size={13} color={c.ink} stroke={2.4} /> : null}
+              <T size={13} weight="bold" color={c.ink}>{a.label}</T>
+            </Pressable>
+          ))}
+        </Row>
+      ) : null}
+    </Bounce>
   );
 }
