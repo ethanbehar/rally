@@ -1962,3 +1962,15 @@ export const askAnswer = (a: string, ans: "done" | "cant") => rj<void>("ask_answ
 export const askNudge = (a: string) => rj<number>("ask_nudge", { a });
 export const askEnd = (a: string) => rj<void>("ask_end", { a });
 export const threadCatchup = (t: string, since: string) => rj<{ messages: number; asks: number } | null>("thread_catchup", { t, since });
+
+// ---------- quests on a schedule (rally's team) ----------
+export type QueuedQuest = { id: string; title: string; cover_path: string | null; stops: number };
+export type QuestSchedule = { every_days: number; min_active: number; paused: boolean; next_at: string | null; active: number; holding: "paused" | "empty" | "few" | null; school: string;
+  queue: QueuedQuest[]; drafts: QueuedQuest[]; released: { id: string; title: string; released_at: string; by_hand: boolean }[] };
+export const questSchedule = () => rj<QuestSchedule | null>("quest_schedule_get");
+export const questQueueAdd = (q: string) => rj<void>("quest_queue_add", { q });
+export const questQueueRemove = (q: string) => rj<void>("quest_queue_remove", { q });
+export const questQueueMove = (q: string, by: -1 | 1) => rj<void>("quest_queue_move", { q, by_: by });
+export const questQueueSkip = () => rj<void>("quest_queue_skip");
+export const questReleaseNow = (q?: string | null) => rj<string>("quest_release_now", { q: q ?? null });
+export const questScheduleSet = (v: { every?: number | null; min?: number | null; next?: string | null; paused?: boolean | null }) => rj<void>("quest_schedule_set", { every_: v.every ?? null, min_: v.min ?? null, next_: v.next ?? null, paused_: v.paused ?? null });

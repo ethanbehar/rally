@@ -496,7 +496,7 @@ export default function Home() {
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}
         {alert.data ? (
-          <Pressable accessibilityRole="button" onPress={() => { const k = (alert.data as any).kind, m = /\/org\/manage\/([0-9a-f-]{36})/.exec(alert.data!.body ?? ""); router.push((k === "owner" && m ? `/org/${m[1]}` : k === "milestone" ? "/admin?tab=milestones" : "/admin?tab=errors") as never); }} style={{ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.roseInk }}>
+          <Pressable accessibilityRole="button" onPress={() => { const k = (alert.data as any).kind, m = /\/org\/manage\/([0-9a-f-]{36})/.exec(alert.data!.body ?? ""); router.push(((alert.data as any).link ?? (k === "owner" && m ? `/org/${m[1]}` : k === "milestone" ? "/admin?tab=milestones" : "/admin?tab=errors")) as never); }} style={{ marginHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.roseInk }}>
             <Icon name={(alert.data as any).kind === "milestone" ? "star" : "flag"} size={16} color={c.roseInk} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={14} weight="black" color={c.roseInk}>{alert.data.title}</T>

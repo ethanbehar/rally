@@ -21,6 +21,10 @@ module.exports=function(name,qs,body){
     case 'rpc/ask_make': return 'ask3';
     case 'rpc/ask_answer': case 'rpc/ask_end': return null;
     case 'rpc/ask_nudge': return 1;
+    case 'rpc/quest_schedule_get': { const Q=(n,t,st)=>({id:id(950+n),title:t,cover_path:null,stops:st});
+      return {every_days:14,min_active:50,paused:false,next_at:endOf(5),active:env('HOLD')?12:63,holding:env('HOLD')?'few':null,school:'RPI',
+        queue:[Q(1,'Every pizza in Troy',6),Q(2,'Coffee crawl downtown',4),Q(3,'Hidden study spots',5)],drafts:[Q(4,'Riverfront walk',3)],
+        released:[{id:id(960),title:'First week on campus',released_at:iso(-12*D),by_hand:true}]}; }
   }
   return undefined;
 };

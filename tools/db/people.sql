@@ -19,3 +19,7 @@ insert into public.friendships (requester_id, addressee_id, status, accepted_at)
 insert into public.threads (id, school_id, kind, name, created_by) select '00000000-0000-0000-0000-0000000000c1', school_id, 'group', 'costume crew', id from public.profiles where id = '00000000-0000-0000-0000-00000000000a' on conflict do nothing;
 insert into public.thread_members (thread_id, user_id) select '00000000-0000-0000-0000-0000000000c1', id from public.profiles where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c') on conflict do nothing;
 select set_config('rally.bypass', '', false);
+-- a (Jamie) is on the Rally team. Team functions also need a two-step session: select public.test_admin('<id>')
+insert into public.admins (user_id) values ('00000000-0000-0000-0000-00000000000a') on conflict do nothing;
+create or replace function public.test_admin(uid uuid) returns void language plpgsql as $$
+begin perform public.test_as(uid); perform set_config('request.jwt.claims', '{"aal":"aal2"}', false); end $$;

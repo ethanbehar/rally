@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Button, Empty, Loading, Row, Screen, Segmented, T, useToast } from "@/components/ui";
+import { Button, Empty, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
@@ -30,6 +30,8 @@ function All() {
   const now = Date.now();
   return (
     <Screen title="quests">
+      <Schedule />
+      <T size={17} weight="display" style={{ marginTop: 6 }}>every quest</T>
       <Button icon="plus" label="new quest" onPress={() => router.push("/quest-admin?id=new" as never)} />
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty quiet title="no quests yet" /> : (q.data ?? []).map((x) => {
         const over = x.ends_at && new Date(x.ends_at).getTime() < now;
@@ -158,5 +160,77 @@ function Editor({ id }: { id: string | null }) {
       ) : null}
       <Row gap={6}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} style={{ flex: 1 }}>stops only count when someone is there, so each one needs to be on the map.</T></Row>
     </Screen>
+  );
+}
+
+const longDay = (iso: string) => { const d = new Date(iso); return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase(); };
+const EVERY: [string, number][] = [["every week", 7], ["every 2 weeks", 14], ["every 3 weeks", 21], ["every month", 30]];
+const MINS = [0, 25, 50, 100, 200];
+
+/** The release list: quests line up once and one goes out every couple of weeks. Three days before each, the team gets
+ *  a heads-up on home so they can swap or skip it. Nothing goes out while the school is under its minimum. */
+function Schedule() {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["questSchedule"], queryFn: api.questSchedule });
+  const [adding, setAdding] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const s = q.data;
+  if (!s) return q.isLoading ? <Loading /> : null;
+  const run = async (fn: () => Promise<unknown>, ok?: string) => { try { await fn(); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); } qc.invalidateQueries({ queryKey: ["questSchedule"] }); qc.invalidateQueries({ queryKey: ["adminQuests"] }); };
+  const every = EVERY.find((e) => e[1] === s.every_days)?.[0] ?? `every ${s.every_days} days`;
+  const line = s.holding === "paused" ? "paused · nothing goes out until you turn it back on"
+    : s.holding === "empty" ? "the list is empty · add a draft below"
+    : s.holding === "few" ? `holding · ${s.active} of ${s.min_active} active people this week`
+    : `one ${every.replace("every ", "every ")} · next: ${s.next_at ? longDay(s.next_at) : "in a few days"}`;
+  const small = (label: string, onPress: () => void, danger?: boolean) => <T size={12.5} weight="bold" color={danger ? c.danger : c.muted2} onPress={onPress} style={{ paddingVertical: 4 }}>{label}</T>;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ padding: 12, gap: 4, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+        <Row gap={8}>
+          <T size={17} weight="display" style={{ flex: 1 }}>release list · <T size={17} weight="display" asis>{s.school}</T></T>
+          <T size={12.5} weight="bold" color={c.muted2} onPress={() => setSettings(true)}>settings</T>
+        </Row>
+        <T size={13} weight="bold" color={s.holding ? c.roseInk : c.muted2} asis>{line}</T>
+        <T size={12} color={c.muted2}>you get a heads-up on home three days before each one, to swap or skip it.</T>
+      </View>
+      {s.queue.map((x, i) => (
+        <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: i === 0 ? c.ink : c.div }}>
+          <T size={15} weight="display" color={c.muted2} style={{ width: 20 }}>{i + 1}</T>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={15} weight="bold" asis lines={1}>{x.title}</T>
+            <T size={12} color={i === 0 ? c.ink : c.muted2} weight={i === 0 ? "bold" : undefined}>{i === 0 ? (s.next_at && !s.holding ? `goes out ${longDay(s.next_at)} · ${x.stops} stops` : `next up · ${x.stops} stops`) : `${x.stops} stops`}</T>
+            <Row gap={12}>
+              {i === 0 ? small("skip", () => run(api.questQueueSkip, "skipped · it's at the back now")) : null}
+              {small("put out now", () => run(() => api.questReleaseNow(x.id), "it's live"))}
+              {small("take off", () => run(() => api.questQueueRemove(x.id), "off the list · still a draft"), true)}
+            </Row>
+          </View>
+          <Pressable accessibilityLabel="Move up" hitSlop={6} onPress={() => run(() => api.questQueueMove(x.id, -1))} style={{ padding: 4, transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={i ? c.ink : c.line} /></Pressable>
+          <Pressable accessibilityLabel="Move down" hitSlop={6} onPress={() => run(() => api.questQueueMove(x.id, 1))} style={{ padding: 4, transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={i < s.queue.length - 1 ? c.ink : c.line} /></Pressable>
+        </View>
+      ))}
+      <Button kind="soft" icon="plus" label={s.drafts.length ? "add a draft to the list" : "no drafts to add · make a new quest below"} disabled={!s.drafts.length} onPress={() => setAdding(true)} />
+      {s.released.length ? <T size={12} color={c.muted2} asis>last out: {s.released.slice(0, 3).map((r) => `${r.title} (${longDay(r.released_at)}${r.by_hand ? ", by hand" : ""})`).join(" · ")}</T> : null}
+      <Sheet open={adding} onClose={() => setAdding(false)} title="add to the list" sub="it goes to the end. drafts need two stops">
+        {s.drafts.map((d) => (
+          <Pressable key={d.id} onPress={() => { setAdding(false); void run(() => api.questQueueAdd(d.id), "on the list"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+            <Icon name="plus" size={14} color={c.ink} /><T size={14.5} weight="bold" asis style={{ flex: 1 }} lines={1}>{d.title}</T><T size={12} color={c.muted2}>{d.stops} stops</T>
+          </Pressable>
+        ))}
+      </Sheet>
+      <Sheet open={settings} onClose={() => setSettings(false)} title="release settings">
+        <T size={13} weight="bold" color={c.muted2}>how often</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {EVERY.map(([l, d]) => { const on = s.every_days === d; return <Pressable key={l} onPress={() => run(() => api.questScheduleSet({ every: d }))} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T></Pressable>; })}
+        </View>
+        <T size={13} weight="bold" color={c.muted2}>hold until this many people were active in a week · now {s.active}</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {MINS.map((m) => { const on = s.min_active === m; return <Pressable key={m} onPress={() => run(() => api.questScheduleSet({ min: m }))} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{m ? String(m) : "don't hold"}</T></Pressable>; })}
+        </View>
+        <Button kind={s.paused ? "ink" : "soft"} label={s.paused ? "turn releases back on" : "pause releases"} onPress={() => run(() => api.questScheduleSet({ paused: !s.paused }), s.paused ? "releases are on" : "paused")} />
+      </Sheet>
+    </View>
   );
 }
