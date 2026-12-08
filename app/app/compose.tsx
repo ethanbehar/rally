@@ -11,7 +11,7 @@ import { lazy, Suspense, useMemo, useEffect, useRef, useState, type ReactNode } 
 import { Animated, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Clip } from "@/components/Clip";
-import { Chip, FormCard, Hair, IconInput, LineRow, Slide, Stepper, Toggle, Label } from "@/components/compose/kit";
+import { Chip, FormCard, Hair, IconInput, LineRow, Slide, Stepper, Toggle, Label, TintCtx, tintFor, useTint } from "@/components/compose/kit";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { RichEditor, richBold, richList } from "@/components/compose/RichEditor";
 import { DURS, PayAmount } from "@/components/compose/TaskBits";
@@ -147,7 +147,7 @@ export default function Compose() {
                   const on = kind === k;
                   return (
                     <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setKind(k); setShowDrafts(false); }} style={{ flex: 1, minHeight: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4 }}>
-                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
+                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? tintFor(c, k).bg : "transparent" }}><Icon name={icon} size={14} color={on ? tintFor(c, k).ink : c.ink} /></View>
                       <T size={12} weight={on ? "semi" : "body"} style={{ opacity: on ? 1 : 0.7 }}>{label}</T>
                     </Pressable>
                   );
@@ -157,7 +157,9 @@ export default function Compose() {
             <CloseX onPress={leave} />
           </View>
         </View>
+        <TintCtx.Provider value={tintFor(c, kind)}>
         {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
+        </TintCtx.Provider>
       </Animated.View>
     </View>
   );
@@ -191,8 +193,9 @@ const NO_RING = (Platform.OS === "web" ? { outlineStyle: "none" } : null) as obj
 /** The little circle on a pickable chip: empty until it's picked, so the chip never changes size. */
 function Tick({ on, plus }: { on: boolean; plus?: boolean }) {
   const c = useColors();
+  const t = useTint();
   return (
-    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: on ? t?.ink ?? c.ink : c.grey2, backgroundColor: on ? t?.ink ?? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
       {on ? <Icon name="check" size={9} color={c.bg} stroke={3.4} /> : plus ? <Icon name="plus" size={8} color={c.muted2} stroke={3} /> : null}
     </View>
   );
@@ -496,6 +499,7 @@ function useRallyAccount(mine: any[] | undefined) {
 const PERKS: [string, string][] = [["food", "free food"], ["drinks", "free drinks"], ["swag", "free swag"], ["raffle", "raffle"]];
 function EventForm({ frame, report, restore }: FormProps) {
   const c = useColors();
+  const tint = useTint() ?? { bg: c.soft, ink: c.ink };
   const toast = useToast();
   const qc = useQueryClient();
   const myOrgs = useMyOrgs();
@@ -654,7 +658,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               const on = hl.includes(h);
               return (
                 <Pressable key={h} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => (on ? setHl(hl.filter((x) => x !== h)) : hl.length < 3 ? setHl([...hl, h]) : toast("three is plenty · take one off first"))}
-                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
+                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: on ? tint.bg : c.edge, backgroundColor: on ? tint.bg : "transparent" }}>
                   <Tick on={on} />
                   <T size={13} weight="semi" color={on ? c.ink : c.muted2}>{h}</T>
                 </Pressable>
@@ -996,6 +1000,7 @@ function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]; onPic
  *  an opportunity is listed on the opportunities page too. */
 function PostForm({ frame, report, restore }: FormProps) {
   const c = useColors();
+  const tint = useTint() ?? { bg: c.soft, ink: c.ink };
   const toast = useToast();
   const qc = useQueryClient();
   // "shoutout" is a public thank-you (its own list, and in the feed); the rest are posts to campus
@@ -1045,7 +1050,7 @@ function PostForm({ frame, report, restore }: FormProps) {
             const on = tag === t.key;
             return (
               <Pressable key={t.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setTag(t.key)}
-                style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
+                style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: on ? tint.bg : c.edge, backgroundColor: on ? tint.bg : "transparent" }}>
                 <Tick on={on} />
                 <T size={13} weight="semi" color={on ? c.ink : c.muted2}>{t.label}</T>
               </Pressable>
@@ -1089,7 +1094,7 @@ function PostForm({ frame, report, restore }: FormProps) {
               const on = interest === n;
               return (
                 <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setInterest(on ? null : n)}
-                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
+                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: on ? tint.bg : c.edge, backgroundColor: on ? tint.bg : "transparent" }}>
                   <Tick on={on} />
                   <T size={13} weight="semi" color={on ? c.ink : c.muted2} asis>{n.toLowerCase()}</T>
                 </Pressable>

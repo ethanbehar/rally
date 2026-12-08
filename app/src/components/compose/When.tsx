@@ -5,7 +5,7 @@ import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View }
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";
-import { Label, Slide } from "@/components/compose/kit";
+import { Label, Slide, useTint } from "@/components/compose/kit";
 import { Sheet, T, useToast } from "@/components/ui";
 import { useColors, rad } from "@/lib/theme";
 
@@ -32,6 +32,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   /** one-tap times worked out for this post ("same time as last time") */ suggest?: { label: string; at: Date; end?: Date | null }[];
   /** a line under the time: who's free then */ note?: string | null }) {
   const c = useColors();
+  const tint = useTint();
   const [open, setOpen] = useState(false);
   const later = !!value.at;
   const w = useRef(new Animated.Value(later ? 1 : 0)).current;
@@ -72,14 +73,14 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           {event ? null : nowBtn}
           <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [event ? 150 : 48, event && value.end ? 150 : 132] }), height: 48 }}>
             <Pressable accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: later }} onPress={pickAt}
-              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? c.ink : c.edge, backgroundColor: later || event ? c.soft : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
-              <Icon name="cal" size={16} color={c.ink} />
+              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? tint?.ink ?? c.ink : c.edge, backgroundColor: later || event ? tint?.bg ?? c.soft : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
+              <Icon name="cal" size={16} color={tint?.ink ?? c.ink} />
               {at ? (
                 <View style={{ minWidth: 0 }}>
-                  <T size={13} weight="semi" color={c.ink} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at)}</T>
+                  <T size={13} weight="semi" color={tint?.ink ?? c.ink} lines={1} style={{ lineHeight: 15 }}>{dayLabel(at)}</T>
                   <T size={11} weight="semi" color={c.ink} lines={1} style={{ opacity: 0.7, lineHeight: 13 }}>{sub}</T>
                 </View>
-              ) : event ? <T size={14} weight="semi" color={c.ink}>pick a date</T> : null}
+              ) : event ? <T size={14} weight="semi" color={tint?.ink ?? c.ink}>pick a date</T> : null}
             </Pressable>
           </Animated.View>
           {/* an event right this minute is the rare case: it's the small button, after the date */}

@@ -1,9 +1,17 @@
 // Small pieces shared by the three posting forms, drawn to the prototype's sizes (its z25 hairline, x8 rows, switches).
-import { useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { T, Left } from "@/components/ui";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
+
+/** Each kind of post has its own colour (task green, event pink, pin honey, post blue): the tab's icon, and every
+ *  chosen thing in its form (the picked segment, chips, ticks, switches) wear it, so the four forms feel different. */
+export type Tint = { bg: string; ink: string };
+export const TintCtx = createContext<Tint | null>(null);
+export const useTint = () => useContext(TintCtx);
+export const tintFor = (c: ReturnType<typeof useColors>, kind: string): Tint =>
+  kind === "task" ? { bg: c.sage, ink: c.sageInk } : kind === "event" ? { bg: c.pink, ink: c.pinkInk } : kind === "pin" ? { bg: c.butter, ink: c.butterInk } : { bg: c.blue, ink: c.blueInk };
 
 /** The hairline between rows inside a card. */
 export function Hair({ inset = 16, style }: { inset?: number; style?: ViewStyle }) {
@@ -20,11 +28,12 @@ export function FormCard({ children, style }: { children: ReactNode; style?: Vie
 /** A 44×26 switch, the prototype's, with the knob sliding across. */
 export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
   const c = useColors();
+  const tint = useTint();
   const x = useRef(new Animated.Value(on ? 1 : 0)).current;
   Animated.timing(x, { toValue: on ? 1 : 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} hitSlop={6}
-      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: on ? c.ink : c.edge }}>
+      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: on ? tint?.ink ?? c.ink : c.edge }}>
       <Animated.View style={{ position: "absolute", top: 3, left: x.interpolate({ inputRange: [0, 1], outputRange: [3, 21] }), width: 20, height: 20, borderRadius: 10, backgroundColor: fx.cream }} />
     </Pressable>
   );
@@ -69,11 +78,12 @@ export function Label({ icon, children, style }: { icon: IconName; children: Rea
 /** A chip that toggles; outlined in ink on a soft fill when on (light, like the rest of the forms). */
 export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label: string; on?: boolean; onPress: () => void; tint?: string; dashed?: boolean; height?: number }) {
   const c = useColors();
-  const bg = on ? tint ?? c.soft : "transparent";
+  const t = useTint();
+  const bg = on ? tint ?? t?.bg ?? c.soft : "transparent";
   return (
     <Pressable accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={{ height, paddingHorizontal: 12, borderRadius: tint || dashed ? 999 : 9, justifyContent: "center", borderWidth: on && tint ? 0 : 1.5, borderStyle: dashed ? "dashed" : "solid", borderColor: on ? (tint ? "transparent" : c.ink) : dashed ? c.grey2 : c.edge, backgroundColor: bg }}>
-      <T size={13} weight={on ? "semi" : "body"} color={dashed && !on ? c.tanInk : c.ink}>{label}</T>
+      style={{ height, paddingHorizontal: 12, borderRadius: tint || dashed ? 999 : 9, justifyContent: "center", borderWidth: on && tint ? 0 : 1.5, borderStyle: dashed ? "dashed" : "solid", borderColor: on ? (tint ? "transparent" : t?.ink ?? c.ink) : dashed ? c.grey2 : c.edge, backgroundColor: bg }}>
+      <T size={13} weight={on ? "semi" : "body"} color={dashed && !on ? c.tanInk : on && !tint && t ? t.ink : c.ink}>{label}</T>
     </Pressable>
   );
 }
@@ -81,6 +91,7 @@ export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label:
 /** Segments with a card-colored indicator that slides to the picked one. */
 export function Slide<K extends string>({ options, value, onChange, height = 34, pad = 3, bg, sub }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; height?: number; pad?: number; bg?: string; sub?: Partial<Record<K, string>> }) {
   const c = useColors();
+  const tint = useTint();
   const [w, setW] = useState(0);
   const i = Math.max(0, options.findIndex((o) => o[0] === value));
   const pos = useRef(new Animated.Value(i)).current;
@@ -88,10 +99,10 @@ export function Slide<K extends string>({ options, value, onChange, height = 34,
   const seg = w ? (w - pad * 2) / options.length : 0;
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", padding: pad, borderRadius: rad.md, backgroundColor: bg ?? c.soft }}>
-      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: 9, backgroundColor: c.card, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: Animated.multiply(pos, seg) }] }} /> : null}
+      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: 9, backgroundColor: tint?.bg ?? c.card, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: Animated.multiply(pos, seg) }] }} /> : null}
       {options.map(([k, label]) => (
         <Pressable key={k} accessibilityState={{ selected: k === value }} onPress={() => onChange(k)} style={{ flex: 1, minWidth: 0, minHeight: height, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-          <T size={13} weight={k === value ? "semi" : "body"} color={c.ink} lines={1} style={{ opacity: k === value ? 1 : 0.6 }}>{label}</T>
+          <T size={13} weight={k === value ? "semi" : "body"} color={k === value && tint ? tint.ink : c.ink} lines={1} style={{ opacity: k === value ? 1 : 0.6 }}>{label}</T>
           {sub?.[k] ? <T size={10} color={c.muted} lines={1}>{sub[k]}</T> : null}
         </Pressable>
       ))}
