@@ -1,5 +1,7 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
+import { BANNER_SCENES, ProfileBanner } from "@/components/ProfileBanner";
+import { GOOSE_SCENES } from "@/components/ui";
 import { RidePicker } from "@/components/RidePicker";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -53,6 +55,9 @@ export default function Account() {
   const [alt, setAlt] = useState("");
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<"" | "avatar" | "banner">("");
+  // the banner: your own photo, one of the duck scenes, or the colour from your name (the default)
+  const [bannerOpen, setBannerOpen] = useState(false);
+  const pickScene = async (path: string | null) => { setBannerOpen(false); try { await api.updateMe({ banner_path: path }); await refresh(); toast(path ? "banner updated" : "back to the default"); } catch (e) { toast(friendlyError(e)); } };
   const [nameOpen, setNameOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [homeOpen, setHomeOpen] = useState(false);
@@ -145,15 +150,15 @@ export default function Account() {
       }>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
       <View>
-        <Pressable accessibilityLabel="Change your banner photo" onPress={() => photo("banner")} style={{ height: 132, overflow: "hidden", backgroundColor: c.soft }}>
-          <Image source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ flex: 1 }} contentFit="cover" />
+        <Pressable accessibilityLabel="Change your banner" onPress={() => setBannerOpen(true)} style={{ height: 132, overflow: "hidden", backgroundColor: c.soft }}>
+          <ProfileBanner path={p.banner_path} name={p.full_name} />
           <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="camera" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>{photoBusy === "banner" ? "saving…" : "banner"}</T>
           </View>
         </Pressable>
         {/* your own banner can go, and the default comes back */}
         {p.banner_path ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Remove your banner" hitSlop={6} onPress={async () => { try { await api.updateMe({ banner_path: null }); await refresh(); toast("banner removed · back to the default"); } catch (e) { toast(friendlyError(e)); } }}
+          <Pressable accessibilityRole="button" accessibilityLabel="Remove your banner" hitSlop={6} onPress={async () => { try { await api.updateMe({ banner_path: null }); await refresh(); toast("back to the default"); } catch (e) { toast(friendlyError(e)); } }}
             style={({ pressed }) => ({ position: "absolute", right: 10, top: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.8 : 1 })}>
             <Icon name="close" size={11} color={fx.cream} stroke={2.6} /><T size={12} weight="bold" color={fx.cream}>remove</T>
           </Pressable>
@@ -307,6 +312,21 @@ export default function Account() {
       </View>
 
       </View>
+      <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="a photo of your own, or one of the duck's scenes">
+        <Button icon="camera" label={photoBusy === "banner" ? "saving…" : "upload a photo"} onPress={() => { setBannerOpen(false); void photo("banner"); }} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {BANNER_SCENES.map(([k, label]) => { const on = p.banner_path === "scene:" + k; return (
+            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`The ${label} scene`} onPress={() => pickScene("scene:" + k)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ height: 76, borderRadius: rad.md, overflow: "hidden", borderWidth: on ? 2.5 : 0, borderColor: c.ink }}><Image source={GOOSE_SCENES[k]} style={{ flex: 1 }} contentFit="cover" /></View>
+              <T size={12.5} weight="bold" color={on ? c.ink : c.muted2}>{label}</T>
+            </Pressable>
+          ); })}
+          <Pressable accessibilityRole="radio" accessibilityState={{ selected: !p.banner_path }} accessibilityLabel="A plain color" onPress={() => pickScene(null)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
+            <View style={{ height: 76, borderRadius: rad.md, overflow: "hidden", borderWidth: !p.banner_path ? 2.5 : 0, borderColor: c.ink }}><ProfileBanner path={null} name={p.full_name} /></View>
+            <T size={12.5} weight="bold" color={!p.banner_path ? c.ink : c.muted2}>plain color</T>
+          </Pressable>
+        </View>
+      </Sheet>
     </SheetScreen>
   );
 }

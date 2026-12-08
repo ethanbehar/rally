@@ -1,4 +1,5 @@
 import { PersonRide } from "@/components/GooseRide";
+import { ProfileBanner } from "@/components/ProfileBanner";
 import { FoundingBadge } from "@/components/Founding";
 import { RecapOnProfile } from "@/components/HomeExtras";
 import SettingsPage from "../settings";
@@ -195,7 +196,7 @@ export default function You() {
     {/* the banner holds still behind the page, like campus: the page slides up over it, pulling down never shows
         a gap above it, and nothing moves it frame by frame while you scroll (that stopped flings on iphones) */}
     <BannerBack y={pageY} h={HEAD_H + 128} pin>
-      <Banner source={publicUrl("media", p.banner_path) ? { uri: publicUrl("media", p.banner_path)! } : BANNERS.profile} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+      <ProfileBanner path={p.banner_path} name={p.full_name} />
       {/* a long, soft fade: dark enough at the top for the header, then easing into the page with no visible edge */}
       <LinearGradient colors={["rgba(30,20,15,0.36)", "rgba(30,20,15,0.10)", fade(c.bg, 0), fade(c.bg, 0.55), fade(c.bg, 0.9), c.bg]} locations={[0, 0.28, 0.5, 0.72, 0.88, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
     </BannerBack>

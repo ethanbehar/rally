@@ -1,5 +1,6 @@
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
+import { ProfileBanner } from "@/components/ProfileBanner";
 import { lineFor } from "@/lib/duck";
 import { PersonRide } from "@/components/GooseRide";
 import { FoundingBadge } from "@/components/Founding";
@@ -96,8 +97,7 @@ export default function ProfileScreen() {
   return (
     <SheetScreen pad={false} under={
       <View style={{ height: 120, overflow: "hidden" }}>
-        {u.banner_path ? <Image source={{ uri: publicUrl("media", u.banner_path)! }} style={{ flex: 1 }} contentFit="cover" />
-          : <LinearGradient colors={["#c9e3ea", "#f3e4e6", "#d3e7ee"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />}
+        <ProfileBanner path={u.banner_path} name={u.full_name} />
       </View>
     } over={!isMe ? (
       <Pressable accessibilityLabel="More" onPress={() => setMenu(true)} style={{ position: "absolute", right: 14, top: 14, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.6)", alignItems: "center", justifyContent: "center" }}>
