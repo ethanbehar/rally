@@ -165,12 +165,40 @@
       "destination": "/i/[code]"
     },
     {
+      "source": "/incoming/:school",
+      "destination": "/incoming/[school]"
+    },
+    {
+      "source": "/interest/:name",
+      "destination": "/interest/[name]"
+    },
+    {
+      "source": "/moment/:id",
+      "destination": "/moment/[id]"
+    },
+    {
+      "source": "/plan/:id",
+      "destination": "/plan/[id]"
+    },
+    {
+      "source": "/quest/:id",
+      "destination": "/quest/[id]"
+    },
+    {
+      "source": "/org/dues/:id",
+      "destination": "/org/dues/[id]"
+    },
+    {
+      "source": "/org/setup/:id",
+      "destination": "/org/setup/[id]"
+    },
+    {
       "source": "/:school/:handle/e/:code",
-      "destination": "/[school]/[handle]/e/[code]"
+      "destination": "/api/short?school=:school&handle=:handle&code=:code"
     },
     {
       "source": "/:school/:handle",
-      "destination": "/[school]/[handle]"
+      "destination": "/api/short?school=:school&handle=:handle"
     }
   ],
   "headers": [

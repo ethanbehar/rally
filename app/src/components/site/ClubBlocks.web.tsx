@@ -30,8 +30,10 @@ export const BLOCK_CSS = `
 .rs .goal .bar i { display: block; height: 100%; background: var(--acc); border-radius: 6px; }
 .rs .blocks { display: flex; flex-direction: column; gap: 34px; position: relative; }
 .rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 26px; border-radius: 24px; }
+@media (max-width: 600px) { .rs .blocks { gap: 26px; } .rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 12px; margin: 0 -12px; border-radius: 20px; } .rs .rows > a, .rs .rows > div { padding: 10px 12px; } .rs .tabsbar { gap: 20px; overflow-x: auto; flex-wrap: nowrap; } .rs .tabsbar a { white-space: nowrap; } }
 .rs .blocks.bg-wash { background: color-mix(in srgb, var(--acc) 10%, transparent); }
-.rs .blk h2 { font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 26px; margin: 0 0 14px; color: inherit; }
+.rs .blk h2 { font-family: RallyDisplay, sans-serif; font-weight: 900; letter-spacing: -0.02em; font-size: 26px; margin: 0 0 14px; color: inherit; }
+@media (max-width: 600px) { .rs .blk h2 { font-size: 22px; } .rs .blk p.bd { font-size: 16px; } .rs .blk.card, .rs .blk.plain-card { padding: 18px; } .rs .blk .quotes > div { font-size: 18px; } }
 .rs .blk p.bd { font-size: 17px; line-height: 1.6; white-space: pre-wrap; margin: 0 0 12px; }
 .rs .blk.card { padding: 24px; border-radius: 22px; background: rgba(255,253,246,0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .rs .blk.color { padding: 26px; border-radius: 22px; background: var(--acc); color: #fffdf6; }
@@ -122,6 +124,8 @@ export function HoursList({ hours }: { hours: OrgHours[] }) {
   return <>{hours.map((h) => <div key={h.id} className="meet"><i aria-hidden>🕒</i><div><b>{h.title}</b>{openNow(h) ? <span className="opennow">open now</span> : null}<div className="sub">{lineFor(h)}{h.place ? " · " + h.place : ""}</div>{h.note ? <div className="sub">{h.note}</div> : null}</div></div>)}</>;
 }
 
+const BARE_WEB = new Set(["photos", "video", "team", "pages", "sponsors", "buttons", "socials", "contact", "meetings", "spaces", "events", "subteams", "list", "trips", "plans", "official"]);
+
 /** One look for every list of things to tap or read: a card of rows with a square on the left. */
 function Rows({ rows }: { rows: { ic: string; lead?: boolean; over?: string; title: string; sub?: string; tag?: string; href?: string | null; onClick?: () => void }[] }) {
   return (
@@ -139,7 +143,8 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSectio
   const tap = (label: string) => () => { if (orgId) logOrgClick(orgId, label, "web"); };
   const items = (b.items ?? []).filter((i) => i.a.trim() || i.img);
   const look = b.look ?? "plain";
-  const cls = `blk ${look === "photo" && !b.img ? "plain" : look}`;
+  // like the app: blocks that are mostly words sit on their own card so each reads as its own section
+  const cls = `blk ${look === "photo" && !b.img ? "plain" : look === "plain" && !BARE_WEB.has(b.kind) ? "card" : look}`;
   const style = look === "photo" && b.img ? { backgroundImage: `url("${media(b.img)}")` } : undefined;
   const body = (() => {
     switch (b.kind) {
@@ -194,7 +199,7 @@ export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgI
     <div style={{ ["--acc" as any]: acc }}>
       <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />
       {inner ? <p style={{ margin: "0 0 8px" }}><a href={`#${encodeURIComponent(all.find((t) => t.id === parentOf(page, inner.id))?.title ?? "")}`} style={{ color: "var(--acc)", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>‹ {all.find((t) => t.id === parentOf(page, inner.id))?.title ?? "back"}</a></p> : null}
-      {inner ? <h2 style={{ fontFamily: "Figtree_800ExtraBold, Figtree, sans-serif", fontSize: 34, margin: "0 0 22px" }}>{inner.title}</h2> : null}
+      {inner ? <h2 style={{ fontFamily: "RallyDisplay, sans-serif", fontWeight: 900, fontSize: 34, margin: "0 0 22px" }}>{inner.title}</h2> : null}
       {tabs.length > 1 && !inner ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
       <div className={`blocks bg-${bg}`} style={bg === "photo" && page.bg?.path ? { backgroundImage: `linear-gradient(rgba(250,244,236,0.82), rgba(250,244,236,0.82)), url("${media(page.bg.path)}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
         {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} orgId={orgId} />)}

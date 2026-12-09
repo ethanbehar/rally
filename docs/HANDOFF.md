@@ -363,3 +363,13 @@ built-in drawn scenes; RPI's traditions written up.
   the app's own guard in _layout still sends anything that isn't public to the front page.
 - One link per club: the in-app share, the invite sheet's "share to another app", and the website's "share this club"
   all hand out the short link (with ?s= from the app). 243 adds `handle` and `school_key` to public_club.
+
+## Short links and the public club page on phones (Dec 9)
+- /<school>/<handle> and /<school>/<handle>/e/<code> are answered on the server by api/short.js with a redirect (no
+  app loading screen): to /clubs/<school>/<slug>?via=short (query kept), or /e/<code>. The club page sends a
+  signed-in visitor who came by short link on into /org/<id>. vercel.json now has explicit rewrites for every dynamic
+  app route, since the two-part catch-all goes to the redirect.
+- Public club page on phones: smaller hero, join/share above the blocks, tighter wash container, scrollable tabs,
+  word-heavy blocks on cards (BARE_WEB), section titles in the display font. A clash between the directory's `.sub`
+  and the blocks' `.sub` drew stray bars in facts and the countdown; the directory's is `.subclub` now.
+- Countdown dates with no year ("apr 18") mean the next one; browsers had read them as 2001 ("now").

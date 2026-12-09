@@ -102,7 +102,8 @@ export const countdownTo = (v?: string | null) => {
   let d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + "T12:00:00" : s);
   if (isNaN(+d)) d = new Date(`${s} ${new Date().getFullYear()}`);
   if (isNaN(+d)) return null;
-  if (!/\d{4}/.test(s) && +d < Date.now() - 864e5) d.setFullYear(d.getFullYear() + 1);
+  // "apr 18" with no year: browsers guess 2001. it means the next apr 18
+  if (!/\d{4}/.test(s)) { d.setFullYear(new Date().getFullYear()); if (+d < Date.now() - 864e5) d.setFullYear(d.getFullYear() + 1); }
   d.setHours(12, 0, 0, 0);
   return d;
 };

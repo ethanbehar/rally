@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { schoolKey } from "@/lib/schoolKey";
 import { accentOf } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
@@ -69,7 +70,7 @@ const CSS = `
 .rs .clubrow.live .cn { font-size: 19px; }
 .rs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #5fb37a; margin-right: 7px; vertical-align: 1px; }
 .rs .cr { color: #2f7a4b; font-family: Figtree_700Bold, Figtree, sans-serif; }
-.rs .sub { padding-left: 34px; border-left: 3px solid #e3d6c8; margin-left: 24px; }
+.rs .subclub { padding-left: 34px; border-left: 3px solid #e3d6c8; margin-left: 24px; }
 .rs .listed { margin-top: 10px; opacity: 0.78; }
 .rs .listed .badge { width: 40px; height: 40px; font-size: 14px; border-radius: 11px; filter: saturate(0.4); }
 .rs .listed .clubrow { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 8px 4px; }
@@ -108,7 +109,8 @@ const CSS = `
 .rs .srow .sb { width: 64px; height: 64px; border-radius: 18px; background: #ffd5d8; display: flex; align-items: center; justify-content: center; font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 18px; letter-spacing: -0.02em; }
 .rs .srow .stt { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rs .srow .ss { font-size: 15px; color: #6b5d55; }
-@media (max-width: 860px) { .rs .club-grid { grid-template-columns: 1fr; } .rs .club-grid aside { position: static; } .rs .cr { display: none; } .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr); } }
+@media (max-width: 600px) { .rs .club-hero { min-height: 190px; padding: 18px; margin-bottom: 20px; } .rs .club-hero .badge { width: 62px; height: 62px; border-radius: 17px; font-size: 22px; } .rs .club-hero .in { gap: 12px; } .rs .club-hero h1 { font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; } .rs .club-hero p { font-size: 15px !important; } .rs .club-about { font-size: 17px; } }
+@media (max-width: 860px) { .rs .club-grid { grid-template-columns: 1fr; gap: 28px; } .rs .club-grid aside { position: static; order: -1; padding: 14px; } .rs .cr { display: none; } .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr); } }
 `;
 
 type DirClub = { id?: string; slug: string; name: string; tagline: string | null; category: string; kind?: string; logo_path?: string | null; color?: string | null; members?: number; unclaimed: boolean; group?: boolean; parent?: string | null;
@@ -154,7 +156,7 @@ function Listed({ list, k, committeesOf, open }: { list: DirClub[]; k: string; c
   return (
     <div className="listed">
       <p className="lh">from the Union's list · not on rally yet, and some may not be active</p>
-      {shown.map((c) => <div key={c.slug}><Row c={c} k={k} on={false} />{(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="sub"><Row c={x} k={k} on={false} /></div>)}</div>)}
+      {shown.map((c) => <div key={c.slug}><Row c={c} k={k} on={false} />{(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="subclub"><Row c={x} k={k} on={false} /></div>)}</div>)}
       {list.length > 4 && !more ? <button type="button" className="morebtn" onClick={() => setMore(true)}>show {list.length - 4} more</button> : null}
     </div>
   );
@@ -264,6 +266,9 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const [gone, setGone] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => { supabase.rpc("public_club", { short: school, club: slug }).then(({ data }) => { if (data) setC(data as Club); else setGone(true); }, () => {}); }, [school, slug]);
+  // came in on the club's short link and already signed in: straight into the club in the app
+  useEffect(() => { if (!c?.id || typeof location === "undefined" || !/[?&]via=short/.test(location.search)) return;
+    supabase.auth.getSession().then(({ data }) => { if (data.session) router.replace(`/org/${c.id}` as never); }); }, [c?.id]);
   const [hours, setHours] = useState<OrgHours[]>([]);
   // a view of the page, for the club's officers; where it came from if the link says (?from=ig in an instagram bio)
   useEffect(() => { if (c?.id) logOrgWebView(c.id, new URLSearchParams(location.search).get("from") ?? (document.referrer ? new URL(document.referrer).hostname : null)); }, [c?.id]);
