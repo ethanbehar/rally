@@ -21,6 +21,7 @@ export const GROUPS: [Group, string][] = [["basics", "the basics"], ["happening"
 
 export const BLOCKS: Record<BlockKind, BlockMeta> = {
   text:     { group: "basics", add: "text", hint: "what you do, who it's for, your story", title: "what we do", icon: "list", body: "write a few lines" },
+  pages:    { group: "basics", add: "sections with their own pages", hint: "activities, projects, teams, committees · each opens its own page", title: "what we do", icon: "layers", fields: ["its name (e.g. rock climbing)", "a line about it"], itemImg: "photo", max: 24 },
   join:     { group: "basics", add: "how to join", hint: "the steps, what it costs, a join button", title: "how to join", icon: "addfriend", fields: ["a step (e.g. come to a meeting)", "a line about it"], body: "anything people should know first (optional)", max: 8 },
   faq:      { group: "basics", add: "questions people ask", hint: "do i need experience? what does it cost?", title: "questions people ask", icon: "shrug", fields: ["the question", "the answer"] },
   note:     { group: "basics", add: "a note from an officer", hint: "a message in someone's own words", title: "a note from the president", icon: "chat", body: "what do you want people to know?" },
@@ -28,6 +29,8 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   meetings: { group: "happening", add: "when we meet", hint: "weekly meetings, practices, regular trips", title: "when we meet", icon: "clock", fields: ["what", "when (e.g. tuesdays 7 pm)", "where"] },
   list:     { group: "happening", add: "parts of the club", hint: "each team, committee, program or trip", title: "what's in the club", icon: "layers", fields: ["its name", "a line or two about it"], itemImg: "photo" },
   stats:    { group: "happening", add: "numbers", hint: "120 members · founded 1998 · 14 trophies", title: "by the numbers", icon: "chart", fields: ["the number (e.g. 120)", "what it counts (e.g. members)"], max: 6 },
+  trips:    { group: "happening", add: "trips", hint: "where you go, when, what it costs, a sign-up link", title: "trips", icon: "map", fields: ["where (e.g. Killington)", "when (e.g. sat, dec 18)", "cost and details (e.g. $35, bus + lift)"], itemImg: "photo", max: 30 },
+  plans:    { group: "basics", add: "membership & prices", hint: "dues, tiers, what each includes", title: "membership", icon: "idcard", fields: ["the plan (e.g. full year)", "the price (e.g. $30)", "what it includes"], max: 6 },
   timeline: { group: "happening", add: "a timeline", hint: "your history, wins, what's planned this year", title: "our story", icon: "flag", fields: ["when (e.g. 2019)", "what happened"] },
   team:     { group: "people", add: "the team", hint: "officers and leads, with a photo and a line", title: "meet the team", icon: "people", fields: ["their name", "their role", "a line about them (optional)"], itemImg: "face", max: 24 },
   quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "what members say", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
@@ -40,13 +43,22 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
 };
 export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "on a card"], ["color", "on your colour"], ["photo", "on a photo"]];
 export const ACCENTS = ["#4E4440", "#C4747A", "#3d7480", "#8A6D3B", "#5E7A52", "#6B5B95", "#B8623A", "#2F6E9B"];
-export const MAX_BLOCKS = 40, MAX_TABS = 6;
+export const MAX_BLOCKS = 80, MAX_TABS = 6, MAX_INNER = 30;
 
-/** The sub-pages, always at least one ("home"). */
-export const tabsOf = (p?: OrgPage | null) => (p?.tabs?.length ? p.tabs : [{ id: "home", title: "home" }]);
+/** All the sub-pages, always at least one ("home"); `navTabs` only the ones in the top bar. */
+export const tabsOf = (p?: OrgPage | null): { id: string; title: string; inner?: boolean }[] => (p?.tabs?.some((t) => !t.inner) ? p!.tabs! : [{ id: "home", title: "home" }, ...(p?.tabs ?? [])]);
+export const navTabs = (p?: OrgPage | null) => tabsOf(p).filter((t) => !t.inner);
+/** A "pages" block's card points at its page as url "page:<id>". */
+export const pageOfItem = (i: BlockItem) => (i.url?.startsWith("page:") ? i.url.slice(5) : null);
+/** Which page holds the card that opens this inner page (to go back to). */
+export const parentOf = (p: OrgPage | null | undefined, pageId: string) => {
+  const b = (p?.sections ?? []).find((s) => s.kind === "pages" && (s.items ?? []).some((i) => pageOfItem(i) === pageId));
+  const tabs = tabsOf(p);
+  return b ? (tabs.some((t) => t.id === b.tab) ? b.tab! : navTabs(p)[0].id) : navTabs(p)[0].id;
+};
 /** The blocks on one sub-page, in order. A block whose tab was deleted shows on the first page. */
 export const blocksOn = (p: OrgPage | null | undefined, tab: string) => {
-  const tabs = tabsOf(p), first = tabs[0].id;
+  const tabs = tabsOf(p), first = navTabs(p)[0].id;
   return (p?.sections ?? []).filter((s) => (tabs.some((t) => t.id === s.tab) ? s.tab : first) === tab);
 };
 /** Does a block have anything to show? (empty ones stay hidden from everyone but officers) */
@@ -55,7 +67,7 @@ export const hasContent = (s: PageSection) =>
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 export const newBlock = (kind: BlockKind, tab?: string, title?: string): PageSection => ({
-  id: newId(), kind, tab, title: title ?? BLOCKS[kind].title, body: "", look: kind === "quotes" || kind === "stats" ? "color" : kind === "note" ? "card" : "plain",
+  id: newId(), kind, tab, title: title ?? BLOCKS[kind].title, body: "", look: kind === "quotes" || kind === "stats" ? "color" : kind === "note" || kind === "plans" ? "card" : "plain",
   layout: kind === "photos" ? "carousel" : undefined, items: BLOCKS[kind].fields || BLOCKS[kind].itemImg ? [] : undefined,
 });
 export const cleanBlock = (s: PageSection): PageSection => ({

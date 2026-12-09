@@ -9,7 +9,7 @@ import { Icon } from "./Icon";
 import { openPhoto } from "./PhotoViewer";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
-import { ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, newBlock, newId, tabsOf, videoEmbed, youtubeThumb } from "@/lib/orgBlocks";
+import { ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost } from "@/lib/frost";
 import { when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
@@ -41,9 +41,10 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const toast = useToast();
   const [draft, setDraft] = useState<OrgPage>(page);
   useEffect(() => setDraft(page), [page]);
-  const tabs = tabsOf(draft);
+  const tabs = navTabs(draft), allTabs = tabsOf(draft);
   const [tab, setTab] = useState(tabs[0].id);
-  useEffect(() => { if (!tabs.some((t) => t.id === tab)) setTab(tabs[0].id); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!allTabs.some((t) => t.id === tab)) setTab(tabs[0].id); }, [allTabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const inner = allTabs.find((t) => t.id === tab && t.inner) ?? null;
   const [editing, setEditing] = useState(!!startEditing && editable);
   const [edit, setEdit] = useState<PageSection | null>(null);
   const [adding, setAdding] = useState<number | null>(null);   // insert position among this page's blocks
@@ -59,13 +60,26 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const here = blocksOn(draft, tab);
   const shown = editing ? here : here.filter(hasContent);
   const putBlock = (b: PageSection, at?: number) => {
-    const clean = cleanBlock(b);
-    if (all.some((x) => x.id === b.id)) return save({ ...draft, sections: all.map((x) => (x.id === b.id ? clean : x)) });
+    let clean = cleanBlock(b);
+    let tabsNext = draft.tabs, sectionsNow = all;
+    if (clean.kind === "pages") {
+      // each card is its own page: new cards get one, renamed cards rename theirs, removed cards take theirs with them
+      const was = all.find((x) => x.id === b.id);
+      const gone = new Set((was?.items ?? []).map(pageOfItem).filter(Boolean) as string[]);
+      const items = (clean.items ?? []).map((i) => { const id = pageOfItem(i) ?? newId(); gone.delete(id); return { ...i, url: `page:${id}` }; });
+      clean = { ...clean, items };
+      const base = tabsOf(draft).filter((t) => !gone.has(t.id));
+      const mine = items.map((i) => ({ id: pageOfItem(i)!, title: i.a || "untitled", inner: true }));
+      tabsNext = [...base.filter((t) => !mine.some((m) => m.id === t.id)), ...mine].slice(0, MAX_TABS + MAX_INNER);
+      sectionsNow = all.filter((x) => !(x.tab && gone.has(x.tab)));
+    }
+    const d2 = { ...draft, tabs: tabsNext };
+    if (sectionsNow.some((x) => x.id === b.id)) return save({ ...d2, sections: sectionsNow.map((x) => (x.id === b.id ? clean : x)) });
     // a new block goes in where its + was: after the block before it on this page
     const before = at != null && at > 0 ? here[at - 1] : null;
-    const idx = before ? all.findIndex((x) => x.id === before.id) + 1 : at === 0 && here[0] ? all.findIndex((x) => x.id === here[0].id) : all.length;
-    const next = [...all]; next.splice(idx, 0, clean);
-    return save({ ...draft, sections: next });
+    const idx = before ? sectionsNow.findIndex((x) => x.id === before.id) + 1 : at === 0 && here[0] ? sectionsNow.findIndex((x) => x.id === here[0].id) : sectionsNow.length;
+    const next = [...sectionsNow]; next.splice(idx, 0, clean);
+    return save({ ...d2, sections: next });
   };
   const move = (b: PageSection, d: number) => {
     const i = here.findIndex((x) => x.id === b.id), j = i + d;
@@ -104,8 +118,17 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         </Row>
       ) : null}
 
+      {/* inside a section's own page (an activity, a project): the way back, and its name */}
+      {inner ? (
+        <View style={{ gap: 6 }}>
+          <Pressable accessibilityRole="button" onPress={() => setTab(parentOf(draft, inner.id))} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
+            <Icon name="back" size={14} color={accent} /><T size={13.5} weight="bold" color={accent}>{allTabs.find((t) => t.id === parentOf(draft, inner.id))?.title ?? "back"}</T>
+          </Pressable>
+          <T size={26} weight="display" asis>{inner.title}</T>
+        </View>
+      ) : null}
       {/* sub-pages: only when there's more than one */}
-      {tabs.length > 1 ? (
+      {tabs.length > 1 && !inner ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
           {tabs.map((t) => {
             const on = t.id === tab;
@@ -122,7 +145,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {shown.map((b, i) => (
         <View key={b.id} style={{ gap: 14 }}>
           <View>
-            <BlockView b={b} accent={accent} events={events} orgName={org.name} onJoin={onJoin} empty={editing && !hasContent(b)} />
+            <BlockView b={b} accent={accent} events={events} orgName={org.name} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
             {editing ? (
               <Row gap={4} style={{ position: "absolute", top: -8, right: -6 }}>
                 {[["edit", () => setEdit({ ...b, items: b.items ? [...b.items] : b.items })], ["arrow", () => move(b, -1), -90, i === 0], ["arrow", () => move(b, 1), 90, i === shown.length - 1]].map(([icon, fn, rot, off]: any, n) => (
@@ -139,8 +162,8 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       ))}
       {editing && !shown.length ? <T size={13} color={c.muted2} center>this page is empty · add a block to start</T> : null}
 
-      <AddSheet open={adding !== null} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); const b = newBlock(kind, tabs.length > 1 ? tab : undefined); if (BLOCKS[kind].auto) putBlock(b, at ?? undefined); else setEdit({ ...b, _at: at } as any); }} />
-      <BlockSheet block={edit} tabs={tabs} accent={accent} onClose={() => setEdit(null)}
+      <AddSheet open={adding !== null} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); const b = newBlock(kind, tabs.length > 1 || inner ? tab : undefined); if (BLOCKS[kind].auto) putBlock(b, at ?? undefined); else setEdit({ ...b, _at: at } as any); }} />
+      <BlockSheet block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onClose={() => setEdit(null)}
         onSave={(b) => { const at = (b as any)._at; delete (b as any)._at; setEdit(null); putBlock(b, at); }}
         onRemove={(b) => { setEdit(null); save({ ...draft, sections: all.filter((x) => x.id !== b.id) }); }} />
       <TabsSheet open={tabsOpen} onClose={() => setTabsOpen(false)} page={draft} onSave={save} />
@@ -150,7 +173,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 }
 
 /** One block, as everyone sees it. */
-function BlockView({ b, accent, events, orgName, onJoin, empty }: { b: PageSection; accent: string; events: Ev[]; orgName: string; onJoin?: () => void; empty?: boolean }) {
+function BlockView({ b, accent, events, orgName, onJoin, empty, onOpenPage }: { b: PageSection; accent: string; events: Ev[]; orgName: string; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
   const c = useColors();
   const look = b.look ?? "plain";
   const onColor = look === "color" || (look === "photo" && !!b.img);
@@ -163,7 +186,7 @@ function BlockView({ b, accent, events, orgName, onJoin, empty }: { b: PageSecti
       {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
       {empty ? <T size={13} color={sub}>{BLOCKS[b.kind].hint} · tap the pencil to fill it in</T> : null}
       {b.body?.trim() && b.kind !== "note" ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
-      <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} onJoin={onJoin} w={w} />
+      <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />
     </View>
   );
   if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card) as any]}>{inner}</View>;
@@ -176,7 +199,7 @@ function BlockView({ b, accent, events, orgName, onJoin, empty }: { b: PageSecti
   return inner;
 }
 
-function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; onJoin?: () => void; w: number }) {
+function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w, onOpenPage }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
   const c = useColors();
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [at, setAt] = useState(0);
@@ -330,6 +353,43 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w 
         </Pressable>
       ))}</View>;
     }
+    // sections that each open their own page (activities, projects, teams): cards, two across
+    case "pages": return (
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {items.map((i, n) => (
+          <Pressable key={n} accessibilityRole="link" accessibilityLabel={i.a} onPress={() => { const id = pageOfItem(i); if (id) onOpenPage?.(id); }}
+            style={({ pressed }) => ({ width: items.length === 1 ? "100%" : "48.6%", flexGrow: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            {i.img ? <Image source={{ uri: media(i.img)! }} style={{ height: 110 }} contentFit="cover" /> : <View style={{ height: 6, backgroundColor: strong }} />}
+            <View style={{ padding: 11, gap: 2 }}>
+              <Row gap={6}><T size={15} weight="bold" asis lines={2} color={ink} style={{ flex: 1 }}>{i.a}</T><Icon name="chevron" size={11} color={sub} /></Row>
+              {i.b ? <T size={12.5} asis lines={3} color={sub}>{i.b}</T> : null}
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    );
+    case "trips": return <View style={{ gap: 10 }}>{items.map((i, n) => (
+      <View key={n} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, flexDirection: "row" }}>
+        {i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: 96 }} contentFit="cover" /> : null}
+        <View style={{ flex: 1, padding: 12, gap: 4 }}>
+          {i.b ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: "center", backgroundColor: strong }}><T size={11.5} weight="black" color={onColor ? accent : CREAM} asis>{i.b}</T></View> : null}
+          <T size={16} weight="bold" asis color={ink}>{i.a}</T>
+          {i.c ? <T size={13} asis color={sub}>{i.c}</T> : null}
+          {i.url ? <Pressable accessibilityRole="link" onPress={() => go(i.url)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 4, height: 32, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.85 : 1 })}><T size={13} weight="bold" color={onColor ? accent : CREAM}>sign up</T></Pressable> : null}
+        </View>
+      </View>
+    ))}</View>;
+    case "plans": return (
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {items.map((i, n) => (
+          <View key={n} style={{ flexGrow: 1, flexBasis: items.length > 2 ? "30%" : "45%", padding: 14, gap: 4, borderRadius: rad.md, backgroundColor: onColor ? tile : n === 0 ? accent : c.soft }}>
+            <T size={13} weight="bold" asis color={n === 0 && !onColor ? CREAM2 : sub}>{i.a}</T>
+            <T size={26} weight="display" asis color={n === 0 && !onColor ? CREAM : ink}>{i.b}</T>
+            {i.c ? <T size={12.5} asis color={n === 0 && !onColor ? CREAM2 : sub}>{i.c}</T> : null}
+          </View>
+        ))}
+      </View>
+    );
     default: return null;
   }
 }
@@ -400,6 +460,7 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove }: { block:
       {b.kind === "note" ? <Field label="from" value={b.by ?? ""} onChangeText={(v) => setB({ ...b, by: v.slice(0, 60) })} placeholder="your name and role" autoCapitalize="words" /> : null}
       {b.kind === "video" ? <Field label="the link" value={b.url ?? ""} onChangeText={(v) => setB({ ...b, url: v.slice(0, 300) })} placeholder="https://youtube.com/…" autoCapitalize="none" autoCorrect={false} /> : null}
       {m.auto ? <T size={13} color={c.muted2}>this fills itself with your upcoming events. nothing to type.</T> : null}
+      {b.kind === "pages" ? <T size={12.5} color={c.muted2}>each one gets its own page: tap it on your page to fill it in (photos, who leads it, when it meets, trips…). removing one removes its page.</T> : null}
       {/* rows */}
       {m.fields || m.itemImg ? items.map((it, i) => (
         <View key={i} style={{ gap: 6, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
@@ -413,6 +474,7 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove }: { block:
               {m.fields ? <Field value={it.a} onChangeText={(v) => setItem(i, { a: v.slice(0, 200) })} placeholder={m.fields[0]} multiline={b.kind === "quotes"} /> : null}
               {m.fields?.[1] ? <Field value={it.b ?? ""} onChangeText={(v) => setItem(i, { b: v.slice(0, 500) })} placeholder={m.fields[1]} multiline={b.kind === "faq" || b.kind === "list" || b.kind === "timeline"} autoCapitalize={b.kind === "contact" || b.kind === "buttons" || b.kind === "sponsors" ? "none" : undefined} /> : null}
               {m.fields?.[2] ? <Field value={it.c ?? ""} onChangeText={(v) => setItem(i, { c: v.slice(0, 200) })} placeholder={m.fields[2]} /> : null}
+              {b.kind === "trips" || b.kind === "team" ? <Field value={it.url ?? ""} onChangeText={(v) => setItem(i, { url: v.slice(0, 300) })} placeholder={b.kind === "trips" ? "sign-up link (optional)" : "email or link (optional)"} autoCapitalize="none" autoCorrect={false} /> : null}
             </View>
             <Pressable accessibilityLabel="Remove" hitSlop={8} onPress={() => setB({ ...b, items: items.filter((_, n) => n !== i) })} style={{ width: 28, height: 40, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={c.muted} /></Pressable>
           </Row>
@@ -432,14 +494,15 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove }: { block:
 
 function TabsSheet({ open, onClose, page, onSave }: { open: boolean; onClose: () => void; page: OrgPage; onSave: (p: OrgPage) => Promise<void> }) {
   const c = useColors();
-  const [list, setList] = useState(tabsOf(page));
-  useEffect(() => { if (open) setList(tabsOf(page)); }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [list, setList] = useState(navTabs(page));
+  useEffect(() => { if (open) setList(navTabs(page)); }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const done = async () => {
     const tabs = list.map((t) => ({ ...t, title: t.title.trim().slice(0, 20) || "page" }));
     // blocks on a removed page move to the first one
-    const ids = new Set(tabs.map((t) => t.id));
+    const innerTabs = tabsOf(page).filter((t) => t.inner);
+    const ids = new Set([...tabs, ...innerTabs].map((t) => t.id));
     const sections = (page.sections ?? []).map((s) => (s.tab && !ids.has(s.tab) ? { ...s, tab: tabs[0].id } : s));
-    await onSave({ ...page, tabs: tabs.length > 1 ? tabs : tabs[0].title === "home" ? undefined : tabs, sections });
+    await onSave({ ...page, tabs: tabs.length > 1 || innerTabs.length || tabs[0].title !== "home" ? [...tabs, ...innerTabs] : undefined, sections });
     onClose();
   };
   return (

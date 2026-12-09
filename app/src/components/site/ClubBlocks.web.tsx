@@ -3,7 +3,7 @@
 // and snap, and the club's colour and background.
 import { useEffect, useState } from "react";
 import type { OrgPage, PageSection } from "@/lib/api";
-import { ACCENTS, blocksOn, hasContent, linkFor, tabsOf, videoEmbed } from "@/lib/orgBlocks";
+import { ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 
 const media = (p?: string | null) => (p ? publicUrl("media", p)! : "");
@@ -66,6 +66,16 @@ export const BLOCK_CSS = `
 .rs .blk .meet { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; }
 .rs .blk .meet i { width: 36px; height: 36px; border-radius: 10px; background: #efe5d8; flex: none; display: flex; align-items: center; justify-content: center; font-style: normal; }
 .rs .blk .contact a { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; margin-top: 8px; }
+.rs .cards a.pcard > div { border-radius: 16px; background: var(--card); overflow: hidden; color: var(--ink); height: 100%; }
+.rs .blk .trips { display: flex; flex-direction: column; gap: 12px; }
+.rs .blk .trips > div { display: flex; border-radius: 16px; background: var(--card); overflow: hidden; color: var(--ink); }
+.rs .blk .trips img { width: 150px; object-fit: cover; flex: none; }
+.rs .blk .trips .t { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.rs .blk .trips .when { padding: 3px 10px; border-radius: 11px; background: var(--acc); color: #fffdf6; font-size: 13px; font-family: Figtree_800ExtraBold, Figtree, sans-serif; }
+.rs .blk .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.rs .blk .plans > div { padding: 18px; border-radius: 16px; background: #efe5d8; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
+.rs .blk .plans > div.first { background: var(--acc); color: #fffdf6; }
+.rs .blk .plans b { font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 32px; }
 .rs .blk .note { font-size: 20px; line-height: 1.55; white-space: pre-wrap; }
 .rs .blk .note::before { content: "“"; display: block; font-size: 54px; line-height: 0.6; color: var(--acc); font-family: Figtree_800ExtraBold, Figtree, sans-serif; }
 .rs .blk.color .note::before, .rs .blk.photo .note::before { color: #fffdf6; }
@@ -105,6 +115,9 @@ function Block({ b, name, eventsCount, joinHref }: { b: PageSection; name: strin
       case "photos": return <Carousel b={b} />;
       case "video": { const v = videoEmbed(b.url); return v && /youtube-nocookie|player\.vimeo/.test(v) ? <iframe title={`${name} video`} src={v} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 18 }} allow="encrypted-media; picture-in-picture" allowFullScreen /> : v ? <a className="bt main" href={v} target="_blank" rel="noopener noreferrer">watch the video</a> : null; }
       case "buttons": return <>{items.map((i, n) => { const h = safeHref(i.b); return h ? <a key={n} className={`bt${n === 0 ? " main" : ""}`} href={h} target="_blank" rel="noopener noreferrer">{i.a}</a> : null; })}</>;
+      case "pages": return <div className="cards">{items.map((i, n) => { const id = pageOfItem(i); return <a key={n} href={id ? `#${id}` : undefined} className="pcard" style={{ textDecoration: "none" }}><div>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span style={{ display: "block", height: 6, background: "var(--acc)" }} />}<div className="t"><b>{i.a} ›</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div></a>; })}</div>;
+      case "trips": return <div className="trips">{items.map((i, n) => { const h = safeHref(i.url); return <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t">{i.b ? <span className="when">{i.b}</span> : null}<b>{i.a}</b>{i.c ? <div className="sub">{i.c}</div> : null}{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" style={{ height: 40, display: "inline-flex", padding: "0 18px" }}>sign up</a> : null}</div></div>; })}</div>;
+      case "plans": return <div className="plans">{items.map((i, n) => <div key={n} className={n === 0 ? "first" : ""}><span className="sub">{i.a}</span><b>{i.b}</b>{i.c ? <span className="sub">{i.c}</span> : null}</div>)}</div>;
       case "events": return <p className="bd">{eventsCount ? `${eventsCount} event${eventsCount === 1 ? "" : "s"} on the calendar. students can see them and sign up in rally.` : "nothing on the calendar right now."} <a href="/sign-in">open rally</a></p>;
       default: return null;
     }
@@ -120,9 +133,10 @@ function Block({ b, name, eventsCount, joinHref }: { b: PageSection; name: strin
 
 /** The blocks (and the sub-page tabs) for a club's public page. */
 export function ClubBlocks({ page, name, eventsCount, joinHref }: { page: OrgPage; name: string; eventsCount: number; joinHref: string }) {
-  const tabs = tabsOf(page);
-  const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return tabs.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
+  const tabs = navTabs(page), all = tabsOf(page);
+  const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return all.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
   const [tab, setTab] = useState(tabs[0].id);
+  const inner = all.find((t) => t.id === tab && t.inner) ?? null;
   useEffect(() => { setTab(fromHash()); const on = () => setTab(fromHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const blocks = blocksOn(page, tab).filter(hasContent);
   const bg = page.bg?.kind ?? "plain";
@@ -130,7 +144,9 @@ export function ClubBlocks({ page, name, eventsCount, joinHref }: { page: OrgPag
   return (
     <div style={{ ["--acc" as any]: acc }}>
       <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />
-      {tabs.length > 1 ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
+      {inner ? <p style={{ margin: "0 0 8px" }}><a href={`#${encodeURIComponent(all.find((t) => t.id === parentOf(page, inner.id))?.title ?? "")}`} style={{ color: "var(--acc)", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>‹ {all.find((t) => t.id === parentOf(page, inner.id))?.title ?? "back"}</a></p> : null}
+      {inner ? <h2 style={{ fontFamily: "Figtree_800ExtraBold, Figtree, sans-serif", fontSize: 34, margin: "0 0 22px" }}>{inner.title}</h2> : null}
+      {tabs.length > 1 && !inner ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
       <div className={`blocks bg-${bg}`} style={bg === "photo" && page.bg?.path ? { backgroundImage: `linear-gradient(rgba(250,244,236,0.82), rgba(250,244,236,0.82)), url("${media(page.bg.path)}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
         {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} />)}
       </div>
