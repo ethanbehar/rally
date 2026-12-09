@@ -98,6 +98,13 @@ export default function OrgScreen() {
   const pg = (((o as any).page ?? {}) as api.OrgPage);
   const navs = navTabs(pg);
   const accent = accentOf(pg.accent);
+  const officer = !!mine && mine.role !== "member";
+  const hidden = (k: "calendar" | "board") => (pg.hide ?? []).includes(k);
+  const toggleHide = async (k: "calendar" | "board") => {
+    const hide = hidden(k) ? (pg.hide ?? []).filter((x) => x !== k) : [...(pg.hide ?? []), k];
+    try { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", { ...pg, hide }); qc.invalidateQueries({ queryKey: ["org", o.id] }); toast(hidden(k) ? `${k} is back on your page` : `${k} taken off your page`); }
+    catch (e) { toast(friendlyError(e)); }
+  };
   // taking applications: "join" becomes "apply" (or where you are, once you've applied)
   const cy = cycle.data && cycle.data.state !== "draft" ? cycle.data : null;
   const applied = cy?.mine && cy.mine.status !== "withdrawn" ? cy.mine : null;
@@ -177,9 +184,9 @@ export default function OrgScreen() {
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
       {(pageTab ?? navs[0]?.id) === navs[0]?.id ? <>
       {/* the club's page has its own "coming up" block; a page without one still shows what's next, in the same card */}
-      {(pg.sections ?? []).some((x) => x.kind === "events") ? null : (
+      {(pg.sections ?? []).some((x) => x.kind === "events") ? null : hidden("calendar") ? (officer ? <HiddenRow what="calendar" onShow={() => toggleHide("calendar")} /> : null) : !events.length && !officer ? null : (
         <View style={{ gap: 8 }}>
-          <T size={19} weight="display">calendar</T>
+          <Row><T size={19} weight="display" style={{ flex: 1 }}>calendar</T>{officer ? <HideLink onPress={() => toggleHide("calendar")} /> : null}</Row>
           <MonthCal events={events} accent={accent} />
         </View>
       )}
@@ -226,7 +233,9 @@ export default function OrgScreen() {
           <Row gap={8}><View style={{ flex: 1 }}><Field value={claim} onChangeText={setClaim} placeholder="claim code" autoCapitalize="none" maxLength={20} /></View><Button label="claim" disabled={claim.trim().length < 4} onPress={async () => { try { await api.claimOrg(o.id, claim); setClaim(""); toast("it's yours · set up the page next"); router.push(`/org/tools/${o.id}`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
         </View>
       ) : null}
-      <Row style={{ marginTop: 10 }}><T size={19} weight="display" style={{ flex: 1 }}>board</T>{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
+      {/* the board is optional: officers can take it off; visitors don't see an empty one */}
+      {hidden("board") ? (officer ? <HiddenRow what="board" onShow={() => toggleHide("board")} /> : null) : !(board.data ?? []).length && !officer ? null : <>
+      <Row style={{ marginTop: 10 }}><T size={19} weight="display" style={{ flex: 1 }}>board</T>{officer ? <HideLink onPress={() => toggleHide("board")} /> : null}{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
       {(board.data ?? []).map((bp: any) => (
         <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
           {bp.title ? <T size={15} weight="black" asis>{bp.title}</T> : null}
@@ -234,7 +243,8 @@ export default function OrgScreen() {
           <T size={11.5} color={c.faint} asis>{bp.author?.full_name?.split(" ")[0] ?? "officer"} · {when(bp.created_at)}</T>
         </Pressable>
       ))}
-      {!(board.data ?? []).length ? <T size={14} color={c.muted2}>announcements from the officers show up here</T> : null}
+      {!(board.data ?? []).length && officer ? <T size={14} color={c.muted2}>announcements from the officers show up here</T> : null}
+      </>}
       </> : null}
       <Sheet open={askOpen} onClose={() => setAskOpen(false)} title={`message ${o.name}`} sub="goes to the officers' inbox · their reply comes back as a notification">
         <Field value={askBody} onChangeText={setAskBody} maxLength={600} multiline placeholder="ask about joining, events, anything" />
@@ -289,5 +299,21 @@ export default function OrgScreen() {
       </Sheet>
       <OrgWelcome orgId={o.id} member={!!mine && (mine as any).status !== "requested" && (mine as any).status !== "invited"} />
     </SheetScreen>
+  );
+}
+
+/** An officer's way to take a built-in part off the org page. */
+function HideLink({ onPress }: { onPress: () => void }) {
+  const c = useColors();
+  return <Pressable accessibilityLabel="Hide this from the page" hitSlop={8} onPress={onPress}><T size={12.5} weight="bold" color={c.muted2}>hide</T></Pressable>;
+}
+/** What officers see where a hidden part was, so they can bring it back. Visitors see nothing. */
+function HiddenRow({ what, onShow }: { what: string; onShow: () => void }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.line }}>
+      <Icon name="eyeoff" size={14} color={c.muted2} /><T size={13.5} color={c.muted2} style={{ flex: 1 }}>{what} is hidden from your page</T>
+      <Pressable onPress={onShow} hitSlop={8}><T size={13.5} weight="bold" color={c.roseInk}>show it</T></Pressable>
+    </View>
   );
 }

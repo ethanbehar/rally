@@ -1435,7 +1435,7 @@ export type PageSection = { id: string; kind: BlockKind; title: string; body?: s
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
   look?: "plain" | "card" | "color" | "photo"; /** the background picture for look "photo" */ img?: string;
   /** photos: a swipeable carousel or a grid */ layout?: "carousel" | "grid"; /** video: a YouTube / Vimeo / TikTok link */ url?: string };
-export type OrgPage = { instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string;
+export type OrgPage = { /** the built-in parts officers took off the page */ hide?: ("calendar" | "board")[]; instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string;
   /** sub-pages, in order (the first is the page people land on). `inner` pages aren't in the top bar: each is one
    *  card of a "pages" block (an activity, a project, a team) and opens from it */ tabs?: { id: string; title: string; inner?: boolean }[];
   /** more banner pictures: the top of the page slowly cycles through them */ banners?: string[];

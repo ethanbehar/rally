@@ -330,7 +330,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {/* weekly hours, when the page has no block for them */}
               {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: accentOf((c?.page as OrgPage)?.accent) }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
               {/* a calendar of what the club's been up to and what's next, unless its page already has one */}
-              {(c?.events ?? []).length > 0 && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
+              {(c?.events ?? []).length > 0 && !((c?.page as OrgPage)?.hide ?? []).includes("calendar") && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
                 <div className="club-sec"><h2>calendar</h2><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><WebCal events={(c?.events ?? []) as WebEv[]} joinHref={sharer ? `/join?r=${sharer}` : "/join"} /></div>
               ) : null}
               {c?.committees?.length ? (
