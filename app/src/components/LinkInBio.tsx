@@ -1,12 +1,16 @@
 // For officers, what link-in-bio tools give a club: the page's own address on the web (for the Instagram bio, a
 // flyer, a GroupMe), copy and share, a QR code to print, and how the page is doing: views in the app and on the web,
 // and which of its links people tap.
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Pressable } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import qrcode from "qrcode-generator";
 import { Share, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { Button, Row, T, useToast } from "./ui";
+import { Button, Field, Row, Sheet, T, useToast } from "./ui";
+import { Icon } from "./Icon";
+import { friendlyError } from "@/lib/supabase";
 import * as api from "@/lib/api";
 import { rad, useColors } from "@/lib/theme";
 
@@ -21,9 +25,20 @@ function QR({ text, size }: { text: string; size: number }) {
 export function LinkInBio({ orgId, name }: { orgId: string; name: string }) {
   const c = useColors();
   const toast = useToast();
-  const home = useQuery({ queryKey: ["orgHome", orgId], queryFn: () => api.orgHome(orgId) });
+  const qc = useQueryClient();
+  const link = useQuery({ queryKey: ["orgLink", orgId], queryFn: () => api.orgLink(orgId) });
+  const [edit, setEdit] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const stats = useQuery({ queryKey: ["orgPageStats", orgId], queryFn: () => api.orgPageStats(orgId) });
-  const url = home.data ? `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/clubs/${home.data.school}/${home.data.slug}` : null;
+  // the short link (rallyu.app/rpi/ski): officers pick the last part, once a semester
+  const url = link.data?.handle ? api.shortClubLink(link.data) : null;
+  const next = link.data?.status === "active" && link.data.changed_at ? new Date(new Date(link.data.changed_at).getTime() + 120 * 864e5) : null;
+  const locked = !!next && next.getTime() > Date.now();
+  const saveHandle = async () => {
+    setBusy(true);
+    try { const h = await api.setOrgHandle(orgId, edit ?? ""); setEdit(null); qc.invalidateQueries({ queryKey: ["orgLink", orgId] }); toast(`your link is now ${link.data?.school}/${h}`); }
+    catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
   const s = stats.data;
   const views = s ? s.app_views + s.web_views : 0;
   const diff = s && s.prev_views ? Math.round(((views - s.prev_views) / s.prev_views) * 100) : null;
@@ -38,16 +53,23 @@ export function LinkInBio({ orgId, name }: { orgId: string; name: string }) {
           <Row gap={12} style={{ alignItems: "center" }}>
             <View style={{ borderRadius: rad.sm, overflow: "hidden" }}><QR text={`${url}?from=qr`} size={92} /></View>
             <View style={{ flex: 1, gap: 8 }}>
-              <T size={13.5} weight="bold" asis lines={2}>{url.replace("https://", "")}</T>
+              <Pressable accessibilityRole="button" accessibilityLabel="Change your link" disabled={locked} onPress={() => setEdit(link.data?.handle ?? "")} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <T size={14.5} weight="bold" asis lines={2} style={{ flexShrink: 1 }}>{url.replace("https://", "")}</T>
+                {!locked ? <Icon name="edit" size={13} color={c.muted2} /> : null}
+              </Pressable>
               <Row gap={6}>
                 <Button small kind="soft" icon="copy" label="copy" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(`${url}?from=ig`); toast("copied · paste it in your bio"); }} />
                 <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${name} · ${url}` }).catch(() => {})} />
               </Row>
             </View>
           </Row>
-          <T size={11.5} color={c.muted2}>the copied link ends in ?from=ig, so taps from your bio are counted separately · screenshot the code to print it</T>
+          <T size={11.5} color={c.muted2}>{locked ? `you can change the last part again on ${next!.toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} · ` : "tap the link to change its last part · "}the copied link ends in ?from=ig so taps from your bio count separately · screenshot the code to print it</T>
         </>
       ) : <T size={13} color={c.muted2}>your page goes on the web once your club is approved</T>}
+      <Sheet open={edit !== null} onClose={() => setEdit(null)} title="your link" sub={`rallyu.app/${link.data?.school ?? ""}/… · letters, numbers and dashes. you can change it once a semester, and the old one keeps working for 60 days.`}>
+        <Field value={edit ?? ""} onChangeText={(v) => setEdit(v.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30))} placeholder="ski" autoCapitalize="none" autoCorrect={false} />
+        <Button label="save" loading={busy} disabled={(edit ?? "").length < 2} onPress={saveHandle} />
+      </Sheet>
       {s ? (
         <View style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.div }}>
           <Row gap={16}>

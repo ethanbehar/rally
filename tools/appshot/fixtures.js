@@ -110,6 +110,10 @@ const i=eq(qs,'id');if(i){const e=events.find(e=>e.id===i);return single?e||null
     stops:[{id:id(1611),name:'Big Apple Pizzeria',area:'108 14th St',image_path:'http://localhost:4173/demo/places/pizza.svg',cover:null,sort:1,my_score:7,done:true,avg:6.7,n:3,friends:[{name:'Maya',score:7,note:'best at 1am'}]},{id:id(1612),name:"DeFazio's Pizzeria",area:'266 4th St',image_path:'http://localhost:4173/demo/places/pizza.svg',cover:null,sort:2,my_score:9,done:true,avg:8.7,n:3,friends:[]},{id:id(1613),name:'I Love Pizza of Troy',area:'125 4th St',image_path:'http://localhost:4173/demo/places/pizza.svg',cover:null,sort:3,my_score:null,done:false,avg:7.5,n:2,friends:[]},{id:id(1614),name:"Gino's Pizzeria",area:'123 4th St',image_path:'http://localhost:4173/demo/places/pizza.svg',cover:null,sort:4,my_score:null,done:false,avg:6,n:1,friends:[]}],
     ranking:[{id:id(1612),name:"DeFazio's Pizzeria",avg:8.7,n:3},{id:id(1613),name:'I Love Pizza of Troy',avg:7.5,n:2},{id:id(1611),name:'Big Apple Pizzeria',avg:6.7,n:3}],
     board:[{id:id(21),full_name:'Maya Rao',avatar_path:null,n:4,friend:true,me:false},{id:ME,full_name:'you',avatar_path:null,n:2,friend:false,me:true}]};
+  case 'rpc/org_link': return {school:'rpi',handle:'climbing',slug:'climbing-club',changed_at:null,status:'active'};
+  case 'rpc/resolve_handle': return {school:'rpi',slug:'climbing-club',id:orgs[0].id,handle:'climbing'};
+  case 'rpc/org_invites_list': return [{code:'k3x9p2qa',expires_at:new Date(Date.now()+6*864e5).toISOString(),max_uses:50,uses:12,created_at:iso(-D)}];
+  case 'rpc/org_invite_info': return {org:{id:orgs[0].id,name:orgs[0].name,logo_path:null,color:'#DCE5D2',tagline:'Top-rope and bouldering, all levels'},school:'Rensselaer',members:41,ok:true,mine:false};
   case 'rpc/public_org_home': return {school:'rpi',slug:'climbing-club'};
   case 'rpc/org_page_stats': return {app_views:212,web_views:87,prev_views:240,people:131,clicks:[{label:'instagram',n:41,web:30},{label:'buy a club tee',n:18,web:6},{label:'sign up · Gunks weekend',n:12,web:2}]};
   case 'rpc/event_pod': return {thread_id:null,members:[],groups:1,people:3};

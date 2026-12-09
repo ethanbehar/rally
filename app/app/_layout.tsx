@@ -35,7 +35,7 @@ const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcT
 persistCache(qc);
 
 // pages anyone can open on the website without an account
-const PUBLIC = new Set(["e", "o", "v", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "for-businesses", "safety", "about", "contact", "egg"]);
+const PUBLIC = new Set(["e", "o", "v", "i", "[school]", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "for-businesses", "safety", "about", "contact", "egg"]);
 
 const SIDE_PAGES = ["hunt", "egg-admin", "wrapped", "wall", "draw", "plan/[id]", "moments", "moment/[id]", "shoutouts", "traditions", "borrow", "regulars", "org-board", "admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "graduating", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]", "interest/[name]"];
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
@@ -108,6 +108,8 @@ function Gate() {
     }
     // someone who came in on a friend's link: credit the friend once
     if (me.data?.onboarded) AsyncStorage.getItem("rally.ref").then((code) => { if (code) { AsyncStorage.removeItem("rally.ref").catch(() => {}); api.claimReferral(code).catch(() => {}); } }).catch(() => {});
+    // opened a club's invite link before signing in: back to it now
+    if (me.data?.onboarded && top !== "i") AsyncStorage.getItem("rally.invite").then((code) => { if (code) { AsyncStorage.removeItem("rally.invite").catch(() => {}); router.push(`/i/${code}` as never); } }).catch(() => {});
     // scanned a golden egg before signing in: it counts now
     if (me.data?.onboarded && top !== "egg") AsyncStorage.getItem("rally.egg").then((code) => { if (code) { AsyncStorage.removeItem("rally.egg").catch(() => {}); router.push(`/egg/${code}` as never); } }).catch(() => {});
     if (me.data && !me.data.onboarded && (seg as string[])[1] !== "onboarding") router.replace("/onboarding");

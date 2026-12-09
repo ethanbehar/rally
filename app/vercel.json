@@ -151,6 +151,18 @@
     {
       "source": "/vote/:id",
       "destination": "/vote/[id]"
+    },
+    {
+      "source": "/i/:code",
+      "destination": "/i/[code]"
+    },
+    {
+      "source": "/:school/:handle/e/:code",
+      "destination": "/[school]/[handle]/e/[code]"
+    },
+    {
+      "source": "/:school/:handle",
+      "destination": "/[school]/[handle]"
     }
   ],
   "headers": [

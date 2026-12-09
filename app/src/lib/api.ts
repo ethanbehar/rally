@@ -1424,6 +1424,20 @@ export type OrgPageStats = { app_views: number; web_views: number; prev_views: n
 export const orgPageStats = async (o: string) => check(await supabase.rpc("org_page_stats", { o })) as OrgPageStats;
 export const logOrgClick = (o: string, label: string, src: "app" | "web" = "app") => { supabase.rpc("log_org_click", { o, label, src }).then(() => {}, () => {}); };
 export const logOrgWebView = (o: string, ref?: string | null) => { supabase.rpc("log_org_view_web", { o, ref: ref ?? null }).then(() => {}, () => {}); };
+/** A club's short link: rallyu.app/<school>/<handle> (and /<school>/<handle>/e/<code> for its events). */
+export type OrgLink = { school: string; handle: string; slug: string; changed_at: string | null; status: string };
+export const orgLink = async (o: string) => ((await supabase.rpc("org_link", { o })).data ?? null) as OrgLink | null;
+export const setOrgHandle = async (o: string, h: string) => check(await supabase.rpc("set_org_handle", { o, h })) as string;
+export const resolveHandle = async (short: string, h: string) => ((await supabase.rpc("resolve_handle", { short, h })).data ?? null) as { school: string; slug: string; id: string; handle: string } | null;
+export const shortClubLink = (l: OrgLink) => `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/${l.school}/${l.handle}`;
+/** Invite links that drop someone straight into a club. */
+export type OrgInvite = { code: string; expires_at: string | null; max_uses: number | null; uses: number; created_at: string };
+export const createOrgInvite = async (o: string, days: number | null, max: number | null) => check(await supabase.rpc("create_org_invite", { o, days, max })) as string;
+export const orgInvites = async (o: string) => (check(await supabase.rpc("org_invites_list", { o })) ?? []) as OrgInvite[];
+export const revokeOrgInvite = async (c: string) => check(await supabase.rpc("revoke_org_invite", { c }));
+export const orgInviteInfo = async (c: string) => ((await supabase.rpc("org_invite_info", { c })).data ?? null) as { org: { id: string; name: string; logo_path: string | null; color: string | null; tagline: string | null }; school: string; members: number; ok: boolean; mine: boolean } | null;
+export const acceptOrgInvite = async (c: string) => check(await supabase.rpc("accept_org_invite", { c })) as string;
+export const orgInviteLink = (c: string) => `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/i/${c}`;
 export const updateOrgPage = async (orgId: string, tagline: string, about: string, page: OrgPage) => check(await supabase.rpc("update_org_page", { o: orgId, new_tagline: tagline, new_about: about, new_page: page }));
 export async function orgInbox(orgId: string) {
   const r = await supabase.from("org_inbox").select(`*, sender:profiles!org_inbox_from_user_fkey(${card})`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(50);

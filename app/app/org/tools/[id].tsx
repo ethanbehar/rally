@@ -1,5 +1,6 @@
 import { OrgGoalEditor } from "@/components/LifePanel";
 import { LinkInBio } from "@/components/LinkInBio";
+import { OrgInviteLinks } from "@/components/OrgInviteLinks";
 import { igHandle } from "@/components/Instagram";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -137,6 +138,7 @@ export default function OrgTools() {
             <Icon name="chevron" size={12} color={c.muted} />
           </Pressable>
           <LinkInBio orgId={String(id)} name={o.name} />
+          <OrgInviteLinks orgId={String(id)} />
           <OrgGoalEditor orgId={String(id)} />
           <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

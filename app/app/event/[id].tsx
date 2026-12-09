@@ -94,6 +94,8 @@ export default function EventScreen() {
   const myRating = useQuery({ queryKey: ["event", id, "myRating"], queryFn: () => api.myEventRating(id) });
   const summary = useQuery({ queryKey: ["event", id, "rating"], queryFn: () => api.eventRatingSummary(id), enabled: !!isHost.data });
   const checkedIn = useQuery({ queryKey: ["event", id, "checkedIn"], queryFn: () => api.eventCheckedIn(id), enabled: !!isHost.data });
+  const evOrg = (ev.data as any)?.org_id as string | undefined;
+  const clubLink = useQuery({ queryKey: ["orgLink", evOrg], queryFn: () => api.orgLink(evOrg!), enabled: !!evOrg, staleTime: 3600e3 });
   if (!ev.data) return <SheetLoading />;
   const e = ev.data;
   // null = we don't know your schedule (no classes or busy times added), so we don't claim either way
@@ -101,7 +103,9 @@ export default function EventScreen() {
   const fits = (blocks.data ?? []).length ? api.freeFor(blocks.data!, e.starts_at, e.ends_at) : null;
   const host = e.org?.name ?? e.host?.full_name ?? "rally";
   const past = new Date(e.starts_at).getTime() < Date.now() - 2 * 3600e3;
-  const link = api.shareLink("e", e as any, (me.data as any)?.ref_code);
+  // a club's event shares as the club's short link (rallyu.app/rpi/ski/e/<code>); the event code is what finds it
+  const ref = (me.data as any)?.ref_code;
+  const link = clubLink.data?.handle ? `${api.shortClubLink(clubLink.data)}/e/${(e as any).share_code ?? e.id}${ref ? `?s=${ref}` : ""}` : api.shareLink("e", e as any, ref);
   const rows = (people.data ?? []) as any[];
   const myRow = rows.find((r) => r.user?.id === me.data?.id);
   const mine = myRow?.status as "saved" | "going" | undefined;
