@@ -16,12 +16,12 @@ const ORDER: Hue[] = ["blue", "pink", "butter", "tan"];
 /** The same hue every time for the same thing (an event's id). */
 export const hueFor = (seed: string): Hue => { let h = 0; for (let k = 0; k < seed.length; k++) h = (h * 31 + seed.charCodeAt(k)) >>> 0; return ORDER[h % ORDER.length]; };
 
-export function GradTile({ hue, size, radius, icon, iconSize }: { hue: Hue; size: number; radius: number; icon: IconName; iconSize?: number }) {
+export function GradTile({ hue, size, radius, icon, iconSize, iconColor }: { hue: Hue; size: number; radius: number; icon: IconName; iconSize?: number; /** the icon in the colour behind the tile (the card or page it sits on), so it reads as cut out */ iconColor?: string }) {
   const h = HUES[hue];
   return (
     <View style={{ width: size, height: size, borderRadius: radius, overflow: "hidden" }}>
       <LinearGradient colors={h.grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <Icon name={icon} size={iconSize ?? Math.round(size * 0.46)} color={h.ink} />
+        <Icon name={icon} size={iconSize ?? Math.round(size * 0.46)} color={iconColor ?? h.ink} />
       </LinearGradient>
     </View>
   );

@@ -123,12 +123,23 @@ export default function Home() {
   const [sharing, setSharing] = useState<Shareable | null>(null);
   const [rep, setRep] = useState<{ type: "event" | "task" | "post"; id: string } | null>(null);
   const list = useRef<FlatList>(null);
-  const toTop = () => list.current?.scrollToOffset({ offset: 0, animated: true });
+  const toTop = () => { heldAt.current = null; list.current?.scrollToOffset({ offset: 0, animated: true }); };
   useFocusEffect(useCallback(() => { onStatusTap(toTop); return () => onStatusTap(null); }, []));
   useFocusEffect(useCallback(() => { onTabReset(() => { setSpaceOpen(false); setMenu(null); setPhotoOpen(false); toTop(); }); return () => onTabReset(null); }, []));
   // "new posts" pill: something landed at the top while you were reading further down
   const topKey = useRef<string | null>(null);
   const depth = useRef(0);
+  // holding a card opens its menu over the feed. on a phone, closing it could leave the feed somewhere else (the
+  // page under the sheet gets nudged), so the feed goes back to exactly where it was when the menu opened
+  const heldAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (menu) { if (heldAt.current === null) heldAt.current = depth.current; return; }
+    const y = heldAt.current; heldAt.current = null;
+    if (y === null) return;
+    const back = () => { if (Math.abs(depth.current - y) > 4) list.current?.scrollToOffset({ offset: y, animated: false }); };
+    const ts = [0, 120, 320].map((ms) => setTimeout(back, ms));
+    return () => ts.forEach(clearTimeout);
+  }, [menu]);
   const [fresh, setFresh] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
   const [sort, setSortRaw] = useState<"you" | "clubs" | "tasks">("you");
@@ -228,7 +239,7 @@ export default function Home() {
     ) : null;
     return (
       // a plain card like the rest of the feed, the duck small in the corner
-      <View style={{ marginTop: 14 }}>
+      <View>
         <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, padding: 14, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={6}>
@@ -510,7 +521,7 @@ export default function Home() {
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {town ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad, ring: null as string | null, wave: false, go: () => router.push("/swap") },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: c.bg, grad: HUES.pink.grad, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               {b.wave ? (
@@ -557,7 +568,7 @@ export default function Home() {
         })()}
           {(town ? [] : hosting).map((h) => (
           <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
-            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
+            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile iconColor={c.card} hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
             kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
           {(town ? [] : checkins).map((i) => (
@@ -691,7 +702,7 @@ export default function Home() {
         ] : undefined}>
         {menu?.event ? (
           <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 84, height: 84, borderRadius: rad.md, overflow: "hidden" }}>{(menu.event as any).cover_path ? <EventCover e={menu.event as any} /> : (menu.event as any).org || (menu.event as any).host ? <Avatar square size={84} name={(menu.event as any).org?.name ?? (menu.event as any).host?.full_name ?? "?"} path={(menu.event as any).org?.logo_path ?? (menu.event as any).host?.avatar_path ?? null} id={(menu.event as any).org?.id ?? (menu.event as any).host?.id} /> : <GradTile hue={hueFor(menu.event.id)} size={84} radius={rad.md} icon="cal" />}</View>
+            <View style={{ width: 84, height: 84, borderRadius: rad.md, overflow: "hidden" }}>{(menu.event as any).cover_path ? <EventCover e={menu.event as any} /> : (menu.event as any).org || (menu.event as any).host ? <Avatar square size={84} name={(menu.event as any).org?.name ?? (menu.event as any).host?.full_name ?? "?"} path={(menu.event as any).org?.logo_path ?? (menu.event as any).host?.avatar_path ?? null} id={(menu.event as any).org?.id ?? (menu.event as any).host?.id} /> : <GradTile iconColor={c.bg} hue={hueFor(menu.event.id)} size={84} radius={rad.md} icon="cal" />}</View>
             <View style={{ flex: 1, gap: 2 }}>
               <T size={16} weight="black" asis lines={2}>{menu.event.title}</T>
               <T size={13} color={c.muted2} asis lines={1}>{when(menu.event.starts_at)}</T>
