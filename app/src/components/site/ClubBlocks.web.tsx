@@ -33,9 +33,9 @@ export const BLOCK_CSS = `
 @media (max-width: 600px) { .rs .blocks { gap: 26px; } .rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 12px; margin: 0 -12px; border-radius: 20px; } .rs .rows > a, .rs .rows > div { padding: 10px 12px; } .rs .tabsbar { gap: 20px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } .rs .tabsbar::-webkit-scrollbar { display: none; } .rs .tabsbar a { white-space: nowrap; } }
 .rs .blocks.bg-wash { background: color-mix(in srgb, var(--acc) 10%, transparent); }
 .rs .blk h2 { font-family: RallyDisplay, sans-serif; font-weight: 900; letter-spacing: -0.02em; font-size: 26px; margin: 0 0 14px; color: inherit; }
-@media (max-width: 600px) { .rs .blk h2 { font-size: 22px; } .rs .blk p.bd { font-size: 16px; } .rs .blk.card, .rs .blk.plain-card { padding: 18px; } .rs .blk .quotes > div { font-size: 18px; } }
+@media (max-width: 600px) { .rs .blk h2 { font-size: 22px; } .rs .blk p.bd { font-size: 16px; } .rs .blk.boxed, .rs .blk.plain-card { padding: 18px; } .rs .blk .quotes > div { font-size: 18px; } }
 .rs .blk p.bd { font-size: 17px; line-height: 1.6; white-space: pre-wrap; margin: 0 0 12px; }
-.rs .blk.card { padding: 24px; border-radius: 22px; background: rgba(255,253,246,0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.rs .blk.boxed { padding: 24px; border-radius: 22px; background: rgba(255,253,246,0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .rs .blk.color { padding: 26px; border-radius: 22px; background: var(--acc); color: #fffdf6; }
 .rs .blk.photo { padding: 40px 26px; border-radius: 22px; color: #fffdf6; background-size: cover; background-position: center; position: relative; overflow: hidden; }
 .rs .blk.photo::before { content: ""; position: absolute; inset: 0; background: rgba(24,16,12,0.5); }
@@ -144,7 +144,8 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSectio
   const items = (b.items ?? []).filter((i) => i.a.trim() || i.img);
   const look = b.look ?? "plain";
   // like the app: blocks that are mostly words sit on their own card so each reads as its own section
-  const cls = `blk ${look === "photo" && !b.img ? "plain" : look === "plain" && !BARE_WEB.has(b.kind) ? "card" : look}`;
+  // ("boxed", not "card": the directory's .card already means a club tile that lifts on hover)
+  const cls = `blk ${look === "photo" && !b.img ? "plain" : (look === "plain" && !BARE_WEB.has(b.kind)) || look === "card" ? "boxed" : look}`;
   const style = look === "photo" && b.img ? { backgroundImage: `url("${media(b.img)}")` } : undefined;
   const body = (() => {
     switch (b.kind) {
