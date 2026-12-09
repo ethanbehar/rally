@@ -46,23 +46,27 @@ const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks live on
 /** Is this time on the day that's `d` days from today? */
 const sameDay = (iso: string, d: number) => { const a = new Date(iso), b = new Date(Date.now() + d * 864e5); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
 
-/** The way in to the school's wall of marks, with a few of them showing. */
-/** The one row under the cards: the wall everyone here left a mark on. */
-function SchoolRow() {
+/** The school's wall of marks, as a widget beside orgs: how many marks, and a way to add yours. */
+function WallTile({ height }: { height: number }) {
   const c = useColors();
   const look = useHomeLook();
   const n = look.data?.wall_n ?? 0;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
-      <Icon name="edit" size={17} color={c.ink} />
-      <View style={{ flex: 1 }}>
-        <T size={14.5} weight="bold">the wall</T>
-        <T size={12} color={c.muted2}>{n ? `${n} mark${n === 1 ? "" : "s"} from people here${look.data?.wall ? "" : " · add yours"}` : "one mark from everyone here. leave the first"}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)}
+      style={({ pressed }) => ({ height, borderRadius: 22, padding: 14, justifyContent: "space-between", backgroundColor: c.blueTile, opacity: pressed ? 0.9 : 1,
+        ...(Platform.OS === "web" ? ({ boxShadow: "0 1px 2px rgba(78,58,44,0.08), 0 6px 18px rgba(78,58,44,0.12)" } as object) : shadow.card) })}>
+      <Row gap={6}><Icon name="edit" size={14} color={c.blueInk} /><T size={14} weight="black" color={c.blueInk}>the wall</T></Row>
+      <View style={{ gap: 2 }}>
+        <T size={40} weight="display" color={c.blueInk} style={{ lineHeight: 42 }}>{n}</T>
+        <T size={13} weight="bold" color={c.blueInk}>{n === 1 ? "mark" : "marks"} from people here</T>
       </View>
-      <Icon name="chevron" size={13} color={c.muted2} />
+      <View style={{ alignSelf: "flex-start", height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.7)" }}>
+        <T size={12.5} weight="black" color={c.blueInk}>{look.data?.wall ? "see it" : "add yours"}</T>
+      </View>
     </Pressable>
   );
 }
+
 
 export default function Campus() {
   const c = useColors();
@@ -132,7 +136,7 @@ export default function Campus() {
   const pageY = useRef(new Animated.Value(0)).current;   // pulled past the top, the banner stretches to fill the gap
   // ---- the map lives behind this tab (see flags.ts): a strip of it shows above the campus card; pulled down, the
   // card leaves the screen, the map takes over and the tab bar slides away with it ----
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
   const CARD_TOP = Math.max(insets.top - 12, 6) + 118;
   const MAP_FULL = (winH || 800) - CARD_TOP + 40;
   const [mapOpen, setMapOpen] = useState(false);
@@ -224,7 +228,8 @@ export default function Campus() {
       <OpenDot light={light} />
     </Row>
   );
-  const TILE = { height: 206, borderRadius: rad.sm, overflow: "hidden" } as const;   // smaller, so two rows show at once
+  // widgets, like a phone home screen: all the same size, two to a row, nearly square
+  const TILE = { height: Math.round(((Math.min(winW, 560) - 36) / 2) * 1.08), borderRadius: 22, overflow: "hidden" } as const;
   // a soft shadow under the strip's words so they read on any photo sliding under them
   const SH = { textShadowColor: "rgba(20,14,10,0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
   const go = (key: Exclude<Seg, "home"> | "services") => (key === "services" ? router.push("/services") : setSeg(key));
@@ -503,6 +508,7 @@ export default function Campus() {
                   ); })() : null}
                 </>
               ); }} /></View>
+            <View style={{ flex: 1 }}><WallTile height={TILE.height} /></View>
           </Row></Appear>
           {/* housing and services only once someone at this school has listed one */}
           {true ? (
@@ -574,7 +580,6 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
-          <SchoolRow />
           {/* a footer, not a button: quiet, at the very bottom */}
           
           </View>
@@ -586,8 +591,8 @@ export default function Campus() {
       {showHome ? null : (
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: pageX ?? 0 }] }}>
       {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
-      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg }}>
-      <View style={{ paddingHorizontal: 12, paddingTop: 6, zIndex: 5 }}>
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ zIndex: 5 }}>
         {(() => {
           // the banner: the top thing in this category as its picture, and a few live numbers
           const now = Date.now(), wk = now + 7 * 864e5, today = new Date().toDateString();
@@ -599,17 +604,21 @@ export default function Campus() {
             <CatBanner current={listSeg === "activities" ? "places" : listSeg} places={CAT_PLACES(school.data?.city)} sub={CAT[listSeg].sub} photo={hotFor(listSeg)[0]?.photo ?? null} stats={stats}
               action={{ label: CAT[listSeg].action, icon: CAT[listSeg].icon, onPress: CAT[listSeg].act }}
               onBack={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }}
-              onPick={(k) => { setHotStart(0); goCat(k, false); }} />
+              onPick={(k) => { setHotStart(0); goCat(k, false); }}
+              // around town's three pages sit on the banner like a website's nav
+              tabs={listSeg === "places" || listSeg === "activities" ? { options: [["places", "places"], ["things", "things to do"], ["traditions", "traditions"]] as ["places" | "things" | "traditions", string][],
+                value: townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : "places",
+                onChange: (v) => { setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); } } : undefined} />
           );
         })()}
-        {q.trim() ? <View style={{ marginTop: 10 }}>{searchBar}</View> : null}
+        {q.trim() ? <View style={{ marginTop: 10, paddingHorizontal: 12 }}>{searchBar}</View> : null}
       </View>
       {listSeg === "places" || listSeg === "activities" ? (
         // around town: the places, or the things to do at them (what used to be its own activities page)
         <View style={{ flex: 1 }}>
-          <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Segmented options={[["places", "places"], ["things", "things to do"], ["traditions", "traditions"]]} value={townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : "places"} onChange={(v) => { setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); }} />
+          <View style={{ paddingHorizontal: 12, paddingTop: 2 }}>
             {/* the other two halves of "around town": what you want to do, and where you've been */}
-            <Row gap={8} style={{ marginTop: 8 }}>
+            <Row gap={8} style={{ marginTop: 10 }}>
               <Pressable accessibilityRole="button" onPress={() => router.push("/list")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="save" size={14} color={c.ink} /><T size={13} weight="bold">my list</T></Pressable>
               <Pressable accessibilityRole="button" onPress={() => router.push("/passport")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="check" size={14} color={c.ink} /><T size={13} weight="bold">been</T></Pressable>
               {/* checking in moved here from the header, which is now "add one" like every category */}
@@ -739,7 +748,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tip = x.interpolate({ inputRange: [lastX, lastX + PULL - 1, lastX + PULL], outputRange: [0, 0, 1], extrapolate: "clamp" });
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: rad.sm, overflow: "hidden", ...(Platform.OS === "web" ? ({ boxShadow: "0 2px 8px rgba(78,58,44,0.12)" } as object) : shadow.card) }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 22, overflow: "hidden", ...(Platform.OS === "web" ? ({ boxShadow: "0 1px 2px rgba(78,58,44,0.08), 0 6px 18px rgba(78,58,44,0.12)" } as object) : shadow.card) }}>
       {w ? (
         <Animated.ScrollView horizontal snapToOffsets={Array.from({ length: Math.max(1, count) }, (_, k) => k * (w + GAP))} snapToEnd={false} decelerationRate="fast" disableIntervalMomentum showsHorizontalScrollIndicator={false} nestedScrollEnabled
           scrollEventThrottle={16}
@@ -754,7 +763,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
           {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
             <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
-              style={({ pressed }) => [{ width: w, height, borderRadius: rad.sm, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.9 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
+              style={({ pressed }) => [{ width: w, height, borderRadius: 22, overflow: "hidden", backgroundColor: bg, opacity: pressed ? 0.9 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
               {page(k)}
             </Pressable>
           ))}

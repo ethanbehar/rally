@@ -144,13 +144,13 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
   return function Side(p: P) { return <SideFrame><Page {...p} /></SideFrame>; };
 }
 
-export function Screen({ children, title, titleNode, next, onLeave, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
+export function Screen({ children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
   return (
     <SideFrame canClose={back} next={next} onLeave={onLeave}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={hero ? [] : ["top"]}>
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateY: shiftY ?? 0 }] }}>
       {(title !== undefined || titleNode) && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 6, zIndex: 10 }}>
@@ -159,7 +159,7 @@ export function Screen({ children, title, titleNode, next, onLeave, back = true,
           {right}
         </View>
       )}
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>{body}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>{hero}{body}</ScrollView> : <View style={{ flex: 1 }}>{hero}{children}</View>}
       </Animated.View>
       </SafeAreaView>
     </SideFrame>

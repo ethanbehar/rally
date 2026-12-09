@@ -30,12 +30,11 @@ export default function Housing() {
   const pinned = (places.data ?? []).filter((p) => p.lat != null && p.lng != null);
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats}>
-      <CatBanner current="housing" sub="places rated by students, landlords, sublets" onBack={exitCats}
+    <Screen next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats} hero={<CatBanner current="housing" sub="places rated by students, landlords, sublets" onBack={exitCats}
         stats={[`${(places.data ?? []).length} places`, `${(places.data ?? []).reduce((a, p) => a + p.stats.n, 0)} reviews`, ...(sublets.data?.length ? [`${sublets.data.length} sublets`] : [])]}
-        action={{ label: "add a place", onPress: () => setAdding(true) }} />
-      <Segmented look="tabs" options={[["places", "places"], ["landlords", "landlords"], ["sublets", `sublets${sublets.data?.length ? ` · ${sublets.data.length}` : ""}`]]} value={tab} onChange={setTab} />
-
+        action={{ label: "add a place", onPress: () => setAdding(true) }}
+        tabs={{ options: [["places", "places"], ["landlords", "landlords"], ["sublets", `sublets${sublets.data?.length ? ` · ${sublets.data.length}` : ""}`]] as [Tab, string][], value: tab, onChange: setTab }} />}>
+      
       {tab === "places" ? (
         <>
           {/* when to look: leases near campus go months ahead, and most people find out too late */}

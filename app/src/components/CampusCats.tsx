@@ -3,6 +3,7 @@
 // out to the campus page). Some live inside the campus tab (seg), others are their own pages (path).
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -93,8 +94,10 @@ const WASHES: Record<string, [string, string]> = {
 
 /** The top of every category page: a picture (the top thing there, or the category's colour), the title you tap to
  *  switch category, one line about it, a few live numbers, back, and its add button. */
-export function CatBanner({ current, sub, photo, stats, action, onBack, onPick, places }: { current: string; sub: string; photo?: string | null; stats: string[];
-  action?: { label: string; icon?: IconName; onPress: () => void }; onBack: () => void; onPick?: (c: CampusCat) => void; /** the places category's title (it has the town in it) */ places?: string }) {
+export function CatBanner<K extends string>({ current, sub, photo, stats, action, onBack, onPick, places, tabs }: { current: string; sub: string; photo?: string | null; stats: string[];
+  action?: { label: string; icon?: IconName; onPress: () => void }; onBack: () => void; onPick?: (c: CampusCat) => void; /** the places category's title (it has the town in it) */ places?: string;
+  /** the category's own pages, as tabs along the bottom of the banner, like a website's nav */ tabs?: { options: [K, string][]; value: K; onChange: (k: K) => void } }) {
+  const insets = useSafeAreaInsets();
   const c = useColors();
   const cats = useCampusCats(places);
   const [open, setOpen] = useState(false);
@@ -103,11 +106,12 @@ export function CatBanner({ current, sub, photo, stats, action, onBack, onPick, 
   const glass = "rgba(255,253,246,0.9)";
   return (
     <View style={{ zIndex: 10 }}>
-      <View style={{ height: 150, borderRadius: rad.lg, overflow: "hidden", backgroundColor: w[0] }}>
+      {/* edge to edge and up under the status bar, like the top of a website */}
+      <View style={{ height: insets.top + 158 + (tabs ? 42 : 0), overflow: "hidden", backgroundColor: w[0] }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={w} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
         <LinearGradient colors={["rgba(30,20,15,0.28)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.66)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
+        <View style={{ flex: 1, paddingTop: insets.top + 8, paddingHorizontal: 14, paddingBottom: tabs ? 8 : 14, justifyContent: "space-between" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Pressable accessibilityLabel="Back to campus" onPress={onBack} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: glass, opacity: pressed ? 0.8 : 1 })}>
               <Icon name="back" size={16} color={c.ink} />
@@ -132,8 +136,21 @@ export function CatBanner({ current, sub, photo, stats, action, onBack, onPick, 
             ) : null}
           </View>
         </View>
+        {tabs ? (
+          <View style={{ height: 42, flexDirection: "row", paddingHorizontal: 8, backgroundColor: "rgba(20,14,10,0.28)" }}>
+            {tabs.options.map(([k, label]) => {
+              const on = k === tabs.value;
+              return (
+                <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => tabs.onChange(k)} style={{ paddingHorizontal: 10, justifyContent: "center" }}>
+                  <T size={14} weight={on ? "black" : "bold"} color={on ? "#FFFDF6" : "rgba(255,253,246,0.72)"}>{label}</T>
+                  {on ? <View style={{ position: "absolute", left: 10, right: 10, bottom: 0, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: "#FFFDF6" }} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
-      {open ? <CatMenu cats={cats} current={current} style={{ top: 118, left: 12 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}
+      {open ? <CatMenu cats={cats} current={current} style={{ top: insets.top + 96, left: 12 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}
     </View>
   );
 }

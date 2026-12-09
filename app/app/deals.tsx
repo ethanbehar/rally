@@ -51,11 +51,10 @@ export default function Deals() {
   const usedLine = (d: api.Deal) => (d.uses ? `used by ${d.uses} this month` : "new this month");
 
   return (
-    <Screen next={() => goCat(nextCat(campusCats, "deals"), true)} onLeave={exitCats}>
-      <CatBanner current="deals" sub="student discounts near campus" onBack={exitCats}
+    <Screen next={() => goCat(nextCat(campusCats, "deals"), true)} onLeave={exitCats} hero={<CatBanner current="deals" sub="student discounts near campus" onBack={exitCats}
         stats={[`${all.length} deals`, ...(all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length ? [`${all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length} new this month`] : [])]}
-        action={{ label: admin.data ? "add one · team" : "add one", onPress: () => (admin.data ? setOpen(true) : router.push("/compose?kind=list&what=deal" as never)) }} />
-      <Row gap={6} style={{ justifyContent: "flex-end", marginTop: -4 }}>
+        action={{ label: admin.data ? "add one · team" : "add one", onPress: () => (admin.data ? setOpen(true) : router.push("/compose?kind=list&what=deal" as never)) }} />}>
+            <Row gap={6} style={{ justifyContent: "flex-end", marginTop: -4 }}>
         <Pressable accessibilityLabel="Share deals" onPress={() => share()} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}><Icon name="share" size={13} color={c.ink} /><T size={12.5} weight="bold">share deals</T></Pressable>
       </Row>
       {q.isLoading ? <Loading /> : !all.length ? <Empty title="no deals yet" sub="student discounts from local spots will show up here" /> : (

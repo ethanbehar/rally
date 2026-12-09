@@ -24,12 +24,11 @@ export default function Services() {
   const list = (q.data ?? []).filter((s) => cat === "all" || s.category === cat);
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats}>
-      <CatBanner current="services" sub="tutoring, hair, photos and more, from students" onBack={exitCats}
+    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, hair, photos and more, from students" onBack={exitCats}
         stats={[`${(q.data ?? []).length} offered`, ...(new Set((q.data ?? []).map((x) => x.category)).size > 1 ? [`${new Set((q.data ?? []).map((x) => x.category)).size} kinds`] : [])]}
-        action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }} />
-      <Segmented look="tabs" options={[["all", "all"], ["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["other", "other"]]} value={["all", "tutoring", "hair", "photo"].includes(cat) ? (cat as "all") : ("other" as "all")} onChange={(v) => setCat(v as api.ServiceCategory | "all")} />
-      {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : list.map((s) => {
+        action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
+        tabs={{ options: [["all", "all"], ["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["other", "other"]] as [string, string][], value: ["all", "tutoring", "hair", "photo"].includes(cat) ? (cat as "all") : ("other" as "all") as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
+            {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : list.map((s) => {
         const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;
         return (
           <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.card }}>
