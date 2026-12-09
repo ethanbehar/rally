@@ -10,7 +10,7 @@ import { Go, SiteShell } from "./SiteChrome.web";
 import { ClubBlocks, HeroBanners } from "./ClubBlocks.web";
 import type { OrgPage } from "@/lib/api";
 
-import { fx } from "@/lib/theme";
+import { colorKey, fx, inkOn, lightPalette, pastelFor } from "@/lib/theme";
 type Built = { short: string; name: string; city: string | null; added?: string; clubs: { slug: string; name: string; tagline: string | null; about: string | null; category: string; unclaimed: boolean }[] };
 const BUILT = SITE as unknown as Built[];
 export const builtSchool = (k: string) => BUILT.find((s) => s.short.toLowerCase() === String(k).toLowerCase()) ?? null;
@@ -245,6 +245,8 @@ type Club = { id: string; slug: string; name: string; tagline: string | null; ab
   school: string; school_name: string; city: string | null; members: number; events: { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[]; parent?: { slug: string; name: string } | null; committees?: { slug: string; name: string; tagline: string | null }[] };
 
 const embed = (u?: string) => { if (!u) return null; const y = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/.exec(u); if (y) return `https://www.youtube-nocookie.com/embed/${y[1]}`; const v = /vimeo\.com\/(\d+)/.exec(u); if (v) return `https://player.vimeo.com/video/${v[1]}`; return null; };
+/** No banner: the same gradient the app and its event cards use (the default picture's colour into its ink). */
+const heroWash = (name: string) => { const bg = pastelFor(colorKey(name), lightPalette), ink = inkOn(bg, lightPalette); return `linear-gradient(135deg, ${bg} 5%, color-mix(in srgb, ${bg} 30%, ${ink}) 95%)`; };
 const safe = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : null);
 
 /** One club's page: what its officers designed in the app, what's coming up, and a link to share. */
@@ -285,7 +287,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
       <SiteShell head={<p style={{ padding: "0 0 26px", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}><Go to={`/clubs/${k}`}>{short} clubs</Go></p>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 34, paddingBottom: 90 }}>
-          <div className="club-hero" style={{ background: c?.color || fx.rose }}>
+          <div className="club-hero" style={{ background: heroWash(name) }}>
             {c?.page?.banner_path ? <HeroBanners paths={[c.page.banner_path, ...(((c.page as OrgPage).banners) ?? [])]} /> : null}
             <div className="in">
               <span className="badge" style={{ background: c?.color || fx.pink }}>{c?.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" /> : initials(name)}</span>

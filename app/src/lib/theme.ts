@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const light = {
+export const lightPalette = {
   bg: "#faf6ee", card: "#fffdf6", paper: "#fffdf6", soft: "#F1E8DA", warm: "#FAF6EE",
   ink: "#4E4440", muted: "#8A6450", muted2: "#6E5A50", faint: "#806A5E",
   line: "#E5C9C2", div: "#F1E8DA", grey1: "#d8cbc2", grey3: "#F1E8DA",
@@ -47,6 +47,7 @@ const dark: typeof light = {
   scrim: "rgba(0,0,0,0.5)", scrimSoft: "rgba(0,0,0,0.35)",
   edge: "#4d4138", glassBar: "rgba(44,36,29,0.84)", glassBarPress: "rgba(44,36,29,0.96)", glassBtn: "rgba(44,36,29,0.8)",
 };
+const light = lightPalette;
 export type Colors = typeof light;
 
 // Light by default, like the prototype. Dark or "match phone" only if the person picks it in settings.

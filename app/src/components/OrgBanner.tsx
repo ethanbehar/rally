@@ -1,10 +1,10 @@
 // An org's banner. Until the org picks its own, it's made for it: from the logo if there is one (blown up, softly
-// blurred), and otherwise in the same soft colour as its default picture, with a few quiet shapes so a new org never
-// looks empty (no lettering: the name is already right under it). Taking a banner off just goes back to this.
+// blurred), and otherwise its default picture's colour as a gradient, the same one its event cards get. Taking a banner off just goes back to this.
 import { Image } from "expo-image";
 import { View } from "react-native";
 import { publicUrl } from "@/lib/supabase";
-import { colorKey, fx, pastelFor, useColors } from "@/lib/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import { colorKey, fx, inkOn, pastelFor, useColors } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
@@ -18,13 +18,13 @@ export function OrgBanner({ org, banner }: { org?: { id?: string | null; name?: 
       <View style={[FILL, { backgroundColor: org?.color ?? fx.black, opacity: 0.18 }]} />
     </View>
   );
-  // no logo either: the colour its default picture has, so the two always match
-  const key = org?.id || org?.name || "org";
+  // no logo either: the colour its default picture has, washed from its light shade into its darker ink shade, the
+  // same gradient an event card of theirs gets (EventCover's NameWash), so the club and its events match
+  const bg = pastelFor(colorKey(org?.name), c), ink = inkOn(bg, c);
   return (
-    <View style={[FILL, { backgroundColor: pastelFor(colorKey(org?.name), c), overflow: "hidden" }]}>
-      <View style={{ position: "absolute", width: 220, height: 220, borderRadius: 110, right: -50, top: -120, backgroundColor: "rgba(255,253,246,0.34)" }} />
-      <View style={{ position: "absolute", width: 150, height: 150, borderRadius: 75, right: 70, bottom: -105, backgroundColor: "rgba(255,253,246,0.22)" }} />
-      <View style={{ position: "absolute", width: 90, height: 90, borderRadius: 45, left: -30, top: -40, backgroundColor: "rgba(78,68,64,0.05)" }} />
+    <View style={[FILL, { overflow: "hidden", backgroundColor: bg }]}>
+      <LinearGradient colors={[bg, ink]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[FILL, { opacity: 0.7 }]} />
+      <LinearGradient colors={["rgba(255,253,246,0.35)", "rgba(255,253,246,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0.6 }} style={FILL} />
     </View>
   );
 }
