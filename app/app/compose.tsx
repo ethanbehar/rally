@@ -1,6 +1,6 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
-import { TipBox } from "@/components/TipBox";
+import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
 import { found } from "@/lib/fold";
@@ -646,8 +646,8 @@ function EventForm({ frame, report, restore }: FormProps) {
   const coRes = coQ.trim().length > 1 ? (allOrgs.data ?? []).filter((o) => o.id !== host && !co.includes(o.id) && found(o.name, coQ)).slice(0, 5) : [];
   const visIdx = ["invite", "org", "campus"].indexOf(sees);
 
-  // someone else's event? you don't have to post it: pass it along in a line (or a flyer photo) and rally's team puts
-  // it up, saying you spotted it. this used to be a box at the very bottom of the feed, where nobody got to it
+  // someone else's event? you don't have to post it: tell us (the same "tell us" box as on campus, for events, deals,
+  // places) and rally's team puts it up, saying you spotted it
   const [tipOpen, setTipOpen] = useState(false);
   const body_ = (
     <>
@@ -656,9 +656,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         <T size={13} color={c.muted2} style={{ flex: 1 }}>not your event? <T size={13} weight="bold" color={c.ink}>just tell us about it</T></T>
         <Icon name="chevron" size={11} color={c.muted} />
       </Pressable>
-      <Sheet open={tipOpen} onClose={() => setTipOpen(false)} title="heard about something?" sub="an event, a flyer, free food. one line or a photo. if it goes up, it'll say you spotted it.">
-        <TipBox bare />
-      </Sheet>
+      <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" />
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
       <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
         note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />

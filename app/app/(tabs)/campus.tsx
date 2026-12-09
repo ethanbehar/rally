@@ -548,7 +548,7 @@ export default function Campus() {
           ) : null}
           <SchoolRow />
           {/* a footer, not a button: quiet, at the very bottom */}
-          <SuggestRow quiet label="something missing or broken? tell us" start="idea" />
+          <SuggestRow quiet label="heard about an event, a deal, a place? tell us" start="event" />
           </View>
         </ScrollView>
         </Animated.View>
