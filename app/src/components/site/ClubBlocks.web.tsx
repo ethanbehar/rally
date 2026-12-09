@@ -12,6 +12,28 @@ const media = (p?: string | null) => (!p ? "" : p.startsWith("avatar:") ? public
 const safeHref = (v?: string | null) => { const u = linkFor(v); return u && /^(https?:|mailto:)/i.test(u) ? u : null; };
 
 export const BLOCK_CSS = `
+.wcal{display:flex;flex-direction:column;gap:10px}
+.wcal-box{background:#fffdf6;border:1px solid #eadfd2;border-radius:18px;padding:14px}
+.wcal-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.wcal-head b{font-family:RallyDisplay,sans-serif;font-size:20px;flex:1}
+.wcal-head span{color:#7b6a60;font-size:14px;font-weight:700}
+.wcal-head button{width:32px;height:32px;border-radius:16px;border:0;background:#f1e8da;font-size:18px;cursor:pointer;color:#4e4440}
+.wcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.wcal-grid i{font-style:normal;font-size:12px;font-weight:700;color:#9a8a80;padding:4px 0}
+.wcal-grid button{position:relative;height:42px;border:0;background:none;border-radius:21px;font:600 15px Figtree,sans-serif;color:#4e4440;cursor:default}
+.wcal-grid button.has{font-weight:900;cursor:pointer}
+.wcal-grid button.has em{position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:3px;background:var(--acc,#c8878b)}
+.wcal-grid button.past{opacity:.45}
+.wcal-grid button.today{box-shadow:inset 0 0 0 1.5px #4e4440}
+.wcal-grid button[aria-pressed="true"]{background:var(--acc,#c8878b);color:#fffdf6;opacity:1}
+.wcal-grid button[aria-pressed="true"] em{display:none}
+.wcal-ev{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:#fffdf6;border:1px solid #eadfd2;color:inherit;text-decoration:none}
+.wcal-ev img,.wcal-date{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none}
+.wcal-date{display:flex;align-items:center;justify-content:center;background:#ffd5d8;color:#9c3d52;font:900 22px RallyDisplay,sans-serif}
+.wcal-ev b{display:block;font-size:16px}
+.wcal-ev small{display:block;color:#7b6a60;font-size:14px}
+.wcal-note{color:#7b6a60;font-size:14px;margin:0}
+
 .rs .tabsbar { display: flex; gap: 26px; flex-wrap: wrap; margin: 0 0 26px; border-bottom: 1px solid #e8dccb; }
 .rs .tabsbar a { padding: 10px 0; margin-bottom: -1px; border-bottom: 3px solid transparent; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 16px; color: #8a7d72; text-decoration: none; }
 .rs .tabsbar a.on { border-bottom-color: var(--acc); color: var(--ink); font-family: Figtree_900Black, Figtree, sans-serif; }
@@ -138,7 +160,7 @@ function Rows({ rows }: { rows: { ic: string; lead?: boolean; over?: string; tit
   );
 }
 
-function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSection; name: string; eventsCount: number; joinHref: string; hours: OrgHours[]; orgId?: string }) {
+function Block({ b, name, eventsCount, joinHref, hours, orgId, events }: { b: PageSection; name: string; eventsCount: number; joinHref: string; hours: OrgHours[]; orgId?: string; events: WebEv[] }) {
   // the club's officers see which links get tapped (no person is recorded on the website)
   const tap = (label: string) => () => { if (orgId) logOrgClick(orgId, label, "web"); };
   const items = (b.items ?? []).filter((i) => i.a.trim() || i.img);
@@ -173,7 +195,7 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSectio
         return <div key={n}><div className="big">${have.toLocaleString("en")}</div><div className="sub">of ${need.toLocaleString("en")} · {i.a}</div><div className="bar"><i style={{ width: `${Math.max(2, pct * 100)}%` }} /></div>{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" onClick={tap(`give · ${i.a}`)}>chip in</a> : null}</div>; })}</div>;
       case "countdown": { const i = items[0], d = countdownTo(i?.b); if (!i || !d) return null; const n = daysUntil(d); return <div className="cd"><span className="cdn"><b>{n <= 0 ? "now" : n}</b>{n > 0 ? (n === 1 ? "day" : "days") : ""}</span><span><b>{n <= 0 ? `${i.a} is today` : `until ${i.a}`}</b><span className="sub" style={{ display: "block" }}>{d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toLowerCase()}</span></span></div>; }
       case "hours": return hours.length ? <HoursList hours={hours} /> : null;
-      case "events": return <p className="bd">{eventsCount ? `${eventsCount} event${eventsCount === 1 ? "" : "s"} on the calendar. students can see them and sign up in rally.` : "nothing on the calendar right now."} <a href="/sign-in">open rally</a></p>;
+      case "events": return events.length ? <WebCal events={events} joinHref={joinHref} /> : <p className="bd">{eventsCount ? `${eventsCount} on the calendar.` : "nothing on the calendar right now."} <a href="/sign-in">open rally</a></p>;
       default: return null;
     }
   })();
@@ -186,8 +208,55 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSectio
   );
 }
 
+
+export type WebEv = { id: string; title: string; starts_at: string; cover_path: string | null };
+/** The club's calendar on its public page: a month, a dot on each day something's on, tap a day to see what. */
+export function WebCal({ events, joinHref }: { events: WebEv[]; joinHref: string }) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const next = events.map((e) => new Date(e.starts_at)).filter((d) => d >= today).sort((a, b) => +a - +b)[0];
+  const k = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const [m, setM] = useState(() => { const d = next ?? today; return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [pick, setPick] = useState<string | null>(next ? k(next) : null);
+  const by = new Map<string, WebEv[]>(); for (const e of events) { const x = k(new Date(e.starts_at)); by.set(x, [...(by.get(x) ?? []), e]); }
+  const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  const cells: (Date | null)[] = [...Array(m.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => new Date(m.getFullYear(), m.getMonth(), i + 1))];
+  while (cells.length % 7) cells.push(null);
+  const inMonth = events.filter((e) => { const d = new Date(e.starts_at); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); });
+  const shown = pick && by.get(pick) ? by.get(pick)! : inMonth.filter((e) => new Date(e.starts_at) >= today);
+  const go = (n: number) => { setM(new Date(m.getFullYear(), m.getMonth() + n, 1)); setPick(null); };
+  const fmt = (iso: string) => new Date(iso).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "");
+  return (
+    <div className="wcal">
+      <div className="wcal-box">
+        <div className="wcal-head">
+          <b>{m.toLocaleDateString("en", { month: "long", year: "numeric" }).toLowerCase()}</b>
+          <span>{inMonth.length ? `${inMonth.length} on` : "nothing on"}</span>
+          <button type="button" aria-label="Previous month" onClick={() => go(-1)}>‹</button>
+          <button type="button" aria-label="Next month" onClick={() => go(1)}>›</button>
+        </div>
+        <div className="wcal-grid">
+          {["s", "m", "t", "w", "t", "f", "s"].map((d, i) => <i key={"h" + i}>{d}</i>)}
+          {cells.map((d, i) => {
+            if (!d) return <span key={i} />;
+            const x = k(d), n = by.get(x)?.length ?? 0;
+            return <button type="button" key={i} disabled={!n} aria-pressed={pick === x} onClick={() => setPick(pick === x ? null : x)}
+              className={[n ? "has" : "", d < today ? "past" : "", +d === +today ? "today" : ""].join(" ")}>{d.getDate()}{n ? <em /> : null}</button>;
+          })}
+        </div>
+      </div>
+      {shown.map((e) => (
+        <a key={e.id} className="wcal-ev" href={joinHref}>
+          {e.cover_path ? <img src={media(e.cover_path)} alt="" /> : <span className="wcal-date">{new Date(e.starts_at).getDate()}</span>}
+          <span><b>{e.title}</b><small>{fmt(e.starts_at)}</small></span>
+        </a>
+      ))}
+      <p className="wcal-note">where it is and who's going are in rally, for students. <a href={joinHref}>open rally</a></p>
+    </div>
+  );
+}
+
 /** The blocks (and the sub-page tabs) for a club's public page. */
-export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgId }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[]; orgId?: string }) {
+export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgId, events = [] }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[]; orgId?: string; events?: WebEv[] }) {
   const tabs = navTabs(page), all = tabsOf(page);
   const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return all.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
   const [tab, setTab] = useState(tabs[0].id);
@@ -203,7 +272,7 @@ export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgI
       {inner ? <h2 style={{ fontFamily: "RallyDisplay, sans-serif", fontWeight: 900, fontSize: 34, margin: "0 0 22px" }}>{inner.title}</h2> : null}
       {tabs.length > 1 && !inner ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
       <div className={`blocks bg-${bg}`} style={bg === "photo" && page.bg?.path ? { backgroundImage: `linear-gradient(rgba(250,244,236,0.82), rgba(250,244,236,0.82)), url("${media(page.bg.path)}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} orgId={orgId} />)}
+        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} orgId={orgId} events={events} />)}
       </div>
     </div>
   );

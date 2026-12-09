@@ -1,4 +1,5 @@
 import { shareUrl } from "@/lib/shareUrl";
+import { MonthCal } from "@/components/MonthCal";
 import { OrgWelcome } from "@/components/OrgWelcome";
 import { LinearGradient } from "expo-linear-gradient";
 import { OrgHoursSection } from "@/components/OrgHours";
@@ -178,17 +179,8 @@ export default function OrgScreen() {
       {/* the club's page has its own "coming up" block; a page without one still shows what's next, in the same card */}
       {(pg.sections ?? []).some((x) => x.kind === "events") ? null : (
         <View style={{ gap: 8 }}>
-          <T size={19} weight="display">coming up</T>
-          {events.length ? (
-            <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
-              {events.slice(0, 6).map((e, n) => (
-                <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, minHeight: 60, borderTopWidth: n ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-                  <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={2}>{e.title}</T><T size={13} color={c.muted2} asis>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
-                  <Icon name="chevron" size={12} color={c.muted} />
-                </Pressable>
-              ))}
-            </View>
-          ) : <T size={14} color={c.muted2}>nothing scheduled yet</T>}
+          <T size={19} weight="display">calendar</T>
+          <MonthCal events={events} accent={accent} />
         </View>
       )}
       {/* weekly hours sit wherever the page puts its "weekly hours" block; without one, here */}

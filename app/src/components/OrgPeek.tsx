@@ -43,7 +43,7 @@ export function OrgPeekHost() {
   const join = () => { if (!o) return; if (mine) { close(); router.push(`/org/${o.id}`); return; } close(); router.push(`/org/${o.id}?join=1`); };
   const members = ((full.data?.members ?? []) as any[]);
   const friendsIn = members.filter((m) => friendIds.has(m.user?.id)).map((m) => String(m.user.full_name).split(" ")[0]);
-  const next = (full.data?.events ?? [])[0] as api.EventRow | undefined;
+  const next = (full.data?.events ?? []).find((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 36e5) as api.EventRow | undefined;
   const slim = { height: 40, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 } as const;   // the same size as save / i'm going on an event
   const logoR = Math.round(72 * 0.28);
   return (

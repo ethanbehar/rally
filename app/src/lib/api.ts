@@ -576,7 +576,8 @@ export async function org(id: string) {
   const [o, members, events] = await Promise.all([
     supabase.from("orgs").select("*").eq("id", id).single(),
     supabase.from("org_members").select(`role, title, status, user:profiles(${card})`).eq("org_id", id).eq("status", "active"),
-    supabase.from("events").select("*").eq("org_id", id).gte("starts_at", new Date().toISOString()).order("starts_at").limit(10),
+    // the last two months too, so the org's calendar shows what it's been up to
+    supabase.from("events").select("*").eq("org_id", id).gte("starts_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("starts_at").limit(60),
   ]);
   return { org: check(o) as Org, members: (check(members) as any[]).filter((m) => m.user), events: check(events) as EventRow[] };
 }

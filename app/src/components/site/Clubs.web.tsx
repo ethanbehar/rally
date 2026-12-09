@@ -10,7 +10,7 @@ import { publicUrl, supabase } from "@/lib/supabase";
 import { when } from "@/lib/format";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
-import { ClubBlocks, HeroBanners, HoursList, BLOCK_CSS } from "./ClubBlocks.web";
+import { ClubBlocks, HeroBanners, HoursList, BLOCK_CSS, WebCal, type WebEv } from "./ClubBlocks.web";
 import type { OrgHours } from "@/lib/api";
 import { logOrgClick, logOrgWebView, logShareOpen } from "@/lib/api";
 import type { OrgPage } from "@/lib/api";
@@ -326,11 +326,12 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
               {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
-              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref={sharer ? `/join?r=${sharer}` : "/join"} hours={hours} orgId={c.id} /></div> : null}
+              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref={sharer ? `/join?r=${sharer}` : "/join"} hours={hours} orgId={c.id} events={(c?.events ?? []) as WebEv[]} /></div> : null}
               {/* weekly hours, when the page has no block for them */}
               {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: accentOf((c?.page as OrgPage)?.accent) }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
-              {(c as any)?.events_count && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
-                <div className="club-sec"><h2>coming up</h2><p style={{ fontSize: 17 }}>{(c as any).events_count} event{(c as any).events_count === 1 ? "" : "s"} on the calendar. students at {short} can see them and sign up in the app. <Go to="/sign-in">open rally</Go></p></div>
+              {/* a calendar of what the club's been up to and what's next, unless its page already has one */}
+              {(c?.events ?? []).length > 0 && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
+                <div className="club-sec"><h2>calendar</h2><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><WebCal events={(c?.events ?? []) as WebEv[]} joinHref={sharer ? `/join?r=${sharer}` : "/join"} /></div>
               ) : null}
               {c?.committees?.length ? (
                 <div className="club-sec"><h2>committees</h2>

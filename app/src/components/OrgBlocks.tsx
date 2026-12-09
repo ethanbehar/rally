@@ -5,6 +5,7 @@ import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
+import { MonthCal } from "@/components/MonthCal";
 import { Icon, type IconName } from "./Icon";
 import { GradTile, type Hue } from "./GradTile";
 import { openPhoto, openVideo } from "./PhotoViewer";
@@ -478,12 +479,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     }
     // links: the first one stands out (a filled square), the rest are plain rows
     case "buttons": return rows(items.map((i, n) => ({ icon: "link", lead: n === 0, title: i.a, onPress: () => tap(i.a, i.b), trail: "external" })));
-    case "events": {
-      const up = events.filter((e) => new Date(e.starts_at).getTime() > Date.now() - 3 * 36e5).slice(0, 6);
-      if (!up.length) return <T size={14} color={sub}>nothing on the calendar right now</T>;
-      return rows(up.map((e) => ({ title: e.title, sub: `${when(e.starts_at)}${e.location_name ? " · " + e.location_name : ""}`, onPress: () => router.push(`/event/${e.id}`), trail: "chevron",
-        thumb: <View style={{ width: 48, height: 48, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}>{e.cover_path ? <Image source={{ uri: media(e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <DateSquare iso={e.starts_at} color={strong} on={onColor ? accent : CREAM} />}</View> })));
-    }
+    // the club's calendar: a month with a dot on each day something's on
+    case "events": return <MonthCal events={events} onColor={!!onColor} />;
     // sections that each open their own page (activities, projects, teams): cards, two across
     case "pages": return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

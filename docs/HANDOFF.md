@@ -520,3 +520,5 @@ built-in drawn scenes; RPI's traditions written up.
 - Opportunities is a category now (CampusCats), with a banner and jobs / research / volunteer / saved tabs.
 - Interest pages open as a rising sheet with a banner, like org pages.
 - The wall page filters out stickers (drawings only).
+- Org calendar: src/components/MonthCal.tsx (month grid, dots per day, tap a day, arrows) replaces the "coming up" list on org pages and the "events" block. `api.org` now loads the last 60 days of events too (up to 60); OrgPeek picks the next upcoming one.
+- Website club page (migration 263): `public_club` returns `events` (campus-visible, scheduled/live, last 60 days to next 120; title, time and cover only, no location or attendees). `WebCal` in site/ClubBlocks.web.tsx draws the calendar on the club page and in its events block.
