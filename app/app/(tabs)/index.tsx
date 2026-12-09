@@ -33,7 +33,7 @@ import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
-import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useHere, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
+import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago, firstName, when, shortName, swapSoon } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
@@ -47,7 +47,7 @@ import { friendlyError, publicUrl, supabase, uploadImage } from "@/lib/supabase"
 import * as ImagePicker from "expo-image-picker";
 import { navHide, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
-import { bigTask, dollars } from "@/lib/taskFlow";
+import { dollars } from "@/lib/taskFlow";
 
 
 // the goose rides in the first time home is shown, then just sits there
@@ -171,7 +171,6 @@ export default function Home() {
   const ride = (look.data?.ride ?? seasonRide()) as Ride | "none";
   const winW = Dimensions.get("window").width;
   const hasGoal = !!useLiveGoal();
-  const here = useHere();
   const homeCards = useHomeCards(school.data?.short_name ?? school.data?.name);
   const [planning, setPlanning] = useState(false);
   const pocket = usePocket();   // a secret: ten quick taps on the goose in the corner
@@ -380,10 +379,6 @@ export default function Home() {
   // shoutouts (posted from the post menu): the newest two from the last five days, spread down the feed
   if (sort === "you") (shouts.data ?? []).filter((x) => Date.now() - new Date(x.created_at).getTime() < 5 * 864e5).slice(0, 2)
     .forEach((x, n) => rows.splice(Math.min(n ? 11 : 6, rows.length), 0, { type: "shout", s: x }));
-  // at most two big task cards at a time: the soonest of the ones that qualify
-  const bigIds = new Set(rows.filter((r): r is Extract<api.FeedItem, { type: "task" }> => r.type === "task")
-    .map((r) => ({ id: r.task.id, b: bigTask(r.task as any, me.data?.id, here.data) })).filter((x) => x.b)
-    .sort((a, b) => a.b!.soon - b.b!.soon).slice(0, 2).map((x) => x.id));
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
   // a dot on the swap and photo-of-the-week buttons until you've opened each one once
@@ -633,7 +628,7 @@ export default function Home() {
                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>
                  </Pressable>
                ) : null}
-               <TaskCard task={item.task} bigOk={bigIds.has(item.task.id)} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
+               <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
              </View> :
              item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
              // an update is about an event, so holding it gives that event's menu

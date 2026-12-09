@@ -1,6 +1,6 @@
 import { SpottedBy } from "./TipBox";
 import { EventCover } from "@/components/EventCover";
-import { taskPay, roughWhen, bigTask } from "@/lib/taskFlow";
+import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { openComments } from "@/components/CommentsSheet";
 import { openTaskPreview } from "@/components/TaskPreview";
 import { useState } from "react";
@@ -17,7 +17,7 @@ import { friendlyError, publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useFriendLocations, useFriends, useHere, useMe, useMyDateRsvps, useWarmProfiles } from "@/hooks/data";
+import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
@@ -400,7 +400,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod }: { pod?: { groups: 
   );
 }
 
-export function TaskCard({ task, onMenu, bigOk }: { task: Task; onMenu?: () => void; /** false: keep it a normal card (the feed allows two big ones at a time) */ bigOk?: boolean }) {
+export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) {
   const c = useColors();
   const me = useMe();
   const mine = me.data?.id === task.poster_id;
@@ -408,15 +408,13 @@ export function TaskCard({ task, onMenu, bigOk }: { task: Task; onMenu?: () => v
   // friends sharing their spot within about a five minute walk of the task
   const locs = useFriendLocations();
   const near = task.lat && task.lng ? ((locs.data ?? []) as any[]).filter((l) => Math.hypot((l.lat - task.lat!) * 111000, (l.lng - task.lng!) * 82000) < 400).map((l) => ({ name: l.user?.full_name ?? "a friend", path: l.user?.avatar_path ?? null })) : [];
-  // happening soon, close by and still open: the map takes the card (bigTask in taskFlow has the rules)
-  const here = useHere();
-  const bigInfo = bigOk === false ? null : bigTask(task as any, me.data?.id, here.data);
-  const soon = bigInfo?.soon ?? 9999;
+  // starting within a couple of hours: the map takes the card, like the prototype's "right now" tasks
+  const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : 9999;
   const where = placed(task as { lat?: number | null; lng?: number | null }, task.location_name, task.from_name);
   const spot = where.lat && where.lng ? { lat: where.lat, lng: where.lng } : null;
   // no place at all (proofreading, anything done on a laptop): there's nowhere to show on a map, so no map
   const remote = !spot && !task.location_name && !task.from_name;
-  const big = !remote && !!bigInfo;
+  const big = !remote && soon > -30 && soon <= 150;
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
   const meta = [task.due_at ? when(task.due_at) : roughWhen(task as any), task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
@@ -435,7 +433,7 @@ export function TaskCard({ task, onMenu, bigOk }: { task: Task; onMenu?: () => v
       <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
         ? { paddingTop: 22, borderRadius: 12, shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
         : { marginTop: remote ? 44 : 92, borderTopLeftRadius: rad.md, borderTopRightRadius: rad.md, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>
-      {big ? <View style={{ position: "absolute", left: 14, top: -22, paddingHorizontal: 14, height: 36, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.butter, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Icon name="walk" size={15} color={fx.ink} /><T size={15.5} weight="bold" color={fx.ink} asis>{bigInfo?.label}</T></View> : null}
+      {big ? <View style={{ position: "absolute", left: 14, top: -22, paddingHorizontal: 14, height: 36, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.butter, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Icon name="walk" size={15} color={fx.ink} /><T size={15.5} weight="bold" color={fx.ink} asis>{soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · nearby</T></View> : null}
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
           <Avatar name={name} path={task.poster?.avatar_path} size={34} />
