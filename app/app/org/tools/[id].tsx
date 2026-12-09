@@ -1,5 +1,4 @@
 import { OrgGoalEditor } from "@/components/LifePanel";
-import { OrgSectionsEditor } from "@/components/OrgSections";
 import { igHandle } from "@/components/Instagram";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -130,10 +129,13 @@ export default function OrgTools() {
               try { const v = await uploadVideo(a.uri, "org-video", a.mimeType); setPage({ ...page, video_path: v }); toast("video added · save the page to publish it"); } catch (e) { toast(friendlyError(e)); } finally { setVidBusy(false); }
             }} />
           )}
-          <T size={13} weight="black" color={c.muted2} style={label}>sections</T>
-          <T size={12.5} color={c.muted2}>what you do, how to join, a note from you, questions, each part of the club, when you meet, how to reach you. they show on your page in this order, and each change saves.</T>
+          <T size={13} weight="black" color={c.muted2} style={label}>your page</T>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/org/${id}?edit=1` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
+            <View style={{ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={17} color={c.bg} /></View>
+            <View style={{ flex: 1 }}><T size={15} weight="bold">build your page</T><T size={12.5} color={c.muted2}>blocks, sub-pages, photos, the team, colours · right on the page</T></View>
+            <Icon name="chevron" size={12} color={c.muted} />
+          </Pressable>
           <OrgGoalEditor orgId={String(id)} />
-          <OrgSectionsEditor sections={page.sections ?? []} accent={page.accent} onChange={(next) => save({ ...page, sections: next })} onAccent={(hex) => save({ ...page, accent: hex })} />
           <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {gallery.map((g) => (

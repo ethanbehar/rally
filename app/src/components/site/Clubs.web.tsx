@@ -7,6 +7,8 @@ import { publicUrl, supabase } from "@/lib/supabase";
 import { when } from "@/lib/format";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
+import { ClubBlocks, HeroBanners } from "./ClubBlocks.web";
+import type { OrgPage } from "@/lib/api";
 
 import { fx } from "@/lib/theme";
 type Built = { short: string; name: string; city: string | null; added?: string; clubs: { slug: string; name: string; tagline: string | null; about: string | null; category: string; unclaimed: boolean }[] };
@@ -284,7 +286,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 34, paddingBottom: 90 }}>
           <div className="club-hero" style={{ background: c?.color || fx.rose }}>
-            {banner ? <img className="bn" src={banner} alt="" /> : null}
+            {c?.page?.banner_path ? <HeroBanners paths={[c.page.banner_path, ...(((c.page as OrgPage).banners) ?? [])]} /> : null}
             <div className="in">
               <span className="badge" style={{ background: c?.color || fx.pink }}>{c?.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" /> : initials(name)}</span>
               <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p>{c?.parent ? <p style={{ marginTop: 6, fontSize: 16 }}>a committee of <Go to={`/clubs/${k}/${c.parent.slug}`}>{c.parent.name}</Go></p> : null}</div>
@@ -295,7 +297,9 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: fx.inkSoft }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
-              {(c as any)?.events_count ? (
+              {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
+              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref="/join" /></div> : null}
+              {(c as any)?.events_count && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
                 <div className="club-sec"><h2>coming up</h2><p style={{ fontSize: 17 }}>{(c as any).events_count} event{(c as any).events_count === 1 ? "" : "s"} on the calendar. students at {short} can see them and sign up in the app. <Go to="/sign-in">open rally</Go></p></div>
               ) : null}
               {c?.committees?.length ? (

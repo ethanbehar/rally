@@ -2,7 +2,7 @@ import { OrgWelcome } from "@/components/OrgWelcome";
 import { frost } from "@/lib/frost";
 import { OrgHoursSection } from "@/components/OrgHours";
 import { lineFor } from "@/lib/duck";
-import { OrgSectionsView } from "@/components/OrgSections";
+import { BannerCycle, OrgPageBlocks } from "@/components/OrgBlocks";
 import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
@@ -33,7 +33,7 @@ export default function OrgScreen() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { id: orgId } = useLocalSearchParams<{ id: string }>();
+  const { id: orgId, edit: editParam } = useLocalSearchParams<{ id: string; edit?: string }>();
   const [headH, setHeadH] = useState(90);   // the frosted card's height: the banner reaches just past it
   useEffect(() => { trackItem(`org:${orgId}`); }, [orgId]);   // what you open shapes your order and what trends
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
@@ -105,7 +105,7 @@ export default function OrgScreen() {
   return (
     <SheetScreen pad={false} under={
       // the banner is pinned behind the page: pulled down it stretches, with no gap above it
-      <View style={{ height: OTOP + headH + 70, overflow: "hidden" }}><OrgBanner org={o as any} banner={pg.banner_path} /></View>
+      <View style={{ height: OTOP + headH + 70, overflow: "hidden" }}><BannerCycle paths={[pg.banner_path, ...(pg.banners ?? [])].filter(Boolean) as string[]} fallback={<OrgBanner org={o as any} banner={null} />} /></View>
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
@@ -142,6 +142,10 @@ export default function OrgScreen() {
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? c.line : c.soft, alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.ink} /></Pressable> : null}
       </Row>
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}
+      {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
+      {/* the club's own page: blocks (and sub-pages) its officers build right here */}
+      <OrgPageBlocks org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : join}
+        onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
       {/* what's coming up is why people open this page: it comes first */}
       <T size={13} weight="black" color={c.muted2}>coming up</T>
       {events.map((e) => (
@@ -180,8 +184,6 @@ export default function OrgScreen() {
         </Card>
       ) : null}
       <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} />
-      {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
-      <OrgSectionsView sections={pg.sections} accent={pg.accent} />
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
       {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => Linking.openURL(pg.video_url!).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}

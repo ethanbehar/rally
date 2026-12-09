@@ -1,0 +1,146 @@
+// A club's page blocks on the website: the same blocks officers build in the app (lib/orgBlocks.ts), drawn as plain
+// HTML so search engines read them, with the sub-pages as tabs (each has its own #link), photo carousels that scroll
+// and snap, and the club's colour and background.
+import { useEffect, useState } from "react";
+import type { OrgPage, PageSection } from "@/lib/api";
+import { ACCENTS, blocksOn, hasContent, linkFor, tabsOf, videoEmbed } from "@/lib/orgBlocks";
+import { publicUrl } from "@/lib/supabase";
+
+const media = (p?: string | null) => (p ? publicUrl("media", p)! : "");
+const safeHref = (v?: string | null) => { const u = linkFor(v); return u && /^(https?:|mailto:)/i.test(u) ? u : null; };
+
+export const BLOCK_CSS = `
+.rs .tabsbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 26px; }
+.rs .tabsbar a { height: 40px; padding: 0 18px; border-radius: 20px; display: inline-flex; align-items: center; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 15px; background: #efe5d8; color: var(--ink); text-decoration: none; }
+.rs .tabsbar a.on { background: var(--acc); color: #fffdf6; }
+.rs .blocks { display: flex; flex-direction: column; gap: 34px; position: relative; }
+.rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 26px; border-radius: 24px; }
+.rs .blocks.bg-wash { background: color-mix(in srgb, var(--acc) 10%, transparent); }
+.rs .blk h2 { font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 26px; margin: 0 0 14px; color: inherit; }
+.rs .blk p.bd { font-size: 17px; line-height: 1.6; white-space: pre-wrap; margin: 0 0 12px; }
+.rs .blk.card { padding: 24px; border-radius: 22px; background: rgba(255,253,246,0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.rs .blk.color { padding: 26px; border-radius: 22px; background: var(--acc); color: #fffdf6; }
+.rs .blk.photo { padding: 40px 26px; border-radius: 22px; color: #fffdf6; background-size: cover; background-position: center; position: relative; overflow: hidden; }
+.rs .blk.photo::before { content: ""; position: absolute; inset: 0; background: rgba(24,16,12,0.5); }
+.rs .blk.photo > * { position: relative; }
+.rs .blk .sub { opacity: 0.75; font-size: 15px; }
+.rs .blk .row { display: flex; gap: 14px; align-items: flex-start; padding: 8px 0; }
+.rs .blk .num { width: 32px; height: 32px; border-radius: 16px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--acc); color: #fffdf6; font-family: Figtree_800ExtraBold, Figtree, sans-serif; }
+.rs .blk.color .num, .rs .blk.photo .num { background: #fffdf6; color: var(--acc); }
+.rs .blk .bt { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #efe5d8; color: var(--ink); text-decoration: none; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 16px; margin-top: 10px; }
+.rs .blk .bt.main { background: var(--acc); color: #fffdf6; }
+.rs .blk.color .bt.main, .rs .blk.photo .bt.main { background: #fffdf6; color: var(--acc); }
+.rs .blk details { border-top: 1px solid rgba(78,68,64,0.14); padding: 14px 0; }
+.rs .blk details:first-of-type { border-top: 0; }
+.rs .blk summary { cursor: pointer; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 17px; }
+.rs .blk details p { margin: 8px 0 0; line-height: 1.55; opacity: 0.85; }
+.rs .blk .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.rs .blk .cards > div { border-radius: 16px; background: var(--card); overflow: hidden; color: var(--ink); }
+.rs .blk .cards img { width: 100%; height: 150px; object-fit: cover; display: block; }
+.rs .blk .cards .t { padding: 14px; }
+.rs .blk .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 18px; }
+.rs .blk .stats b { display: block; font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 44px; line-height: 1.05; color: var(--acc); }
+.rs .blk.color .stats b, .rs .blk.photo .stats b { color: #fffdf6; }
+.rs .blk .tl { border-left: 2px solid rgba(78,68,64,0.18); margin-left: 6px; padding-left: 20px; }
+.rs .blk .tl > div { position: relative; padding-bottom: 18px; }
+.rs .blk .tl > div::before { content: ""; position: absolute; left: -27px; top: 4px; width: 12px; height: 12px; border-radius: 6px; background: var(--acc); }
+.rs .blk .tl b { color: var(--acc); font-size: 14px; }
+.rs .blk .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.rs .blk .team > div { text-align: center; padding: 16px; border-radius: 18px; background: var(--card); color: var(--ink); }
+.rs .blk .team img, .rs .blk .team .ini { width: 96px; height: 96px; border-radius: 48px; object-fit: cover; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; background: #efe5d8; font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 30px; }
+.rs .blk .team .role { color: var(--acc); font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14px; }
+.rs .blk .quotes { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; gap: 18px; scrollbar-width: none; }
+.rs .blk .quotes > div { scroll-snap-align: start; font-size: 22px; line-height: 1.45; font-family: Figtree_600SemiBold, Figtree, sans-serif; }
+.rs .blk .quotes small { display: block; margin-top: 10px; font-size: 14px; opacity: 0.75; }
+.rs .blk .logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.rs .blk .logos a, .rs .blk .logos span { height: 86px; border-radius: 14px; background: #fff; display: flex; align-items: center; justify-content: center; padding: 14px; color: #2a211c; text-decoration: none; font-family: Figtree_700Bold, Figtree, sans-serif; }
+.rs .blk .logos img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.rs .blk .carousel { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 20px; scrollbar-width: none; }
+.rs .blk .carousel figure { margin: 0; scroll-snap-align: start; position: relative; aspect-ratio: 4 / 3; }
+.rs .blk .carousel img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rs .blk .carousel figcaption { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 14px; background: rgba(255,253,246,0.88); backdrop-filter: blur(12px); color: var(--ink); font-family: Figtree_700Bold, Figtree, sans-serif; }
+.rs .blk .carnav { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.rs .blk .carnav button { width: 38px; height: 38px; border-radius: 19px; border: 0; background: #efe5d8; cursor: pointer; font-size: 18px; color: var(--ink); }
+.rs .blk .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border-radius: 18px; overflow: hidden; }
+.rs .blk .grid3 img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.rs .blk .meet { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; }
+.rs .blk .meet i { width: 36px; height: 36px; border-radius: 10px; background: #efe5d8; flex: none; display: flex; align-items: center; justify-content: center; font-style: normal; }
+.rs .blk .contact a { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; margin-top: 8px; }
+.rs .blk .note { font-size: 20px; line-height: 1.55; white-space: pre-wrap; }
+.rs .blk .note::before { content: "“"; display: block; font-size: 54px; line-height: 0.6; color: var(--acc); font-family: Figtree_800ExtraBold, Figtree, sans-serif; }
+.rs .blk.color .note::before, .rs .blk.photo .note::before { color: #fffdf6; }
+`;
+
+function Carousel({ b }: { b: PageSection }) {
+  const pics = (b.items ?? []).filter((i) => i.img);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const step = (d: number) => el?.scrollBy({ left: d * el.clientWidth, behavior: "smooth" });
+  if (b.layout === "grid") return <div className="grid3">{pics.map((i, n) => <a key={n} href={media(i.img)} target="_blank" rel="noopener noreferrer"><img src={media(i.img)} alt={i.a || ""} loading="lazy" /></a>)}</div>;
+  return (
+    <>
+      <div className="carousel" ref={setEl}>{pics.map((i, n) => <figure key={n}><img src={media(i.img)} alt={i.a || ""} loading="lazy" />{i.a ? <figcaption>{i.a}</figcaption> : null}</figure>)}</div>
+      {pics.length > 1 ? <div className="carnav"><button type="button" aria-label="Previous photo" onClick={() => step(-1)}>‹</button><button type="button" aria-label="Next photo" onClick={() => step(1)}>›</button></div> : null}
+    </>
+  );
+}
+
+function Block({ b, name, eventsCount, joinHref }: { b: PageSection; name: string; eventsCount: number; joinHref: string }) {
+  const items = (b.items ?? []).filter((i) => i.a.trim() || i.img);
+  const look = b.look ?? "plain";
+  const cls = `blk ${look === "photo" && !b.img ? "plain" : look}`;
+  const style = look === "photo" && b.img ? { backgroundImage: `url("${media(b.img)}")` } : undefined;
+  const body = (() => {
+    switch (b.kind) {
+      case "note": return <><p className="note">{b.body}</p>{b.by ? <p className="sub" style={{ marginTop: 10 }}>{b.by}</p> : null}</>;
+      case "join": return <>{items.map((i, n) => <div key={n} className="row"><span className="num">{n + 1}</span><div><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}<a className="bt main" href={joinHref}>join {name} on rally</a></>;
+      case "faq": return <>{items.map((i, n) => <details key={n}><summary>{i.a}</summary>{i.b ? <p>{i.b}</p> : null}</details>)}</>;
+      case "list": return <div className="cards">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t"><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}</div>;
+      case "meetings": case "spaces": return <>{items.map((i, n) => <div key={n} className="meet"><i aria-hidden>{b.kind === "meetings" ? "🕒" : "📍"}</i><div><b>{i.a}</b>{[i.b, i.c].filter(Boolean).length ? <div className="sub">{[i.b, i.c].filter(Boolean).join(" · ")}</div> : null}</div></div>)}</>;
+      case "contact": return <div className="contact">{items.map((i, n) => { const h = safeHref(i.b || i.a); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer"><span className="sub">{i.a}</span><b>{i.b}</b></a> : <div key={n} className="sub">{i.a} {i.b}</div>; })}</div>;
+      case "stats": return <div className="stats">{items.map((i, n) => <div key={n}><b>{i.a}</b><span className="sub">{i.b}</span></div>)}</div>;
+      case "timeline": return <div className="tl">{items.map((i, n) => <div key={n}><b>{i.a}</b><div>{i.b}</div></div>)}</div>;
+      case "team": return <div className="team">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span className="ini">{i.a.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>}<b>{i.a}</b>{i.b ? <div className="role">{i.b}</div> : null}{i.c ? <div className="sub" style={{ marginTop: 6, fontSize: 14 }}>{i.c}</div> : null}</div>)}</div>;
+      case "quotes": return <div className="quotes">{items.map((i, n) => <div key={n}>“{i.a}”{i.b ? <small>{i.b}</small> : null}</div>)}</div>;
+      case "sponsors": return <div className="logos">{items.map((i, n) => { const inner = i.img ? <img src={media(i.img)} alt={i.a} loading="lazy" /> : i.a; const h = safeHref(i.b); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" aria-label={i.a}>{inner}</a> : <span key={n}>{inner}</span>; })}</div>;
+      case "photos": return <Carousel b={b} />;
+      case "video": { const v = videoEmbed(b.url); return v && /youtube-nocookie|player\.vimeo/.test(v) ? <iframe title={`${name} video`} src={v} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 18 }} allow="encrypted-media; picture-in-picture" allowFullScreen /> : v ? <a className="bt main" href={v} target="_blank" rel="noopener noreferrer">watch the video</a> : null; }
+      case "buttons": return <>{items.map((i, n) => { const h = safeHref(i.b); return h ? <a key={n} className={`bt${n === 0 ? " main" : ""}`} href={h} target="_blank" rel="noopener noreferrer">{i.a}</a> : null; })}</>;
+      case "events": return <p className="bd">{eventsCount ? `${eventsCount} event${eventsCount === 1 ? "" : "s"} on the calendar. students can see them and sign up in rally.` : "nothing on the calendar right now."} <a href="/sign-in">open rally</a></p>;
+      default: return null;
+    }
+  })();
+  return (
+    <section className={cls} style={style} aria-label={b.title || undefined}>
+      {b.title ? <h2>{b.title}</h2> : null}
+      {b.body?.trim() && b.kind !== "note" ? <p className="bd">{b.body}</p> : null}
+      {body}
+    </section>
+  );
+}
+
+/** The blocks (and the sub-page tabs) for a club's public page. */
+export function ClubBlocks({ page, name, eventsCount, joinHref }: { page: OrgPage; name: string; eventsCount: number; joinHref: string }) {
+  const tabs = tabsOf(page);
+  const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return tabs.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
+  const [tab, setTab] = useState(tabs[0].id);
+  useEffect(() => { setTab(fromHash()); const on = () => setTab(fromHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const blocks = blocksOn(page, tab).filter(hasContent);
+  const bg = page.bg?.kind ?? "plain";
+  const acc = page.accent || ACCENTS[0];
+  return (
+    <div style={{ ["--acc" as any]: acc }}>
+      <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />
+      {tabs.length > 1 ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
+      <div className={`blocks bg-${bg}`} style={bg === "photo" && page.bg?.path ? { backgroundImage: `linear-gradient(rgba(250,244,236,0.82), rgba(250,244,236,0.82)), url("${media(page.bg.path)}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
+        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} />)}
+      </div>
+    </div>
+  );
+}
+
+/** The hero's banner: one picture, or a few that slowly cross-fade. */
+export function HeroBanners({ paths }: { paths: string[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => { if (paths.length < 2) return; const t = setInterval(() => setI((n) => (n + 1) % paths.length), 5000); return () => clearInterval(t); }, [paths.length]);
+  return <>{paths.map((p, n) => <img key={p} className="bn" src={media(p)} alt="" style={{ opacity: n === i ? 1 : 0, transition: "opacity 0.9s ease" }} />)}</>;
+}
