@@ -74,6 +74,12 @@ export default function Campus() {
   // a link here from another tab ("find an org") opens its section even though this page is already up; `t` makes
   // the same link work a second time
   useEffect(() => { if (params.seg) setSeg(params.seg); }, [params.seg, params.t]);
+  // and the address follows the page: leaving a category (back, a swipe) clears it from the address, so a redraw or a
+  // return to this tab can't read the old one and open it again
+  useEffect(() => {
+    if ((params.seg ?? "home") === segIn) return;
+    router.setParams({ seg: segIn === "home" ? undefined : segIn, t: undefined } as never);
+  }, [segIn]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState("");
   const [finding, setFinding] = useState(false);
   const [freshAt, setFreshAt] = useState<number | null>(null);

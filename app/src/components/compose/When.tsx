@@ -71,7 +71,12 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
                     <T size={13} weight="semi" color={tint?.ink ?? c.bg} lines={1} style={{ lineHeight: 15 }}>{DOW[at.getDay()]}</T>
                     <T size={11} weight="body" color={tint?.ink ?? c.bg} lines={1} style={{ lineHeight: 13, opacity: 0.8 }}>{timeLabel(at)}</T>
                   </View>
-                ) : <T size={13} weight={on ? "semi" : "body"} color={on ? tint?.ink ?? c.bg : c.ink} lines={1} style={{ opacity: on ? 1 : 0.75 }}>{label}</T>}
+                ) : (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    {k === "at" ? <Icon name="cal" size={13} color={on ? tint?.ink ?? c.bg : c.ink} /> : null}
+                    <T size={13} weight={on ? "semi" : "body"} color={on ? tint?.ink ?? c.bg : c.ink} lines={1} style={{ opacity: on ? 1 : 0.75 }}>{label}</T>
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -82,7 +87,27 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   })() : null;
   return (
     <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
-      {rough ? <><Label icon="clock">when</Label>{grid}</> : (
+      {rough ? <><Label icon="cal">when</Label>{grid}</> : event ? (
+        // the same look as a task's "when": a row of tiles and one line under it saying what was picked. a task
+        // picks a deadline (asap, tonight, this week, or a time); an event picks when it starts (a date, or now)
+        <>
+          <Label icon="cal">when</Label>
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
+                style={({ pressed }) => ({ flex: 3, height: 44, borderRadius: rad.md, backgroundColor: at ? tint?.bg ?? c.ink : pressed ? c.press : c.soft, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+                <Icon name="cal" size={14} color={at ? tint?.ink ?? c.bg : c.ink} />
+                <T size={13.5} weight="semi" color={at ? tint?.ink ?? c.bg : c.ink} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "pick a date"}</T>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}
+                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                <T size={13} weight="body" color={c.ink} style={{ opacity: 0.75 }}>now</T>
+              </Pressable>
+            </View>
+            <T size={11} weight="body" color={c.muted}>{at ? `starts ${dayLabel(at)} at ${timeLabel(at)}${value.end ? `, ends ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : "when it starts · add an end time in the calendar"}</T>
+          </View>
+        </>
+      ) : (
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <Label icon="cal">when</Label>
         <View style={{ flexDirection: "row", gap: 8 }}>
