@@ -1,4 +1,5 @@
 import { SpottedBy } from "@/components/TipBox";
+import { EventCover } from "@/components/EventCover";
 import { DuckSays } from "@/components/DuckSays";
 import { lineFor } from "@/lib/duck";
 import { Image } from "expo-image";
@@ -127,8 +128,7 @@ export default function EventScreen() {
       // ever opens above it) and the details slide up over it
       under={
         <View style={{ height: coverH, backgroundColor: c.blue }}>
-          {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
-            : <LinearGradient colors={[fx.washSlate, fx.washSage, fx.washTan]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+          <EventCover e={e as any} />
           <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.55)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 120 }} />
         </View>
       }

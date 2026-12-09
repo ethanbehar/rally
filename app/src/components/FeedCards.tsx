@@ -1,4 +1,5 @@
 import { SpottedBy } from "./TipBox";
+import { EventCover } from "@/components/EventCover";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { openComments } from "@/components/CommentsSheet";
 import { openTaskPreview } from "@/components/TaskPreview";
@@ -339,9 +340,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod }: { pod?: { groups: 
     <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       {/* with a photo it's a tall poster; without one it's a short card on the host's colors, sized to what's on it */}
       <View style={{ height: uri ? 470 : undefined, backgroundColor: c.blue }}>
-        {uri ? <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
-          : e.org ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}><OrgBanner org={e.org as any} /></View>
-          : <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+        <EventCover e={e as any} />
         <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(30,20,15,0.16)", "rgba(30,20,15,0.2)", "rgba(30,20,15,0.32)", "rgba(30,20,15,0.46)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
           <Row gap={7}>
