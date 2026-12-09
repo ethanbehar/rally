@@ -368,7 +368,8 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         ListEmptyComponent={msgs.isSuccess && intro ? <View>{intro}</View> : null}
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
           <View {...rest}>
-            {item?.day ? <View style={{ alignItems: "center", paddingTop: 14, paddingBottom: 10 }}><View style={{ height: 24, paddingHorizontal: 11, borderRadius: 12, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>{item.day}</T></View></View> : null}
+            {/* the day, on a thin line across the chat (not a pill) */}
+            {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 16, paddingBottom: 10, paddingHorizontal: 14 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={12} weight="bold" color={c.muted2}>{item.day}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
             {children}
           </View>
         )}

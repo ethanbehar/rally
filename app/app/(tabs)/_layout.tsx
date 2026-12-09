@@ -8,6 +8,7 @@ import { SiteHead } from "@/components/site/SiteHead";
 import { NotifyPromptHost } from "@/components/NotifyPrompt";
 import { TownPostHost } from "@/components/Local";
 import { openCheckIn, openTownPost, useScope } from "@/lib/scope";
+import { InvitePrompt } from "@/components/InvitePrompt";
 import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -280,6 +281,8 @@ function SchoolTabs() {
         {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i) }} />)}
       </Tabs>
       <LiveTaskBar />
+      {/* a friend's invite comes up as its own card wherever you are in the tabs, once */}
+      <InvitePrompt />
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
       <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
         <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + (liveBar ? 158 : 86)} />

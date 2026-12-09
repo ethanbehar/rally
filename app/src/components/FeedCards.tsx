@@ -183,6 +183,8 @@ const cream = fx.creamWarm;
 const SERIES_DEEP = "#3A2E29";
 /** behind a picture while it loads (or if it never does): warm beige, not grey-blue */
 const PHOTO_BG = "#D8C2A8";
+/** the top of the strip under an event picture: a warm beige that fades into the card */
+const FOOT_WASH = "#EADBC6";
 const GLASS = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
 const dayPill = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
@@ -355,7 +357,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
           who saved it, the caption and the first comment sit on the picture too, under the buttons: no white strip */}
       <View style={{ minHeight: uri ? (compact ? 300 : 470) : undefined, backgroundColor: PHOTO_BG }}>
         <EventCover e={e as any} />
-        <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", foot ? "rgba(30,20,15,0.86)" : "rgba(30,20,15,0.74)"] : ["rgba(84,56,34,0.1)", "rgba(84,56,34,0.14)", "rgba(84,56,34,0.32)", foot ? "rgba(84,56,34,0.66)" : "rgba(84,56,34,0.5)"]} locations={[0, 0.22, foot ? 0.42 : 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(84,56,34,0.1)", "rgba(84,56,34,0.14)", "rgba(84,56,34,0.32)", "rgba(84,56,34,0.5)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
           <Row gap={7}>
             <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
@@ -390,22 +392,26 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
               <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
               <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
             </Row>
-            {foot ? <View style={{ gap: 8, marginTop: 4 }}>
-              <SpottedBy event={e} light />
-              {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? "rgba(255,248,236,0.14)" : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis color={cream}>{proof}</T></Row></Pressable> : null}
-              {pod && pod.people > 0 ? (
-                // going together is on the post itself, not only inside it: it's the thing that gets someone to come
-                <Pressable accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={[glass, { alignSelf: "flex-start", height: 30, paddingHorizontal: 10, flexDirection: "row", gap: 7 }]}>
-                  <Icon name="people" size={13} color={cream} />
-                  <T size={12.5} weight="bold" asis color={cream}>{pod.groups > 1 ? `${pod.groups} groups going · join one` : `${pod.people} going together · join them`}</T>
-                </Pressable>
-              ) : null}
-              {e.description ? <Caption light name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
-              <TalkLine light talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
-            </View> : null}
           </View>
         </View>
       </View>
+      {/* under the picture, as before: who saved it, going together, the caption, the first comment. in the new
+          style it's a warm wash fading down into the card, not a flat white strip */}
+      {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, backgroundColor: c.card }}>
+        <LinearGradient pointerEvents="none" colors={[FOOT_WASH, c.card]} start={{ x: 0, y: 0 }} end={{ x: 0.2, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <SpottedBy event={e} />
+        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
+        {pod && pod.people > 0 ? (
+          // going together is on the post itself, not only inside it: it's the thing that gets someone to come
+          <Pressable accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+            <Icon name="people" size={13} color={c.ink} />
+            <T size={12.5} weight="bold" asis>{pod.groups > 1 ? `${pod.groups} groups going · join one` : `${pod.people} going together · join them`}</T>
+            <T size={12} color={c.muted2}>going alone?</T>
+          </Pressable>
+        ) : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
+      </View> : null}
     </Bounce>
     {e.signup_required ? <SignUpSheet event={e} open={signOpen} onClose={() => setSignOpen(false)} /> : null}
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />

@@ -387,8 +387,8 @@ built-in drawn scenes; RPI's traditions written up.
   page's blocks (undo right there); the X sets `page.order_tip_off` so it never shows again for that club.
 
 ## Feed cards in the new style (Dec 9)
-- Event cards: the whole card is the picture. Who saved it, the caption, going-together and the first comment sit on
-  the picture under the buttons (light `Caption`/`TalkLine`), with a deeper shade at the bottom when they're there.
+- Event cards: the strip under the picture stays (who saved it, going together, caption, first comment), drawn as a
+  warm wash (`FOOT_WASH`) fading into the card instead of flat white. Ethan wanted it kept, not moved onto the photo.
 - Series cards (a season of dates): blurred flyer fading into a deep tone, cream words, glass buttons, dates as
   see-through rows. Recap cards: the words on the photos over a shade with a glass "follow" (no frosted white card).
 - Generated backgrounds are warm, not grey: a beige layer (`WARM` in OrgBanner/EventCover) over blurred logos and
@@ -396,3 +396,9 @@ built-in drawn scenes; RPI's traditions written up.
 - Buttons on posts aren't faded: ink words and icons on a beige chip, pink when on (upvote, comment, shoutout heart).
 - Shoutouts get a pink wash, the daily drop a butter wash with its label as a chip. Daily drop answers you haven't
   earned are sealed tiles ("answered", with a lock), not blurred text.
+
+## Invites come up on their own (Dec 9)
+- `InvitePrompt` (mounted in the tabs layout): a friend's plan invite you haven't answered comes up once as a
+  half-screen sheet (who, what, when, who's in; i'm in / can't, see the plan, decide later). Swiping it away or
+  "decide later" leaves it in today as before. Seen ids in AsyncStorage `rally.invitesSeen`. Not on the town scope.
+- Chat day dividers are a thin line with the day in the middle again (not a pill).
