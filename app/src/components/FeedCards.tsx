@@ -223,31 +223,32 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   };
   return (
     <>
-    <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, backgroundColor: c.card }}>
+    <Pressable onPress={open} onLongPress={onMenu} delayLongPress={380} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       {/* the new style in the light palette: the season's flyer blurred behind a pale cream wash, ink words, frosted
           white buttons, and the dates as see-through rows (no boxed list) */}
+      <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       {flyer ? <Image source={{ uri: flyer }} blurRadius={40} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.6 }} contentFit="cover" /> : <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-      <LinearGradient colors={["rgba(255,250,242,0.55)", "rgba(255,250,242,0.72)", "rgba(255,250,242,0.88)"]} locations={[0, 0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      <LinearGradient colors={["rgba(255,250,242,0.12)", "rgba(255,250,242,0.3)", "rgba(255,250,242,0.5)"]} locations={[0, 0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
-        <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
         <NameRow>
           <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
           {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
           <Posted at={item.at < e.created_at ? item.at : e.created_at} />
         </NameRow>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
       {w ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideW + 8} decelerationRate="fast" scrollEventThrottle={32} style={SNAP_ROW as object}
           onScroll={(ev) => setAt(Math.max(0, Math.min(slides.length - 1, Math.round(ev.nativeEvent.contentOffset.x / (slideW + 8)))))}
           contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
           {slides.map((sl, k) => sl.kind === "flyer" ? (
-            <Pressable key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
+            <Pressable onLongPress={onMenu} delayLongPress={380} key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
               <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="cover" transition={200} />
             </Pressable>
           ) : (
-            <Pressable key={sl.d.id} onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
+            <Pressable onLongPress={onMenu} delayLongPress={380} key={sl.d.id} onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
               {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -258,11 +259,11 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                   <T size={20} weight="display" color={cream} asis lines={2}>{sl.d.title}</T>
                   {sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
                   <Row gap={8} style={{ marginTop: 4 }}>
-                    <Pressable accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: mine.data?.[sl.d.id] ? "rgba(245,184,189,0.92)" : fx.cream, opacity: pressed || busy === sl.d.id ? 0.7 : 1 })}>
+                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: mine.data?.[sl.d.id] ? "rgba(245,184,189,0.92)" : fx.cream, opacity: pressed || busy === sl.d.id ? 0.7 : 1 })}>
                       {mine.data?.[sl.d.id] ? <Icon name="check" size={14} color={fx.ink} stroke={2.8} /> : null}
                       <T size={14} weight="bold" color={fx.ink}>{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
                     </Pressable>
-                    <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="send" size={16} color={cream} /></Pressable>
+                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="send" size={16} color={cream} /></Pressable>
                   </Row>
                 </View>
               </View>
@@ -272,23 +273,23 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       ) : <View style={{ height: 300 }} />}
       {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? c.ink : "rgba(78,68,64,0.25)" }} />)}</Row> : null}
       <Row gap={8} style={{ paddingHorizontal: 12 }}>
-        <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [LIGHT_GLASS, { paddingHorizontal: 14, flexDirection: "row", gap: 7, opacity: pressed ? 0.75 : 1 }, item.mine ? { backgroundColor: c.pink } : null]}>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [LIGHT_GLASS, { paddingHorizontal: 14, flexDirection: "row", gap: 7, opacity: pressed ? 0.75 : 1 }, item.mine ? { backgroundColor: c.pink } : null]}>
           <Icon name={item.mine ? "check" : "save"} size={14} color={c.ink} /><T size={13} weight="black">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[LIGHT_GLASS, { width: 44 }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[LIGHT_GLASS, { width: 36 }]}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[LIGHT_GLASS, { width: 44 }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[LIGHT_GLASS, { width: 36 }]}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 6 }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? "rgba(255,253,246,0.6)" : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? "rgba(255,253,246,0.6)" : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
       <View style={{ marginHorizontal: 12, gap: 6 }}>
         <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 0.8, marginTop: 2 }}>{dates.length} dates</T>
         {dates.slice(0, 3).map((d, i) => (
-          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => router.push(`/event/${e.id}?date=${d.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 7, paddingRight: 12, borderRadius: rad.md, backgroundColor: pressed ? "rgba(255,253,246,0.85)" : "rgba(255,253,246,0.6)", borderWidth: 1, borderColor: "rgba(255,253,246,0.9)" })}>
+          <Pressable onLongPress={onMenu} delayLongPress={380} key={d.id} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => router.push(`/event/${e.id}?date=${d.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 7, paddingRight: 12, borderRadius: rad.md, backgroundColor: pressed ? "rgba(255,253,246,0.85)" : "rgba(255,253,246,0.6)", borderWidth: 1, borderColor: "rgba(255,253,246,0.9)" })}>
             {/* each date gets a picture: its own photo, or the event cards' colour wash with the day on it */}
             <View style={{ width: 50, height: 50, borderRadius: rad.sm, overflow: "hidden" }}>
               {d.cover_path ? <Image source={{ uri: publicUrl("media", d.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <LinearGradient colors={washFor(d.id)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />}
@@ -305,9 +306,9 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
             <Icon name="chevron" size={13} color={c.muted2} />
           </Pressable>
         ))}
-        {dates.length > 3 ? <Pressable onPress={open} style={{ paddingHorizontal: 4, paddingVertical: 4 }}><T size={13} weight="bold" color={c.roseInk}>+{dates.length - 3} more dates</T></Pressable> : null}
+        {dates.length > 3 ? <Pressable onLongPress={onMenu} delayLongPress={380} onPress={open} style={{ paddingHorizontal: 4, paddingVertical: 4 }}><T size={13} weight="bold" color={c.roseInk}>+{dates.length - 3} more dates</T></Pressable> : null}
       </View>
-    </View>
+    </Pressable>
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
     </>
   );

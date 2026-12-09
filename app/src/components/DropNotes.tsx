@@ -12,11 +12,11 @@ import { useColors, rad } from "@/lib/theme";
 
 export type DropFriend = { id?: string; user_id: string; body: string; /** when they answered */ created_at?: string; user: { id: string; full_name: string; avatar_path: string | null } };
 
-export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold }: { f: DropFriend; i: number; hidden?: boolean; mine?: boolean; width?: number | "auto"; /** the body is a photo (photo of the week) */ photo?: boolean; onHold?: () => void }) {
+export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLocked }: { /** tapping a sealed answer: open your own answer box */ onLocked?: () => void; f: DropFriend; i: number; hidden?: boolean; mine?: boolean; width?: number | "auto"; /** the body is a photo (photo of the week) */ photo?: boolean; onHold?: () => void }) {
   const c = useColors();
   const bg = mine ? c.card : c.soft;
   return (
-    <Pressable disabled={hidden || mine} onPress={() => router.push(`/u/${f.user_id}`)} delayLongPress={320} onLongPress={onHold}
+    <Pressable accessibilityRole="button" accessibilityLabel={hidden ? `${f.user.full_name} answered. answer to see theirs` : undefined} disabled={mine || (hidden && !onLocked)} onPress={() => (hidden ? onLocked?.() : router.push(`/u/${f.user_id}`))} delayLongPress={320} onLongPress={onHold}
       style={({ pressed }) => ({ width: width === "auto" ? undefined : width, minHeight: 88, padding: 11, gap: 7, borderRadius: rad.md, backgroundColor: bg,
         borderWidth: mine ? 1.5 : 0, borderColor: c.ink, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -41,14 +41,14 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold }: { f
 }
 
 /** A row of notes you can slide through. */
-export function DropNotesRow({ friends, hidden, mine, empty, photo }: { friends: DropFriend[]; hidden?: boolean; mine?: DropFriend | null; empty?: string; photo?: boolean }) {
+export function DropNotesRow({ friends, hidden, mine, empty, photo, onLocked }: { friends: DropFriend[]; hidden?: boolean; mine?: DropFriend | null; empty?: string; photo?: boolean; /** a sealed answer was tapped */ onLocked?: () => void }) {
   const c = useColors();
   const [flag, setFlag] = useState<FlagTarget>(null);
   return (
     <>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 8, gap: 10, alignItems: "flex-start" }}>
       {mine ? <DropNote f={mine} i={5} mine photo={photo} /> : null}
-      {friends.map((f, i) => <DropNote key={f.user_id} f={f} i={i} hidden={hidden} photo={photo} onHold={!photo && f.id ? () => setFlag({ type: "drop", id: f.id!, userId: f.user_id, name: f.user.full_name }) : undefined} />)}
+      {friends.map((f, i) => <DropNote key={f.user_id} f={f} i={i} hidden={hidden} photo={photo} onLocked={onLocked} onHold={!photo && f.id ? () => setFlag({ type: "drop", id: f.id!, userId: f.user_id, name: f.user.full_name }) : undefined} />)}
       {!friends.length ? (
         <View style={{ width: 148, minHeight: 88, padding: 11, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, justifyContent: "center" }}>
           <T size={13} weight="bold" color={c.muted2}>{empty ?? "no friends yet today. yours could be the first note"}</T>

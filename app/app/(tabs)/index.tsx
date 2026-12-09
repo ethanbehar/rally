@@ -75,6 +75,7 @@ export default function Home() {
   const bellN = useBellCount();
   const shouts = useQuery({ queryKey: ["shoutouts"], queryFn: api.shoutoutsList });
   const [dropText, setDropText] = useState("");
+  const dropInput = useRef<TextInput>(null);   // tapping a friend's sealed answer jumps here
   const insets = useSafeAreaInsets();
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
@@ -257,7 +258,7 @@ export default function Home() {
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
             <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={postDrop} onOpen={() => router.push("/drop")} compact />
           ) : (
-            <DropNotesRow friends={who} photo={photoDay} hidden={!answered}
+            <DropNotesRow friends={who} photo={photoDay} hidden={!answered} onLocked={photoDay ? () => router.push("/drop") : () => dropInput.current?.focus()}
               mine={photoDay ? (st?.mine && me_ ? { user_id: me_.id, body: st.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null) : mineNote}
               empty={photoDay ? "no friends have sent one yet" : undefined} />
           )}
@@ -282,7 +283,7 @@ export default function Home() {
               ) : (
                 // type right here, in the same rounded box as on the drop page
                 <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: rad.md, backgroundColor: c.soft, paddingLeft: 14, paddingRight: 4 }}>
-                  <TextInput maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder="your answer" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+                  <TextInput ref={dropInput} maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder="your answer" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
                   <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: dropText.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
                   </Pressable>
