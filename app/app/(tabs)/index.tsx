@@ -669,7 +669,7 @@ export default function Home() {
                ) : null}
                <TaskCard task={item.task} bigOK={bigTasks.has(item.task.id)} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
              </View> :
-             item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
+             item.type === "post" ? <PostCard post={item.post} talk={item.talk} onShare={() => setSharing({ title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
              // an update is about an event, so holding it gives that event's menu
              <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
           </HideSwap>; })()}</Appear></View>

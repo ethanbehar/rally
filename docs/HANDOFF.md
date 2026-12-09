@@ -388,7 +388,10 @@ built-in drawn scenes; RPI's traditions written up.
 
 ## Feed cards in the new style (Dec 9)
 - Event cards: the strip under the picture stays white, as before (Ethan: no washes on what were white cards).
-- Series cards stay light (a dark version was tried and undone). Recap cards: the words on the photos over a shade with a glass "follow" (no frosted white card).
+- Series cards: the new design in the light palette (blurred flyer under a cream wash, ink words, frosted-white
+  buttons, dates as see-through rows). Recap cards: clean photos with a white strip under them (title, when, follow).
+  Post cards (interest posts etc.) and shoutouts use the event card's button layout: upvote/heart pill on the left,
+  outlined square buttons on the right (comments with a count, send to friends). Older note on recaps:: the words on the photos over a shade with a glass "follow" (no frosted white card).
 - Generated backgrounds are warm, not grey: a beige layer (`WARM` in OrgBanner/EventCover) over blurred logos and
   colour washes, a brown (not near-black) shade on photoless cards, and beige (`PHOTO_BG`) behind loading pictures.
 - Buttons on posts aren't faded: ink words and icons on a beige chip, pink when on (upvote, comment, shoutout heart).

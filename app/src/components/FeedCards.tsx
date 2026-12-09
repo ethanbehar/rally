@@ -183,6 +183,9 @@ const cream = fx.creamWarm;
 /** behind a picture while it loads (or if it never does): warm beige, not grey-blue */
 const PHOTO_BG = "#D8C2A8";
 const GLASS = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
+const LIGHT_GLASS = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: "rgba(255,253,246,0.95)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
+/** a button on a white post card, matching the event card's frosted ones */
+const POST_BTN = { height: 36, borderRadius: rad.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" } as const;
 const dayPill = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
 /** One post, several dates (a season of ski trips): the flyer first, then a slide per date you can sign up for,
@@ -217,7 +220,11 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   };
   return (
     <>
-    <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingTop: 12, paddingBottom: 12, gap: 10 }}>
+    <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, backgroundColor: c.card }}>
+      {/* the new style in the light palette: the season's flyer blurred behind a pale cream wash, ink words, frosted
+          white buttons, and the dates as see-through rows (no boxed list) */}
+      {flyer ? <Image source={{ uri: flyer }} blurRadius={40} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.6 }} contentFit="cover" /> : <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+      <LinearGradient colors={["rgba(255,250,242,0.55)", "rgba(255,250,242,0.72)", "rgba(255,250,242,0.88)"]} locations={[0, 0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
         <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
         <NameRow>
@@ -237,7 +244,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
               <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="cover" transition={200} />
             </Pressable>
           ) : (
-            <Pressable key={sl.d.id} onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.blue }}>
+            <Pressable key={sl.d.id} onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
               {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -260,32 +267,32 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
           ))}
         </ScrollView>
       ) : <View style={{ height: 300 }} />}
-      {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? c.ink : c.line }} />)}</Row> : null}
+      {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? c.ink : "rgba(78,68,64,0.25)" }} />)}</Row> : null}
       <Row gap={8} style={{ paddingHorizontal: 12 }}>
-        <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: c.line, backgroundColor: item.mine ? c.pink : c.soft, opacity: pressed ? 0.7 : 1 })}>
-          <Icon name={item.mine ? "check" : "save"} size={15} color={c.ink} /><T size={14} weight="bold">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
+        <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [LIGHT_GLASS, { paddingHorizontal: 14, flexDirection: "row", gap: 7, opacity: pressed ? 0.75 : 1 }, item.mine ? { backgroundColor: c.pink } : null]}>
+          <Icon name={item.mine ? "check" : "save"} size={14} color={c.ink} /><T size={13} weight="black">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={{ width: 44, height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={17} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 38, height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[LIGHT_GLASS, { width: 44 }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[LIGHT_GLASS, { width: 36 }]}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
-      <View style={{ paddingHorizontal: 12, gap: 5 }}>
+      <View style={{ paddingHorizontal: 12, gap: 6 }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? "rgba(255,253,246,0.6)" : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
-      <View style={{ marginHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.bg, paddingVertical: 4 }}>
-        <T size={11.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, letterSpacing: 0.8 }}>{dates.length} dates</T>
+      <View style={{ marginHorizontal: 12, gap: 6 }}>
+        <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 0.8, marginTop: 2 }}>{dates.length} dates</T>
         {dates.slice(0, 3).map((d, i) => (
-          <Pressable key={d.id} onPress={open} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 10, borderTopWidth: i ? 1 : 0, borderColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-            <View style={{ width: 92, height: 26, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: mine.data?.[d.id] || i === 0 ? c.pink : c.soft }}><T size={12.5} weight="bold">{dayPill(d.starts_at)}</T></View>
+          <Pressable key={d.id} onPress={open} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? "rgba(255,253,246,0.85)" : "rgba(255,253,246,0.6)", borderWidth: 1, borderColor: "rgba(255,253,246,0.9)" })}>
+            <View style={{ width: 92, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: mine.data?.[d.id] || i === 0 ? c.pink : c.soft }}><T size={12.5} weight="bold">{dayPill(d.starts_at)}</T></View>
             <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{d.title}</T>
             {d.note ? <T size={12.5} weight="bold" color={c.roseInk} asis lines={1} style={{ maxWidth: 110 }}>{d.note}</T> : null}
             <Icon name="chevron" size={13} color={c.muted2} />
           </Pressable>
         ))}
-        {dates.length > 3 ? <Pressable onPress={open} style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderColor: c.div }}><T size={12.5} weight="bold" color={c.roseInk}>+{dates.length - 3} more</T></Pressable> : null}
+        {dates.length > 3 ? <Pressable onPress={open} style={{ paddingHorizontal: 4, paddingVertical: 4 }}><T size={13} weight="bold" color={c.roseInk}>+{dates.length - 3} more dates</T></Pressable> : null}
       </View>
     </View>
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
@@ -504,7 +511,7 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
 }
 
 /** `here` is the post on its own page: tapping it must not open the same page again on top of itself. */
-export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () => void; here?: boolean; talk?: api.Talk }) {
+export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onMenu?: () => void; here?: boolean; talk?: api.Talk; onShare?: () => void }) {
   const c = useColors();
   const isOrg = !!post.org;
   const name = post.org?.name ?? post.author?.full_name ?? "rally";
@@ -516,10 +523,10 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
   const [remind, setRemind] = useState(false);
   // a recap with a few photos is the prototype's "went to" card: the collage, one line, and "remind me" for the next one
-  // a recap in the new style: the photos run under the whole card and the words sit on them in a frosted card
+  // a recap: the photos on top, clean, and a white strip under them with what it was and a follow for the next one
   if (post.kind === "recap" && photos.length > 1) return (
     <Card style={{ borderRadius: rad.md, padding: 0, overflow: "hidden" }} onLongPress={onMenu} onPress={() => (trackItem(`post:${post.id}`, "open", "feed"), post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
-      <View style={{ height: 300, flexDirection: "row", gap: 3, backgroundColor: c.soft }}>
+      <View style={{ height: 260, flexDirection: "row", gap: 3, backgroundColor: c.soft }}>
         <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
         <View style={{ flex: 1, gap: 3 }}>
           {photos.slice(1, 3).map((ph, i) => (
@@ -530,18 +537,17 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
           ))}
         </View>
       </View>
-      {/* the words sit right on the photos over a soft shade, like an event card (no white card) */}
-      <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.25)", "rgba(30,20,15,0.8)"]} locations={[0, 0.45, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 170 }} />
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 14, flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <View style={{ alignSelf: "flex-start" }}><GlassTag label="recap" /></View>
-          <T size={20} weight="display" color={cream} asis lines={2} style={{ lineHeight: 24 }}>{post.title ?? "photos from the event"}</T>
+      {/* the words go in a white strip under the photos, like the strip under an event card; the photos stay clean */}
+      <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={12} weight="bold" color={c.roseInk}>recap</T>
+          <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
           {/* a look back: who put it on, the day it happened (not when the album went up), how many photos */}
-          <T size={13} weight="semi" color={cream} asis lines={1}>{name} · {wentOn((post as any).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>{name} · {wentOn((post as any).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
         </View>
         {post.org ? (
-          <Pressable accessibilityLabel={remind ? `Following ${post.org.name}` : `Follow ${post.org.name} for the next one`} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={({ pressed }) => [GLASS, { paddingHorizontal: 13, opacity: pressed ? 0.75 : 1 }, remind ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
-            <T size={13} weight="black" color={cream}>{remind ? "following" : "follow"}</T>
+          <Pressable accessibilityLabel={remind ? `Following ${post.org.name}` : `Follow ${post.org.name} for the next one`} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: remind ? c.ink : pressed ? c.press : c.soft, justifyContent: "center" })}>
+            <T size={13.5} weight="black" color={remind ? c.bg : c.ink}>{remind ? "following" : "follow"}</T>
           </Pressable>
         ) : null}
       </View>
@@ -584,10 +590,18 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? (isNewOrg ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : <Caption name={name} text={post.body} lines={3} onComments={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />) : null}
       {isNewOrg ? null : <TalkLine talk={talk} onOpen={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />}
-      <Row gap={8}>
-        {isNewOrg ? null : <Upvote postId={post.id} />}
-        {isNewOrg ? null : <Pressable accessibilityLabel="Comments" hitSlop={8} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}><Icon name="chat" size={14} color={c.ink} /><T size={13.5} weight="black" color={c.ink}>comment</T></Pressable>}
-      </Row>
+      {/* the new style, the same as an event card's: one pill on the left (upvote), square buttons on the right
+          (comments, send to friends), outlined on the white card the way they're frosted on a picture */}
+      {isNewOrg ? null : (
+        <Row gap={8}>
+          <Upvote postId={post.id} />
+          <View style={{ flex: 1 }} />
+          <Pressable accessibilityLabel="Comments" hitSlop={6} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={({ pressed }) => [POST_BTN, { minWidth: 44, paddingHorizontal: talk?.count ? 11 : 0, flexDirection: "row", gap: 5, backgroundColor: pressed ? c.press : "transparent", borderColor: c.line }]}>
+            <Icon name="chat" size={16} color={c.ink} />{talk?.count ? <T size={13} weight="black">{talk.count}</T> : null}
+          </Pressable>
+          {onShare ? <Pressable accessibilityLabel="Send to friends" hitSlop={6} onPress={onShare} style={({ pressed }) => [POST_BTN, { width: 38, backgroundColor: pressed ? c.press : "transparent", borderColor: c.line }]}><Icon name="send" size={15} color={c.ink} /></Pressable> : null}
+        </Row>
+      )}
     </Card>
   );
 }

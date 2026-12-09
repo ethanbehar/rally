@@ -30,7 +30,7 @@ export function ShoutoutCard({ s }: { s: api.Shoutout }) {
         <Avatar name={s.from_name} path={s.from_path} id={s.from_id} size={22} />
         <T size={12.5} color={c.muted2} asis style={{ flex: 1 }} lines={1}>from {s.mine ? "you" : s.from_name} · {ago(s.created_at)}</T>
         <Pressable accessibilityLabel={s.hearted ? "Take back your heart" : "Heart this"} hitSlop={8} onPress={heart}
-          style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: s.hearted ? c.pink : c.soft }}>
+          style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: s.hearted ? c.pink : c.line, backgroundColor: s.hearted ? c.pink : "transparent" }}>
           <Icon name="heart" size={14} color={s.hearted ? c.pinkInk : c.ink} solid={s.hearted} /><T size={13.5} weight="black" color={s.hearted ? c.pinkInk : c.ink}>{s.hearts}</T>
         </Pressable>
       </Row>
