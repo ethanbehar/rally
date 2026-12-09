@@ -9,6 +9,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { BucketCard } from "@/components/Bucket";
 import { router, useLocalSearchParams } from "expo-router";
+import { trackItem } from "@/lib/signals";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, Share, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ export default function ProfileScreen() {
   const c = useColors();
   const toast = useToast();
   const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
+  useEffect(() => { trackItem(`person:${id}`); }, [id]);   // what you open shapes your order and what trends
   const p = useProfile(id);
   const known = useKnown(id);
   const me = useMe();

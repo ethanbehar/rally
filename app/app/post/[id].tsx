@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
+import { trackItem } from "@/lib/signals";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PostCard } from "@/components/FeedCards";
@@ -16,6 +17,7 @@ export default function PostScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => { trackItem(`post:${id}`); }, [id]);   // what you open shapes your order and what trends
   const qc = useQueryClient();
   const q = useQuery({ initialData: () => ((qc.getQueryData<any[]>(["feed"]) ?? []).find((i) => i.type === "post" && i.post.id === id) as any)?.post, initialDataUpdatedAt: 0, queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles!posts_author_id_fkey(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
   const [at, setAt] = useState<number | null>(null);

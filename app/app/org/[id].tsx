@@ -5,6 +5,7 @@ import { OrgSectionsView } from "@/components/OrgSections";
 import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
+import { trackItem } from "@/lib/signals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/track";
@@ -30,6 +31,7 @@ export default function OrgScreen() {
   const toast = useToast();
   const qc = useQueryClient();
   const { id: orgId } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => { trackItem(`org:${orgId}`); }, [orgId]);   // what you open shapes your order and what trends
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
   const admin = useIsAdmin();
   const [boardOpen, setBoardOpen] = useState(false);
@@ -128,7 +130,7 @@ export default function OrgScreen() {
       <Row gap={8}>
         {mine ? <Button small kind="soft" icon="check" label="member" style={{ flex: 1 }} onPress={() => (((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true))} /> : <FollowButton kind="org" id={o.id} />}
         <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
-        <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {})} />
+        <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => { trackItem(`org:${o.id}`, "share"); return Share.share({ message: `${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); }} />
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? c.line : c.soft, alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.ink} /></Pressable> : null}
       </Row>
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}

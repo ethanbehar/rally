@@ -1,4 +1,5 @@
 import { SpottedBy } from "./TipBox";
+import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
 import { useHereQuiet, walkMin } from "@/hooks/useHereQuiet";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
@@ -310,11 +311,11 @@ export function washFor(id: string): [string, string, string] {
   return WASHES[h % WASHES.length];
 }
 
-export function EventCard(props: { /** people going together to it, if any */ pod?: { groups: number; people: number }; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
+export function EventCard(props: { /** people going together to it, if any */ pod?: { groups: number; people: number }; /** a shorter photo, for events that matter less to you in a long feed */ compact?: boolean; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   // an event with several dates gets the series layout
   return (props.item.event.dates?.length ?? 0) > 1 ? <SeriesCard {...props} /> : <OneEventCard {...props} />;
 }
-function OneEventCard({ item, onSave, onMenu, onShare, pod }: { pod?: { groups: number; people: number }; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
+function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: { groups: number; people: number }; compact?: boolean; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   const c = useColors();
   const e = item.event;
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
@@ -340,7 +341,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod }: { pod?: { groups: 
     <>
     <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       {/* with a photo it's a tall poster; without one it's a short card on the host's colors, sized to what's on it */}
-      <View style={{ height: uri ? 470 : undefined, backgroundColor: c.blue }}>
+      <View style={{ height: uri ? (compact ? 300 : 470) : undefined, backgroundColor: c.blue }}>
         <EventCover e={e as any} />
         <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(30,20,15,0.16)", "rgba(30,20,15,0.2)", "rgba(30,20,15,0.32)", "rgba(30,20,15,0.46)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
@@ -436,7 +437,7 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
   const meta = [task.due_at ? when(task.due_at) : roughWhen(task as any), task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
-    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden", borderWidth: 0 }, big ? { borderRadius: rad.xl } : null]} onLongPress={onMenu} onPress={() => openTaskPreview(task)}>
+    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden", borderWidth: 0 }, big ? { borderRadius: rad.xl } : null]} onLongPress={onMenu} onPress={() => { trackItem(`task:${task.id}`, "open", "feed"); openTaskPreview(task); }}>
       <View style={{ paddingTop: big ? 250 : remote ? 50 : 104, paddingHorizontal: 8, paddingBottom: 8 }}>
       {remote ? (
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, paddingHorizontal: 14, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.blue }}>
@@ -511,7 +512,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
   const [remind, setRemind] = useState(false);
   // a recap with a few photos is the prototype's "went to" card: the collage, one line, and "remind me" for the next one
   if (post.kind === "recap" && photos.length > 1) return (
-    <Card style={{ borderRadius: rad.md, padding: 10, gap: 10 }} onLongPress={onMenu} onPress={() => (post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
+    <Card style={{ borderRadius: rad.md, padding: 10, gap: 10 }} onLongPress={onMenu} onPress={() => (trackItem(`post:${post.id}`, "open", "feed"), post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
       <View style={{ height: 190, flexDirection: "row", gap: 4, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
         <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
         <View style={{ flex: 1, gap: 4 }}>
@@ -538,7 +539,7 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
     </Card>
   );
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }))}>
+    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }))}>
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: rad.md, borderTopRightRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />

@@ -3,7 +3,8 @@ import { YourStuffList } from "@/components/YourStuff";
 import { HINTS } from "@/components/compose/When";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { trackItem } from "@/lib/signals";
+import { useState, useEffect } from "react";
 import { Linking, Platform, Pressable, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,6 +26,7 @@ export default function TaskScreen() {
   const c = useColors();
   const toast = useToast();
   const { id, claim } = useLocalSearchParams<{ id: string; claim?: string }>();
+  useEffect(() => { trackItem(`task:${id}`); }, [id]);   // what you open shapes your order and what trends
   const q = useLiveTask(id);
   const me = useMe();
   const [claimOpen, setClaimOpen] = useState(claim === "1");

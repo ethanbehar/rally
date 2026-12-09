@@ -1,4 +1,5 @@
 import { TipBox } from "@/components/TipBox";
+import { signalsNow } from "@/lib/signals";
 import { LINES, POSES, lineFor } from "@/lib/duck";
 import { DuckSays } from "@/components/DuckSays";
 import { tap } from "@/lib/haptics";
@@ -386,6 +387,21 @@ export default function Home() {
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
   // one big task card per screenful: the first task that qualifies (close and soon), then none for the next six rows
+  // two sizes of photo event: the full poster for what's getting attention or matters to you (trending, friends on
+  // it, yours, today or tomorrow, lots saved, an org you're in or follow); a shorter photo for the rest, and only
+  // once the feed has five or more photo events (a short feed keeps every poster)
+  const compactEv = new Set<string>();
+  {
+    const photoEv = shown.filter((r) => r.type === "event" && "event" in r && r.event.cover_path) as Extract<api.FeedItem, { type: "event" }>[];
+    if (photoEv.length >= 5) {
+      const s = signalsNow();
+      for (const r of photoEv) {
+        const e = r.event as any, soon = new Date(e.starts_at).getTime() - Date.now() < 36 * 3600e3;
+        const matters = r.trending || r.saved.length > 0 || !!r.mine || soon || r.total >= 10 || (e.org_id && (s.orgs[e.org_id] ?? 0) >= 5);
+        if (!matters) compactEv.add(e.id);
+      }
+    }
+  }
   const bigTasks = new Set<string>();
   { let last = -99; shown.forEach((r, i) => { if (r.type === "task" && "task" in r && i - last >= 6 && taskBigness(r.task, me.data?.id, hereQ).big) { bigTasks.add(r.task.id); last = i; } }); }
   // a dot on the swap and photo-of-the-week buttons until you've opened each one once
@@ -624,7 +640,7 @@ export default function Home() {
                  <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
                </View>
              ) :
-             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item), mine: !!me.data && ((item.event as any).created_by === me.data.id || (item.event as any).host_user_id === me.data.id) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
+             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} compact={compactEv.has(item.event.id)} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item), mine: !!me.data && ((item.event as any).created_by === me.data.id || (item.event as any).host_user_id === me.data.id) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>

@@ -1,4 +1,5 @@
 import { OrgListCard } from "@/components/OrgListCard";
+import { rankBy, scorer, signals } from "@/lib/signals";
 import { LINES } from "@/lib/duck";
 import { SuggestRow } from "@/components/SuggestSheet";
 import { TraditionsList } from "../traditions";
@@ -79,6 +80,9 @@ export default function Campus() {
   const [hotStart, setHotStart] = useState(0);
   const hotRef = useRef<ScrollView>(null);
   const [orgCat, setOrgCat] = useState("all");
+  // what you do in rally (opens, saves, follows, who you interact with) and what's trending: orders search and lists here
+  const sig = useQuery({ queryKey: ["signals"], queryFn: () => signals(), staleTime: 10 * 60_000 });
+  const sc = scorer(sig.data ?? undefined);
   const friendsIn = useQuery({ queryKey: ["friendsInOrgs"], queryFn: api.friendsInOrgs, staleTime: 300_000 });
   const boardOn = useQuery({ queryKey: ["feature", "orgboard"], queryFn: () => api.featureOn("orgboard"), staleTime: 600_000 });
   const mineOrgs = useMyOrgs();
@@ -137,16 +141,17 @@ export default function Campus() {
   const data = useMemo(() => {
     const seg = segIn === "home" ? "events" : segIn;
     const items = feed.data ?? [];
-    if (seg === "events") return items.filter((i) => i.type === "event").map((i: any) => i.event).filter((e: any) => match(e.title) || match(e.location_name) || match(e.org?.name)).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at));
+    if (seg === "events") { const r = items.filter((i) => i.type === "event").map((i: any) => i.event).filter((e: any) => match(e.title) || match(e.location_name) || match(e.org?.name)).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at)); return q.trim() ? rankBy(r, (e: any) => sc.org(e.org_id) + sc.trending(`event:${e.id}`) + 0.5 * sc.person(e.host_user_id)) : r; }
     if (seg === "tasks") return items.filter((i) => i.type === "task").map((i: any) => i.task).filter((t: any) => match(t.title));
     if (seg === "orgs") {
       // the order is for you: orgs your friends are in first, then ones that fit what you said you're into, then the
       // biggest. searching puts it back in a-z
       const fin = friendsIn.data ?? {}, likes = ((meQ.data as any)?.interests ?? []) as string[];
       const fits = (o: any) => likes.some((k) => `${o.category ?? ""} ${o.name} ${o.tagline ?? ""}`.toLowerCase().includes(String(k).toLowerCase()));
-      const score = (o: any) => (fin[o.id]?.length ?? 0) * 100 + (fits(o) ? 40 : 0) + Math.min(30, Number(o.members?.[0]?.count ?? 0));
+      // plus what you've been opening and saving: an org whose events you keep looking at moves up
+      const score = (o: any) => (fin[o.id]?.length ?? 0) * 100 + (fits(o) ? 40 : 0) + 30 * sc.orgFit(o) + Math.min(30, Number(o.members?.[0]?.count ?? 0));
       const rows = (orgs.data ?? []).filter((o) => match(o.name) || match(o.category) || match(o.tagline));
-      return q.trim() ? rows : [...rows].sort((a: any, b: any) => score(b) - score(a) || a.name.localeCompare(b.name));
+      return q.trim() ? rankBy(rows, (o: any) => sc.orgFit(o)) : [...rows].sort((a: any, b: any) => score(b) - score(a) || a.name.localeCompare(b.name));
     }
     if (seg === "activities") return [];
     return (people.data ?? []).filter((p: any) => match(p.full_name) || match(p.major));
@@ -181,7 +186,7 @@ export default function Campus() {
   type Hot = { id: string; title: string; sub?: string; tag?: string; photo: string | null; go: string; wash: number; n?: number; logo?: { name: string; path?: string | null; bg?: string | null; id: string } };
   // the same "trending" list drives the swipeable tile on the hub and the carousel at the top of the expanded page
   const hotFor = (key: Exclude<Seg, "home">): Hot[] =>
-    key === "events" ? items.filter((i: any) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 3600e3).sort((x: any, y: any) => (y.total ?? 0) - (x.total ?? 0) || x.event.starts_at.localeCompare(y.event.starts_at)).slice(0, 6)
+    key === "events" ? items.filter((i: any) => i.type === "event" && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 3600e3).sort((x: any, y: any) => ((y.total ?? 0) + (y.trending ? 50 : 0)) - ((x.total ?? 0) + (x.trending ? 50 : 0)) || x.event.starts_at.localeCompare(y.event.starts_at)).slice(0, 6)
       .map((i: any, k) => ({ id: i.event.id, title: i.event.title, sub: [i.event.location_name, when(i.event.starts_at)].filter(Boolean).join(" · "), tag: i.total ? `${i.total} going` : i.event.org?.name, photo: publicUrl("media", i.event.cover_path), go: `/event/${i.event.id}`, wash: k % 4, n: i.total ?? 0 }))
     : key === "orgs" ? [...(orgs.data ?? [])].sort((x: any, y: any) => (Number(y.members?.[0]?.count ?? 0) + (friendsIn.data?.[y.id]?.length ?? 0) * 5 + (y.page?.banner_path ? 3 : 0)) - (Number(x.members?.[0]?.count ?? 0) + (friendsIn.data?.[x.id]?.length ?? 0) * 5 + (x.page?.banner_path ? 3 : 0)) || y.created_at.localeCompare(x.created_at)).slice(0, 6)
       .map((o: any, k) => ({ id: o.id, title: o.name, sub: [o.tagline ?? o.category, `${Number(o.members?.[0]?.count ?? 0)} members`].filter(Boolean).join(" · "), tag: o.category, photo: publicUrl("media", o.page?.banner_path), go: `/org/${o.id}`, wash: k % 4, logo: { name: o.name, path: o.logo_path, bg: o.color, id: o.id } }))
@@ -288,8 +293,9 @@ export default function Campus() {
     { title: "browse", chips: true, items: ([["events", "cal", "events"], ["orgs", "people", "orgs"], ["places", "pin", "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase()], ["tasks", "check", "tasks"], ["people", "social", "people"] ] as const).map(([k, icon, label]) => ({ key: "b" + k, title: label, icon, onPress: () => { setHotStart(0); setSeg(k as Seg); } })) },
     { title: "people you may know", faces: true, items: (people.data ?? []).slice(0, 12).map(personRow) },
     { title: "trending this week", items: (trending.length ? trending.map((i: any) => i.event) : upcoming.slice(0, 3)).map(evRow) },
-    { title: "orgs to check out", items: (orgs.data ?? []).filter((o: any) => o.listed !== false).slice(0, 4).map(orgRow) },
+    { title: "orgs to check out", items: rankBy((orgs.data ?? []).filter((o: any) => o.listed !== false && !sc.org(o.id)), (o: any) => sc.cat(o.category)).slice(0, 4).map(orgRow) },
   ];
+  const evFit = (e: any) => 1.5 * sc.org(e.org_id) + sc.person(e.host_user_id) + sc.trending(`event:${e.id}`) + 0.5 * Math.min(2, sc.friends(`event:${e.id}`)) + 0.5 * sc.cat(e.org?.category);
   const results = (t: string): SearchSection[] => [
     // the smaller pages: found by searching for them rather than a row of links nobody taps
     { title: "pages", items: (([["study spots", "/study", "cap"], ["hours on campus", "#hours", "clock"], ["opportunities", "/opportunities", "star"], ["find people", "#people", "people"], ["move-out swap", "/market?kind=item", "box"], ["start an org", "/org/new", "plus"], ["campus guide", "/guide", "map"]] as const)
@@ -297,11 +303,11 @@ export default function Campus() {
       .filter(([l]) => l.includes(t.trim().toLowerCase()) || t.trim().length > 2 && l.split(" ").some((w) => w.startsWith(t.trim().toLowerCase())))
       .map(([l, to, icon]) => ({ key: "p" + l, title: l, sub: "", icon: icon as IconName, onPress: () => (to === "#hours" ? setHoursOpen(true) : to === "#people" ? setSeg("people") : router.push(to as never)) }))) },
     { title: "interests", items: searchInterests(t).slice(0, 3).map((x) => ({ key: "i" + x, title: x, sub: "people into it, and its board", icon: "star" as const, onPress: () => router.push(`/interest/${encodeURIComponent(x)}` as never) })) },
-    { title: "events", items: upcoming.filter((e: any) => has(t, e.title, e.location_name, e.org?.name)).slice(0, 6).map(evRow) },
-    { title: "orgs", items: (orgs.data ?? []).filter((o: any) => has(t, o.name, o.category, o.tagline)).slice(0, 6).map(orgRow) },
-    { title: "people", items: (people.data ?? []).filter((p: any) => has(t, p.full_name, p.major)).slice(0, 6).map(personRow) },
+    { title: "events", items: rankBy(upcoming.filter((e: any) => has(t, e.title, e.location_name, e.org?.name)), evFit).slice(0, 6).map(evRow) },
+    { title: "orgs", items: rankBy((orgs.data ?? []).filter((o: any) => has(t, o.name, o.category, o.tagline)), (o: any) => sc.orgFit(o)).slice(0, 6).map(orgRow) },
+    { title: "people", items: rankBy((people.data ?? []).filter((p: any) => has(t, p.full_name, p.major)), (p: any) => sc.person(p.id)).slice(0, 6).map(personRow) },
     { title: "places", items: placesAll.filter((x) => has(t, x.name, x.category, x.area, ...(x.tags ?? []))).slice(0, 5).map((x) => ({ key: "l" + x.id, title: x.name, sub: [x.category, x.area].filter(Boolean).join(" · "), photo: (x.cover?.path ?? x.image_path) ? publicUrl("media", x.cover?.path ?? x.image_path) : null, icon: "pin" as const, onPress: () => { setHotStart(0); setSeg("places"); } })) },
-    { title: "tasks", items: tasks.filter((x: any) => has(t, x.title)).slice(0, 4).map((x: any) => ({ key: "t" + x.id, title: x.title, sub: x.location_name ?? null, icon: "check" as const, onPress: () => router.push(`/task/${x.id}`) })) },
+    { title: "tasks", items: rankBy(tasks.filter((x: any) => has(t, x.title)), (x: any) => sc.person(x.poster_id)).slice(0, 4).map((x: any) => ({ key: "t" + x.id, title: x.title, sub: x.location_name ?? null, icon: "check" as const, onPress: () => router.push(`/task/${x.id}`) })) },
     { title: "services", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
   ];
   const titleBlock = (

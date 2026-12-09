@@ -8,6 +8,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
+import { trackItem } from "@/lib/signals";
 import { useEffect, useState } from "react";
 import { PaySheet } from "@/components/PaySheet";
 import { track } from "@/lib/track";
@@ -41,6 +42,7 @@ export default function EventScreen() {
   const c = useColors();
   const toast = useToast();
   const { id, code: scanned, comments: toComments, guest: guestRow } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string }>();
+  useEffect(() => { trackItem(`event:${id}`); }, [id]);   // what you open shapes your order and what trends
   const [signOpen, setSignOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const invite = useQuery({ queryKey: ["guestInvite", guestRow], queryFn: () => api.guestInvite(guestRow!), enabled: !!guestRow });
@@ -179,7 +181,7 @@ export default function EventScreen() {
         {/* the picture or flyer, whole and full screen. it sits just above the title, over the picture's corner (the
             picture itself is under the page, so it can't take a tap) */}
         {e.cover_path ? (
-          <Pressable accessibilityLabel="See the picture full screen" onPress={() => openPhoto(publicUrl("media", e.cover_path)!)} hitSlop={8}
+          <Pressable accessibilityLabel="See the picture full screen" onPress={() => { trackItem(`event:${e.id}`, "enlarge"); openPhoto(publicUrl("media", e.cover_path)!); }} hitSlop={8}
             style={{ position: "absolute", right: 0, top: -76, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(20,14,10,0.42)", flexDirection: "row", alignItems: "center", gap: 6, zIndex: 5 }}>
             <Icon name="expand" size={14} color={fx.cream} stroke={2.4} /><T size={12.5} weight="semi" color={fx.cream}>full picture</T>
           </Pressable>
@@ -423,10 +425,10 @@ export default function EventScreen() {
       <Row gap={8} style={{ paddingHorizontal: 2 }}>
         <Icon name="link" size={15} color={c.muted2} />
         <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{link.replace("https://", "").split("?")[0]}</T>
-        <Pressable accessibilityRole="button" accessibilityLabel="Copy link" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Copy link" onPress={async () => { trackItem(`event:${e.id}`, "share"); try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
           <T size={12.5} weight="bold">copy</T>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Send to friends" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Send to friends" onPress={() => { trackItem(`event:${e.id}`, "share"); setShareOpen(true); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="send" size={12} color={c.ink} /><T size={12.5} weight="bold">send</T>
         </Pressable>
       </Row>

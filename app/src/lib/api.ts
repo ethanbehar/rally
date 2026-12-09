@@ -1,6 +1,7 @@
 // Data access. Screens call these through React Query hooks (src/hooks/data.ts).
 import { matchInterests } from "@/lib/interests";
 import { track } from "./track";
+import { scorer, signals } from "./signals";
 import { supabase } from "./supabase";
 import type { PinKind } from "./pins";
 import type { TaskKind, TaskStatus } from "./taskFlow";
@@ -319,9 +320,9 @@ export async function myWeek() {
 /** A peek at the conversation under a card: how many comments, and one worth showing. */
 export type Talk = { count: number; top: { name: string; body: string; friend: boolean } | null };
 export type FeedItem =
-  | { type: "event"; at: string; event: EventRow; saved: string[]; savedIds?: string[]; total: number; mine: "saved" | "going" | null; talk?: Talk }
+  | { type: "event"; at: string; event: EventRow; saved: string[]; savedIds?: string[]; total: number; mine: "saved" | "going" | null; talk?: Talk; trending?: boolean }
   | { type: "task"; at: string; task: Task }
-  | { type: "post"; at: string; post: any; talk?: Talk }
+  | { type: "post"; at: string; post: any; talk?: Talk; trending?: boolean }
   | { type: "update"; at: string; update: any }
   | { type: "caught"; at: string };
 
@@ -440,6 +441,9 @@ export async function feed(): Promise<FeedItem[]> {
   } catch { /* cards work without it */ }
   const now = Date.now(), H = 3600e3;
   const myOrgs = new Set(gate.orgs), wide = new Set(gate.wide);
+  // what you do in rally (opens, saves, comments, who you follow), what your friends are into, what's catching on
+  let sc = scorer();
+  try { sc = scorer(await signals()); } catch { /* order by time alone */ }
   // ---- how far it has travelled. on a small campus everything reaches everyone (the gate is off). once it's on,
   // a new event or post starts with the people closest to it and goes campus-wide when it lands with them.
   const close = (orgId: string | null | undefined, cat: string | null | undefined, by: string | null | undefined) =>
@@ -448,9 +452,11 @@ export async function feed(): Promise<FeedItem[]> {
     if (!gate.on) return true;
     if (i.type === "event") {
       const e = i.event as any;
-      return wide.has(`event:${e.id}`) || e.org?.kind === "official" || new Date(e.starts_at).getTime() - now < 24 * H || !!i.mine || i.saved.length > 0 || close(e.org_id, e.org?.category, e.host_user_id);
+      const k = `event:${e.id}`;
+      // it leaves its circle three ways: it trends, a friend of yours engages with it, or enough who saw it saved it
+      return wide.has(k) || sc.isTrending(k) || sc.friends(k) > 0 || e.org?.kind === "official" || new Date(e.starts_at).getTime() - now < 24 * H || !!i.mine || i.saved.length > 0 || close(e.org_id, e.org?.category, e.host_user_id);
     }
-    if (i.type === "post") { const p = i.post; return wide.has(`post:${p.id}`) || p.org?.kind === "official" || p.kind === "news" || close(p.org_id, p.org?.category, p.author_id); }
+    if (i.type === "post") { const p = i.post, k = `post:${p.id}`; return wide.has(k) || sc.isTrending(k) || sc.friends(k) > 0 || p.org?.kind === "official" || p.kind === "news" || close(p.org_id, p.org?.category, p.author_id); }
     return true;
   };
   // ---- when an event shows. announced: where a new post would be. then it steps back (it's still on campus and
@@ -476,10 +482,43 @@ export async function feed(): Promise<FeedItem[]> {
   // an ordinary post has a week in the feed; after that it lives on the org or the person's page
   for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
   for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
-  const byNew = (a: FeedItem, b: FeedItem) => b.at.localeCompare(a.at);
-  let list = fresh.filter(reaches).sort(byNew);
+  // ---- your order. everything starts at its time (when it was posted, or when an event comes back round) and is
+  // moved up by hours for what makes it yours: the org and the person behind it, friends on it, it trending, the kind
+  // of thing you use most. orgs you always scroll past drift down a little. nothing is hidden by this.
+  for (const i of [...fresh, ...resting]) {
+    if (i.type === "event") i.trending = sc.isTrending(`event:${i.event.id}`);
+    else if (i.type === "post") i.trending = sc.isTrending(`post:${i.post.id}`);
+  }
+  const boost = (i: FeedItem): number => {
+    if (i.type === "event") {
+      const e = i.event as any, k = `event:${e.id}`;
+      return 14 * sc.org(e.org_id) + 10 * sc.person(e.host_user_id) + 18 * sc.trending(k) + 6 * Math.min(3, sc.friends(k)) + 3 * sc.type("event") - 8 * sc.ignored(e.org_id);
+    }
+    if (i.type === "post") {
+      const p = i.post, k = `post:${p.id}`;
+      return 12 * sc.org(p.org_id) + 10 * sc.person(p.author_id) + 6 * sc.cat(p.org?.category) + 18 * sc.trending(k) + 6 * Math.min(3, sc.friends(k)) + 3 * sc.type("post") - 8 * sc.ignored(p.org_id);
+    }
+    if (i.type === "task") return 8 * sc.person(i.task.poster_id) + 3 * sc.type("task");
+    return 0;
+  };
+  const rankAt = new Map<FeedItem, number>();
+  for (const i of [...fresh, ...resting]) rankAt.set(i, new Date(i.at).getTime() + boost(i) * H);
+  const byRank = (a: FeedItem, b: FeedItem) => (rankAt.get(b) ?? 0) - (rankAt.get(a) ?? 0);
+  // two things from the same org don't sit back to back when something else is close behind
+  const spread = (xs: FeedItem[]) => {
+    const orgOf = (i: FeedItem) => (i.type === "event" ? (i.event as any).org_id : i.type === "post" ? i.post.org_id : null) as string | null;
+    const out = [...xs];
+    for (let n = 1; n < out.length; n++) {
+      const o = orgOf(out[n]);
+      if (!o || o !== orgOf(out[n - 1])) continue;
+      const j = out.findIndex((x, m) => m > n && m <= n + 3 && orgOf(x) !== o);
+      if (j > 0) out.splice(n, 0, out.splice(j, 1)[0]);
+    }
+    return out;
+  };
+  let list = spread(fresh.filter(reaches).sort(byRank));
   // a quiet campus still gets a full feed: older things fill in underneath rather than leaving it bare
-  if (list.length < 10) list = [...list, ...resting.filter(reaches).sort(byNew).slice(0, 14 - list.length)];
+  if (list.length < 10) list = [...list, ...resting.filter(reaches).sort(byRank).slice(0, 14 - list.length)];
   // ---- new to you first, then a line, then what you've already scrolled past
   const isSeen = (i: FeedItem) => { const k = seenKey(i); return !!k && seen.has(k); };
   const unseen = list.filter((i) => !isSeen(i)), old = list.filter(isSeen);
