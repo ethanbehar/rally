@@ -23,6 +23,8 @@ import { GooseBoat } from "./GooseBoat";
 import { Overlay } from "./Overlay";
 import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { ToastLayer } from "./ToastLayer";
+import { HUES, type Hue } from "./GradTile";
+import { frost } from "@/lib/frost";
 import Svg, { Path } from "react-native-svg";
 const web = Platform.OS === "web";
 /** Content a hair taller than its scroller, so a short page still pulls past the top and bottom and springs back. */
@@ -893,6 +895,11 @@ export function ActionList({ items }: { items: { label: string; icon?: IconName;
 // ---------- toast ----------
 export type ToastAction = { label: string; onPress: () => void };
 const ToastCtx = createContext<(msg: string, action?: ToastAction) => void>(() => {});
+// what the toast is about, read from its words: a warning, a no, or (most of the time) something that worked
+const BAD = /^(couldn|can't|cannot|that's|not |no |something went|try again|too )|failed|wrong|error/i;
+const toastHue = (m: string): Hue => BAD.test(m) ? "pink" : /^(hidden|muted|blocked|removed|deleted|cancel)/i.test(m) ? "tan" : /saved|copied|link/i.test(m) ? "butter" : "blue";
+const toastIcon = (m: string): IconName => BAD.test(m) ? "close" : /^(hidden|muted)/i.test(m) ? "eyeOff" : /copied|link/i.test(m) ? "link" : /saved/i.test(m) ? "save" : "check";
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const c = useColors();
   const [msg, setMsg] = useState("");
@@ -912,10 +919,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <ToastLayer>
       <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        <View pointerEvents={act ? "auto" : "none"} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: c.ink, paddingLeft: 16, paddingRight: act ? 6 : 16, paddingVertical: act ? 6 : 10, borderRadius: rad.xl, maxWidth: "88%", ...shadow.toast }}>
-          <T size={13} weight="bold" color={c.bg} center={!act} lines={3} style={act ? { flexShrink: 1 } : undefined}>{msg}</T>
+        {/* the new style: a frosted cream pill with the feed softly showing through, the duck's little mark on the left */}
+        <View pointerEvents={act ? "auto" : "none"} style={[{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 6, paddingRight: act ? 6 : 16, paddingVertical: 6, borderRadius: rad.xl, maxWidth: "88%", borderWidth: 1, borderColor: c.div, ...shadow.toast }, frost(c.card, "E6") as any]}>
+          <View style={{ width: 30, height: 30, borderRadius: 15, overflow: "hidden" }}>
+            <LinearGradient colors={HUES[toastHue(msg)].grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+              <Icon name={toastIcon(msg)} size={14} color={c.card} stroke={2.4} />
+            </LinearGradient>
+          </View>
+          <T size={13.5} weight="bold" lines={3} style={{ flexShrink: 1 }}>{msg}</T>
           {act ? (
-            <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: pressed ? "rgba(255,253,246,0.3)" : "rgba(255,253,246,0.18)", justifyContent: "center" })}>
+            <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: pressed ? fx.inkDeep : c.ink, justifyContent: "center" })}>
               <T size={13} weight="bold" color={c.bg}>{act.label}</T>
             </Pressable>
           ) : null}

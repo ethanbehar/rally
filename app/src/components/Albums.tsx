@@ -15,9 +15,9 @@ import { Row, T, useToast } from "./ui";
 const img = (p: string) => ({ uri: publicUrl("media", p)! });
 
 /** One photo big, or a little collage of three when there are enough. */
-export function AlbumCover({ photos, size, radius = 14 }: { photos: string[]; size: number; radius?: number }) {
+export function AlbumCover({ photos, size, height, radius = 14 }: { photos: string[]; size: number; height?: number; radius?: number }) {
   const c = useColors();
-  const box = { width: size, height: size, borderRadius: radius, overflow: "hidden" as const, backgroundColor: c.soft };
+  const box = { width: size, height: height ?? size, borderRadius: radius, overflow: "hidden" as const, backgroundColor: c.soft };
   if (photos.length < 3) return <View style={box}>{photos[0] ? <Image source={img(photos[0])} style={{ flex: 1 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={size / 4} color={c.muted} /></View>}</View>;
   return (
     <View style={[box, { flexDirection: "row", gap: 2 }]}>
@@ -38,7 +38,7 @@ export function AlbumsFolder({ orgId, extra = 0, onHold }: { orgId: string; extr
   const photos = albums.flatMap((a) => a.photos);
   if (!albums.length && !extra) return null;
   return (
-    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
       {/* a small stack of the newest albums, like a folder of photos */}
       <View style={{ width: 54, height: 50 }}>
         {albums.slice(0, 3).reverse().map((a, i, arr) => (

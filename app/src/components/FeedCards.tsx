@@ -1,4 +1,5 @@
 import { SpottedBy } from "./TipBox";
+import { frost } from "@/lib/frost";
 import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
 import { useHereQuiet, walkMin } from "@/hooks/useHereQuiet";
@@ -418,9 +419,6 @@ export function taskBigness(task: Task, meId: string | null | undefined, here: {
 
 // the frosted card that sits on a task's map: you see the map softly through it
 // the card on a task's map: the same cream as every other post (a little see-through on the web, with a blur)
-const frost = (card: string) => Platform.OS === "web"
-  ? ({ backgroundColor: card + "ED", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object)
-  : { backgroundColor: card };
 
 export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: () => void; /** the feed allows one big task per screenful */ bigOK?: boolean }) {
   const c = useColors();
@@ -511,31 +509,33 @@ export function PostCard({ post, onMenu, here, talk }: { post: any; onMenu?: () 
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
   const [remind, setRemind] = useState(false);
   // a recap with a few photos is the prototype's "went to" card: the collage, one line, and "remind me" for the next one
+  // a recap in the new style: the photos run under the whole card and the words sit on them in a frosted card
   if (post.kind === "recap" && photos.length > 1) return (
-    <Card style={{ borderRadius: rad.md, padding: 10, gap: 10 }} onLongPress={onMenu} onPress={() => (trackItem(`post:${post.id}`, "open", "feed"), post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
-      <View style={{ height: 190, flexDirection: "row", gap: 4, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+    <Card style={{ borderRadius: rad.md, padding: 0, overflow: "hidden" }} onLongPress={onMenu} onPress={() => (trackItem(`post:${post.id}`, "open", "feed"), post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
+      <View style={{ height: 300, flexDirection: "row", gap: 3, backgroundColor: c.soft }}>
         <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, gap: 3 }}>
           {photos.slice(1, 3).map((ph, i) => (
             <View key={ph} style={{ flex: 1 }}>
               <Image source={{ uri: publicUrl("media", ph)! }} style={{ flex: 1 }} contentFit="cover" />
-              {i === 1 && photos.length > 3 ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.5)", alignItems: "center", justifyContent: "center" }}><T size={20} weight="display" color={fx.creamWarm}>+{photos.length - 3}</T></View> : null}
+              {i === 1 && photos.length > 3 ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.42)", alignItems: "center", justifyContent: "flex-start", paddingTop: 18 }}><T size={20} weight="display" color={fx.creamWarm}>+{photos.length - 3}</T></View> : null}
             </View>
           ))}
         </View>
       </View>
-      <Row gap={10} style={{ paddingHorizontal: 4, paddingBottom: 2 }}>
-        <View style={{ flex: 1 }}>
+      <View style={[{ position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: rad.md, paddingVertical: 12, paddingLeft: 14, paddingRight: 10, flexDirection: "row", alignItems: "center", gap: 10 }, frost(c.card) as any]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={12} weight="bold" color={c.roseInk}>recap</T>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
           {/* a look back: who put it on, the day it happened (not when the album went up), how many photos */}
           <T size={12.5} color={c.muted2} asis lines={1}>{name} · {wentOn((post as any).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
         </View>
         {post.org ? (
-          <Pressable accessibilityLabel={remind ? `Following ${post.org.name}` : `Follow ${post.org.name} for the next one`} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: remind ? c.ink : "transparent", justifyContent: "center" }}>
+          <Pressable accessibilityLabel={remind ? `Following ${post.org.name}` : `Follow ${post.org.name} for the next one`} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: remind ? c.ink : pressed ? c.press : c.soft, justifyContent: "center" })}>
             <T size={13} weight="bold" color={remind ? c.bg : c.ink}>{remind ? "following" : "follow"}</T>
           </Pressable>
         ) : null}
-      </Row>
+      </View>
     </Card>
   );
   return (

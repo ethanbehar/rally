@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import { Linking, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
 import { PhotoSwiper, SwipeButton } from "@/components/PhotoSwiper";
 import { Icon } from "@/components/Icon";
+import { EventCover } from "@/components/EventCover";
+import { GradTile } from "@/components/GradTile";
+import { frost } from "@/lib/frost";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useEvent, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { addPhotosTo } from "@/lib/addPhotos";
@@ -50,22 +53,30 @@ export default function Recap() {
   };
   return (
     <Screen title={title} right={<Pressable accessibilityLabel="Share album" hitSlop={8} onPress={() => setSharing({ title: `${title} · photos`, link: `/recap/${id}` })}><Icon name="share" size={19} color={c.ink} /></Pressable>}>
-      {/* who it was, when, and everyone who added photos */}
-      <Pressable onPress={() => router.push(`/event/${id}`)} style={{ gap: 4 }}>
-        <T size={13} color={c.muted2} asis>{e?.starts_at ? new Date(e.starts_at).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toLowerCase() : ""}{host ? ` · ${host}` : ""}{e?.location_name ? ` · ${e.location_name}` : ""}</T>
-      </Pressable>
-      {photos.length ? (
-        <Row gap={8}>
-          <Row gap={0}>{who.slice(0, 5).map((p, i) => <View key={i} style={{ marginLeft: i ? -8 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: c.bg }}><Avatar name={p.name} path={p.path} size={24} /></View>)}</Row>
-          <T size={13} weight="bold" style={{ flex: 1 }}>{photos.length} photo{photos.length === 1 ? "" : "s"}{who.length ? ` from ${who.length} ${who.length === 1 ? "person" : "people"}` : ""}</T>
-        </Row>
-      ) : null}
+      {/* the new style: the first photo big under a frosted card with when, who put it on, and who added photos */}
+      <View style={{ height: photos.length ? 300 : 170, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
+        {photos.length ? (
+          <Pressable accessibilityLabel="Open the first photo" onPress={() => setAt(0)} style={{ flex: 1 }}>
+            <Image source={{ uri: publicUrl("media", photos[0].path)! }} style={{ flex: 1 }} contentFit="cover" transition={150} />
+          </Pressable>
+        ) : e ? <EventCover e={e} /> : null}
+        <Pressable onPress={() => router.push(`/event/${id}`)} style={[{ position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: rad.md, padding: 12, gap: 6 }, frost(c.card) as any]}>
+          <T size={13} color={c.muted2} asis lines={2}>{e?.starts_at ? new Date(e.starts_at).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toLowerCase() : ""}{host ? ` · ${host}` : ""}{e?.location_name ? ` · ${e.location_name}` : ""}</T>
+          {photos.length ? (
+            <Row gap={8}>
+              <Row gap={0}>{who.slice(0, 5).map((p, i) => <View key={i} style={{ marginLeft: i ? -8 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: c.card }}><Avatar name={p.name} path={p.path} size={24} /></View>)}</Row>
+              <T size={13.5} weight="bold" style={{ flex: 1 }}>{photos.length} photo{photos.length === 1 ? "" : "s"}{who.length ? ` from ${who.length} ${who.length === 1 ? "person" : "people"}` : ""}</T>
+              <Icon name="chevron" size={12} color={c.muted} />
+            </Row>
+          ) : <T size={13.5} weight="bold">no photos yet · anyone who went can add theirs</T>}
+        </Pressable>
+      </View>
       {e && new Date(e.starts_at).getTime() < Date.now() ? <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: pressed ? fx.inkDeep : c.ink, opacity: busy ? 0.6 : 1 })}>
         <Icon name="plus" size={16} color={c.bg} stroke={2.4} /><T size={14.5} weight="bold" color={c.bg}>{busy ? "adding…" : "add your photos"}</T>
       </Pressable> : null}
       {e?.album_link ? (
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(e.album_link).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
-          <Icon name="external" size={16} color={c.ink} />
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(e.album_link).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
+          <GradTile hue="blue" size={36} radius={rad.sm} icon="external" iconSize={15} iconColor={c.card} />
           <View style={{ flex: 1 }}><T size={14} weight="bold">more photos on Google Photos</T><T size={12} color={c.muted2}>the group's own album</T></View>
           {canLink ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLinking(true)}>change</T> : <Icon name="chevron" size={12} color={c.muted} />}
         </Pressable>
@@ -90,14 +101,14 @@ export default function Recap() {
         <Button label="save the link" disabled={!/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\//.test(link.trim())} onPress={async () => { try { await api.eventAlbumLink(id, link.trim()); setLinking(false); qc.invalidateQueries({ queryKey: ["event", id] }); toast("linked"); } catch (er) { toast(friendlyError(er)); } }} />
         {e?.album_link ? <Button kind="danger" label="take the link off" onPress={async () => { try { await api.eventAlbumLink(id, null); setLinking(false); qc.invalidateQueries({ queryKey: ["event", id] }); } catch (er) { toast(friendlyError(er)); } }} /> : null}
       </Sheet>
-      {q.isLoading ? <Loading /> : !photos.length ? <Empty title="no photos yet" sub="anyone who went can add theirs" /> : (
-        // the first photo big, then a tight grid like a camera roll
+      {q.isLoading ? <Loading /> : photos.length < 2 ? null : (
+        // the rest in a tight grid like a camera roll (the first is the big one up top)
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.lg, overflow: "hidden" }}>
-          {photos.map((p, i) => (
-            <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: i === 0 ? W - 32 : sq, height: i === 0 ? Math.round((W - 32) * 0.75) : sq, backgroundColor: c.soft, opacity: pressed ? 0.85 : 1 })}>
+          {photos.slice(1).map((p, j) => { const i = j + 1; return (
+            <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: sq, height: sq, backgroundColor: c.soft, opacity: pressed ? 0.85 : 1 })}>
               <Image source={{ uri: publicUrl("media", p.path)! }} style={{ flex: 1 }} contentFit="cover" transition={150} />
             </Pressable>
-          ))}
+          ); })}
         </View>
       )}
       <PhotoSwiper photos={photos.map((p, i) => ({ key: p.path + i, path: p.path, by: p.by, byPath: p.by_path }))} at={at} onAt={setAt} onClose={() => setAt(null)}

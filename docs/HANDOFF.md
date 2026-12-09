@@ -265,3 +265,8 @@ built-in drawn scenes; RPI's traditions written up.
 ## Not interested (migration 228)
 - Hiding a feed card folds it (320ms) into a dashed "hidden · you'll see fewer like this · undo" row in its place (`HideSwap`); undo unfolds it. The row lasts for the session; next launch the card is just gone (`rally.hidden`).
 - Hides are recorded as `item` act `hide` (undo = `unhide`). feed_signals counts a hide as −4 toward that org and person unless undone; hides never count toward trending or categories.
+
+## New style, applied where it earns it (Dec 9)
+- New style = picture (photo, map, or soft gradient) under the whole card, words on a frosted cream card (`frost()` in src/lib/frost.ts), no outlines, gradient squares with the icon in the colour behind them.
+- Applied to: the feed recap card (photos fill it, frosted card with title/when/follow), the recap page (first photo big with a frosted card of when/host/who added; rest in the grid; Google Photos row uses a blue tile), the org albums page (frosted name strip on each album), the albums folder row (no outline), and the toast (frosted pill, a small gradient dot whose colour/icon comes from the message: pink ✕ for problems, tan for hidden/muted, butter for saved/copied, blue ✓ otherwise; action button is ink).
+- Deliberately left in the old style: the post menu (Ethan wants beige), chats, settings, profile edit, lists, search, the event page body.

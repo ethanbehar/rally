@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { AlbumCover } from "@/components/Albums";
+import { frost } from "@/lib/frost";
 import { Empty, Loading, Row, Screen, T } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -26,10 +27,11 @@ export default function OrgAlbums() {
       {q.isLoading ? <Loading /> : !(q.data ?? []).length && !gallery.length ? <Empty title="no albums yet" sub="after an event, anyone who went can add their photos" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         {(q.data ?? []).map((a) => (
-          <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}`)} style={({ pressed }) => ({ width: tile, gap: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-            <AlbumCover photos={a.photos} size={tile} radius={16} />
-            <View style={{ gap: 1, paddingHorizontal: 2 }}>
-              <T size={14.5} weight="bold" asis lines={1}>{a.title}</T>
+          // the new style: the photos fill the tile and the name sits on them in a frosted strip
+          <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}`)} style={({ pressed }) => ({ width: tile, height: tile * 1.2, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <AlbumCover photos={a.photos} size={tile} height={tile * 1.2} radius={16} />
+            <View style={[{ position: "absolute", left: 6, right: 6, bottom: 6, borderRadius: 11, paddingVertical: 8, paddingHorizontal: 10, gap: 1 }, frost(c.card) as any]}>
+              <T size={14} weight="bold" asis lines={1}>{a.title}</T>
               <T size={12} color={c.muted2}>{date(a.starts_at)} · {a.photos.length} photo{a.photos.length === 1 ? "" : "s"}</T>
             </View>
           </Pressable>
