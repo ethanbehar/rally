@@ -41,7 +41,7 @@ import { useColors, rad, fx } from "@/lib/theme";
 export default function EventScreen() {
   const c = useColors();
   const toast = useToast();
-  const { id, code: scanned, comments: toComments, guest: guestRow } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string }>();
+  const { id, code: scanned, comments: toComments, guest: guestRow, date: dateParam } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string; date?: string }>();
   useEffect(() => { trackItem(`event:${id}`); }, [id]);   // what you open shapes your order and what trends
   const [signOpen, setSignOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
@@ -282,7 +282,7 @@ export default function EventScreen() {
       )}
       {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
       <SpottedBy event={e} />
-      <EventSchedule event={e} />
+      <EventSchedule event={e} focus={dateParam} />
       {rows.length ? (
         <Card style={{ borderRadius: rad.md }} onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />

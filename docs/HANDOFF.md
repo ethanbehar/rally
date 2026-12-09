@@ -428,3 +428,6 @@ built-in drawn scenes; RPI's traditions written up.
   and the counts don't refetch on focus, so they hold still.
 - The bar sits at the bottom and reads as one line ("% of the 42 people who opened it · 7 days"); a dark "analytics
   view · stop" pill always sits at the top center to turn it off.
+- Season card dates: each row has a 50px picture (the date's own photo, or the event cards' colour wash) with the day
+  on it, the title, weekday · note, and a "going" chip. Tapping a row opens /event/<id>?date=<date>, and the event
+  page's schedule opens that date in a sheet (its photo, "2 of 5", note, spots, i'm going). Schedule rows are tappable.

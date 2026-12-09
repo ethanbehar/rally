@@ -288,10 +288,20 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       <View style={{ marginHorizontal: 12, gap: 6 }}>
         <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 0.8, marginTop: 2 }}>{dates.length} dates</T>
         {dates.slice(0, 3).map((d, i) => (
-          <Pressable key={d.id} onPress={open} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? "rgba(255,253,246,0.85)" : "rgba(255,253,246,0.6)", borderWidth: 1, borderColor: "rgba(255,253,246,0.9)" })}>
-            <View style={{ width: 92, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: mine.data?.[d.id] || i === 0 ? c.pink : c.soft }}><T size={12.5} weight="bold">{dayPill(d.starts_at)}</T></View>
-            <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{d.title}</T>
-            {d.note ? <T size={12.5} weight="bold" color={c.roseInk} asis lines={1} style={{ maxWidth: 110 }}>{d.note}</T> : null}
+          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => router.push(`/event/${e.id}?date=${d.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, padding: 7, paddingRight: 12, borderRadius: rad.md, backgroundColor: pressed ? "rgba(255,253,246,0.85)" : "rgba(255,253,246,0.6)", borderWidth: 1, borderColor: "rgba(255,253,246,0.9)" })}>
+            {/* each date gets a picture: its own photo, or the event cards' colour wash with the day on it */}
+            <View style={{ width: 50, height: 50, borderRadius: rad.sm, overflow: "hidden" }}>
+              {d.cover_path ? <Image source={{ uri: publicUrl("media", d.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <LinearGradient colors={washFor(d.id)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />}
+              <LinearGradient colors={["rgba(84,56,34,0.05)", "rgba(84,56,34,0.5)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+                <T size={10} weight="black" color={cream}>{new Date(d.starts_at).toLocaleDateString("en", { month: "short" }).toLowerCase()}</T>
+                <T size={18} weight="display" color={cream} style={{ lineHeight: 20 }}>{new Date(d.starts_at).getDate()}</T>
+              </LinearGradient>
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <T size={15.5} weight="bold" asis lines={1}>{d.title}</T>
+              <T size={12.5} color={c.muted2} asis lines={1}>{new Date(d.starts_at).toLocaleDateString("en", { weekday: "short" }).toLowerCase()}{d.note ? <T size={12.5} weight="bold" color={c.roseInk} asis> · {d.note}</T> : null}</T>
+            </View>
+            {mine.data?.[d.id] ? <View style={{ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={11.5} weight="black" color={c.pinkInk}>{mine.data[d.id] === "going" ? "going" : "waitlist"}</T></View> : null}
             <Icon name="chevron" size={13} color={c.muted2} />
           </Pressable>
         ))}
