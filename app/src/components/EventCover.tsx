@@ -40,15 +40,14 @@ export function EventCover({ e, shade }: { e: Ev; shade?: boolean }) {
   );
 }
 
-/** A picture that's taller than it is wide is a flyer (made in the app or uploaded): it's shown whole, never cropped,
- *  over a blurred copy of itself. A wide photo fills the space as before. */
+/** Every picture fills the space edge to edge. A tall one (a flyer) is lined up from its top so its headline
+ *  shows; "full picture" on the event page opens the whole thing. */
 function Photo({ uri }: { uri: string }) {
   const [tall, setTall] = useState(false);
   return (
     <View style={[FILL, { overflow: "hidden" }]}>
-      <Image source={{ uri }} style={tall ? [FILL, { transform: [{ scale: 1.3 }] }] : FILL} contentFit="cover" blurRadius={tall ? 28 : 0} transition={200}
+      <Image source={{ uri }} style={FILL} contentFit="cover" contentPosition={tall ? "top" : "center"} transition={200}
         onLoad={(ev) => { const { width, height } = ev.source; if (width && height && height / width > 1.15) setTall(true); }} />
-      {tall ? <><View style={[FILL, { backgroundColor: "rgba(20,14,10,0.25)" }]} /><Image source={{ uri }} style={FILL} contentFit="contain" /></> : null}
     </View>
   );
 }
