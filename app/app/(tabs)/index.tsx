@@ -22,7 +22,7 @@ import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, From
 import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
-import { YourStuffButton } from "@/components/YourStuff";
+import { YouPanel, useBellCount } from "@/components/YouPanel";
 import { EventCover } from "@/components/EventCover";
 import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
@@ -70,6 +70,8 @@ export default function Home() {
   const run = ((myOrgs.data ?? []) as any[]).find((m) => m.role === "owner" || m.role === "officer");
   const drop = useDailyDrop();
   const hereQ = useHereQuiet();
+  const bellN = useBellCount();
+  const [youOpen, setYouOpen] = useState(false);
   const shouts = useQuery({ queryKey: ["shoutouts"], queryFn: api.shoutoutsList });
   const [dropText, setDropText] = useState("");
   const insets = useSafeAreaInsets();
@@ -390,15 +392,15 @@ export default function Home() {
   const [fresh2, setFresh2] = useState<{ swap: boolean; photo: boolean }>({ swap: false, photo: false });
   useEffect(() => { AsyncStorage.getItem("rally.seenButtons").then((v) => { const d = v ? JSON.parse(v) : {}; setFresh2({ swap: !d.swap, photo: !d.photo }); }).catch(() => setFresh2({ swap: true, photo: true })); }, []);
   const seen = (k: "swap" | "photo") => { if (!fresh2[k]) return; const next = { ...fresh2, [k]: false }; setFresh2(next); AsyncStorage.setItem("rally.seenButtons", JSON.stringify({ swap: !next.swap, photo: !next.photo })).catch(() => {}); };
+  // the bell opens one panel: what needs you, what you have out, then the rest. a number only for what's waiting on
+  // you (a request to answer, a task to check); plain news is just a dot
   const bell = (ink: boolean) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-    <YourStuffButton ink={ink} />
-    <Pressable accessibilityLabel="Notifications" onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
-      <Nudge on={!!unreadNotes}><Icon name="bell" size={25} color={ink ? c.ink : fx.cream} /></Nudge>
-      {/* a plain dot, no number: there's something for you, not a score to clear */}
-      {unreadNotes ? <View style={{ position: "absolute", top: 1, right: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.alert, borderWidth: 2, borderColor: ink ? c.bg : fx.cream }} /> : null}
+    <Pressable accessibilityLabel={bellN.need ? `You, ${bellN.need} waiting on you` : "You: notifications and what you have out"} onPress={() => setYouOpen(true)} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
+      <Nudge on={!!bellN.need}><Icon name="bell" size={25} color={ink ? c.ink : fx.cream} /></Nudge>
+      {bellN.need ? (
+        <View style={{ position: "absolute", top: -1, right: -3, minWidth: 19, height: 19, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, borderWidth: 2, borderColor: ink ? c.bg : fx.cream, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="semi" color={fx.cream} style={{ lineHeight: 12 }}>{bellN.need > 9 ? "9+" : bellN.need}</T></View>
+      ) : bellN.dot ? <View style={{ position: "absolute", top: 1, right: 1, width: 10, height: 10, borderRadius: 5, backgroundColor: c.rose, borderWidth: 2, borderColor: ink ? c.bg : fx.cream }} /> : null}
     </Pressable>
-    </View>
   );
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
@@ -643,6 +645,9 @@ export default function Home() {
       />
       </Animated.View>
       {titleBar}
+      <Sheet open={youOpen} onClose={() => setYouOpen(false)} title="you" max="94%">
+        {youOpen ? <YouPanel go={(to) => { setYouOpen(false); setTimeout(() => router.push(to as never), 200); }} /> : null}
+      </Sheet>
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data as any)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
