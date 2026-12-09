@@ -1,7 +1,6 @@
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
 import { shareUrl } from "@/lib/shareUrl";
-import { frost } from "@/lib/frost";
 import { ProfileBanner } from "@/components/ProfileBanner";
 import { lineFor } from "@/lib/duck";
 import { PersonRide } from "@/components/GooseRide";
@@ -37,15 +36,12 @@ type Peek = {
 const first = (n: string) => n.split(" ")[0];
 const replyText = (m: number) => (m < 20 ? "usually within minutes" : m < 90 ? "usually within the hour" : m < 6 * 60 ? "usually a few hours" : "usually within a day");
 
-const TOP = 104;   // how much banner shows above the frosted card
-
 export default function ProfileScreen() {
   const c = useColors();
   const toast = useToast();
   const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
   useEffect(() => { trackItem(`person:${id}`); }, [id]);   // what you open shapes your order and what trends
   const p = useProfile(id);
-  const [headH, setHeadH] = useState(96);   // the frosted card's height: the banner reaches just past it
   const known = useKnown(id);
   const me = useMe();
   const school = useSchool();
@@ -103,7 +99,7 @@ export default function ProfileScreen() {
 
   return (
     <SheetScreen pad={false} under={
-      <View style={{ height: TOP + headH + 70, overflow: "hidden" }}>
+      <View style={{ height: 120, overflow: "hidden" }}>
         <ProfileBanner path={u.banner_path} name={u.full_name} />
       </View>
     } over={!isMe ? (
@@ -111,21 +107,15 @@ export default function ProfileScreen() {
         <Icon name="more" size={18} color={c.ink} />
       </Pressable>
     ) : undefined}>
-      {/* the new style: the banner runs under the top of the page and who they are sits on it in a frosted card;
-          everything below slides up over it */}
-      <View style={{ height: TOP }} />
-      <View onLayout={(ev) => setHeadH(Math.round(ev.nativeEvent.layout.height))} style={[{ marginHorizontal: 12, borderRadius: rad.lg, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 }, frost(c.card) as any]}>
-        <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={72} />
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <T size={24} weight="display" asis lines={2} style={{ flexShrink: 1 }}>{u.full_name}</T>{u.verified ? <VerifiedBadge size={16} /> : null}{u.founding ? <FoundingBadge /> : null}{(u as any).ride ? <View style={{ marginLeft: 2 }}><PersonRide name={u.full_name} path={u.avatar_path} id={u.id} ride={(u as any).ride} size={26} /></View> : null}
-          </View>
-          {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
+      {/* the banner is pinned to the top of the sheet; everything below slides up over it */}
+      <View style={{ height: 120 }} />
+      <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingBottom: 56, gap: 14, flexGrow: 1 }}>
+      <View style={{ alignSelf: "flex-start", marginTop: -52, borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={96} /></View>
+      <View style={{ gap: 6, marginTop: -2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <FoundingBadge /> : null}{(u as any).ride ? <View style={{ marginLeft: 4 }}><PersonRide name={u.full_name} path={u.avatar_path} id={u.id} ride={(u as any).ride} size={30} /></View> : null}
         </View>
-      </View>
-      <View style={{ height: 14 }} />
-      <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 56, gap: 14, flexGrow: 1 }}>
-      <View style={{ gap: 6 }}>
+        {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
         {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : <T size={13.5} color={c.faint}>{lineFor("emptyBio")}</T>}
         <ProgramLines userId={u.id} schoolName={school.data?.name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
