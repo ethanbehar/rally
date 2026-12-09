@@ -4,6 +4,7 @@
 // colour their default picture has (orgs already worked this way).
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import { View } from "react-native";
 import { OrgBanner } from "@/components/OrgBanner";
 import { washFor } from "@/components/FeedCards";
@@ -39,8 +40,21 @@ export function EventCover({ e, shade }: { e: Ev; shade?: boolean }) {
   );
 }
 
+/** A picture that's taller than it is wide is a flyer (made in the app or uploaded): it's shown whole, never cropped,
+ *  over a blurred copy of itself. A wide photo fills the space as before. */
+function Photo({ uri }: { uri: string }) {
+  const [tall, setTall] = useState(false);
+  return (
+    <View style={[FILL, { overflow: "hidden" }]}>
+      <Image source={{ uri }} style={tall ? [FILL, { transform: [{ scale: 1.3 }] }] : FILL} contentFit="cover" blurRadius={tall ? 28 : 0} transition={200}
+        onLoad={(ev) => { const { width, height } = ev.source; if (width && height && height / width > 1.15) setTall(true); }} />
+      {tall ? <><View style={[FILL, { backgroundColor: "rgba(20,14,10,0.25)" }]} /><Image source={{ uri }} style={FILL} contentFit="contain" /></> : null}
+    </View>
+  );
+}
+
 function Cover({ e }: { e: Ev }) {
-  if (e.cover_path) return <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={FILL} contentFit="cover" transition={200} />;
+  if (e.cover_path) return <Photo uri={publicUrl("media", e.cover_path)!} />;
   if (e.org) return e.org.logo_path ? <View style={FILL}><OrgBanner org={e.org} /></View> : <NameWash name={e.org.name ?? "org"} />;
   const pic = e.host?.avatar_path ? publicUrl("avatars", e.host.avatar_path) : null;
   if (pic) return (

@@ -1,4 +1,5 @@
 import { SpottedBy } from "@/components/TipBox";
+import { openPhoto } from "@/components/PhotoViewer";
 import { EventCover } from "@/components/EventCover";
 import { DuckSays } from "@/components/DuckSays";
 import { lineFor } from "@/lib/duck";
@@ -173,6 +174,14 @@ export default function EventScreen() {
       ) : null}
       {e.video_path ? <Clip uri={publicUrl("media", e.video_path)!} /> : null}
       <View style={{ gap: 3, marginTop: 6 }}>
+        {/* the picture or flyer, whole and full screen. it sits just above the title, over the picture's corner (the
+            picture itself is under the page, so it can't take a tap) */}
+        {e.cover_path ? (
+          <Pressable accessibilityLabel="See the picture full screen" onPress={() => openPhoto(publicUrl("media", e.cover_path)!)} hitSlop={8}
+            style={{ position: "absolute", right: 0, top: -76, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(20,14,10,0.42)", flexDirection: "row", alignItems: "center", gap: 6, zIndex: 5 }}>
+            <Icon name="expand" size={14} color={fx.cream} stroke={2.4} /><T size={12.5} weight="semi" color={fx.cream}>full picture</T>
+          </Pressable>
+        ) : null}
         <T size={26} weight="display" asis style={{ marginBottom: 6 }}>{e.title}</T>
         {ended ? <T size={14.5} weight="bold" color={c.muted2} asis>happened {new Date(e.starts_at).toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" }).toLowerCase()}</T>
           : liveNow ? <Row gap={7}><LiveDot /><T size={14.5} weight="bold" color={c.roseInk}>happening now</T></Row>

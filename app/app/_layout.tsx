@@ -13,6 +13,7 @@ import { useFonts } from "expo-font";
 import { Stack, router, usePathname, useSegments } from "expo-router";
 import { flush, track, trackScreen } from "@/lib/track";
 import { TapMap } from "@/components/TapMap";
+import { PhotoViewer } from "@/components/PhotoViewer";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -140,6 +141,7 @@ function Gate() {
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>
       {session ? <TapMap /> : null}
+      <PhotoViewer />
       <Offline />
     </>
   );
