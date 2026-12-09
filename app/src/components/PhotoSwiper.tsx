@@ -1,8 +1,9 @@
 // A full-screen photo viewer you swipe through, like a phone's photo app: one photo per page, side to side, with
 // who added it and "3 of 40" at the top and whatever the album offers along the bottom. Arrow keys work on a laptop.
+import { useSwipeAway } from "@/hooks/useSwipeAway";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FlatList, Modal, Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { FlatList, Modal, Platform, Pressable, View, useWindowDimensions, Animated } from "react-native";
 import { Icon } from "./Icon";
 import { Avatar, Row, T } from "./ui";
 import { publicUrl } from "@/lib/supabase";
@@ -28,12 +29,15 @@ export function PhotoSwiper({ photos, at, onAt, onClose, actions }: { photos: Sw
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open, shown, photos.length, onClose]);
+  const away = useSwipeAway(onClose, open);
   const cur = photos[Math.min(shown, photos.length - 1)];
   const go = (i: number) => { if (i >= 0 && i < photos.length) list.current?.scrollToIndex({ index: i, animated: true }); };
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(20,14,10,0.97)" }}>
+      <View style={{ flex: 1 }}>
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.97)" }, away.fade]} />
         {open ? (
+          <Animated.View style={[{ flex: 1 }, away.move]} {...away.handlers}>
           <FlatList ref={list} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(p) => p.key}
             initialScrollIndex={at ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} windowSize={3} initialNumToRender={1} maxToRenderPerBatch={2}
             onMomentumScrollEnd={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / width); setShown(i); onAt(i); }}
@@ -44,6 +48,7 @@ export function PhotoSwiper({ photos, at, onAt, onClose, actions }: { photos: Sw
                 <Image source={{ uri: publicUrl("media", item.path)! }} style={{ width, height: height - 200 }} contentFit="contain" transition={120} />
               </View>
             )} />
+          </Animated.View>
         ) : null}
         {/* on a laptop there's no swiping: arrows at the sides */}
         {Platform.OS === "web" && width > 700 && open ? (

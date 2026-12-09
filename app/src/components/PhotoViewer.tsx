@@ -4,7 +4,8 @@
 // openVideo(link): YouTube, Vimeo, TikTok, Instagram and Loom links play right here instead of leaving rally.
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { Linking, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Linking, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useSwipeAway } from "@/hooks/useSwipeAway";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { Player } from "@/components/Player";
@@ -33,6 +34,7 @@ export function PhotoViewer() {
   const pager = useRef<ScrollView>(null);
   const [at, setAt] = useState(0);
   useEffect(() => { show = setS; return () => { show = null; }; }, []);
+  const away = useSwipeAway(() => setS(null), s?.kind === "photos");
   useEffect(() => { if (s?.kind === "photos") { setAt(s.at); setTimeout(() => pager.current?.scrollTo({ x: s.at * W, animated: false }), 0); } }, [s]);   // eslint-disable-line react-hooks/exhaustive-deps
   const go = (i: number) => { if (s?.kind !== "photos") return; const n = Math.max(0, Math.min(i, s.uris.length - 1)); setAt(n); pager.current?.scrollTo({ x: n * W, animated: true }); };
   useEffect(() => {
@@ -47,9 +49,10 @@ export function PhotoViewer() {
     ...(side === "close" ? { right: 14, top } : { [side]: 12, top: H / 2 - 20 }) });
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: "rgba(12,9,7,0.96)" }}>
+      <View style={{ flex: 1 }}>
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(12,9,7,0.96)" }, s.kind === "photos" ? away.fade : null]} />
         {s.kind === "photos" ? (
-          <>
+          <Animated.View style={[{ flex: 1 }, away.move]} {...away.handlers}>
             <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32}
               onScroll={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / W))} style={{ flex: 1 }}
               {...(Platform.OS === "web" ? ({ dataSet: { snapx: "1" } } as object) : {})}>
@@ -71,7 +74,7 @@ export function PhotoViewer() {
                 {Platform.OS === "web" && at < s.uris.length - 1 ? <Pressable accessibilityLabel="Next photo" onPress={() => go(at + 1)} style={round("right")}><Icon name="chevron" size={15} color={CREAM} stroke={2.6} /></Pressable> : null}
               </>
             ) : null}
-          </>
+          </Animated.View>
         ) : (
           <View style={{ flex: 1, justifyContent: "center", paddingTop: top + 40, paddingBottom: insets.bottom + 20 }}>
             <Player src={s.src} width={W} height={Math.min(H - top - 80, /tiktok|instagram/.test(s.src) ? H * 0.82 : W * 0.5625)} />
