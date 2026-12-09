@@ -21,6 +21,7 @@ import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedB
 import { useFriendLinks, useFriends, useKnown, useMe, useProfile, useSchool } from "@/hooks/data";
 import { ProgramLines } from "@/components/Programs";
 import * as api from "@/lib/api";
+import { Song } from "@/components/Song";
 import { ago } from "@/lib/format";
 import { supabase, friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -117,6 +118,7 @@ export default function ProfileScreen() {
         </View>
         {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
         {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : <T size={13.5} color={c.faint}>{lineFor("emptyBio")}</T>}
+        {u.song_url ? <View style={{ gap: 4 }}><T size={12} weight="black" color={c.muted2}>on repeat</T><Song url={u.song_url} /></View> : null}
         <ProgramLines userId={u.id} schoolName={school.data?.name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
         {pills.length || u.instagram ? (

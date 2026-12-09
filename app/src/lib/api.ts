@@ -8,7 +8,7 @@ import type { TaskKind, TaskStatus } from "./taskFlow";
 
 export type Profile = {
   id: string; school_id: string; full_name: string; class_year: number | null; major: string | null;
-  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null;
+  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null; /** their current song: a spotify, apple music, youtube or soundcloud link */ song_url?: string | null;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean; incoming?: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
   interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
@@ -101,7 +101,7 @@ export async function profilesMany(ids: string[]) {
   if (!ids.length) return [] as any[];
   return (check(await supabase.from("profile_cards").select("*").in("id", ids.slice(0, 80))) ?? []) as any[];
 }
-export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
+export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "song_url" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
 export async function setName(name: string) {
@@ -1184,7 +1184,7 @@ export async function dailyDrop() {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
   // the day's question comes from the list rally's team keeps (the built-in list if that can't be reached)
   const pr = await supabase.rpc("drop_today", { d: day });
-  const t = (pr.data ?? null) as { prompt: string; kind: "text" | "scale" | "pick" | "photo" | "vote"; options: string[] | null; tally: Record<string, number> | null; theme?: string | null } | null;
+  const t = (pr.data ?? null) as { prompt: string; kind: "text" | "scale" | "pick" | "song" | "photo" | "vote"; options: string[] | null; tally: Record<string, number> | null; theme?: string | null } | null;
   const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5);
   const prompt = t?.prompt || DROP_PROMPTS[dayOfYear % DROP_PROMPTS.length];
   const kind = t?.kind ?? "text", options = t?.options ?? null, tally = t?.tally ?? null, theme = t?.theme ?? null;
@@ -1210,7 +1210,7 @@ export async function dailyDrop() {
   }
   return { prompt, kind, options, tally, theme, potw, mine, waiting, friends };
 }
-export type DropQueueDay = { day: string; body: string | null; kind: "text" | "scale" | "pick" | "photo" | "vote"; options: string[] | null; custom: boolean; locked: boolean; answers: number };
+export type DropQueueDay = { day: string; body: string | null; kind: "text" | "scale" | "pick" | "song" | "photo" | "vote"; options: string[] | null; custom: boolean; locked: boolean; answers: number };
 export const dropQueue = async () => (check(await supabase.rpc("drop_queue")) ?? []) as DropQueueDay[];
 export const dropQueueSwap = async (a: string, b: string) => check(await supabase.rpc("drop_queue_swap", { a, b }));
 export const dropQueueSet = async (d: string, b: string, k: string, o: string[] | null, suggestion?: string | null) => check(await supabase.rpc("drop_queue_set", { d, b, k, o, suggestion: suggestion ?? null }));
@@ -1219,7 +1219,7 @@ export const suggestDrop = async (b: string) => check(await supabase.rpc("sugges
 export type DropSuggestion = { id: string; body: string; by: string; created_at: string; used_on: string | null };
 export const dropSuggestions = async () => (check(await supabase.rpc("drop_suggestions_list")) ?? []) as DropSuggestion[];
 export const dismissDropSuggestion = async (i: string) => check(await supabase.rpc("drop_suggestion_dismiss", { i }));
-export type DropPrompt = { id: string; body: string; kind: "text" | "scale" | "pick"; options: string[] | null; last: string | null; times: number; answers: number | null };
+export type DropPrompt = { id: string; body: string; kind: "text" | "scale" | "pick" | "song"; options: string[] | null; last: string | null; times: number; answers: number | null };
 type Kind = { k: string; n: number; going?: number; claimed_pct?: number; avg_pay?: number };
 type Word = { w: string; n: number };
 export type ContentInsights = {
@@ -1244,7 +1244,7 @@ export const groupInsights = async (days: number, school: string | null) => chec
 export const contentReactions = async (days: number, school: string | null) => check(await supabase.rpc("content_reactions", { days, school })) as Reactions;
 export const contentInsights = async (days: number, school: string | null) => check(await supabase.rpc("content_insights", { days, school })) as ContentInsights;
 export const dropPromptsAdmin = async () => ((check(await supabase.rpc("drop_prompts_admin")) ?? []) as DropPrompt[]);
-export const saveDropPrompt = async (id: string | null, body: string, kind: "text" | "scale" | "pick" = "text", options: string[] | null = null) => check(await supabase.rpc("drop_prompt_save2", { i: id, b: body, k: kind, o: options })) as string;
+export const saveDropPrompt = async (id: string | null, body: string, kind: "text" | "scale" | "pick" | "song" = "text", options: string[] | null = null) => check(await supabase.rpc("drop_prompt_save2", { i: id, b: body, k: kind, o: options })) as string;
 export const deleteDropPrompt = async (id: string) => check(await supabase.rpc("drop_prompt_delete", { i: id }));
 export async function answerDrop(body: string) { check(await supabase.from("drop_answers").insert({ body })); }
 // the weekly photo contest: send one in, vote between pairs fri–sun, the winner is next week's banner

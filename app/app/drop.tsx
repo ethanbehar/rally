@@ -11,6 +11,8 @@ import { FlagSheet, type FlagTarget } from "@/components/FlagSheet";
 import { Avatar, Loading, Screen, T, useToast } from "@/components/ui";
 import { useDailyDrop } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { MUSIC_HINT, isMusicLink } from "@/lib/music";
+import { Song } from "@/components/Song";
 import { friendlyError } from "@/lib/supabase";
 import { ago } from "@/lib/format";
 import { fonts, useColors, rad } from "@/lib/theme";
@@ -94,9 +96,9 @@ export default function Drop() {
           ) : (
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1, minHeight: 48, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
-                <TextInput maxFontSizeMultiplier={1.3} value={text} onChangeText={setText} placeholder="answer to see your friends'" placeholderTextColor={c.ph} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+                <TextInput maxFontSizeMultiplier={1.3} value={text} onChangeText={setText} placeholder={d.kind === "song" ? "paste a song link to hear your friends'" : "answer to see your friends'"} placeholderTextColor={c.ph} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
               </View>
-              <Pressable accessibilityLabel="Post your answer" disabled={!text.trim()} onPress={async () => { try { await api.answerDrop(text.trim()); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 48, height: 48, borderRadius: rad.md, backgroundColor: text.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={text.trim() ? c.bg : c.muted} /></Pressable>
+              <Pressable accessibilityLabel="Post your answer" disabled={!text.trim()} onPress={async () => { if (d.kind === "song" && !isMusicLink(text)) { toast(`paste ${MUSIC_HINT}`); return; } try { await api.answerDrop(text.trim()); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 48, height: 48, borderRadius: rad.md, backgroundColor: text.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={text.trim() ? c.bg : c.muted} /></Pressable>
             </View>
           )}
         </View>
@@ -108,7 +110,7 @@ export default function Drop() {
           {d.kind === "photo" ? <DropNotesRow friends={friendsToday} photo hidden={!st?.entered} mine={st?.mine && me.data ? { user_id: me.data.id, body: st.mine, user: { id: me.data.id, full_name: me.data.full_name, avatar_path: me.data.avatar_path ?? null } } : null} empty="no friends have sent one yet" />
             : d.kind === "vote" ? null
             : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : d.waiting ? `${d.waiting} ${d.waiting === 1 ? "friend has" : "friends have"} answered. answer to see what they said` : undefined} />}
-          {d.kind === "text" || d.kind === "pick" || d.kind === "scale" ? d.mine && friendsToday.length ? (
+          {d.kind === "text" || d.kind === "pick" || d.kind === "scale" || d.kind === "song" ? d.mine && friendsToday.length ? (
             <FriendAnswers friends={friendsToday} kind={d.kind} options={d.options ?? null} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
           ) : null : null}
         </View>
@@ -166,8 +168,9 @@ function FriendAnswers({ friends, kind, options, onHold }: { friends: DropFriend
               {f.created_at ? <T size={11.5} color={c.faint}>{ago(f.created_at)}</T> : null}
             </View>
             {kind === "text" ? <T size={15} asis style={{ lineHeight: 20 }}>{f.body}</T> : null}
+            {kind === "song" ? <View style={{ marginTop: 6 }}><Song url={f.body} /></View> : null}
           </View>
-          {kind === "text" ? null : (
+          {kind === "text" || kind === "song" ? null : (
             <View style={{ maxWidth: "45%", height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pill(f.body).bg }}>
               <T size={13} weight="black" asis lines={1} color={pill(f.body).ink}>{kind === "scale" ? `${f.body} / 10` : f.body}</T>
             </View>

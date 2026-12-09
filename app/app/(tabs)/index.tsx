@@ -39,6 +39,7 @@ import { Icon } from "@/components/Icon";
 import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { MUSIC_HINT, isMusicLink } from "@/lib/music";
 import { ago, firstName, when, shortName, swapSoon } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
 import { setScope, useScope } from "@/lib/scope";
@@ -212,7 +213,7 @@ export default function Home() {
   // the daily drop: one question for everyone, today. a soft lavender card with the question in big type; answer it
   // and friends' answers appear as little speech lines under it
   const hoursLeft = 24 - new Date().getHours();
-  const postDrop = async (body: string) => { try { await api.answerDrop(body); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
+  const postDrop = async (body: string) => { if (drop.data?.kind === "song" && !isMusicLink(body)) { toast(`paste ${MUSIC_HINT}`); return; } try { await api.answerDrop(body); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
   const dropCard = drop.data ? (() => {
     const d = drop.data!;
     const who = d.friends.filter((f) => f.user) as DropFriend[];
@@ -284,7 +285,7 @@ export default function Home() {
               ) : (
                 // type right here, in the same rounded box as on the drop page
                 <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: rad.md, backgroundColor: c.soft, paddingLeft: 14, paddingRight: 4 }}>
-                  <TextInput ref={dropInput} maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder="your answer" placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+                  <TextInput ref={dropInput} maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder={d.kind === "song" ? "paste a song link" : "your answer"} placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
                   <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: dropText.trim() ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
                   </Pressable>

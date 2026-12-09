@@ -16,6 +16,8 @@ import { ProgramsEditor } from "@/components/Programs";
 import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch, SheetScreen, SheetLoading, VerifiedBadge, Sheet, ActionList, DotsMenu } from "@/components/ui";
 import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { MUSIC_HINT, isMusicLink } from "@/lib/music";
+import { Song } from "@/components/Song";
 import { shortName } from "@/lib/names";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
@@ -75,7 +77,7 @@ export default function Account() {
   useEffect(() => {
     const p = me.data; if (!p || filled.current) return;
     filled.current = true;
-    setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p as any).instagram ?? "" });
+    setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p as any).instagram ?? "", song: p.song_url ?? "" });
     setPro(proParse(p.pronouns ?? "")); setInts(p.interests ?? []); setYear(p.class_year ?? null); setAlt(p.personal_email ?? ""); setNameDraft(p.full_name);
   }, [me.data]);
   const school = useSchool();
@@ -88,7 +90,7 @@ export default function Account() {
   const off = all.find((h) => h.kind === "off");
   const halls = all.filter((h) => h.kind === "hall" && h.name.toLowerCase().includes(hallQ.trim().toLowerCase()));
   const locked = mine?.can_switch_at && new Date(mine.can_switch_at) > new Date() ? new Date(mine.can_switch_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : null;
-  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || d.instagram !== ((p as any).instagram ?? "")
+  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || d.instagram !== ((p as any).instagram ?? "") || (d.song ?? "") !== (p.song_url ?? "")
     || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || year !== (p.class_year ?? null) || alt.trim().toLowerCase() !== (p.personal_email ?? "");
 
   const photo = async (kind: "avatar" | "banner") => {
@@ -104,12 +106,13 @@ export default function Account() {
   // (an instagram handle, a personal email) holds the save and says so under itself
   const mail = alt.trim().toLowerCase();
   const igBad = !!(d.instagram ?? "").trim() && !igHandle(d.instagram);
+  const songBad = !!(d.song ?? "").trim() && !isMusicLink(d.song);
   const mailBad = !!mail && (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail) || /\.edu$/i.test(mail));
   const saveAll = async () => {
-    if (igBad || mailBad) return;
+    if (igBad || mailBad || songBad) return;
     setBusy(true);
     try {
-      await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), interests: ints, ...(year ? { class_year: year } : {}), personal_email: mail || null } as never);
+      await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), song_url: (d.song ?? "").trim() || null, interests: ints, ...(year ? { class_year: year } : {}), personal_email: mail || null } as never);
       await refresh(); setSavedAt(Date.now());
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -229,6 +232,11 @@ export default function Account() {
         <View style={{ gap: 4 }}>
           <Field label="instagram" saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40}  style={{ minHeight: 42 }} />
           {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
+        </View>
+        {/* a song on your profile, playing in place */}
+        <View style={{ gap: 4 }}>
+          <Field label="your song right now" value={d.song ?? ""} onChangeText={(v) => setD({ ...d, song: v })} autoCapitalize="none" autoCorrect={false} placeholder="paste a spotify, apple music, youtube or soundcloud link" maxLength={300} style={{ minHeight: 42 }} />
+          {songBad ? <T size={12} color={c.danger}>paste {MUSIC_HINT}</T> : (d.song ?? "").trim() ? <Song url={(d.song ?? "").trim()} /> : null}
         </View>
         <View style={{ gap: 8 }}>
           <RidePicker />

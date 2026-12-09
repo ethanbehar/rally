@@ -617,7 +617,7 @@ function DropQueuePanel() {
   const toast = useToast();
   const q = useQuery({ queryKey: ["dropQueue"], queryFn: api.dropQueue });
   const sug = useQuery({ queryKey: ["dropSuggestions"], queryFn: api.dropSuggestions });
-  const [edit, setEdit] = useState<{ day: string; body: string; kind: "text" | "scale" | "pick"; a: string; b: string; custom: boolean; suggestion?: string | null } | null>(null);
+  const [edit, setEdit] = useState<{ day: string; body: string; kind: "text" | "scale" | "pick" | "song"; a: string; b: string; custom: boolean; suggestion?: string | null } | null>(null);
   const [useFor, setUseFor] = useState<api.DropSuggestion | null>(null);
   const [busy, setBusy] = useState(false);
   if (q.isLoading) return <Loading />;
@@ -689,7 +689,7 @@ function DropQueuePanel() {
       </Sheet>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `${label(edit.day).dow}, ${label(edit.day).date}` : ""}>
         <Field value={edit?.body ?? ""} onChangeText={(t) => setEdit((e) => (e ? { ...e, body: t } : e))} placeholder="the best nap spot on campus" maxLength={120} multiline />
-        <Segmented options={[["text", "type an answer"], ["scale", "1 to 10"], ["pick", "pick one of two"]]} value={edit?.kind ?? "text"} onChange={(k) => setEdit((e) => (e ? { ...e, kind: k } : e))} />
+        <Segmented options={[["text", "type an answer"], ["scale", "1 to 10"], ["pick", "pick one of two"], ["song", "a song"]]} value={edit?.kind ?? "text"} onChange={(k) => setEdit((e) => (e ? { ...e, kind: k } : e))} />
         {edit?.kind === "pick" ? (
           <Row gap={8}>
             <View style={{ flex: 1 }}><Field value={edit.a} onChangeText={(t) => setEdit((e) => (e ? { ...e, a: t } : e))} placeholder="bagels" maxLength={30} /></View>
@@ -708,7 +708,7 @@ function DropListPanel({ mod }: { mod?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const q = useQuery({ queryKey: ["dropPrompts"], queryFn: api.dropPromptsAdmin });
-  const [edit, setEdit] = useState<{ id: string | null; body: string; kind: "text" | "scale" | "pick"; a: string; b: string } | null>(null);
+  const [edit, setEdit] = useState<{ id: string | null; body: string; kind: "text" | "scale" | "pick" | "song"; a: string; b: string } | null>(null);
   const [busy, setBusy] = useState(false);
   if (q.isLoading) return <Loading />;
   const list = q.data ?? [];
@@ -734,7 +734,7 @@ function DropListPanel({ mod }: { mod?: boolean }) {
       </View>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? "edit question" : "new question"}>
         <Field value={edit?.body ?? ""} onChangeText={(t) => setEdit((e) => (e ? { ...e, body: t } : e))} placeholder="the best nap spot on campus" maxLength={120} multiline autoFocus />
-        <Segmented options={[["text", "type an answer"], ["scale", "1 to 10"], ["pick", "pick one of two"]]} value={edit?.kind ?? "text"} onChange={(k) => setEdit((e) => (e ? { ...e, kind: k } : e))} />
+        <Segmented options={[["text", "type an answer"], ["scale", "1 to 10"], ["pick", "pick one of two"], ["song", "a song"]]} value={edit?.kind ?? "text"} onChange={(k) => setEdit((e) => (e ? { ...e, kind: k } : e))} />
         {edit?.kind === "pick" ? (
           <Row gap={8}>
             <View style={{ flex: 1 }}><Field value={edit.a} onChangeText={(t) => setEdit((e) => (e ? { ...e, a: t } : e))} placeholder="bagels" maxLength={30} /></View>

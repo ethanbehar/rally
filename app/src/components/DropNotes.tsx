@@ -1,5 +1,6 @@
 // The daily drop's look: friends' answers as small flat cards you slide through.
 // Until you answer, the cards show who wrote them and keep the words blurred.
+import { isMusicLink } from "@/lib/music";
 import { router } from "expo-router";
 import { useState } from "react";
 import { FlagSheet, type FlagTarget } from "./FlagSheet";
@@ -34,7 +35,8 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLoc
             <Icon name="lock" size={13} color={c.muted2} />
             <T size={12.5} weight="bold" color={c.muted2}>answered</T>
           </View>
-        ) : <T size={14} asis lines={4} style={{ lineHeight: 18 }}>{f.body}</T>
+        ) : isMusicLink(f.body) ? <T size={14} weight="bold" asis lines={2} style={{ lineHeight: 18 }}>a song on {/spotify/i.test(f.body) ? "spotify" : /apple/i.test(f.body) ? "apple music" : /soundcloud/i.test(f.body) ? "soundcloud" : "youtube"} · open the drop to play it</T>
+        : <T size={14} asis lines={4} style={{ lineHeight: 18 }}>{f.body}</T>
       )}
     </Pressable>
   );
