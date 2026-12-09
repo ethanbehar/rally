@@ -1407,7 +1407,7 @@ export const submitPhoto = async (path: string, caption: string) => check(await 
  *  (a question and its answer; a meeting, when, where; a label and a value). */
 /** One block of an org's page. Officers stack them (on one page or across a few sub-pages); the app and the website
  *  draw the same blocks. `look` is how the block sits on the page; items carry each kind's rows (see orgBlocks.ts). */
-export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours";
+export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown";
 export type BlockItem = { a: string; b?: string; c?: string; img?: string; url?: string };
 export type PageSection = { id: string; kind: BlockKind; title: string; body?: string; by?: string; items?: BlockItem[];
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
@@ -1418,6 +1418,12 @@ export type OrgPage = { instagram?: string; cta_label?: string; cta_url?: string
    *  card of a "pages" block (an activity, a project, a team) and opens from it */ tabs?: { id: string; title: string; inner?: boolean }[];
   /** more banner pictures: the top of the page slowly cycles through them */ banners?: string[];
   /** behind the blocks: the plain page, a soft wash of the accent, or a photo */ bg?: { kind: "plain" | "wash" | "photo"; path?: string } };
+/** Link-in-bio things for a club page: where it lives on the web, views and taps for officers, and logging taps. */
+export const orgHome = async (o: string) => ((await supabase.rpc("public_org_home", { o })).data ?? null) as { school: string; slug: string } | null;
+export type OrgPageStats = { app_views: number; web_views: number; prev_views: number; people: number; clicks: { label: string; n: number; web: number }[] };
+export const orgPageStats = async (o: string) => check(await supabase.rpc("org_page_stats", { o })) as OrgPageStats;
+export const logOrgClick = (o: string, label: string, src: "app" | "web" = "app") => { supabase.rpc("log_org_click", { o, label, src }).then(() => {}, () => {}); };
+export const logOrgWebView = (o: string, ref?: string | null) => { supabase.rpc("log_org_view_web", { o, ref: ref ?? null }).then(() => {}, () => {}); };
 export const updateOrgPage = async (orgId: string, tagline: string, about: string, page: OrgPage) => check(await supabase.rpc("update_org_page", { o: orgId, new_tagline: tagline, new_about: about, new_page: page }));
 export async function orgInbox(orgId: string) {
   const r = await supabase.from("org_inbox").select(`*, sender:profiles!org_inbox_from_user_fkey(${card})`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(50);

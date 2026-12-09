@@ -9,6 +9,7 @@ import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
 import { ClubBlocks, HeroBanners, HoursList, BLOCK_CSS } from "./ClubBlocks.web";
 import type { OrgHours } from "@/lib/api";
+import { logOrgClick, logOrgWebView } from "@/lib/api";
 import type { OrgPage } from "@/lib/api";
 
 import { colorKey, fx, inkOn, lightPalette, pastelFor } from "@/lib/theme";
@@ -259,6 +260,8 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => { supabase.rpc("public_club", { short: school, club: slug }).then(({ data }) => { if (data) setC(data as Club); else setGone(true); }, () => {}); }, [school, slug]);
   const [hours, setHours] = useState<OrgHours[]>([]);
+  // a view of the page, for the club's officers; where it came from if the link says (?from=ig in an instagram bio)
+  useEffect(() => { if (c?.id) logOrgWebView(c.id, new URLSearchParams(location.search).get("from") ?? (document.referrer ? new URL(document.referrer).hostname : null)); }, [c?.id]);
   useEffect(() => { if (c?.id) supabase.rpc("public_org_hours", { o: c.id }).then(({ data }) => setHours((data ?? []) as OrgHours[]), () => {}); }, [c?.id]);
   const k = school.toLowerCase();
   const name = c?.name ?? b?.name ?? slug.replace(/-/g, " ");
@@ -303,7 +306,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
               {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
-              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref="/join" hours={hours} /></div> : null}
+              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref="/join" hours={hours} orgId={c.id} /></div> : null}
               {/* weekly hours, when the page has no block for them */}
               {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: (c?.page as OrgPage)?.accent || "#4E4440" }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
               {(c as any)?.events_count && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
@@ -317,12 +320,12 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {c?.page?.gallery?.length ? <div className="club-sec"><h2>photos</h2><div className="gal">{c.page.gallery.map((g) => <img key={g} src={publicUrl("media", g)!} alt="" loading="lazy" />)}</div></div> : null}
             </div>
             <aside>
-              {c?.page?.cta_label && safe(c.page.cta_url) ? <a className="btn" href={safe(c.page.cta_url)!} target="_blank" rel="noopener noreferrer">{c.page.cta_label}</a> : null}
+              {c?.page?.cta_label && safe(c.page.cta_url) ? <a className="btn" href={safe(c.page.cta_url)!} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, c.page.cta_label!, "web")}>{c.page.cta_label}</a> : null}
               <Go to={`/join`} className={c?.page?.cta_label ? "btn paper" : "btn"}>join on rally</Go>
               <button type="button" className="btn paper" onClick={share}>{copied ? "link copied" : "share this club"}</button>
               {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
-              {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer">instagram · @{c.page.instagram}</a> : null}
-              {(c?.page?.links ?? []).filter((l) => safe(l.url)).map((l) => <a key={l.url} className="lnk" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
+              {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, "instagram", "web")}>instagram · @{c.page.instagram}</a> : null}
+              {(c?.page?.links ?? []).filter((l) => safe(l.url)).map((l) => <a key={l.url} className="lnk" href={l.url} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c!.id, l.label, "web")}>{l.label}</a>)}
               {c?.unclaimed || (!c && b?.unclaimed) ? (
                 <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: fx.inkSoft, marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on Rally`)}`}>ask for a claim code</a></p></div>
               ) : null}

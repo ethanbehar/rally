@@ -3,8 +3,9 @@
 // and snap, and the club's colour and background.
 import { useEffect, useState } from "react";
 import type { OrgHours, OrgPage, PageSection } from "@/lib/api";
+import { logOrgClick } from "@/lib/api";
 import { lineFor, openNow } from "@/components/OrgHours";
-import { ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
+import { countdownTo, daysUntil, socialOf, ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 
 const media = (p?: string | null) => (p ? publicUrl("media", p)! : "");
@@ -79,6 +80,11 @@ export const BLOCK_CSS = `
 .rs .blk .plans > div { padding: 18px; border-radius: 16px; background: #efe5d8; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
 .rs .blk .plans > div.first { background: var(--acc); color: #fffdf6; }
 .rs .blk .plans b { font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 32px; }
+.rs .blk .socials { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs .blk .socials a { height: 40px; padding: 0 16px; border-radius: 20px; display: inline-flex; align-items: center; background: var(--card); color: var(--ink); text-decoration: none; font-family: Figtree_700Bold, Figtree, sans-serif; }
+.rs .blk .cd { display: flex; gap: 16px; align-items: center; font-size: 18px; }
+.rs .blk .cdn { min-width: 84px; padding: 10px 14px; border-radius: 16px; background: var(--acc); color: #fffdf6; display: flex; flex-direction: column; align-items: center; font-size: 13px; }
+.rs .blk .cdn b { font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 34px; line-height: 1; }
 .rs .opennow { margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: #dce5d2; color: #40583a; font-size: 12px; font-family: Figtree_700Bold, Figtree, sans-serif; }
 .rs .blk .note { font-size: 20px; line-height: 1.55; white-space: pre-wrap; }
 .rs .blk .note::before { content: "“"; display: block; font-size: 54px; line-height: 0.6; color: var(--acc); font-family: Figtree_800ExtraBold, Figtree, sans-serif; }
@@ -103,7 +109,9 @@ export function HoursList({ hours }: { hours: OrgHours[] }) {
   return <>{hours.map((h) => <div key={h.id} className="meet"><i aria-hidden>🕒</i><div><b>{h.title}</b>{openNow(h) ? <span className="opennow">open now</span> : null}<div className="sub">{lineFor(h)}{h.place ? " · " + h.place : ""}</div>{h.note ? <div className="sub">{h.note}</div> : null}</div></div>)}</>;
 }
 
-function Block({ b, name, eventsCount, joinHref, hours }: { b: PageSection; name: string; eventsCount: number; joinHref: string; hours: OrgHours[] }) {
+function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSection; name: string; eventsCount: number; joinHref: string; hours: OrgHours[]; orgId?: string }) {
+  // the club's officers see which links get tapped (no person is recorded on the website)
+  const tap = (label: string) => () => { if (orgId) logOrgClick(orgId, label, "web"); };
   const items = (b.items ?? []).filter((i) => i.a.trim() || i.img);
   const look = b.look ?? "plain";
   const cls = `blk ${look === "photo" && !b.img ? "plain" : look}`;
@@ -115,18 +123,20 @@ function Block({ b, name, eventsCount, joinHref, hours }: { b: PageSection; name
       case "faq": return <>{items.map((i, n) => <details key={n}><summary>{i.a}</summary>{i.b ? <p>{i.b}</p> : null}</details>)}</>;
       case "list": return <div className="cards">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t"><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}</div>;
       case "meetings": case "spaces": return <>{items.map((i, n) => <div key={n} className="meet"><i aria-hidden>{b.kind === "meetings" ? "🕒" : "📍"}</i><div><b>{i.a}</b>{[i.b, i.c].filter(Boolean).length ? <div className="sub">{[i.b, i.c].filter(Boolean).join(" · ")}</div> : null}</div></div>)}</>;
-      case "contact": return <div className="contact">{items.map((i, n) => { const h = safeHref(i.b || i.a); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer"><span className="sub">{i.a}</span><b>{i.b}</b></a> : <div key={n} className="sub">{i.a} {i.b}</div>; })}</div>;
+      case "contact": return <div className="contact">{items.map((i, n) => { const h = safeHref(i.b || i.a); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" onClick={tap(i.a)}><span className="sub">{i.a}</span><b>{i.b}</b></a> : <div key={n} className="sub">{i.a} {i.b}</div>; })}</div>;
       case "stats": return <div className="stats">{items.map((i, n) => <div key={n}><b>{i.a}</b><span className="sub">{i.b}</span></div>)}</div>;
       case "timeline": return <div className="tl">{items.map((i, n) => <div key={n}><b>{i.a}</b><div>{i.b}</div></div>)}</div>;
       case "team": return <div className="team">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span className="ini">{i.a.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>}<b>{i.a}</b>{i.b ? <div className="role">{i.b}</div> : null}{i.c ? <div className="sub" style={{ marginTop: 6, fontSize: 14 }}>{i.c}</div> : null}</div>)}</div>;
       case "quotes": return <div className="quotes">{items.map((i, n) => <div key={n}>“{i.a}”{i.b ? <small>{i.b}</small> : null}</div>)}</div>;
-      case "sponsors": return <div className="logos">{items.map((i, n) => { const inner = i.img ? <img src={media(i.img)} alt={i.a} loading="lazy" /> : i.a; const h = safeHref(i.b); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" aria-label={i.a}>{inner}</a> : <span key={n}>{inner}</span>; })}</div>;
+      case "sponsors": return <div className="logos">{items.map((i, n) => { const inner = i.img ? <img src={media(i.img)} alt={i.a} loading="lazy" /> : i.a; const h = safeHref(i.b); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" aria-label={i.a} onClick={tap(i.a)}>{inner}</a> : <span key={n}>{inner}</span>; })}</div>;
       case "photos": return <Carousel b={b} />;
       case "video": { const v = videoEmbed(b.url); return v && /youtube-nocookie|player\.vimeo/.test(v) ? <iframe title={`${name} video`} src={v} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 18 }} allow="encrypted-media; picture-in-picture" allowFullScreen /> : v ? <a className="bt main" href={v} target="_blank" rel="noopener noreferrer">watch the video</a> : null; }
-      case "buttons": return <>{items.map((i, n) => { const h = safeHref(i.b); return h ? <a key={n} className={`bt${n === 0 ? " main" : ""}`} href={h} target="_blank" rel="noopener noreferrer">{i.a}</a> : null; })}</>;
+      case "buttons": return <>{items.map((i, n) => { const h = safeHref(i.b); return h ? <a key={n} className={`bt${n === 0 ? " main" : ""}`} href={h} target="_blank" rel="noopener noreferrer" onClick={tap(i.a)}>{i.a}</a> : null; })}</>;
       case "pages": return <div className="cards">{items.map((i, n) => { const id = pageOfItem(i); return <a key={n} href={id ? `#${id}` : undefined} className="pcard" style={{ textDecoration: "none" }}><div>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span style={{ display: "block", height: 6, background: "var(--acc)" }} />}<div className="t"><b>{i.a} ›</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div></a>; })}</div>;
-      case "trips": return <div className="trips">{items.map((i, n) => { const h = safeHref(i.url); return <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t">{i.b ? <span className="when">{i.b}</span> : null}<b>{i.a}</b>{i.c ? <div className="sub">{i.c}</div> : null}{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" style={{ height: 40, display: "inline-flex", padding: "0 18px" }}>sign up</a> : null}</div></div>; })}</div>;
+      case "trips": return <div className="trips">{items.map((i, n) => { const h = safeHref(i.url); return <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t">{i.b ? <span className="when">{i.b}</span> : null}<b>{i.a}</b>{i.c ? <div className="sub">{i.c}</div> : null}{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" onClick={tap(`sign up · ${i.a}`)} style={{ height: 40, display: "inline-flex", padding: "0 18px" }}>sign up</a> : null}</div></div>; })}</div>;
       case "plans": return <div className="plans">{items.map((i, n) => <div key={n} className={n === 0 ? "first" : ""}><span className="sub">{i.a}</span><b>{i.b}</b>{i.c ? <span className="sub">{i.c}</span> : null}</div>)}</div>;
+      case "socials": return <div className="socials">{items.map((i, n) => { const h = safeHref(i.a), net = socialOf(i.a); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" onClick={tap(net)}>{net}</a> : null; })}</div>;
+      case "countdown": { const i = items[0], d = countdownTo(i?.b); if (!i || !d) return null; const n = daysUntil(d); return <div className="cd"><span className="cdn"><b>{n <= 0 ? "now" : n}</b>{n > 0 ? (n === 1 ? "day" : "days") : ""}</span><span><b>{n <= 0 ? `${i.a} is today` : `until ${i.a}`}</b><span className="sub" style={{ display: "block" }}>{d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toLowerCase()}</span></span></div>; }
       case "hours": return hours.length ? <HoursList hours={hours} /> : null;
       case "events": return <p className="bd">{eventsCount ? `${eventsCount} event${eventsCount === 1 ? "" : "s"} on the calendar. students can see them and sign up in rally.` : "nothing on the calendar right now."} <a href="/sign-in">open rally</a></p>;
       default: return null;
@@ -142,7 +152,7 @@ function Block({ b, name, eventsCount, joinHref, hours }: { b: PageSection; name
 }
 
 /** The blocks (and the sub-page tabs) for a club's public page. */
-export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [] }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[] }) {
+export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgId }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[]; orgId?: string }) {
   const tabs = navTabs(page), all = tabsOf(page);
   const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return all.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
   const [tab, setTab] = useState(tabs[0].id);
@@ -158,7 +168,7 @@ export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [] }: { 
       {inner ? <h2 style={{ fontFamily: "Figtree_800ExtraBold, Figtree, sans-serif", fontSize: 34, margin: "0 0 22px" }}>{inner.title}</h2> : null}
       {tabs.length > 1 && !inner ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
       <div className={`blocks bg-${bg}`} style={bg === "photo" && page.bg?.path ? { backgroundImage: `linear-gradient(rgba(250,244,236,0.82), rgba(250,244,236,0.82)), url("${media(page.bg.path)}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} />)}
+        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} orgId={orgId} />)}
       </div>
     </div>
   );

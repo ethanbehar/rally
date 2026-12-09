@@ -1,4 +1,5 @@
 import { OrgGoalEditor } from "@/components/LifePanel";
+import { LinkInBio } from "@/components/LinkInBio";
 import { igHandle } from "@/components/Instagram";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -135,6 +136,7 @@ export default function OrgTools() {
             <View style={{ flex: 1 }}><T size={15} weight="bold">build your page</T><T size={12.5} color={c.muted2}>blocks, sub-pages, photos, the team, colours · right on the page</T></View>
             <Icon name="chevron" size={12} color={c.muted} />
           </Pressable>
+          <LinkInBio orgId={String(id)} name={o.name} />
           <OrgGoalEditor orgId={String(id)} />
           <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

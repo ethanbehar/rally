@@ -10,7 +10,8 @@ import { openPhoto, openVideo } from "./PhotoViewer";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import { OrgHoursSection } from "./OrgHours";
 import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
-import { ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
+import { logOrgClick } from "@/lib/api";
+import { countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost } from "@/lib/frost";
 import { when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
@@ -187,7 +188,7 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
       {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
       {empty ? <T size={13} color={sub}>{BLOCKS[b.kind].hint} · tap the pencil to fill it in</T> : null}
       {b.body?.trim() && b.kind !== "note" ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
-      {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
+      {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
   if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card) as any]}>{inner}</View>;
@@ -200,7 +201,9 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   return inner;
 }
 
-function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w, onOpenPage }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
+function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
+  // a tap on one of the page's links: officers see which ones get tapped (org tools › page)
+  const tap = (label: string, link?: string | null) => { logOrgClick(orgId, label); go(link); };
   const c = useColors();
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [at, setAt] = useState(0);
@@ -248,7 +251,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
       </Row>
     ))}</View>;
     case "contact": return <View style={{ gap: 6 }}>{items.map((i, n) => (
-      <Pressable key={n} accessibilityRole="link" onPress={() => go(i.b || i.a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : onColor ? tile : c.card })}>
+      <Pressable key={n} accessibilityRole="link" onPress={() => tap(i.a, i.b || i.a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : onColor ? tile : c.card })}>
         <T size={13} weight="bold" asis color={sub}>{i.a}</T><T size={14.5} weight="bold" asis lines={1} color={ink} style={{ flex: 1, textAlign: "right" }}>{i.b}</T><Icon name="external" size={13} color={sub} />
       </Pressable>
     ))}</View>;
@@ -302,7 +305,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
     case "sponsors": return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {items.map((i, n) => (
-          <Pressable key={n} accessibilityLabel={i.a} disabled={!i.b} onPress={() => go(i.b)} style={{ width: "31%", flexGrow: 1, height: 70, borderRadius: rad.md, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 10 }}>
+          <Pressable key={n} accessibilityLabel={i.a} disabled={!i.b} onPress={() => tap(i.a, i.b)} style={{ width: "31%", flexGrow: 1, height: 70, borderRadius: rad.md, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 10 }}>
             {i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: "100%", height: "100%" }} contentFit="contain" /> : <T size={13} weight="bold" center asis color={fx.inkDeep}>{i.a}</T>}
           </Pressable>
         ))}
@@ -339,7 +342,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
       );
     }
     case "buttons": return <View style={{ gap: 8 }}>{items.map((i, n) => (
-      <Pressable key={n} accessibilityRole="link" onPress={() => go(i.b)} style={({ pressed }) => ({ height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: pressed ? 0.88 : 1,
+      <Pressable key={n} accessibilityRole="link" onPress={() => tap(i.a, i.b)} style={({ pressed }) => ({ height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: pressed ? 0.88 : 1,
         backgroundColor: n === 0 ? (onColor ? CREAM : accent) : onColor ? tile : c.soft })}>
         <T size={15} weight="bold" asis color={n === 0 ? (onColor ? accent : CREAM) : ink}>{i.a}</T>
       </Pressable>
@@ -377,7 +380,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
           {i.b ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: "center", backgroundColor: strong }}><T size={11.5} weight="black" color={onColor ? accent : CREAM} asis>{i.b}</T></View> : null}
           <T size={16} weight="bold" asis color={ink}>{i.a}</T>
           {i.c ? <T size={13} asis color={sub}>{i.c}</T> : null}
-          {i.url ? <Pressable accessibilityRole="link" onPress={() => go(i.url)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 4, height: 32, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.85 : 1 })}><T size={13} weight="bold" color={onColor ? accent : CREAM}>sign up</T></Pressable> : null}
+          {i.url ? <Pressable accessibilityRole="link" onPress={() => tap(`sign up · ${i.a}`, i.url)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 4, height: 32, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.85 : 1 })}><T size={13} weight="bold" color={onColor ? accent : CREAM}>sign up</T></Pressable> : null}
         </View>
       </View>
     ))}</View>;
@@ -392,6 +395,34 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
         ))}
       </View>
     );
+    // one row of the club's other places (instagram, discord, a website…), each a small labelled chip
+    case "socials": return (
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {items.map((i, n) => { const net = socialOf(i.a); return (
+          <Pressable key={n} accessibilityRole="link" accessibilityLabel={net} onPress={() => tap(net, i.a)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, borderRadius: 19, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : onColor ? tile : c.card })}>
+            <Icon name={net === "email" ? "mail" : net === "website" ? "globe" : "link"} size={13} color={strong} />
+            <T size={13.5} weight="bold" color={ink}>{net}</T>
+          </Pressable>
+        ); })}
+      </View>
+    );
+    case "countdown": {
+      const i = items[0]; const d = countdownTo(i?.b);
+      if (!i || !d) return null;
+      const n = daysUntil(d);
+      return (
+        <Row gap={14}>
+          <View style={{ minWidth: 76, paddingHorizontal: 12, paddingVertical: 10, borderRadius: rad.md, alignItems: "center", backgroundColor: onColor ? tile : accent }}>
+            <T size={30} weight="display" color={CREAM} lines={1}>{n <= 0 ? "now" : n}</T>
+            {n > 0 ? <T size={11.5} weight="bold" color={CREAM2}>{n === 1 ? "day" : "days"}</T> : null}
+          </View>
+          <View style={{ flex: 1 }}>
+            <T size={17} weight="bold" asis color={ink}>{n <= 0 ? `${i.a} is today` : `until ${i.a}`}</T>
+            <T size={13} color={sub}>{d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toLowerCase()}</T>
+          </View>
+        </Row>
+      );
+    }
     default: return null;
   }
 }

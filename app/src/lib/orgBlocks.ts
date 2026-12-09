@@ -25,6 +25,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   join:     { group: "basics", add: "how to join", hint: "the steps, what it costs, a join button", title: "how to join", icon: "addfriend", fields: ["a step (e.g. come to a meeting)", "a line about it"], body: "anything people should know first (optional)", max: 8 },
   faq:      { group: "basics", add: "questions people ask", hint: "do i need experience? what does it cost?", title: "questions people ask", icon: "shrug", fields: ["the question", "the answer"] },
   note:     { group: "basics", add: "a note from an officer", hint: "a message in someone's own words", title: "a note from the president", icon: "chat", body: "what do you want people to know?" },
+  countdown: { group: "happening", add: "a countdown", hint: "days until the show, the trip, demo day", title: "", icon: "clock", fields: ["what (e.g. spring show)", "when (e.g. apr 18)"], max: 1 },
   events:   { group: "happening", add: "upcoming events", hint: "fills itself from your events in rally", title: "coming up", icon: "cal", auto: true },
   hours:    { group: "happening", add: "weekly hours", hint: "tuning hours, the gear room, open studio · with \"open now\"", title: "every week", icon: "clock", auto: true },
   meetings: { group: "happening", add: "when we meet", hint: "weekly meetings, practices, regular trips", title: "when we meet", icon: "clock", fields: ["what", "when (e.g. tuesdays 7 pm)", "where"] },
@@ -38,6 +39,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   sponsors: { group: "people", add: "sponsors & partners", hint: "logos of who supports you", title: "our partners", icon: "handshake", fields: ["their name", "their website (optional)"], itemImg: "logo", max: 16 },
   photos:   { group: "pictures", add: "photos", hint: "a swipeable carousel or a grid", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 20 },
   video:    { group: "pictures", add: "a video", hint: "YouTube, Vimeo or TikTok", title: "watch", icon: "open" },
+  socials:  { group: "reach", add: "social links", hint: "instagram, tiktok, discord, linkedin, a website · one row", title: "", icon: "globe", fields: ["a link or @handle"], max: 8 },
   buttons:  { group: "reach", add: "buttons", hint: "sign-up form, store, donate, website", title: "", icon: "link", fields: ["what it says (e.g. buy merch)", "the link"], max: 6 },
   contact:  { group: "reach", add: "how to reach us", hint: "email, instagram, a website, a form", title: "get in touch", icon: "mail", fields: ["what it is (e.g. email)", "the address or link"] },
   spaces:   { group: "reach", add: "our spaces", hint: "a room, a gear locker, a field", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
@@ -66,6 +68,24 @@ export const blocksOn = (p: OrgPage | null | undefined, tab: string) => {
 export const hasContent = (s: PageSection) =>
   BLOCKS[s.kind]?.auto || (s.kind === "video" ? !!videoEmbed(s.url) : !!(s.body ?? "").trim() || (s.items ?? []).some((i) => i.a.trim() || i.img));
 
+/** Which network a link is, for the social row. */
+export const socialOf = (v: string) => {
+  const s = v.trim().toLowerCase();
+  const by: [RegExp, string][] = [[/instagram\.com|^@/, "instagram"], [/tiktok\.com/, "tiktok"], [/discord\.(gg|com)/, "discord"], [/linkedin\.com/, "linkedin"], [/youtube\.com|youtu\.be/, "youtube"],
+    [/(x|twitter)\.com/, "x"], [/facebook\.com/, "facebook"], [/spotify\.com/, "spotify"], [/github\.com/, "github"], [/groupme\.com/, "groupme"], [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "email"]];
+  return by.find(([r]) => r.test(s))?.[1] ?? "website";
+};
+/** "apr 18", "april 18 2027", "2027-04-18" → the next such day (noon), or null. */
+export const countdownTo = (v?: string | null) => {
+  const s = (v ?? "").trim(); if (!s) return null;
+  let d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + "T12:00:00" : s);
+  if (isNaN(+d)) d = new Date(`${s} ${new Date().getFullYear()}`);
+  if (isNaN(+d)) return null;
+  if (!/\d{4}/.test(s) && +d < Date.now() - 864e5) d.setFullYear(d.getFullYear() + 1);
+  d.setHours(12, 0, 0, 0);
+  return d;
+};
+export const daysUntil = (d: Date) => Math.ceil((+d - Date.now()) / 864e5);
 export const newId = () => Math.random().toString(36).slice(2, 10);
 export const newBlock = (kind: BlockKind, tab?: string, title?: string): PageSection => ({
   id: newId(), kind, tab, title: title ?? BLOCKS[kind].title, body: "", look: kind === "quotes" ? "color" : kind === "note" || kind === "plans" ? "card" : "plain",
