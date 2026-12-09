@@ -8,15 +8,28 @@ import { View } from "react-native";
 import { OrgBanner } from "@/components/OrgBanner";
 import { washFor } from "@/components/FeedCards";
 import { publicUrl } from "@/lib/supabase";
-import { fx } from "@/lib/theme";
+import { colorKey, fx, inkOn, pastelFor, useColors } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 type Ev = { id: string; cover_path?: string | null; org?: { id?: string | null; name?: string | null; logo_path?: string | null; color?: string | null } | null; host?: { full_name?: string | null; avatar_path?: string | null } | null };
 
+/** No picture at all: their default picture's colour, washed from its light tile shade into its darker ink shade, so it
+ *  reads like that little square blown up and blurred, the way a real picture is. */
+function NameWash({ name }: { name: string }) {
+  const c = useColors();
+  const bg = pastelFor(colorKey(name), c), ink = inkOn(bg, c);
+  return (
+    <View style={[FILL, { overflow: "hidden", backgroundColor: bg }]}>
+      <LinearGradient colors={[bg, ink]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[FILL, { opacity: 0.7 }]} />
+      <LinearGradient colors={["rgba(255,253,246,0.35)", "rgba(255,253,246,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0.6 }} style={FILL} />
+    </View>
+  );
+}
+
 export function EventCover({ e }: { e: Ev }) {
   if (e.cover_path) return <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={FILL} contentFit="cover" transition={200} />;
-  if (e.org) return <View style={FILL}><OrgBanner org={e.org} /></View>;
+  if (e.org) return e.org.logo_path ? <View style={FILL}><OrgBanner org={e.org} /></View> : <NameWash name={e.org.name ?? "org"} />;
   const pic = e.host?.avatar_path ? publicUrl("avatars", e.host.avatar_path) : null;
   if (pic) return (
     <View style={[FILL, { overflow: "hidden", backgroundColor: fx.black }]}>
@@ -25,6 +38,6 @@ export function EventCover({ e }: { e: Ev }) {
     </View>
   );
   // no picture: the colour their default picture has (the same rule as an org with no logo), so the two match
-  if (e.host?.full_name) return <View style={FILL}><OrgBanner org={{ name: e.host.full_name }} /></View>;
+  if (e.host?.full_name) return <NameWash name={e.host.full_name} />;
   return <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={FILL} />;
 }
