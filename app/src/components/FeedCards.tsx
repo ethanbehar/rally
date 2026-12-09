@@ -186,6 +186,9 @@ const GLASS = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyC
 const LIGHT_GLASS = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.7)", borderWidth: 1, borderColor: "rgba(255,253,246,0.95)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
 /** a button on a white post card, matching the event card's frosted ones */
 const POST_BTN = { height: 36, borderRadius: rad.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" } as const;
+/** on the web a sideways scroll only snaps with css scroll-snap (snapToInterval is for phones) */
+const SNAP_ROW = Platform.OS === "web" ? { scrollSnapType: "x mandatory", scrollPaddingLeft: 12 } : {};
+const SNAP_ITEM = Platform.OS === "web" ? { scrollSnapAlign: "start" } : {};
 const dayPill = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
 /** One post, several dates (a season of ski trips): the flyer first, then a slide per date you can sign up for,
@@ -236,15 +239,15 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
       {w ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideW + 8} decelerationRate="fast" scrollEventThrottle={32}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideW + 8} decelerationRate="fast" scrollEventThrottle={32} style={SNAP_ROW as object}
           onScroll={(ev) => setAt(Math.max(0, Math.min(slides.length - 1, Math.round(ev.nativeEvent.contentOffset.x / (slideW + 8)))))}
           contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
           {slides.map((sl, k) => sl.kind === "flyer" ? (
-            <Pressable key="flyer" onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
+            <Pressable key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
               <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="cover" transition={200} />
             </Pressable>
           ) : (
-            <Pressable key={sl.d.id} onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
+            <Pressable key={sl.d.id} onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
               {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
