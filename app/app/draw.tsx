@@ -68,7 +68,7 @@ export default function DrawWeek() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {marks.filter((m) => m.status === "approved").map((m) => (
           <Pressable key={m.id} accessibilityLabel={`${m.name}'s drawing, ${m.votes} likes`} onPress={() => setPick(m)} style={({ pressed }) => ({ width: col, padding: 6, gap: 4, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: m.friend ? c.blueInk : c.div, alignItems: "center" })}>
-            <DrawView strokes={m.strokes} sticker={m.sticker} color={m.color} size={col - 14} />
+            <DrawView strokes={m.strokes} sticker={m.sticker} color={m.color} who={{ name: m.name, path: m.avatar_path, id: m.user_id }} size={col - 14} />
             <Row gap={4} style={{ alignSelf: "stretch", justifyContent: "space-between" }}>
               <T size={12} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.mine ? "you" : m.name}</T>
               <Row gap={3}><Icon name="heart" size={11} color={m.voted ? c.alert : c.muted2} solid={m.voted} /><T size={11.5} weight="bold" color={c.muted2}>{m.votes}</T></Row>

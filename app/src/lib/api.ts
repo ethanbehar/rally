@@ -1951,7 +1951,7 @@ export type DrawWeek = { id: string; prompt: string; blurb: string | null; scene
 export type HomeLook = { banners: { id: string; path: string; credit: string | null }[]; ride: string | null; art: Record<string, string>; week: DrawWeek | null; wall: Mark["status"] | null; wall_n: number; party: { key: string; goal: number; reached_at: string } | null };
 export const homeLook = async () => (((await supabase.rpc("home_look")).data ?? null) as HomeLook | null);
 export const drawField = async (week: string | null) => ((check(await supabase.rpc("draw_field", { week_: week })) ?? []) as Mark[]);
-export const drawingSubmit = async (week: string | null, d: { kind: "draw"; strokes: Stroke[] } | { kind: "sticker"; sticker: string; color: string }) =>
+export const drawingSubmit = async (week: string | null, d: { kind: "draw"; strokes: Stroke[] } | { kind: "sticker"; sticker: string; color: string | null }) =>
   check(await supabase.rpc("drawing_submit", { week_: week, kind_: d.kind, strokes_: d.kind === "draw" ? d.strokes : null, sticker_: d.kind === "sticker" ? d.sticker : null, color_: d.kind === "sticker" ? d.color : null })) as Mark["status"];
 export const drawingMineRemove = async (week: string | null) => check(await supabase.rpc("drawing_mine_remove", { week_: week }));
 export const drawingVote = async (id: string) => check(await supabase.rpc("drawing_vote", { d: id })) as boolean;

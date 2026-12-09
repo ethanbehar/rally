@@ -14,6 +14,7 @@ import { Stack, router, usePathname, useSegments } from "expo-router";
 import { flush, track, trackScreen } from "@/lib/track";
 import { TapMap } from "@/components/TapMap";
 import { PhotoViewer } from "@/components/PhotoViewer";
+import { RulesCheck } from "@/components/RulesCheck";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -142,6 +143,7 @@ function Gate() {
       </Stack>
       {session ? <TapMap /> : null}
       <PhotoViewer />
+      <RulesCheck />
       <Offline />
     </>
   );

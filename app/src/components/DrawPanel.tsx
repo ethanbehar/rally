@@ -61,7 +61,7 @@ export function DrawPanel({ isAdmin }: { isAdmin: boolean }) {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {pending.data.map((d) => (
             <View key={d.id} style={{ width: 164, padding: 8, gap: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, alignItems: "center" }}>
-              <View style={{ borderRadius: rad.md, backgroundColor: c.bg }}><DrawView strokes={d.strokes} sticker={d.sticker} color={d.color} size={140} /></View>
+              <View style={{ borderRadius: rad.md, backgroundColor: c.bg }}><DrawView strokes={d.strokes} sticker={d.sticker} color={d.color} who={{ name: d.name, path: null, id: d.user_id }} size={140} /></View>
               <T size={13} weight="bold" asis lines={1}>{d.name}</T>
               <T size={11.5} color={c.muted2} asis lines={1}>for {d.where}</T>
               <Row gap={6} style={{ alignSelf: "stretch" }}>

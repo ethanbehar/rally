@@ -54,7 +54,7 @@ export function DrawField({ marks, scene, width, height, floor = 14, ceil = 0, o
       {marks.slice(0, spots.length).map((m, i) => ({ m, p: spots[i] })).reverse().map(({ m, p }) => (
         <Pressable key={m.id} accessibilityLabel={`Drawing by ${m.name}`} disabled={!onPick} onPress={() => onPick?.(m)} style={{ position: "absolute", left: p.x, top: p.y, width: p.s, height: p.s, opacity: m.status === "pending" ? 0.55 : 1 }}>
           {friends && m.friend ? <View style={{ position: "absolute", left: -3, top: -3, right: -3, bottom: -3, borderRadius: p.s * 0.32, borderWidth: 2, borderColor: "#456673", borderStyle: "dashed" }} /> : null}
-          <DrawView strokes={m.strokes} sticker={m.sticker} color={m.color} size={m.kind === "sticker" ? p.s * 0.78 : p.s} />
+          <DrawView strokes={m.strokes} sticker={m.sticker} color={m.color} who={{ name: m.name, path: m.avatar_path, id: m.user_id }} size={m.kind === "sticker" ? p.s * 0.78 : p.s} />
         </Pressable>
       ))}
     </View>

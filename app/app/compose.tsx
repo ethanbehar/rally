@@ -1,5 +1,6 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
+import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
 import { found } from "@/lib/fold";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -318,6 +319,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const balance = (bal.data ?? 0) / 100;
 
   const post = async () => {
+    if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
     if (!other && src === "card" && !paymentsAvailable) { toast("paid tasks aren't switched on yet · try paying from your rally balance"); return; }
     const bad = await api.textProblem(title, body).catch(() => null);
@@ -595,6 +597,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const addHl = () => { const v = hlDraft.trim().toLowerCase(); if (v && !hl.includes(v) && hl.length < 3) setHl([...hl, v]); setHlDraft(""); };
 
   const post = async () => {
+    if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     { const bad = await api.textProblem(title, body).catch(() => null); if (bad) { toast(bad); return; } }
     setBusy(true);
     try {
@@ -1016,6 +1019,7 @@ function PostForm({ frame, report, restore }: FormProps) {
   const TAGS: { key: api.PostTag | "shoutout"; label: string; hint: string }[] = [...api.POST_TAGS, { key: "shoutout", label: "shoutout", hint: "thank someone out loud: a TA, a dining hall worker, whoever helped you move" }];
   const hint = TAGS.find((t) => t.key === tag)!.hint;
   const post = async () => {
+    if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
     if (shout) {
       if (body.trim().length < 4) { toast("say what they did"); return; }
@@ -1135,6 +1139,7 @@ function PinForm({ frame, report, restore }: FormProps) {
   useEffect(() => { report({ title: body, body: "" }); }, [body, report]);
   const COL: Record<string, string> = { food: c.butter, hang: c.blue, need: c.pinkLight, alert: "#ffd8b8", lf: c.tan };
   const post = async () => {
+    if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     if (!spot) { toast("turn on location to drop a pin"); return; }
     if (RIDE_WORDS.test(body)) { toast("ride posts aren't allowed on rally"); return; }
     setBusy(true);

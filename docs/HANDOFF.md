@@ -256,3 +256,8 @@ built-in drawn scenes; RPI's traditions written up.
 - **Reach (once the school has 150+):** close circle (org members/followers, interest match, friends of the poster) → a friend of yours engages → it trends → enough savers among viewers (feed_gate `wide`). Official orgs, news and events in the next 24h always go everywhere.
 - **Elsewhere:** campus search ranks events, orgs, people and tasks by the same scorer; the orgs list adds your activity; "orgs to check out" skips ones you already have pull to; the trending carousel favours trending events. refresh_interests now counts opens toward categories.
 - **Event cards:** full poster when trending, friends saved, yours, within 36h, 10+ saved, or an org you're in/follow; otherwise a 300-tall photo, but only once the feed has 5+ photo events.
+
+## First-post heads-up, wall rides, drawing limit (migration 227)
+- `RulesCheck` (mounted in _layout) + `await rulesOk()`: the first time someone posts a task / event / pin / post or sends a wall or week drawing, a popup says a student mod checks things, what's not ok (drawn nudity counts, even as a joke), and that repeat breaks cost the account. "go back" or "got it, post it". Remembered per device (`rally.rules.ok.v1`), logged as `rules_check`.
+- Wall "pick one" is now you (your picture) or the duck in one of the six rides: sticker `ride:<ride>:<me|duck>`, no review. Old icon marks were converted to `ride:<steady pick>:me`. `DrawView` takes `who` to show the picture.
+- Drawings that need review: three a day per person (`drawing_sends`), wall and weeks together.

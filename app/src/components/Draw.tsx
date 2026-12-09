@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { Platform, Pressable, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Icon, type IconName } from "@/components/Icon";
-import { Row, T } from "@/components/ui";
+import { Avatar, Row, T } from "@/components/ui";
+import { GooseRide, RideWith, RIDES, RIDE_LABEL, type Ride } from "@/components/GooseRide";
 import type { Stroke } from "@/lib/api";
 import { useColors, rad } from "@/lib/theme";
 
@@ -23,8 +24,21 @@ const d = (p: number[]) => {
 };
 
 /** A drawing or a sticker, at any size. */
-export function DrawView({ strokes, sticker, color, size, plain }: { strokes?: Stroke[] | null; sticker?: string | null; color?: string | null; size: number; /** no tile behind a sticker */ plain?: boolean }) {
+/** A ride mark: "ride:<bike|buggy|boat|plane|rocket|run>:<me|duck>" — you (your picture) or the duck, in the ride. */
+export const rideMark = (s?: string | null) => { const m = s?.match(/^ride:([a-z]+):(me|duck)$/); return m && (RIDES as readonly string[]).includes(m[1]) ? { ride: m[1] as Ride, who: m[2] as "me" | "duck" } : null; };
+export function RideMark({ sticker, size, who }: { sticker: string; size: number; who?: { name: string; path: string | null | undefined; id?: string } | null }) {
+  const r = rideMark(sticker)!;
+  const h = Math.round(size * 0.66);   // a ride is 120 × 84: fit it across the square, sitting on its bottom
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      {r.who === "me" && who ? <RideWith ride={r.ride} height={h} rider={(s) => <Avatar name={who.name} path={who.path} id={who.id} size={s} />} /> : <GooseRide ride={r.ride} height={h} play={false} />}
+    </View>
+  );
+}
+
+export function DrawView({ strokes, sticker, color, size, plain, who }: { strokes?: Stroke[] | null; sticker?: string | null; color?: string | null; size: number; /** no tile behind a sticker */ plain?: boolean; /** whose mark (a ride mark with "me" shows their picture) */ who?: { name: string; path: string | null | undefined; id?: string } | null }) {
   const c = useColors();
+  if (sticker && rideMark(sticker)) return <RideMark sticker={sticker} size={size} who={who} />;
   if (sticker) return (
     <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: plain ? "transparent" : color ?? c.butter, borderWidth: plain ? 0 : Math.max(1, size / 28), borderColor: "#6B5048", alignItems: "center", justifyContent: "center" }}>
       <Icon name={(STICKERS as string[]).includes(sticker) ? (sticker as IconName) : "star"} size={Math.round(size * 0.52)} color="#4E4440" stroke={2.4} />
@@ -99,6 +113,34 @@ export function DrawPad({ size, value, onChange, hint }: { size: number; value: 
           </Pressable>
         </Row>
       </Row>
+    </View>
+  );
+}
+
+/** Pick a ready-made mark: you or the duck, in one of the rides (the same ones as the + button). */
+export function RidePick({ value, onChange, me }: { value: string; onChange: (v: string) => void; me?: { name: string; path: string | null | undefined; id?: string } | null }) {
+  const c = useColors();
+  const cur = rideMark(value) ?? { ride: "bike" as Ride, who: "duck" as const };
+  const set = (ride: Ride, who: "me" | "duck") => onChange(`ride:${ride}:${who}`);
+  return (
+    <View style={{ gap: 14, alignItems: "center", alignSelf: "stretch" }}>
+      <View style={{ paddingVertical: 6 }}><DrawView sticker={`ride:${cur.ride}:${cur.who}`} size={170} who={me} /></View>
+      <Row gap={6} style={{ padding: 4, borderRadius: rad.md, backgroundColor: c.soft }}>
+        {(["duck", "me"] as const).map((w) => (
+          <Pressable key={w} accessibilityRole="tab" accessibilityState={{ selected: cur.who === w }} onPress={() => set(cur.ride, w)} style={{ height: 32, paddingHorizontal: 16, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: cur.who === w ? c.card : "transparent" }}>
+            <T size={13} weight={cur.who === w ? "bold" : "body"}>{w === "duck" ? "the duck" : "you"}</T>
+          </Pressable>
+        ))}
+      </Row>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+        {RIDES.map((r) => (
+          <Pressable key={r} accessibilityLabel={RIDE_LABEL[r]} accessibilityState={{ selected: cur.ride === r }} onPress={() => set(r, cur.who)}
+            style={({ pressed }) => ({ width: 96, paddingVertical: 6, borderRadius: rad.md, alignItems: "center", gap: 2, backgroundColor: cur.ride === r ? c.soft : pressed ? c.press : "transparent", borderWidth: 1.5, borderColor: cur.ride === r ? c.ink : "transparent" })}>
+            <GooseRide ride={r} height={40} play={false} />
+            <T size={12} weight={cur.ride === r ? "bold" : "body"} color={cur.ride === r ? c.ink : c.muted2}>{RIDE_LABEL[r]}</T>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }

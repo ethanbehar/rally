@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
-import { DrawView } from "@/components/Draw";
+import { DrawView, rideMark } from "@/components/Draw";
 import { Icon, type IconName } from "@/components/Icon";
 import { MarkMaker } from "@/components/MarkMaker";
 import { useHomeLook } from "@/components/HomeExtras";
@@ -38,6 +38,7 @@ function useRoughFilter() {
 
 function Mark({ m, size }: { m: api.Mark; size: number }) {
   if (m.kind !== "sticker" || !m.sticker) return <DrawView strokes={m.strokes} size={size} />;
+  if (rideMark(m.sticker)) return <DrawView sticker={m.sticker} size={size} who={{ name: m.name, path: m.avatar_path, id: m.user_id }} />;
   const ink = STICKER_INK[m.color ?? ""] ?? "#4E4440";
   return (
     <View style={[{ width: size, height: size, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ filter: "url(#rl-rough)" } as object) : null]}>
