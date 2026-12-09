@@ -1,4 +1,5 @@
 import { OrgWelcome } from "@/components/OrgWelcome";
+import { frost } from "@/lib/frost";
 import { OrgHoursSection } from "@/components/OrgHours";
 import { lineFor } from "@/lib/duck";
 import { OrgSectionsView } from "@/components/OrgSections";
@@ -26,11 +27,14 @@ import { friendlyError, publicUrl } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
 import { useColors, rad, fx } from "@/lib/theme";
 
+const OTOP = 110;   // how much banner shows above the frosted card
+
 export default function OrgScreen() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const { id: orgId } = useLocalSearchParams<{ id: string }>();
+  const [headH, setHeadH] = useState(90);   // the frosted card's height: the banner reaches just past it
   useEffect(() => { trackItem(`org:${orgId}`); }, [orgId]);   // what you open shapes your order and what trends
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
   const admin = useIsAdmin();
@@ -101,24 +105,28 @@ export default function OrgScreen() {
   return (
     <SheetScreen pad={false} under={
       // the banner is pinned behind the page: pulled down it stretches, with no gap above it
-      <View style={{ height: 150, overflow: "hidden" }}><OrgBanner org={o as any} banner={pg.banner_path} /></View>
+      <View style={{ height: OTOP + headH + 70, overflow: "hidden" }}><OrgBanner org={o as any} banner={pg.banner_path} /></View>
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
           <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
         </Row>
     }>
-      <View style={{ height: 150 }} />
+      {/* the new style: the banner runs under the top and the org sits on it in a frosted card */}
+      <View style={{ height: OTOP }} />
+      <View onLayout={(ev) => setHeadH(Math.round(ev.nativeEvent.layout.height))} style={[{ marginHorizontal: 12, borderRadius: rad.lg, padding: 12, gap: 10 }, frost(c.card) as any]}>
+        <Row gap={12}>
+          <Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Row gap={6}><T size={21} weight="display" asis lines={2} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
+            <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
+          </View>
+        </Row>
+        {o.tagline ? <T size={14.5} asis>{o.tagline}</T> : null}
+      </View>
+      <View style={{ height: 14 }} />
       <View style={{ backgroundColor: c.bg, paddingBottom: 56, flexGrow: 1 }}>
-      <View style={{ paddingHorizontal: 16, marginTop: -30, gap: 14 }}>
-      <Row style={{ alignItems: "flex-end" }}>
-        <View style={{ borderRadius: Math.round(76 * 0.28) + 4, borderWidth: 4, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={76} square bg={o.color} /></View>
-        <View style={{ flex: 1, height: 50, justifyContent: "flex-end" }}>
-          <Row gap={6}><T size={20} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
-          <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
-        </View>
-      </Row>
-      {o.tagline ? <T size={15} asis>{o.tagline}</T> : null}
+      <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
       <Card onPress={() => setPeopleOpen(true)}>
         <Row>
           <Icon name="people" color={c.muted2} />
