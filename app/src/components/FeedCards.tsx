@@ -488,8 +488,8 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
         )}
         <View style={{ flex: 1 }} />
         {/* you can't ask yourself about your own task */}
-        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
-        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
+        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       </View>
       </View>
