@@ -6,7 +6,9 @@
 //    (their file names change whenever their contents do, so a saved one is never out of date).
 //  - photos people posted (from storage): saved as they're seen, newest 300 kept.
 //  - everything else (the database, sign-in, payments, anything that isn't a plain GET) is left alone.
-const SHELL = "rally-shell-v2", IMG = "rally-img-v1", IMG_MAX = 300;
+const SHELL = "rally-shell-v3", IMG = "rally-img-v1", IMG_MAX = 300;
+// the app's own two-part pages, which are not short links
+const KNOWN = /^\/(e|o|v|i|g|u|event|org|task|chat|post|recap|service|flyer|board|bid|egg|vote|plan|moment|quest|interest|incoming|visit|clubs|apply|organize|schools)\//;
 const STATIC = /^\/(_expo\/|assets\/|fonts\/|demo\/|site\/|tour\/)|\.(png|jpg|jpeg|webp|svg|ico|ttf|woff2?)$/;
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -45,6 +47,8 @@ async function page(e) {
   // every event (or org, or profile) is the same page with a different id in the address: keep one copy, not one each
   const key = url.pathname.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "_id_");
   const cache = await caches.open(SHELL);
+  // a club's short link (/rpi/ski, /rpi/ski/e/abc) is a redirect on the server: always ask the network
+  if (/^\/[a-z0-9-]+\/[a-z0-9_.-]+(\/e\/[a-z0-9_-]+)?\/?$/i.test(url.pathname) && !KNOWN.test(url.pathname)) return fetch(e.request);
   let saved = await cache.match(key);
   // a saved page is only any good if the code it names is saved too. after an update the old code is cleared out,
   // and a page still pointing at it would leave the app stuck on its opening screen: skip it and use the network
