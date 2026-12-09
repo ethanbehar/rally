@@ -48,14 +48,14 @@ import { CAMPUS_AT as CAMPUS } from "@/lib/places";
 export function MapWindow({ near, at, big, price, who, strip = 92 }: { strip?: number; place?: string; kind?: string; label?: string | null; to?: string | null; near?: { name: string; path: string | null }[]; at?: { lat: number; lng: number } | null; big?: boolean; price?: string; who?: { name: string; path: string | null } }) {
   // always the real night map, the same one the full map draws, centred on the task's spot (or on campus when the
   // task doesn't say where). the marker is the same paid-task marker the full map uses.
-  const mapH = big ? 300 : 132;
+  const mapH = big ? 600 : 132;   // big: the map runs under the whole card (the frosted card sits on it)
   const spot = at ?? CAMPUS;
   // where the marker's point sits in the strip that shows above the card
   const PIN_X = 46, TILE = 34, tipY = Math.round(strip / 2);
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: fx.slate, overflow: "hidden" }}>
       {/* the map is drawn oversized and slid across so that its centre (the task's spot) lands under the marker */}
-      <View style={big ? { position: "absolute", top: 0, left: 0, right: 0, height: mapH } : { position: "absolute", top: tipY - 140, height: 280, width: "200%", right: -PIN_X }}>
+      <View style={big ? { position: "absolute", top: 0, left: 0, right: 0, height: mapH } : { position: "absolute", top: tipY - 300, height: 600, width: "200%", right: -PIN_X }}>
         <MapView {...({ dark: true } as object)} style={{ flex: 1 }} scrollEnabled={false} zoomEnabled={false} pitchEnabled={false} rotateEnabled={false} region={{ latitude: spot.lat, longitude: spot.lng, latitudeDelta: at ? 0.005 : 0.009, longitudeDelta: at ? 0.005 : 0.009 }} />
       </View>
       {/* tap for the full map: just the expand arrows, no label or pill */}
@@ -64,7 +64,7 @@ export function MapWindow({ near, at, big, price, who, strip = 92 }: { strip?: n
       </View>
       {big ? (
         /* happening soon: who's asking, sitting on the spot with a pin beside them */
-        <View style={{ position: "absolute", left: "50%", top: mapH / 2 - 54, marginLeft: 10 }}>
+        <View style={{ position: "absolute", left: "50%", top: 80, marginLeft: 10 }}>
           <View style={{ position: "absolute", left: 40, top: 30, width: 36, height: 36, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 18, borderBottomRightRadius: 3, backgroundColor: fx.roseDusk, transform: [{ rotate: "45deg" }] }} />
           <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: fx.cream, alignItems: "center", justifyContent: "center", shadowColor: fx.shadowDeep, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
             <Avatar name={who?.name ?? "?"} path={who?.path ?? null} size={44} />

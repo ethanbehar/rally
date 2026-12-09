@@ -1,4 +1,5 @@
 import { taskPay, roughWhen } from "@/lib/taskFlow";
+import { YourStuffList } from "@/components/YourStuff";
 import { HINTS } from "@/components/compose/When";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -118,31 +119,12 @@ export default function TaskScreen() {
       </Screen>
     );
   }
+  // your own task, still waiting for someone: its page is the "what you have out" list, this task first, so there's
+  // one place for everything you've put up (the same list as the button beside the bell)
   if (t.status === "open" && poster) {
-    const left = t.expires_at ? new Date(t.expires_at).getTime() - Date.now() : null;
-    const leftText = left === null ? null : left < 3600e3 ? "comes down within the hour" : left < 36 * 3600e3 ? `comes down in about ${Math.round(left / 3600e3)} hours` : `comes down in ${Math.round(left / 86400e3)} days`;
     return (
-      <Screen title="your task">
-        <Card>
-          <T size={18} weight="display" asis>{t.title}</T>
-          <T size={13} color={c.muted2}>{pay} held · released only when you confirm it's done</T>
-          <Row><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /><T size={14} weight="bold">finding someone nearby</T></Row>
-        </Card>
-        {/* an unclaimed task comes down on its own; the poster can give it longer */}
-        <Card>
-          <T size={14} weight="bold">{leftText ?? "still open"} if no one claims it</T>
-          <T size={13} color={c.muted2}>need it up longer? pick how long</T>
-          <Row gap={6} style={{ flexWrap: "wrap" }}>
-            {HINTS.map(([k, label]) => (
-              <Pressable key={k} accessibilityRole="button" disabled={busy} onPress={() => run(async () => { await api.extendTask(t.id, k); }, `it's up ${k === "week" ? "through this week" : k === "anytime" ? "for two weeks" : "through " + label}`)}
-                style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1.5, borderColor: t.when_hint === k ? c.ink : c.line, backgroundColor: pressed ? c.press : "transparent", justifyContent: "center" })}>
-                <T size={13} weight="bold">{label}</T>
-              </Pressable>
-            ))}
-          </Row>
-        </Card>
-        <Button kind="outline" label="edit" icon="edit" onPress={() => router.push({ pathname: "/edit", params: { kind: "task", id: t.id } } as never)} />
-        <Button kind="outline" label="cancel task" loading={busy} onPress={() => run(async () => { await api.cancelTask(t.id); router.back(); }, "cancelled · your hold is released")} />
+      <Screen title="what you have out">
+        <YourStuffList focus={t.id} go={(to) => router.push(to as never)} />
       </Screen>
     );
   }

@@ -18,7 +18,8 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
-import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor } from "@/components/FeedCards";
+import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor, taskBigness } from "@/components/FeedCards";
+import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
 import { YourStuffButton } from "@/components/YourStuff";
@@ -68,6 +69,7 @@ export default function Home() {
   const follows = useQuery({ queryKey: ["myFollows", me.data?.id], enabled: !!me.data?.id, queryFn: async () => (((await supabase.from("org_follows").select("org_id").eq("user_id", me.data!.id)).data ?? []) as { org_id: string }[]).map((r) => r.org_id) });
   const run = ((myOrgs.data ?? []) as any[]).find((m) => m.role === "owner" || m.role === "officer");
   const drop = useDailyDrop();
+  const hereQ = useHereQuiet();
   const shouts = useQuery({ queryKey: ["shoutouts"], queryFn: api.shoutoutsList });
   const [dropText, setDropText] = useState("");
   const insets = useSafeAreaInsets();
@@ -381,6 +383,9 @@ export default function Home() {
     .forEach((x, n) => rows.splice(Math.min(n ? 11 : 6, rows.length), 0, { type: "shout", s: x }));
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
+  // one big task card per screenful: the first task that qualifies (close and soon), then none for the next six rows
+  const bigTasks = new Set<string>();
+  { let last = -99; shown.forEach((r, i) => { if (r.type === "task" && "task" in r && i - last >= 6 && taskBigness(r.task, me.data?.id, hereQ).big) { bigTasks.add(r.task.id); last = i; } }); }
   // a dot on the swap and photo-of-the-week buttons until you've opened each one once
   const [fresh2, setFresh2] = useState<{ swap: boolean; photo: boolean }>({ swap: false, photo: false });
   useEffect(() => { AsyncStorage.getItem("rally.seenButtons").then((v) => { const d = v ? JSON.parse(v) : {}; setFresh2({ swap: !d.swap, photo: !d.photo }); }).catch(() => setFresh2({ swap: true, photo: true })); }, []);
@@ -628,7 +633,7 @@ export default function Home() {
                    <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>
                  </Pressable>
                ) : null}
-               <TaskCard task={item.task} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
+               <TaskCard task={item.task} bigOK={bigTasks.has(item.task.id)} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
              </View> :
              item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
              // an update is about an event, so holding it gives that event's menu

@@ -624,7 +624,7 @@ export default function Campus() {
           ? <Empty title={`nothing on ${evDay === 0 ? "today" : new Date(Date.now() + evDay * 864e5).toLocaleDateString("en", { weekday: "long" }).toLowerCase()} yet`} duck={evDay === 0 ? "bed" : "plain"} says={evDay === 0 ? LINES.noEventsTonight : undefined} sub="be the one who makes the plan" action="post an event" icon="plus" onAction={() => router.push("/compose?kind=event" as never)} />
           : <Empty duck="flat" says={LINES.emptyFeed} title="nothing here yet" />}
         renderItem={({ item }) =>
-          listSeg === "tasks" ? <TaskCard task={item} /> :
+          listSeg === "tasks" ? <TaskCard task={item} bigOK={false} /> :
           listSeg === "events" ? (
             <Pressable onPress={() => router.push(`/event/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
               <View style={{ width: 46, height: 50, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>

@@ -63,7 +63,8 @@ function TaskOut({ t, go, done }: { t: OutTask; go: (to: string) => void; done: 
       <View style={{ flexDirection: "row", gap: 8 }}>
         {open ? btn("edit", () => go(`/edit?kind=task&id=${t.id}`), "edit") : null}
         {open ? btn("cancel", () => run(() => api.cancelTask(t.id), "cancelled · your hold is released"), "close") : null}
-        {btn("open", () => go(`/task/${t.id}`), "open")}
+        {/* an open task's page is this list, so "open" is only for one that's under way (proof, chat, paying) */}
+        {open ? null : btn("open", () => go(`/task/${t.id}`), "open")}
       </View>
     </View>
   );
@@ -96,6 +97,34 @@ export function YourStuffButton({ ink }: { ink: boolean }) {
         {n ? <View style={{ position: "absolute", top: 0, right: -2, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: ink ? c.ink : fx.cream, alignItems: "center", justifyContent: "center" }}><T size={10} weight="semi" color={ink ? c.bg : c.ink}>{n > 9 ? "9+" : n}</T></View> : null}
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title="what you have out" sub="saved events are on your calendar" max="94%">
+        <YourStuffList go={go} />
+      </Sheet>
+    </>
+  );
+}
+
+/** Everything you have out, as a list: the popup beside the bell, and your own task's page (that task first). */
+export function YourStuffList({ go, focus }: { go: (to: string) => void; focus?: string }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["myOut"], queryFn: api.myOut, staleTime: 30_000 });
+  const qc = useQueryClient();
+  const refresh = () => { q.refetch(); for (const k of ["activeTasks", "feed"]) qc.invalidateQueries({ queryKey: [k] }); };
+  const raw = q.data;
+  const d = raw && focus ? { ...raw, tasks: [...raw.tasks.filter((t) => t.id === focus), ...raw.tasks.filter((t) => t.id !== focus)] } : raw;
+  const n = d ? d.tasks.length + d.events.length + d.pins.length + d.posts.length : 0;
+  const row = (key: string, icon: IconName, tint: { bg: string; ink: string }, title: string, sub: string, to: string) => (
+    <Pressable key={key} accessibilityRole="button" onPress={() => go(to)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: tint.bg, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={tint.ink} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T size={15} weight="semi" asis lines={1}>{title}</T>
+        <T size={12.5} color={c.muted2} lines={1}>{sub}</T>
+      </View>
+      <Icon name="chevron" size={12} color={c.muted} />
+    </Pressable>
+  );
+  const when = (iso: string) => new Date(iso).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase();
+  return (
+    <>
         {!d ? <T size={14} color={c.muted2}>loading</T> : !n ? (
           <View style={{ paddingVertical: 18, gap: 4, alignItems: "center" }}>
             <T size={15} weight="semi">nothing out right now</T>
@@ -109,7 +138,6 @@ export function YourStuffButton({ ink }: { ink: boolean }) {
             {d.posts.map((p) => row("x" + p.id, "chat", { bg: c.blue, ink: c.blueInk }, p.title ?? p.body ?? "your post", `${p.tag ? api.postTagLabel(p.tag) + " · " : ""}${ago(p.created_at)}`, `/post/${p.id}`))}
           </View>
         )}
-      </Sheet>
     </>
   );
 }

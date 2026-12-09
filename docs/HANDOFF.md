@@ -239,3 +239,8 @@ built-in drawn scenes; RPI's traditions written up.
   toast carries an "open" link (`useToast()(msg, { label, onPress })`). The layers icon beside the bell
   (`YourStuffButton`, `api.myOut`) lists what you have out: unfinished tasks, upcoming events you made, live pins,
   this week's posts. Each post kind has a colour (`tintFor` in compose/kit: task sage, event pink, pin butter, post blue).
+- Task card (Dec 8): the map runs under the whole card and the details sit in a frosted card on it (design canvas
+  "Rally task card: poster style", version F). Big card (`taskBigness`): open, not yours, soon (asap or due within
+  2h), and within ~10 min walk when location is already allowed (`useHereQuiet`, never prompts); the feed allows one
+  per six rows; campus's task list never goes big. Your own open task's page is the "what you have out" list
+  (`YourStuffList`, that task first), the same list as the button beside the bell.

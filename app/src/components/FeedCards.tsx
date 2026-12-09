@@ -1,5 +1,6 @@
 import { SpottedBy } from "./TipBox";
 import { EventCover } from "@/components/EventCover";
+import { useHereQuiet, walkMin } from "@/hooks/useHereQuiet";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { openComments } from "@/components/CommentsSheet";
 import { openTaskPreview } from "@/components/TaskPreview";
@@ -400,7 +401,27 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod }: { pod?: { groups: 
   );
 }
 
-export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) {
+/** Whether a task gets the big card, and what its tag says. Big = open, someone else's, somewhere you could walk to
+ *  (about 10 minutes or less, when we know where you are; we never ask just for this), and soon (asap, or due within
+ *  2 hours). The feed also keeps it to one big task per screenful. */
+export function taskBigness(task: Task, meId: string | null | undefined, here: { lat: number; lng: number } | null) {
+  const where = placed(task as { lat?: number | null; lng?: number | null }, task.location_name, task.from_name);
+  const spot = where.lat && where.lng ? { lat: where.lat, lng: where.lng } : null;
+  const remote = !spot && !task.location_name && !task.from_name;
+  const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : (task as any).when_hint ? 9999 : 0;   // no time and no "tonight": asap
+  const walk = here && spot ? walkMin(here, spot) : null;
+  const big = !remote && task.status === "open" && task.poster_id !== meId && soon > -30 && soon <= 120 && (walk === null || walk <= 10);
+  const tag = `${soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · ${walk !== null ? `${walk} min walk` : "nearby"}`;
+  return { big, tag, soon, spot, remote };
+}
+
+// the frosted card that sits on a task's map: you see the map softly through it
+const FROST = Platform.OS === "web"
+  ? ({ backgroundColor: "rgba(255,253,246,0.7)", backdropFilter: "blur(22px) saturate(1.3)", WebkitBackdropFilter: "blur(22px) saturate(1.3)", borderWidth: 1, borderColor: "rgba(255,253,246,0.6)" } as object)
+  : { backgroundColor: "rgba(255,253,246,0.94)", borderWidth: 1, borderColor: "rgba(255,253,246,0.6)" };
+const FROST_BTN = { backgroundColor: "rgba(255,253,246,0.55)", borderWidth: 1, borderColor: "rgba(255,253,246,0.75)" };
+
+export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: () => void; /** the feed allows one big task per screenful */ bigOK?: boolean }) {
   const c = useColors();
   const me = useMe();
   const mine = me.data?.id === task.poster_id;
@@ -408,18 +429,15 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
   // friends sharing their spot within about a five minute walk of the task
   const locs = useFriendLocations();
   const near = task.lat && task.lng ? ((locs.data ?? []) as any[]).filter((l) => Math.hypot((l.lat - task.lat!) * 111000, (l.lng - task.lng!) * 82000) < 400).map((l) => ({ name: l.user?.full_name ?? "a friend", path: l.user?.avatar_path ?? null })) : [];
-  // starting within a couple of hours: the map takes the card, like the prototype's "right now" tasks
-  const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : 9999;
-  const where = placed(task as { lat?: number | null; lng?: number | null }, task.location_name, task.from_name);
-  const spot = where.lat && where.lng ? { lat: where.lat, lng: where.lng } : null;
-  // no place at all (proofreading, anything done on a laptop): there's nowhere to show on a map, so no map
-  const remote = !spot && !task.location_name && !task.from_name;
-  const big = !remote && soon > -30 && soon <= 150;
+  const here = useHereQuiet();
+  const b = taskBigness(task, me.data?.id, here);
+  const { soon, spot, remote } = b;
+  const big = bigOK && b.big;
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
   const meta = [task.due_at ? when(task.due_at) : roughWhen(task as any), task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
-    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden" }, big ? { borderRadius: rad.xl, borderWidth: 0 } : null]} onLongPress={onMenu} onPress={() => openTaskPreview(task)}>
-      <View style={big ? { paddingTop: 270, paddingHorizontal: 12, paddingBottom: 12 } : undefined}>
+    <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden", borderWidth: 0 }, big ? { borderRadius: rad.xl } : null]} onLongPress={onMenu} onPress={() => openTaskPreview(task)}>
+      <View style={{ paddingTop: big ? 250 : remote ? 50 : 104, paddingHorizontal: 8, paddingBottom: 8 }}>
       {remote ? (
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, paddingHorizontal: 14, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.blue }}>
           <Icon name="globe" size={14} color={c.ink} /><T size={13} weight="bold">from anywhere</T><T size={12.5} color={c.muted2}>· no need to meet up</T>
@@ -430,20 +448,18 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={({ pressed }) => ({ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: pressed ? "rgba(255,253,246,0.12)" : "transparent" })} />
         </>
       )}
-      <View style={[{ padding: 14, gap: 9, backgroundColor: c.card }, big
-        ? { paddingTop: 22, borderRadius: 12, shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }
-        : { marginTop: remote ? 44 : 92, borderTopLeftRadius: rad.md, borderTopRightRadius: rad.md, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }]}>
-      {big ? <View style={{ position: "absolute", left: 14, top: -22, paddingHorizontal: 14, height: 36, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.butter, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Icon name="walk" size={15} color={fx.ink} /><T size={15.5} weight="bold" color={fx.ink} asis>{soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · nearby</T></View> : null}
+      <View style={[{ padding: 13, gap: 9, borderRadius: 12 }, FROST]}>
+      {big ? <View style={{ position: "absolute", left: 12, top: -238, paddingHorizontal: 12, height: 30, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butterTile }}><Icon name="walk" size={14} color={c.butterInk} /><T size={13} weight="semi" color={c.butterInk} asis>{b.tag}</T></View> : null}
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
-          <Avatar name={name} path={task.poster?.avatar_path} size={34} />
-          <NameRow><T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{name}</T><Posted at={task.created_at} edited={!!task.edited_at} /></NameRow>
+          <Avatar name={name} path={task.poster?.avatar_path} size={30} />
+          <NameRow><T size={14.5} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{name}</T><Posted at={task.created_at} edited={!!task.edited_at} /></NameRow>
         </Pressable>
         {onMenu ? <Pressable accessibilityLabel="More options" hitSlop={12} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} /></Pressable> : null}
       </Row>
       {/* the title and what it pays share one line's height, so a one-line title leaves no gap under it */}
       <Row gap={10} style={{ alignItems: "flex-start" }}>
-        <T size={21} weight="display" asis style={{ flex: 1, lineHeight: 26 }}>{task.title}</T>
+        <T size={big ? 21 : 19} weight="display" asis style={{ flex: 1, lineHeight: big ? 26 : 23 }}>{task.title}</T>
         {task.pay_cents === 0 && (task as any).reward_text ? (
           // paid in something other than money: the same spot and the same reading order as a price, as a small tag
           <View style={{ maxWidth: "44%", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.butter }}>
@@ -451,7 +467,7 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
           </View>
         ) : (
           <View style={{ alignItems: "flex-end" }}>
-            <T size={28} weight="display" color={c.money} style={{ lineHeight: 28 }}>{taskPay(task as any)}</T>
+            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 27 : 23 }}>{taskPay(task as any)}</T>
             <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -1 }}>total</T>
           </View>
         )}
@@ -461,10 +477,10 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         {place ? <Row gap={4} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
         {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}
       </View>
-      {task.details ? <T size={14.5} color={c.muted2} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
+      {task.details && big ? <T size={14} color={c.ink} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
       <Row gap={8}>
         {mine ? (
-          <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>yours · waiting for someone</T></View>
+          <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.sageInk} /><T size={13} weight="semi" color={c.sageInk}>yours · waiting for someone</T></View>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, minWidth: 84, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             <T size={13} weight="black" color={c.bg}>{task.pay_cents === 0 && (task as any).reward_text ? "claim" : `claim · ${taskPay(task as any)}`}</T>
@@ -472,8 +488,8 @@ export function TaskCard({ task, onMenu }: { task: Task; onMenu?: () => void }) 
         )}
         <View style={{ flex: 1 }} />
         {/* you can't ask yourself about your own task */}
-        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
-        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...FROST_BTN, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
+        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, ...FROST_BTN, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       </View>
       </View>
