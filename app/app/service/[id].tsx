@@ -58,7 +58,7 @@ export default function ServiceScreen() {
   return (
     <Screen title="" right={mine ? undefined : <IconButton name="flag" label="Report" onPress={() => setRep(true)} />}>
       <T size={25} weight="display" asis>{s.title}</T>
-      <Pressable onPress={() => router.push(`/u/${s.provider_id}`)}>
+      <Pressable onPress={() => router.push(`/provider/${s.provider_id}` as never)}>
         <Row><Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={32} /><T size={15} weight="bold" asis>{s.provider?.full_name}</T>{s.provider?.verified ? <VerifiedBadge /> : null}</Row>
       </Pressable>
       <T size={14} weight="black" color={c.money}>{price(s.price_cents)}{s.duration_min ? ` · ${s.duration_min} min` : ""}{s.location_name ? " · " : ""}<T size={14} color={c.muted2} asis>{s.location_name ?? ""}</T></T>

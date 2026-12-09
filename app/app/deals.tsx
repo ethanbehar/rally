@@ -8,9 +8,9 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Share, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast, ModOnly } from "@/components/ui";
-import { useDeals, useIsAdmin, useMe } from "@/hooks/data";
+import { useDeals, useIsAdmin, useMe, useSchool } from "@/hooks/data";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
-import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { CatBanner, TOWN_TABS, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -28,6 +28,7 @@ export default function Deals() {
   const check = useDealCheck();
   const admin = useIsAdmin();
   const me = useMe();
+  const school = useSchool();
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState<"all" | api.DealCat>("all");
@@ -57,7 +58,9 @@ export default function Deals() {
   const usedLine = (d: api.Deal) => (d.uses ? `used by ${d.uses} this month` : "new this month");
 
   return (
-    <Screen next={() => goCat(nextCat(campusCats, "deals"), true)} onLeave={exitCats} hero={<CatBanner current="deals" sub="student discounts near campus" onBack={exitCats}
+    <Screen next={() => goCat(nextCat(campusCats, "places"), true)} onLeave={exitCats} hero={<CatBanner current="places" places={"around " + (school.data?.city ?? "town").split(",")[0].toLowerCase()} sub="student discounts near campus" onBack={exitCats}
+        // deals are a page of around town now: its tabs sit on this banner too
+        tabs={{ options: TOWN_TABS, value: "deals", onChange: (v) => { if (v !== "deals") { router.dismissAll?.(); router.navigate({ pathname: "/campus", params: { seg: "places", town: v, t: String(Date.now()) } } as never); } } }}
         stats={[`${all.length} deals`, ...(all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length ? [`${all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length} new this month`] : [])]}
         action={{ label: admin.data ? "add one · team" : "add one", onPress: () => (admin.data ? setOpen(true) : router.push("/compose?kind=list&what=deal" as never)) }} />}>
             <Row gap={6} style={{ justifyContent: "flex-end", marginTop: -4 }}>

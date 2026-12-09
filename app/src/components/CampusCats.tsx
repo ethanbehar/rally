@@ -1,3 +1,4 @@
+import type React from "react";
 // The campus categories as one loop: the same order in the title dropdown on every category page, and the same order
 // a sideways swipe walks through (finger left: the next one, wrapping from the last back to the first; finger right:
 // out to the campus page). Some live inside the campus tab (seg), others are their own pages (path).
@@ -13,6 +14,9 @@ import { T } from "./ui";
 import * as api from "@/lib/api";
 import { rad, shadow, useColors } from "@/lib/theme";
 
+/** around town's own pages, along the bottom of its banner. Deals are one of them: they're local spots too. */
+export const TOWN_TABS: ["places" | "things" | "deals" | "traditions", string][] = [["places", "places"], ["things", "things to do"], ["deals", "deals"], ["traditions", "traditions"]];
+
 export type CampusCat = { key: string; title: string; sub: string; seg?: "events" | "places" | "orgs" | "people"; path?: string };
 
 export function useCampusCats(placesTitle = "around town"): CampusCat[] {
@@ -20,9 +24,8 @@ export function useCampusCats(placesTitle = "around town"): CampusCat[] {
   const p = pages.data;
   return [
     { key: "events", title: "events", sub: "what's on this week", seg: "events" },
-    { key: "places", title: placesTitle, sub: "places, and things to do at them", seg: "places" },
+    { key: "places", title: placesTitle, sub: "places, things to do and student deals", seg: "places" },   // deals live here now, as a tab
     { key: "orgs", title: "orgs", sub: "clubs, chapters and groups on rally", seg: "orgs" },
-    { key: "deals", title: "deals", sub: "student discounts near campus", path: "/deals" },
     ...(p && !p.services ? [] : [{ key: "services", title: "services", sub: "tutors, rides and more", path: "/services" }]),
     { key: "housing", title: "housing", sub: "places rated, landlords, sublets", path: "/housing" },   // always: rating places doesn't need a sublet
     { key: "people", title: "people", sub: "find classmates", seg: "people" },
@@ -116,9 +119,10 @@ const WASHES: Record<string, [string, string]> = {
 
 /** The top of every category page: a picture (the top thing there, or the category's colour), the title you tap to
  *  switch category, one line about it, a few live numbers, back, and its add button. */
-export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, action, onBack, onPick, places, tabs }: { current: string; sub: string; photo?: string | null; stats: string[];
+export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, action, onBack, onPick, places, tabs, tools, toolsH = 0 }: { current: string; sub: string; photo?: string | null; stats: string[];
   action?: { label: string; icon?: IconName; onPress: () => void }; onBack: () => void; onPick?: (c: CampusCat) => void; /** the places category's title (it has the town in it) */ places?: string;
-  /** the category's own pages, as tabs along the bottom of the banner, like a website's nav */ tabs?: { options: [K, string][]; value: K; onChange: (k: K) => void } }) {
+  /** the category's own pages, as tabs along the bottom of the banner, like a website's nav */ tabs?: { options: [K, string][]; value: K; onChange: (k: K) => void };
+  /** a category's own search and pickers, set into the bottom of the banner (toolsH is how tall they are) */ tools?: React.ReactNode; toolsH?: number }) {
   const insets = useSafeAreaInsets();
   const c = useColors();
   const cats = useCampusCats(places);
@@ -129,11 +133,11 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
   return (
     <View style={{ zIndex: 10 }}>
       {/* edge to edge and up under the status bar, like the top of a website */}
-      <View style={{ height: insets.top + 116 + (tabs ? 40 : 0), overflow: "hidden", backgroundColor: w[0] }}>
+      <View style={{ height: insets.top + 116 + (tabs ? 40 : 0) + toolsH, overflow: "hidden", backgroundColor: w[0] }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <><LinearGradient colors={w} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /><Motif k={current} /></>}
         <LinearGradient colors={["rgba(30,20,15,0.28)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.66)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View style={{ flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 14, paddingBottom: tabs ? 6 : 12, justifyContent: "space-between" }}>
+        <View style={{ flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 14, paddingBottom: tabs || tools ? 6 : 12, justifyContent: "space-between" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Pressable accessibilityLabel="Back to campus" onPress={onBack} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: glass, opacity: pressed ? 0.8 : 1 })}>
               <Icon name="back" size={16} color={c.ink} />
@@ -157,6 +161,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
             ) : null}
           </View>
         </View>
+        {tools ? <View style={{ height: toolsH, justifyContent: "center" }}>{tools}</View> : null}
         {tabs ? (
           <View style={{ height: 40, flexDirection: "row", paddingHorizontal: 8, backgroundColor: "rgba(20,14,10,0.28)" }}>
             {tabs.options.map(([k, label]) => {

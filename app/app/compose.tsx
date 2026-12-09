@@ -1196,7 +1196,7 @@ function ListTab({ frame }: FormProps) {
 /** A small picture of where a listing goes ("campus → deals") and a mock of its card there, filled in as you type. */
 function ListPreview({ what, title, sub }: { what: "service" | "place" | "deal" | "idea"; title: string; sub: string }) {
   const c = useColors();
-  const where = what === "service" ? ["campus", "services"] : what === "place" ? ["campus", "around town"] : what === "deal" ? ["campus", "deals"] : ["your school's mods"];
+  const where = what === "service" ? ["campus", "services"] : what === "place" ? ["campus", "around town"] : what === "deal" ? ["campus", "around town", "deals"] : ["your school's mods"];
   const icon = what === "service" ? "tool" : what === "place" ? "pin" : what === "deal" ? "star" : "flag";
   return (
     <View style={{ gap: 6, padding: 10, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.edge }}>

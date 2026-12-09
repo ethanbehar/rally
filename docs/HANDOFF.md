@@ -508,3 +508,9 @@ built-in drawn scenes; RPI's traditions written up.
 - Edit profile: save sits in the corner all the time (where the dots were), beige and greyed until something changed, "saved" after.
 
 - Social page: an "interests" line under projects and folders: your interests as chips (each opens /interest/[name]) and a dashed "add" that goes to your profile.
+
+## Dec 9: provider pages, org header, orgs folder, deals in around town
+- `provider_pages` (migration 261) + `provider_page(u)` / `provider_page_save`. Screen: app/provider/[id].tsx (banner, about, links, services, a 14-day calendar of open times across all services with booking, reviews, owner edit sheet). The provider name on app/service/[id].tsx links here.
+- Orgs category: search, sort (now a dropdown) and type chips live inside the banner via `CatBanner tools/toolsH`.
+- Campus orgs tile: first page is `OrgFolder`, a 3x3 of org logos like a phone folder; slide for trending orgs.
+- Deals are no longer their own category: they're a tab of around town (`TOWN_TABS` in CampusCats). /deals shows the around-town banner with deals selected; campus accepts `town=` to land on a tab. The deals tile on campus stays.

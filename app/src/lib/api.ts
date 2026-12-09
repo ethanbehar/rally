@@ -969,6 +969,17 @@ export async function setServiceActive(id: string, active: boolean) { check(awai
 export async function addSlot(serviceId: string, startsAt: string) { check(await supabase.from("service_slots").insert({ service_id: serviceId, starts_at: startsAt })); }
 export async function removeSlot(id: string) { check(await supabase.from("service_slots").delete().eq("id", id)); }
 export const bookSlot = async (slotId: string, note?: string) => check(await supabase.rpc("book_slot", { slot: slotId, note: note ?? null })) as string;
+export type ProviderPage = {
+  id: string; full_name: string; avatar_path: string | null; verified: boolean; class_year: number | null; major: string | null; mine: boolean;
+  headline: string | null; about: string | null; banner_path: string | null; links: string[];
+  services: { id: string; title: string; description: string | null; category: ServiceCategory; price_cents: number; duration_min: number; location_name: string | null; photo: string | null; active: boolean; stars: number | null; reviews: number }[];
+  slots: { id: string; service_id: string; starts_at: string }[];
+  stars: number | null; review_n: number; booked_n: number;
+  reviews: { stars: number; body: string; at: string; service: string; by: string; by_path: string | null; by_id: string }[];
+};
+export const providerPage = async (id: string) => check(await supabase.rpc("provider_page", { u: id })) as ProviderPage | null;
+export const saveProviderPage = async (headline: string, about: string, banner: string | null, links: string[]) =>
+  check(await supabase.rpc("provider_page_save", { headline_: headline, about_: about, banner_: banner, links_: links }));
 export const cancelBooking = async (slotId: string) => check(await supabase.rpc("cancel_booking", { slot: slotId }));
 
 // ---------- moderation (admins) ----------

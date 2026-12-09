@@ -34,7 +34,7 @@ import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset 
 import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { SearchPanel, type SearchFrom, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
-import { CatBanner, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { CatBanner, TOWN_TABS, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { MapPane } from "../map";
 import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
 
@@ -76,7 +76,7 @@ export default function Campus() {
   const c = useColors();
   const town = useScope() === "town";
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ seg?: Seg; t?: string }>();
+  const params = useLocalSearchParams<{ seg?: Seg; t?: string; town?: "places" | "things" | "traditions" }>();
   const [segIn, setSeg] = useState<Seg>(params.seg ?? "home");
   // a link here from another tab ("find an org") opens its section even though this page is already up; `t` makes
   // the same link work a second time
@@ -98,6 +98,7 @@ export default function Campus() {
   // the org catalog: its own search box, and an order
   const [orgQ, setOrgQ] = useState("");
   const [orgSort, setOrgSort] = useState<"active" | "big" | "az" | "new">("active");
+  const [sortOpen, setSortOpen] = useState(false);
   // what you do in rally (opens, saves, follows, who you interact with) and what's trending: orders search and lists here
   const sig = useQuery({ queryKey: ["signals"], queryFn: () => signals(), staleTime: 10 * 60_000 });
   const sc = scorer(sig.data ?? undefined);
@@ -114,6 +115,7 @@ export default function Campus() {
   const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
   const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
   const [townView, setTownView] = useState<"places" | "things" | "traditions">("places");
+  useEffect(() => { if (params.town) setTownView(params.town); }, [params.town, params.t]);
   const [pageX, setPageX] = useState<Animated.Value | null>(null);   // how far a category page is dragged aside
   const services = useServices();
   const deals = useDeals();
@@ -372,28 +374,44 @@ export default function Campus() {
     else if (orgSort === "new") l = [...l].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     return l;
   };
-  const catRow = (
-    <View style={{ backgroundColor: c.bg, marginHorizontal: -12, paddingVertical: 8, gap: 8 }}>
-      <View style={{ marginHorizontal: 12, height: 44, borderRadius: rad.md, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
-        <Icon name="search" size={16} color={c.muted2} />
-        <TextInput value={orgQ} onChangeText={setOrgQ} placeholder={`search ${(orgs.data ?? []).length} orgs: a name, a sport, a culture`} placeholderTextColor={c.ph} accessibilityLabel="Search orgs" style={{ flex: 1, minWidth: 0, height: 44, fontSize: 15, color: c.ink }} />
-        {orgQ ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => setOrgQ("")}><Icon name="close" size={14} color={c.muted2} /></Pressable> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Change the order" onPress={() => setOrgSort((o) => (o === "active" ? "big" : o === "big" ? "az" : o === "az" ? "new" : "active"))}
-          style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 30, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.card }}>
-          <Icon name="list" size={12} color={c.ink} /><T size={12} weight="bold">{orgSort === "active" ? "for you" : orgSort === "big" ? "biggest" : orgSort === "az" ? "a–z" : "newest"}</T>
+  const SORTS: [typeof orgSort, string][] = [["active", "for you"], ["big", "biggest"], ["az", "a–z"], ["new", "newest"]];
+  // the org catalog's search and pickers live in the banner, frosted over its picture
+  const orgTools = (
+    <View style={{ gap: 8, paddingBottom: 4 }}>
+      <View style={{ marginHorizontal: 12, flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, ...shadow.card }}>
+          <Icon name="search" size={16} color={c.ink} />
+          <TextInput value={orgQ} onChangeText={setOrgQ} placeholder={`search ${(orgs.data ?? []).length} orgs`} placeholderTextColor="#8A7F74" accessibilityLabel="Search orgs" style={{ flex: 1, minWidth: 0, height: 42, fontSize: 15, color: "#2A211B" }} />
+          {orgQ ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => setOrgQ("")} style={{ width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(42,33,27,0.12)" }}><Icon name="close" size={10} color="#2A211B" stroke={2.6} /></Pressable> : null}
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Order: ${SORTS.find((x) => x[0] === orgSort)?.[1]}`} onPress={() => setSortOpen((o) => !o)}
+          style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 21, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: sortOpen ? "#FFFDF6" : "rgba(255,253,246,0.24)", borderWidth: 1, borderColor: "rgba(255,253,246,0.5)", opacity: pressed ? 0.85 : 1 })}>
+          <Icon name="list" size={13} color={sortOpen ? "#2A211B" : "#FFFDF6"} /><T size={13} weight="bold" color={sortOpen ? "#2A211B" : "#FFFDF6"}>{SORTS.find((x) => x[0] === orgSort)?.[1]}</T>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
         {/* this month's board, once a school has enough orgs for one */}
-        {boardOn.data ? <Pressable accessibilityRole="button" accessibilityLabel="Most active orgs this month" onPress={() => router.push("/org-board" as never)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butter }}><Icon name="star" size={13} color={c.butterInk} /><T size={13} weight="bold" color={c.butterInk}>most active</T></Pressable> : null}
-        {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => (
-          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: orgCat === k }} onPress={() => setOrgCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: orgCat === k ? c.ink : c.edge, backgroundColor: orgCat === k ? c.ink : c.card }}>
-            <T size={13} weight="bold" color={orgCat === k ? c.bg : c.ink}>{k}</T>
-          </Pressable>
-        ))}
+        {boardOn.data ? <Pressable accessibilityRole="button" accessibilityLabel="Most active orgs this month" onPress={() => router.push("/org-board" as never)} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.butter }}><Icon name="star" size={12} color={c.butterInk} /><T size={12.5} weight="bold" color={c.butterInk}>most active</T></Pressable> : null}
+        {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => {
+          const on = orgCat === k;
+          return (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setOrgCat(k)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: on ? "#FFFDF6" : "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: on ? "#FFFDF6" : "rgba(255,253,246,0.35)" }}>
+              <T size={12.5} weight={on ? "black" : "bold"} color={on ? "#2A211B" : "#FFFDF6"}>{k}</T>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );
+  const sortMenu = sortOpen ? (
+    <View style={{ position: "absolute", zIndex: 30, right: 12, top: insets.top + 116 + 54, width: 170, padding: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.lift }}>
+      {SORTS.map(([k, label]) => (
+        <Pressable key={k} onPress={() => { setOrgSort(k); setSortOpen(false); }} style={({ pressed }) => ({ height: 38, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: pressed ? c.press : "transparent" })}>
+          <T size={14} weight={orgSort === k ? "black" : "semi"}>{label}</T>{orgSort === k ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
+        </Pressable>
+      ))}
+    </View>
+  ) : null;
   if (town) return (
     <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/you")} prev={() => router.navigate("/social")} nextTab prevTab>
       <LocalExplore top={Math.max(insets.top - 12, 6)} />
@@ -447,9 +465,10 @@ export default function Campus() {
           <QuestBanner />
           {/* most used first: the org directory and what's around town; deals (checked when you're heading out) last */}
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
-            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
-              head={(i) => headN("orgs", (orgs.data ?? []).length, true, i, hotFor("orgs").length, newer(orgs.data))}
-              page={(i) => { const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
+            {/* the directory as a folder of every org's logo, like a folder on a phone's home screen; slide it for what's trending */}
+            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length + 1} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => (i === 0 ? setSeg("orgs") : openAt("orgs", i - 1))}
+              head={(i) => headN("orgs", (orgs.data ?? []).length, i > 0, i, hotFor("orgs").length + 1, newer(orgs.data))}
+              page={(j) => { if (j === 0) return <OrgFolder orgs={(orgs.data ?? []) as any[]} first={hotFor("orgs").map((h) => h.id)} />; const i = j - 1; const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
                 <>
                   <View style={{ height: 88, backgroundColor: o?.color ?? c.soft }}>
                     <LinearGradient colors={WASH[(i + 1) % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={[FILL, { opacity: 0.85 }]} />
@@ -606,12 +625,14 @@ export default function Campus() {
               onBack={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }}
               onPick={(k) => { setHotStart(0); goCat(k, false); }}
               // around town's three pages sit on the banner like a website's nav
-              tabs={listSeg === "places" || listSeg === "activities" ? { options: [["places", "places"], ["things", "things to do"], ["traditions", "traditions"]] as ["places" | "things" | "traditions", string][],
+              tabs={listSeg === "places" || listSeg === "activities" ? { options: TOWN_TABS,
                 value: townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : "places",
-                onChange: (v) => { setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); } } : undefined} />
+                onChange: (v) => { if (v === "deals") { router.push("/deals" as never); return; } setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); } } : undefined}
+              tools={listSeg === "orgs" && !q.trim() ? orgTools : undefined} toolsH={listSeg === "orgs" && !q.trim() ? 92 : 0} />
           );
         })()}
         {q.trim() ? <View style={{ marginTop: 10, paddingHorizontal: 12 }}>{searchBar}</View> : null}
+        {listSeg === "orgs" ? sortMenu : null}
       </View>
       {listSeg === "places" || listSeg === "activities" ? (
         // around town: the places, or the things to do at them (what used to be its own activities page)
@@ -632,11 +653,10 @@ export default function Campus() {
       ) : (
       <FlatList
         data={(listSeg === "events" && evDay !== null ? (data as any[]).filter((e) => sameDay(e.starts_at, evDay))
-          : listSeg === "orgs" ? [...(!q.trim() ? [{ id: "__cats" }] : []), ...(orgList(data as any[]).length ? orgList(data as any[]) : [{ id: "__none" }])] : data) as any[]}
-        stickyHeaderIndices={listSeg === "orgs" && !q.trim() ? [hot.length ? 1 : 0] : undefined}
+          : listSeg === "orgs" ? [...(orgList(data as any[]).length ? orgList(data as any[]) : [{ id: "__none" }])] : data) as any[]}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 120 }}
-        onScrollBeginDrag={() => setMenu(false)}
+        onScrollBeginDrag={() => { setMenu(false); setSortOpen(false); }}
         ListHeaderComponent={listSeg === "events" ? (
           // "what's on thursday night?": the coming week, a day at a time
           <View style={{ gap: 10 }}>
@@ -675,7 +695,7 @@ export default function Campus() {
               <Icon name="chevron" size={14} color={c.muted} />
             </Pressable>
           ) : listSeg === "orgs" ? (
-            item.id === "__cats" ? catRow : item.id === "__none" ? <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>{orgQ ? `no org matches "${orgQ}"` : "nothing in this one yet"}</T> : <OrgListCard org={item} friends={friendsIn.data?.[item.id]} mine={myOrgIds.has(item.id)} />
+            item.id === "__none" ? <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>{orgQ ? `no org matches "${orgQ}"` : "nothing in this one yet"}</T> : <OrgListCard org={item} friends={friendsIn.data?.[item.id]} mine={myOrgIds.has(item.id)} />
           ) : (
             <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
               <Avatar name={item.full_name} path={item.avatar_path} id={item.id} size={44} />
@@ -731,6 +751,29 @@ function OpenDot({ light }: { light?: boolean }) {
   return (
     <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.92)" : c.soft }}>
       <Icon name="chevron" size={10} color={c.ink} stroke={2.8} />
+    </View>
+  );
+}
+
+/** The org directory's tile: nine logos in a frosted square, the way a folder of apps looks, trending ones first. */
+function OrgFolder({ orgs, first }: { orgs: any[]; first: string[] }) {
+  const c = useColors();
+  const [cell, setCell] = useState(0);
+  const listed = orgs.filter((o) => o.listed !== false);
+  const pick = [...first.map((id) => listed.find((o) => o.id === id)).filter(Boolean), ...[...listed].sort((a, b) => Number(b.members?.[0]?.count ?? 0) - Number(a.members?.[0]?.count ?? 0))]
+    .filter((o, k, a) => a.findIndex((x) => x.id === o.id) === k).slice(0, 9);
+  return (
+    <View style={{ flex: 1, paddingTop: 40, paddingHorizontal: 11, paddingBottom: 11 }}>
+      <View onLayout={(e) => setCell(Math.floor((Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height) - 16) * 0.3))} style={{ flex: 1, borderRadius: rad.md + 4, padding: 8, backgroundColor: c.soft, flexDirection: "row", flexWrap: "wrap", alignContent: "space-between", justifyContent: "space-between" }}>
+        {Array.from({ length: 9 }, (_, k) => {
+          const o = pick[k];
+          return (
+            <View key={k} style={{ width: "30%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: o ? "transparent" : "rgba(78,68,64,0.06)" }}>
+              {o && cell ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={cell} square bg={o.color} /> : null}
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
