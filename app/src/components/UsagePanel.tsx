@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { ActionList, Empty, Loading, Row, Segmented, Sheet, T } from "@/components/ui";
-import { Bars, DayBars, FunnelChart, Grid, Heat, LineChart, Section, Shares, Split, Stat, StatGrid } from "@/components/Viz";
+import { Bars, Change, DayBars, FunnelChart, Grid, Heat, LineChart, Section, Shares, Split, Stat, StatGrid } from "@/components/Viz";
 import { ContentSummary } from "@/components/ContentPanel";
 import { setTapView } from "@/components/TapMap";
 import * as api from "@/lib/api";
@@ -32,6 +32,93 @@ function everyDay<R extends { day: string }>(rows: R[], blank: (day: string) => 
   return out;
 }
 const sh = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
+
+const pctN = (n: number | null | undefined, of: number | null | undefined) => (n == null || !of ? "–%" : `${Math.round((n / of) * 100)}%`);
+const topTwo = (U: api.Overview) => { const f = U.features.filter((x) => x.name !== "other"); return f.length >= 2 ? `${f[0].name} and ${f[1].name} lead` : f.length ? `${f[0].name} leads` : "nothing yet"; };
+const madeLine = (x: api.DeepNumbers | undefined, range: string) => {
+  if (!x) return "loading";
+  const t = x.made.reduce((a, r) => ({ m: a.m + r.messages, e: a.e + r.events, p: a.p + r.posts }), { m: 0, e: 0, p: 0 });
+  return `${t.m} messages · ${t.e} events · ${t.p} posts ${range}`;
+};
+type Health = "good" | "ok" | "low" | null;
+const grade = (v: number | null | undefined, good: number, ok: number, lowerIsBetter = false): Health =>
+  v == null ? null : lowerIsBetter ? (v <= good ? "good" : v <= ok ? "ok" : "low") : v >= good ? "good" : v >= ok ? "ok" : "low";
+const trend = (now: number, before: number | null | undefined): Health => (!before ? null : now >= before ? "good" : now >= before * 0.9 ? "ok" : "low");
+
+/** The six numbers that say whether rally is working, each with a dot (good / watch / low), and one plain sentence. */
+function Glance({ days, range, d, R, x, f, errs }: { days: string; range: string; d: api.Overview; R?: api.Retention; x?: api.DeepNumbers; f?: api.FirstVisits; errs?: { people_hit: number; people_active: number } }) {
+  const c = useColors();
+  const dot = { good: c.sageInk, ok: c.butterInk, low: c.danger } as const;
+  const got = f && f.opened && f.activated != null ? Math.round((f.activated / f.opened) * 100) : null;
+  const sticky = x && x.mau ? Math.round((x.dau / x.mau) * 100) : null;
+  const errPct = errs && errs.people_active ? Math.round((errs.people_hit / errs.people_active) * 1000) / 10 : null;
+  const tiles: { n: number | null | undefined; suffix?: string; label: string; sub: string; h: Health; before?: number }[] = [
+    { n: d.people, label: "active people", sub: range, h: trend(d.people, d.people_before), before: d.people_before },
+    { n: d.signups, label: "new sign-ups", sub: range, h: trend(d.signups, d.signups_before), before: d.signups_before },
+    { n: got, suffix: "%", label: "new people got going", sub: "did something real in 3 visits", h: grade(got, 50, 30) },
+    { n: R?.day_n.w2, suffix: "%", label: "back in week 2", sub: "of people who signed up", h: grade(R?.day_n.w2, 30, 15) },
+    { n: sticky, suffix: "%", label: "daily habit", sub: "of the month's people, on a day", h: grade(sticky, 25, 12) },
+    { n: errPct, suffix: "%", label: "hit an error", sub: `of active people · ${range}`, h: grade(errPct, 2, 5, true) },
+  ];
+  // the one-line read: the worst thing first, otherwise the best
+  const lows = tiles.filter((t) => t.h === "low").map((t) => t.label);
+  const read = lows.length ? `watch: ${lows.join(", ")}.` : tiles.every((t) => t.h !== "ok") ? "the main numbers look healthy." : `mostly fine · keep an eye on ${tiles.filter((t) => t.h === "ok").map((t) => t.label).join(", ")}.`;
+  return (
+    <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      <View style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>
+        <T size={12} weight="black" color={c.muted2}>at a glance · {days === "1" ? "today" : `${days} days`}</T>
+        <T size={14.5} weight="bold" asis style={{ marginTop: 2 }}>{read}</T>
+      </View>
+      {[0, 1, 2].map((r) => (
+        <View key={r} style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div, marginTop: r ? 0 : 8 }}>
+          {tiles.slice(r * 2, r * 2 + 2).map((t, j) => (
+            <View key={t.label} style={{ flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 12, gap: 1, borderLeftWidth: j ? 1 : 0, borderLeftColor: c.div }}>
+              <Row gap={6} style={{ alignItems: "baseline" }}>
+                <T size={24} weight="display">{t.n == null ? "–" : `${t.n}${t.suffix ?? ""}`}</T>
+                {t.before != null && t.n != null ? <Change now={t.n} before={t.before} /> : null}
+                <View style={{ flex: 1 }} />
+                {t.h ? <View accessibilityLabel={t.h === "good" ? "healthy" : t.h === "ok" ? "watch" : "low"} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot[t.h] }} /> : null}
+              </Row>
+              <T size={12.5} weight="bold" lines={1}>{t.label}</T>
+              <T size={11} color={c.muted2} lines={1}>{t.sub}</T>
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Only what crossed a line: the few things worth doing something about, each a tap from the detail. Nothing here
+ *  when all's well. */
+function NeedsLook({ d, R, f, F, errs, mod, range }: { d: api.Overview; R?: api.Retention; f?: api.FirstVisits; F?: api.Flow; errs?: { people_hit: number; people_active: number }; mod?: boolean; range: string }) {
+  const c = useColors();
+  const items: { text: string; go?: () => void }[] = [];
+  if (errs && errs.people_hit >= 3) items.push({ text: `${errs.people_hit} people hit an error ${range}`, go: mod ? undefined : () => router.push("/admin?tab=errors" as never) });
+  if (d.funnel.signed_up >= 10 && d.funnel.set_up / d.funnel.signed_up < 0.75) items.push({ text: `${100 - Math.round((d.funnel.set_up / d.funnel.signed_up) * 100)}% of sign-ups never finished setting up` });
+  const stop = f?.stopped[0];
+  if (stop && stop.n >= 3) items.push({ text: `${stop.n} new people left from ${stop.k} on their first visit and never came back` });
+  for (const t of f?.tried ?? []) {
+    const tried = f!.opened ? t.new / f!.opened : 0, kept = f!.regulars ? t.reg / f!.regulars : 0;
+    if (f!.opened >= 10 && tried >= 0.4 && kept < tried / 4) { items.push({ text: `${t.k}: ${Math.round(tried * 100)}% of new people try it, ${Math.round(kept * 100)}% keep using it` }); break; }
+  }
+  if (R && R.slipping >= 5) items.push({ text: `${R.slipping} people were here last month and haven't been in 2 weeks` });
+  for (const n of F?.notes ?? []) if (n.people >= 20 && n.opened_people / n.people < 0.1) { items.push({ text: `"${n.kind.replace(/_/g, " ")}" notifications: ${Math.round((n.opened_people / n.people) * 100)}% open them` }); break; }
+  if (!items.length) return null;
+  return (
+    <View style={{ borderRadius: rad.lg, backgroundColor: c.pinkTint, borderWidth: 1, borderColor: c.dimPink, paddingHorizontal: 14, paddingVertical: 10, gap: 2 }}>
+      <T size={12} weight="black" color={c.roseInk}>worth a look</T>
+      {items.slice(0, 4).map((it, i) => (
+        <Pressable key={i} disabled={!it.go} onPress={it.go} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 34 }}>
+          <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.roseInk }} />
+          <T size={13.5} weight="bold" asis style={{ flex: 1 }}>{it.text}</T>
+          {it.go ? <Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /> : null}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** One part, two bars: the share of new people who tried it while learning, and the share of people past that who use it. */
 function TwoBars({ label, icon, a, b }: { label: string; icon: IconName; a: number; b: number }) {
   const c = useColors();
@@ -85,31 +172,30 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
   const gLong = useQuery({ queryKey: ["deepNumbers", "90", gSchool], queryFn: () => api.analyticsDeep(90, gSchool) });
   const G = gRet.data;
   const GL = gLong.data ? everyDay(gLong.data.new_vs_back, (day) => ({ day, new: 0, back: 0 })) : undefined;
+  const errs = useQuery({ queryKey: ["errorsOverview", days], queryFn: () => api.errorsOverview(Math.max(1, Number(days))), enabled: !mod });
   const range = days === "1" ? "today" : `last ${days} days`;
   return (
     <View style={{ gap: 10 }}>
       {/* the period, and which school: one row */}
       <Row gap={8}>
         <View style={{ flex: 1 }}><Segmented options={[["1", "today"], ["7", "7d"], ["30", "30d"], ["90", "90d"]]} value={days} onChange={setDays} /></View>
+      </Row>
+      <Row gap={8}>
+        <View style={{ flex: 1 }} />
         {!mod && d?.schools && d.schools.length > 1 ? (
           <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
             <T size={13} weight="bold" asis>{school ? d.schools.find((x) => x.id === school)?.name ?? "school" : "all schools"}</T>
             <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
           </Pressable>
         ) : null}
+        {/* the numbers on the app itself: every button and text box shows how much it's used (web only) */}
+        {!mod && Platform.OS === "web" ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Analytics view: taps on every button, on the app" onPress={() => { setTapView(true); router.dismissAll?.(); router.navigate("/" as never); }}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 11, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name="eye" size={14} color={c.ink} /><T size={12.5} weight="bold">on the app</T>
+          </Pressable>
+        ) : null}
       </Row>
-      {/* the numbers on the app itself: every button and text box shows how much it's used (web only) */}
-      {!mod && Platform.OS === "web" ? (
-        <Pressable accessibilityRole="button" onPress={() => { setTapView(true); router.dismissAll?.(); router.navigate("/" as never); }}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card })}>
-          <Icon name="eye" size={18} color={c.ink} />
-          <View style={{ flex: 1 }}>
-            <T size={14.5} weight="bold">analytics view</T>
-            <T size={12.5} color={c.muted2}>see taps on every button, right on the app</T>
-          </View>
-          <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />
-        </Pressable>
-      ) : null}
       <Sheet open={pickSchool} onClose={() => setPickSchool(false)} title="whose numbers">
         <ActionList items={[{ label: "all schools", icon: school ? undefined : "check", onPress: () => { setSchool(null); setPickSchool(false); } }, ...(d?.schools ?? []).map((x) => ({ label: x.name, icon: (school === x.id ? "check" : undefined) as IconName | undefined, onPress: () => { setSchool(x.id); setPickSchool(false); } }))] as never} />
       </Sheet>
@@ -121,17 +207,10 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
         const pctOfActive = (n: number) => Math.round((n / Math.max(1, d.people)) * 100);
         return (
         <>
-          {/* the numbers that say whether it's working, all in one card */}
-          <StatGrid per={3}>{[
-            <Stat key="a" bare n={d.people} before={d.people_before} label="active people" sub={range} />,
-            <Stat key="b" bare n={d.today} label="active today" sub={`${d.sessions} visits`} />,
-            <Stat key="c" bare n={d.signups} before={d.signups_before} label="new sign-ups" sub={range} />,
-            <Stat key="d" bare n={d.came_back_pct} suffix="%" label="came back" sub="from last period" />,
-            <Stat key="e" bare n={habit} suffix="%" label="daily habit" sub="of them, any day" />,
-            <Stat key="f" bare n={d.users} label="accounts" sub={`${d.verified_pct ?? 0}% verified`} />,
-          ]}</StatGrid>
+          <Glance days={days} range={range} d={d} R={R} x={x} f={fv.data} errs={errs.data} />
+          <NeedsLook d={d} R={R} f={fv.data} F={F} errs={errs.data} mod={mod} range={range} />
 
-          <Section title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
+          <Section icon="chart" summary={`${d.users} accounts · ${d.signups} new ${range}`} title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {[null, ...R.schools].map((sc) => { const on = (sc?.id ?? null) === gSchool; return (
                 <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
@@ -146,7 +225,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             { key: "daily", label: "each day", node: GL ? <DayBars days={GL.map((r) => ({ day: r.day, a: r.new, b: r.back }))} detail={(i) => { const r = GL[i]; return `${r.new + r.back} people · ${r.new} new`; }} /> : <Loading /> },
           ]} />
 
-          <Section title="retention" sub="do people keep coming back" pages={[
+          <Section icon="heart" summary={R ? `${R.day_n.w2 ?? "–"}% back in their 2nd week · ${R.slipping} slipping away` : "loading"} title="keeping people" sub="do people keep coming back, and what makes them" pages={[
             { key: "dayn", label: "come back after", node: R ? (
               <View style={{ gap: 10 }}>
                 <StatGrid per={2}>{[
@@ -166,10 +245,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                 <Stat key="b" bare n={R.came_back} label="came back" sub="quiet 2+ weeks, back this week" />,
               ]}</StatGrid>
             ) : <Loading /> },
-          ]} />
-
-          <Section title="what keeps people" sub="for new people: did doing this in their first week mean they were back in their second?" pages={[
-            { key: "drivers", label: "first week", node: R?.drivers.length ? (
+            { key: "drivers", label: "what keeps them", node: R?.drivers.length ? (
               <View>
                 {R.drivers.map((k, i) => (
                   <View key={k.label} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 4 }}>
@@ -180,24 +256,15 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                 <T size={11.5} color={c.muted2} style={{ marginTop: 4 }}>the share back in their second week. a big gap means it's worth nudging new people toward it.</T>
               </View>
             ) : <T size={13} color={c.muted2}>shows once people have been here two weeks</T> },
-            { key: "notes", label: "notifications", node: F?.notes.length ? (
-              <View>
-                {F.notes.map((n, i) => (
-                  <View key={n.kind} style={{ paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 3 }}>
-                    <Row gap={8}><T size={13.5} weight="bold" style={{ flex: 1 }}>{n.kind.replace(/_/g, " ")}</T><T size={12.5} weight="black">{n.people ? Math.round((n.opened_people / n.people) * 100) : 0}%</T></Row>
-                    <T size={12} color={c.muted2}>{n.sent} sent to {n.people} {n.people === 1 ? "person" : "people"} · {n.opened_people} opened one ({n.opened} opens)</T>
-                  </View>
-                ))}
-              </View>
-            ) : <T size={13} color={c.muted2}>nothing yet</T> },
           ]} />
+
 
           {(() => {
             const f = fv.data;
             if (!f) return null;
             const back = f.came_back;
             return (
-              <Section title="first visits" sub={`the ${f.people} who signed up ${days === "1" || days === "7" ? "in the last 7 days" : range}, while they're learning it (their first 3 visits)`} pages={[
+              <Section icon="star" summary={`${pctN(f.activated, f.opened)} got going · ${pctN(back.second, back.of)} came back · ${f.first_visit.mins ?? "–"}m first visit`} title="new people" sub={`the ${f.people} who signed up ${days === "1" || days === "7" ? "in the last 7 days" : range}, while they're learning it (their first 3 visits)`} pages={[
                 { key: "first", label: "the first visit", node: (
                   <View style={{ gap: 10 }}>
                     <StatGrid per={3}>{[
@@ -243,7 +310,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             );
           })()}
 
-          <Section title="using it" sub={phase === "settled" ? `${range} · leaving out first visits and first tries` : phase === "learning" ? `${range} · only first visits and first tries` : range}
+          <Section icon="eye" summary={`${topTwo(U)}${x?.session_min != null ? ` · ${x.session_min}m a visit` : ""}`} title="how it's used" sub={phase === "settled" ? `${range} · leaving out first visits and first tries` : phase === "learning" ? `${range} · only first visits and first tries` : range}
             top={<Segmented options={[["settled", "using it"], ["learning", "exploring"], ["all", "everything"]]} value={phase} onChange={setPhase} />} pages={[
             { key: "open", label: "what they open", node: (
               <View style={{ gap: 8 }}>
@@ -306,7 +373,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             <ActionList items={(F?.pages ?? []).map((p2) => ({ label: `${p2.k} · ${p2.views} views`, icon: (page === p2.k ? "check" : undefined) as IconName | undefined, onPress: () => { setPage(p2.k); setPickPage(false); } })) as never} />
           </Sheet>
 
-          <Section title="what's happening" sub={range} pages={[
+          <Section icon="megaphone" summary={madeLine(x, range)} title="what's happening" sub={range} pages={[
             ...(L ? [{ key: "made", label: "made each day", node: <DayBars days={L.made.map((r) => ({ day: r.day, a: r.messages }))} height={70} detail={(i) => { const r = L.made[i]; return `${r.messages} messages · ${r.comments} comments · ${r.events} events · ${r.posts} posts · ${r.tasks} tasks`; }} /> }] : []),
             ...(x?.orgs.length ? [{ key: "orgs", label: "busiest orgs", node: (
               <View>
@@ -324,11 +391,21 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                 {d.searches.map((q2) => <View key={q2.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{q2.q}</T><T size={11.5} color={c.muted2}>{q2.count}</T></View>)}
               </View>
             ) }] : []),
+            ...(F?.notes.length ? [{ key: "notes", label: "notifications", node: F?.notes.length ? (
+              <View>
+                {F.notes.map((n, i) => (
+                  <View key={n.kind} style={{ paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 3 }}>
+                    <Row gap={8}><T size={13.5} weight="bold" style={{ flex: 1 }}>{n.kind.replace(/_/g, " ")}</T><T size={12.5} weight="black">{n.people ? Math.round((n.opened_people / n.people) * 100) : 0}%</T></Row>
+                    <T size={12} color={c.muted2}>{n.sent} sent to {n.people} {n.people === 1 ? "person" : "people"} · {n.opened_people} opened one ({n.opened} opens)</T>
+                  </View>
+                ))}
+              </View>
+            ) : <T size={13} color={c.muted2}>nothing yet</T> }] : []),
           ]} />
 
           {onContent ? <ContentSummary school={school} onOpen={onContent} /> : null}
 
-          <Section title="who's here" sub={`the ${d.people} people active ${range}`} pages={[
+          <Section icon="people" summary={`${d.kinds.in_an_org ?? "–"}% in an org · ${d.kinds.has_friends ?? "–"}% have a friend here`} title="who's here" sub={`the ${d.people} people active ${range}`} pages={[
             { key: "has", label: "how much they have", node: (() => {
               const h = (hold.data ?? []).find((x2) => x2.k === holdK) ?? hold.data?.[0];
               if (!h) return hold.isLoading ? <Loading /> : <T size={13} color={c.muted2}>nothing yet</T>;

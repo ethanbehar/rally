@@ -346,17 +346,32 @@ export function LineChart({ points, height = 130, fmt = (n: number) => String(n)
 
 /** A section of the numbers page: its own heading, and a row of cards you swipe through sideways (the names of the
  *  cards along the top: tap one to jump to it). */
-export function Section({ title, sub, pages, top }: { title: string; sub?: string; pages: { key: string; label: string; node: React.ReactNode }[]; /** controls above the cards that apply to all of them */ top?: React.ReactNode }) {
+export function Section({ title, sub, pages, top, summary, icon }: { title: string; sub?: string; pages: { key: string; label: string; node: React.ReactNode }[]; /** controls above the cards that apply to all of them */ top?: React.ReactNode;
+  /** given: the section starts folded as one row with this line (the number that matters), and opens on a tap */ summary?: string; icon?: IconName }) {
   const c = useColors();
   const [w, setW] = useState(0);
   const [at, setAt] = useState(0);
   const ref = useRef<ScrollView>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shown = pages.filter(Boolean);
+  const [open, setOpen] = useState(summary === undefined);
   if (!shown.length) return null;
+  if (!open) return (
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: false }} onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 14, paddingVertical: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+      {icon ? <Icon name={icon} size={18} color={c.ink} /> : null}
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <T size={15.5} weight="black">{title}</T>
+        <T size={12.5} color={c.muted2} asis lines={1}>{summary}</T>
+      </View>
+      <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />
+    </Pressable>
+  );
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 8, marginTop: 6 }}>
-      <View style={{ gap: 1 }}><T size={18} weight="display">{title}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
+      <Pressable disabled={summary === undefined} accessibilityRole={summary === undefined ? undefined : "button"} accessibilityState={summary === undefined ? undefined : { expanded: true }} onPress={() => setOpen(false)} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+        <View style={{ flex: 1, gap: 1 }}><T size={18} weight="display">{title}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
+        {summary !== undefined ? <View style={{ transform: [{ rotate: "-90deg" }], marginTop: 6 }}><Icon name="chevron" size={12} color={c.muted2} stroke={2.6} /></View> : null}
+      </Pressable>
       {top}
       {shown.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>

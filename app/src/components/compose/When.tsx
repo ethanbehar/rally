@@ -255,16 +255,19 @@ function Wheel({ items, index, onChange, loop = true, label }: { items: string[]
   const yRef = useRef(y);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPicked = useRef(index);
+  const touching = useRef(false);   // never settle under a finger: a pause mid-drag isn't the end of a swipe
   const toRow = (row: number, animated: boolean) => { const yy = row * ROW; ref.current?.scrollTo({ y: yy, animated }); yRef.current = yy; setY(yy); };
   // a new value from outside (the calendar, a reset) moves the wheel to it, unless it's the one already showing
   useEffect(() => { if (index !== lastPicked.current) { lastPicked.current = index; toRow(MID * n + index, true); } }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setTimeout(() => toRow(MID * n + index, false), 0); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const commit = () => {
+    if (touching.current) return;
     const row = Math.max(0, Math.min(list.length - 1, Math.round(yRef.current / ROW)));
     const i = row % n;
-    if (Math.abs(yRef.current - row * ROW) > 1) toRow(row, true);
+    // the browser's own snapping lines the row up on the web; nudging it again here made it land twice
+    if (Platform.OS !== "web" && Math.abs(yRef.current - row * ROW) > 1) toRow(row, true);
     // back to the middle copy, so it never runs out of rows
-    if (loop && Math.floor(row / n) !== MID) setTimeout(() => toRow(MID * n + i, false), 260);
+    if (loop && Math.floor(row / n) !== MID) setTimeout(() => { if (!touching.current) toRow(MID * n + i, false); }, 260);
     if (i !== lastPicked.current) { lastPicked.current = i; onChange(i); }
   };
   const onScroll = (e: any) => {
@@ -273,7 +276,7 @@ function Wheel({ items, index, onChange, loop = true, label }: { items: string[]
     setY(yy);
     if (was !== now) tick();
     if (settle.current) clearTimeout(settle.current);
-    settle.current = setTimeout(commit, 140);   // the web has no "momentum ended": settle once it's been still a moment
+    settle.current = setTimeout(commit, 220);   // the web has no "momentum ended": settle once it's been still a moment
   };
   const centre = y / ROW;
   return (
@@ -283,6 +286,9 @@ function Wheel({ items, index, onChange, loop = true, label }: { items: string[]
       <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: PAD, height: ROW, borderRadius: rad.sm, backgroundColor: c.soft }} />
       <ScrollView ref={ref} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16} snapToInterval={ROW} decelerationRate="fast"
         onMomentumScrollEnd={commit} nestedScrollEnabled
+        onTouchStart={() => { touching.current = true; if (settle.current) clearTimeout(settle.current); }}
+        onTouchEnd={() => { touching.current = false; if (settle.current) clearTimeout(settle.current); settle.current = setTimeout(commit, 220); }}
+        onTouchCancel={() => { touching.current = false; }}
         style={[{ height: H }, Platform.OS === "web" ? ({ scrollSnapType: "y mandatory", overscrollBehavior: "contain" } as object) : null]}
         contentContainerStyle={{ paddingVertical: PAD }}>
         {list.map((it, k) => {

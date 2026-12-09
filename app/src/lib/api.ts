@@ -1749,7 +1749,7 @@ export const analyticsDeep = async (days: number, school: string | null) => chec
  *  (someone's first 3 visits, or the first time anyone opens a page or taps a button). */
 export const analyticsOverview = async (days: number, school: string | null, phase: "settled" | "learning" | null = null) => check(await supabase.rpc("analytics_overview", { days, school, phase })) as Overview;
 export type FirstVisits = {
-  people: number; opened: number; first_visit: { mins: number | null; screens: number | null; taps: number | null };
+  people: number; opened: number; activated: number; first_visit: { mins: number | null; screens: number | null; taps: number | null };
   paths: { k: string; n: number }[]; tried: { k: string; new: number; reg: number }[]; regulars: number;
   firsts: { k: string; n: number; visit: number }[]; came_back: { second: number; fourth: number; of: number };
   stopped: { k: string; n: number }[]; taps: { k: string; n: number }[];
