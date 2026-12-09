@@ -88,7 +88,7 @@ export default function Join() {
   // your own link: whoever joins through it counts as someone you brought
   const link = st?.code ? `https://rallyu.app/join?r=${st.code}` : st ? `https://rallyu.app/join?school=${encodeURIComponent(st.key)}` : "https://rallyu.app";
   const share = async () => {
-    const msg = `${st?.count ?? ""} of us at ${short} are waiting for Rally, the campus app for events, clubs and friends. join the list so it opens here: ${link}`;
+    const msg = `${st?.count ?? ""} of us at ${short} are waiting for rally, the campus app for events, clubs and friends. join the list so it opens here: ${link}`;
     try {
       if (Platform.OS === "web" && typeof navigator !== "undefined" && (navigator as any).share) await (navigator as any).share({ text: msg });
       else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied · paste it in your group chats"); }
@@ -100,7 +100,7 @@ export default function Join() {
   const card = { borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 16, gap: 8 } as const;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 54, paddingBottom: 90 }} keyboardShouldPersistTaps="handled">
-      <PageHead title="Join Rally" desc="Sign in to Rally with your school email. Students only, at RPI and NYU." path="/join" />
+      <PageHead title="Join rally" desc="Sign in to rally with your school email. Students only, at RPI and NYU." path="/join" />
       <View style={{ width: "100%", maxWidth: 560, gap: 16 }}>
         <Row gap={8}><Logo height={34} /><T size={22} weight="display" onPress={() => router.push("/welcome")}>rally</T></Row>
         {loading ? <Loading /> : joined && st ? (

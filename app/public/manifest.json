@@ -1,6 +1,6 @@
 {
-  "name": "Rally",
-  "short_name": "Rally",
+  "name": "rally",
+  "short_name": "rally",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#faf6ee",

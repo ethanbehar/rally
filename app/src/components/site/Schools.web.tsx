@@ -17,7 +17,7 @@ export default function Schools() {
   const open = d?.open ?? [];
   return (
     <>
-      <PageHead title="Schools on Rally" desc="Every campus on Rally, and the schools that are next." path="/schools" />
+      <PageHead title="Schools on rally" desc="Every campus on rally, and the schools that are next." path="/schools" />
       <SiteShell head={<header className="pagehead"><h1>schools on rally</h1><p>{d ? `${open.length} ${open.length === 1 ? "campus" : "campuses"} open${d.waiting.length ? `, and ${d.waiting.length} more ${d.waiting.length === 1 ? "school" : "schools"} with students on the list` : ""}.` : "every campus on rally, and the ones that are next."}</p></header>}>
         <div className="wrap" style={{ paddingTop: 56, paddingBottom: 90, maxWidth: 900 }}>
           <h2 style={{ fontSize: 34, marginBottom: 16 }}>open now</h2>

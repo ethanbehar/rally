@@ -128,7 +128,7 @@ export function ImportPanel() {
       }
       setDone(n); setText(""); setSkip({});
       qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["myOrgs"] });
-      toast(`${n} ${n === 1 ? "event" : "events"} posted as Rally`);
+      toast(`${n} ${n === 1 ? "event" : "events"} posted as rally`);
     } catch (e) { toast(`${n} posted, then: ${friendlyError(e)}`); }
     setBusy(false);
   };
@@ -137,7 +137,7 @@ export function ImportPanel() {
     <View style={{ gap: 12 }}>
       <Card style={{ gap: 8 }}>
         <T size={15} weight="black">add events in bulk</T>
-        <T size={13} color={c.muted2}>paste rows from a spreadsheet, one event per row, with the columns in this order. they're posted by the Rally account at this school.</T>
+        <T size={13} color={c.muted2}>paste rows from a spreadsheet, one event per row, with the columns in this order. they're posted by the rally account at this school.</T>
         <View style={{ padding: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>title · date · start · end · place · details · link</T></View>
         <T size={12.5} color={c.muted2}>only title, date and start are needed. a calendar file works too: open the .ics file as text and paste all of it.</T>
         <TextInput maxFontSizeMultiplier={1.3} value={text} onChangeText={(v) => { setText(v); setDone(null); }} multiline placeholder={EXAMPLE.replace(/\t/g, "   ")} placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false}
@@ -163,7 +163,7 @@ export function ImportPanel() {
           })}
           <Row gap={8}>
             <Button small kind="outline" label="clear" style={{ flex: 1 }} onPress={() => { setText(""); setSkip({}); }} />
-            <Button small icon="check" label={busy ? "posting…" : `post ${good.length} as Rally`} disabled={busy || !good.length} style={{ flex: 2 }} onPress={post} />
+            <Button small icon="check" label={busy ? "posting…" : `post ${good.length} as rally`} disabled={busy || !good.length} style={{ flex: 2 }} onPress={post} />
           </Row>
         </Card>
       ) : null}

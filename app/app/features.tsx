@@ -34,7 +34,7 @@ export default function Features() {
       <div>
         {GROUPS.map((g) => (
           <section key={g.title} className="feat" aria-labelledby={g.shot}>
-            <div className="frame"><img src={`/tour/${g.shot}.jpg`} alt={`Rally screen: ${g.title}`} width={585} height={1170} loading="lazy" /></div>
+            <div className="frame"><img src={`/tour/${g.shot}.jpg`} alt={`rally screen: ${g.title}`} width={585} height={1170} loading="lazy" /></div>
             <div>
               <h2 id={g.shot}>{g.title}</h2>
               <ul>{g.items.map(([t, b]) => <li key={t}><b>{t}</b><span>{b}</span></li>)}</ul>
@@ -42,7 +42,7 @@ export default function Features() {
             </div>
           </section>
         ))}
-        <p style={{ fontSize: 19 }}>rally is free for students. <Go to="/join" className="btn" label="Get Rally">get rally</Go></p>
+        <p style={{ fontSize: 19 }}>rally is free for students. <Go to="/join" className="btn" label="Get rally">get rally</Go></p>
       </div>
     </SitePage>
   );

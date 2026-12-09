@@ -14,12 +14,12 @@ export const calendarLinked = async () => (await AsyncStorage.getItem(FLAG)) ===
 
 async function rallyCalendar(): Promise<string> {
   const all = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-  const have = all.find((c) => c.title === "Rally" && c.allowsModifications);
+  const have = all.find((c) => /^rally$/i.test(c.title) && c.allowsModifications);
   if (have) return have.id;
   const def = Platform.OS === "ios" ? await Calendar.getDefaultCalendarAsync() : null;
   return Calendar.createCalendarAsync({
-    title: "Rally", name: "rally", color: "#C2737B", entityType: Calendar.EntityTypes.EVENT,
-    ...(def ? { sourceId: def.source.id, source: def.source } : { source: { isLocalAccount: true, name: "Rally", type: "LOCAL" } as Calendar.Source }),
+    title: "rally", name: "rally", color: "#C2737B", entityType: Calendar.EntityTypes.EVENT,
+    ...(def ? { sourceId: def.source.id, source: def.source } : { source: { isLocalAccount: true, name: "rally", type: "LOCAL" } as Calendar.Source }),
     ownerAccount: "personal", accessLevel: Calendar.CalendarAccessLevel.OWNER,
   });
 }
@@ -46,7 +46,7 @@ export async function syncOut(items: api.WeekItem[]) {
 
 /** Read the next seven days from the phone's calendars and save just the times as busy blocks. */
 export async function importBusy(): Promise<number> {
-  const cals = (await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT)).filter((c) => c.title !== "Rally");
+  const cals = (await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT)).filter((c) => !/^rally$/i.test(c.title));
   if (!cals.length) return 0;
   const from = new Date(), to = new Date(from.getTime() + 7 * 86_400_000);
   const evs = await Calendar.getEventsAsync(cals.map((c) => c.id), from, to);
@@ -83,7 +83,7 @@ export async function unlinkCalendar() {
   await AsyncStorage.multiRemove([FLAG, MAP]);
   try {
     const all = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-    const mine = all.find((c) => c.title === "Rally" && c.allowsModifications);
+    const mine = all.find((c) => /^rally$/i.test(c.title) && c.allowsModifications);
     if (mine) await Calendar.deleteCalendarAsync(mine.id);
   } catch { /* the calendar is already gone */ }
   const { data: u } = await supabase.auth.getUser();

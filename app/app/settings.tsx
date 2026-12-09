@@ -270,7 +270,7 @@ export default function Settings() {
         )}
         <Button kind="soft" label="keep my account" onPress={close} />
       </Sheet>
-      <SuggestSheet open={suggest} onClose={() => setSuggest(false)} start="bug" />
+      <SuggestSheet open={suggest} onClose={() => setSuggest(false)} start="bug" only={["bug", "app"]} />
     </Screen>
   );
 }

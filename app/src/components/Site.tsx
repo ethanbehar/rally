@@ -49,7 +49,7 @@ export function SiteFooter() {
         <View style={{ flex: 1, minWidth: 240, gap: 8 }}>
           <T size={24} weight="display">rally</T>
           <T size={14} color={c.muted2}>the campus app for events, orgs, friends and getting things done. built by students in Troy, New York.</T>
-          <T size={14} weight="bold" asis>Rally is a product of {COMPANY}.</T>
+          <T size={14} weight="bold" asis>rally is a product of {COMPANY}.</T>
           <T size={13.5} color={c.muted2} asis>{COMPANY}{"\n"}{ADDRESS.join("\n")}</T>
           <T size={14} weight="bold" onPress={() => Linking.openURL(`mailto:${CONTACT}`)}>{CONTACT}</T>
         </View>
@@ -58,7 +58,7 @@ export function SiteFooter() {
         {col("legal", [["privacy policy", "/privacy"], ["terms of use", "/terms"]])}
       </View>
       <View style={{ width: "100%", maxWidth: 1080, marginTop: 30, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.line }}>
-        <T size={12.5} color={c.muted2} asis>© {new Date().getFullYear()} {COMPANY}. All rights reserved. Rally and rallyu.app are owned and operated by {COMPANY}.</T>
+        <T size={12.5} color={c.muted2} asis>© {new Date().getFullYear()} {COMPANY}. All rights reserved. rally and rallyu.app are owned and operated by {COMPANY}.</T>
       </View>
     </View>
   );

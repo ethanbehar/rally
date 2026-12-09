@@ -195,7 +195,7 @@ export function ClubDirectory({ school }: { school: string }) {
   const k = schoolKey(school);
   const short = sch?.short ?? school.toUpperCase();
   const title = `${short} clubs and organizations · every club at ${sch?.name ?? short}`;
-  const desc = `All ${clubs.length || ""} clubs and student organizations at ${sch?.name ?? short}: sports, arts, tech, culture, Greek life and more. See what each club does, when they meet and what's coming up, on Rally.`;
+  const desc = `All ${clubs.length || ""} clubs and student organizations at ${sch?.name ?? short}: sports, arts, tech, culture, Greek life and more. See what each club does, when they meet and what's coming up, on rally.`;
   return (
     <>
       <Head>
@@ -230,7 +230,7 @@ export function ClubDirectory({ school }: { school: string }) {
           ) : !shown.length ? <p style={{ fontSize: 18, color: fx.inkSoft }}>no club matches "{q}". try a shorter word.</p> : (
             <>
               {onRally.length ? (
-                <section className="catsec onrally" aria-label="On Rally">
+                <section className="catsec onrally" aria-label="On rally">
                   <h2 className="cath">on rally<span>{onRally.length} {onRally.length === 1 ? "club" : "clubs"} you can join today</span></h2>
                   <div className="cards">{onRally.map((c) => <Card key={c.slug} c={c} k={k} />)}</div>
                 </section>
@@ -244,7 +244,7 @@ export function ClubDirectory({ school }: { school: string }) {
               ))}
             </>
           )}
-          <p style={{ marginTop: 48, color: fx.inkSoft }}>missing a club, or is one of these yours? officers can claim their club's page in the rally app. <a href="mailto:hello@rallyu.app?subject=Our club on Rally">tell us</a></p>
+          <p style={{ marginTop: 48, color: fx.inkSoft }}>missing a club, or is one of these yours? officers can claim their club's page in the rally app. <a href="mailto:hello@rallyu.app?subject=Our club on rally">tell us</a></p>
         </div>
       </SiteShell>
     </>
@@ -289,7 +289,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const url = `https://rallyu.app/clubs/${k}/${slug}`;   // the canonical page, for search engines
   // what people hand out: the club's short link, the same one sharing from the app gives (rallyu.app/rpi/ski)
   const shortUrl = (c as { handle?: string } | null)?.handle ? `https://rallyu.app/${k}/${(c as { handle?: string }).handle}` : url;
-  const desc = (tagline ? `${tagline}. ` : "") + (about ? about.slice(0, 140) : `${name} is a student organization at ${built?.name ?? short}. See what it does, what's coming up and how to join on Rally.`);
+  const desc = (tagline ? `${tagline}. ` : "") + (about ? about.slice(0, 140) : `${name} is a student organization at ${built?.name ?? short}. See what it does, what's coming up and how to join on rally.`);
   const banner = c?.page?.banner_path ? publicUrl("media", c.page.banner_path) : null;
   const vid = embed(c?.page?.video_url);
   const share = async () => {
@@ -346,7 +346,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
               {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, "instagram", "web")}>instagram · @{c.page.instagram}</a> : null}
               {c?.unclaimed || (!c && b?.unclaimed) ? (
-                <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: fx.inkSoft, marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on Rally`)}`}>ask for a claim code</a></p></div>
+                <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: fx.inkSoft, marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on rally`)}`}>ask for a claim code</a></p></div>
               ) : null}
               {c?.source_url ? <a href={c.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: fx.inkFaint }}>also listed in the Union's directory</a> : null}
             </aside>
@@ -365,7 +365,7 @@ export function AllClubs() {
   const list = BUILT.filter((s) => !term || `${s.short} ${s.name} ${s.city ?? ""}`.toLowerCase().includes(term));
   return (
     <>
-      <Head><title>college clubs, by school · Rally</title><meta name="description" content="Find every club, team and fraternity at your school: what each one does, when it meets and how to join. Pick your school on Rally." /><link rel="canonical" href="https://rallyu.app/clubs" /></Head>
+      <Head><title>college clubs, by school · rally</title><meta name="description" content="Find every club, team and fraternity at your school: what each one does, when it meets and how to join. Pick your school on rally." /><link rel="canonical" href="https://rallyu.app/clubs" /></Head>
       <SiteShell head={<header className="pagehead"><h1>clubs</h1><p>pick your school to see every club there, starting with the ones running on rally.</p></header>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 900 }}>

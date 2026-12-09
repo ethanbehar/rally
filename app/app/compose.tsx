@@ -347,7 +347,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
           // hold the money on the card now; it's charged only when they confirm
           const hold = await api.holdTaskPayment(created.id, quick?.id);
           if (!hold.held) {
-          const init = await initPaymentSheet({ merchantDisplayName: "Rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe", ...({ customerSessionClientSecret: hold.customer_session } as object) });
+          const init = await initPaymentSheet({ merchantDisplayName: "rally", paymentIntentClientSecret: hold.client_secret, customerId: hold.customer, customerEphemeralKeySecret: hold.ephemeral_key, applePay: { merchantCountryCode: "US" }, returnURL: "rally://stripe", ...({ customerSessionClientSecret: hold.customer_session } as object) });
           if (init.error) { await api.cancelTask(created.id).catch(() => {}); toast(init.error.message); return; }
           const res = await presentPaymentSheet();
           if (res.error) { await api.cancelTask(created.id).catch(() => {}); toast(res.error.code === "Canceled" ? "not posted" : res.error.message); return; }
@@ -659,7 +659,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         <T size={13} color={c.muted2} style={{ flex: 1 }}>not your event? <T size={13} weight="bold" color={c.ink}>just tell us about it</T></T>
         <Icon name="chevron" size={11} color={c.muted} />
       </Pressable>
-      <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" />
+      <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" only={["event"]} />
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
       <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
         note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
@@ -1141,12 +1141,13 @@ function ListTab({ frame }: FormProps) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const lp = useLocalSearchParams<{ what?: "service" | "place" | "deal"; name?: string }>();
-  const [what, setWhat] = useState<"service" | "place" | "deal">(lp.what === "place" || lp.what === "deal" ? lp.what : "service");
+  const lp = useLocalSearchParams<{ what?: "service" | "place" | "deal" | "idea"; name?: string }>();
+  const [what, setWhat] = useState<"service" | "place" | "deal" | "idea">(lp.what === "place" || lp.what === "deal" || lp.what === "idea" ? lp.what : "service");
+  const [idea, setIdea] = useState("");
   const [f, setF] = useState({ title: "", description: "", category: "tutoring" as api.ServiceCategory, price: "", minutes: "30", place: "" });
   const [p, setP] = useState({ name: lp.name ? String(lp.name).slice(0, 80) : "", where: "", about: "" });
   const [busy, setBusy] = useState(false);
-  const ready = what === "service" ? f.title.trim().length >= 3 : p.name.trim().length >= 2 && p.about.trim().length >= 3;
+  const ready = what === "service" ? f.title.trim().length >= 3 : what === "idea" ? idea.trim().length >= 4 : p.name.trim().length >= 2 && p.about.trim().length >= 3;
   const post = async () => {
     setBusy(true);
     try {
@@ -1154,6 +1155,9 @@ function ListTab({ frame }: FormProps) {
         const id = await api.createService({ title: f.title.trim(), description: f.description.trim() || undefined, category: f.category, price_cents: Math.round(Number(f.price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(f.minutes || 30))), place: f.place.trim() || undefined } as any);
         qc.invalidateQueries({ queryKey: ["services"] });
         close(); setTimeout(() => router.push(`/service/${id}` as never), 250);
+      } else if (what === "idea") {
+        await api.suggestCampus("idea", idea.trim());
+        toast("sent · your school's mods read every one"); close();
       } else {
         await api.suggestCampus(what, `${p.name.trim()}${p.where.trim() ? ` · ${p.where.trim()}` : ""}\n${p.about.trim()}`);
         toast("added · a moderator approves it, usually within a day or two. we'll let you know when it's up"); close();
@@ -1162,10 +1166,15 @@ function ListTab({ frame }: FormProps) {
   };
   return <>{frame(<>
     <Row gap={6} style={{ flexWrap: "wrap" }}>
-      {([["service", "a service you offer"], ["place", "a place"], ["deal", "a deal"]] as const).map(([k, l]) => <Chip key={k} label={l} on={what === k} onPress={() => setWhat(k)} />)}
+      {([["service", "a service you offer"], ["place", "a place"], ["deal", "a deal"], ["idea", "an idea for campus"]] as const).map(([k, l]) => <Chip key={k} label={l} on={what === k} onPress={() => setWhat(k)} />)}
+      {/* a club or group has its own setup (name, logo, who can join), so this one opens it rather than a form here */}
+      <Chip label="+ an org" dashed on={false} onPress={() => { close(); setTimeout(() => router.push("/org/new"), 250); }} />
     </Row>
-    <T size={12.5} color={c.muted2}>{what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing from the campus page. it goes up once a moderator approves it, usually within a day or two." : "a student discount near campus. it goes up once a moderator checks it with the place, usually within a day or two."}</T>
-    {what === "service" ? (<>
+    <T size={12.5} color={c.muted2}>{what === "idea" ? "just for your school. the mods here read every one." : what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing from the campus page. it goes up once a moderator approves it, usually within a day or two." : "a student discount near campus. it goes up once a moderator checks it with the place, usually within a day or two."}</T>
+    {what === "idea" ? (
+      // something your school should have, for the people running rally here (not the app itself: that's in settings)
+      <Field label="what should your school have on rally?" value={idea} onChangeText={setIdea} multiline maxLength={300} placeholder="e.g. a page for intramural scores" />
+    ) : what === "service" ? (<>
       <Field label="what is it" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. calc 2 tutoring" maxLength={60} />
       <Segmented options={[["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["tech", "tech"], ["other", "other"]]} value={f.category as "tutoring"} onChange={(v) => setF({ ...f, category: v })} />
       <Row>
@@ -1179,7 +1188,7 @@ function ListTab({ frame }: FormProps) {
       <Field label="where" value={p.where} onChangeText={(v) => setP({ ...p, where: v })} placeholder="an address or a building" maxLength={100} />
       <Field label={what === "place" ? "what it is, and when it's open" : "the deal, and how to get it"} value={p.about} onChangeText={(v) => setP({ ...p, about: v })} multiline maxLength={500} placeholder={what === "place" ? "quiet, outlets at every table, open till 2am" : "15% off with a student id, weekdays"} />
     </>)}
-  </>, { label: what === "service" ? "list it" : "add it", ready, busy, onPost: post, scheduled: false, onSchedule: () => toast(what === "service" ? "services go up right away" : "it goes to a moderator right away") })}</>;
+  </>, { label: what === "service" ? "list it" : what === "idea" ? "send it" : "add it", ready, busy, onPost: post, scheduled: false, onSchedule: () => toast(what === "service" ? "services go up right away" : "it goes to a moderator right away") })}</>;
 }
 
 /** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */

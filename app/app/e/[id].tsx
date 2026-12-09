@@ -80,7 +80,7 @@ export default function PublicEvent() {
             <LinearGradient colors={["rgba(30,20,15,0.5)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.82)"]} locations={[0, 0.24, 0.42, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
             <View style={{ flex: 1, paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 22, justifyContent: "space-between" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Pressable accessibilityLabel="Rally" onPress={() => router.push(session ? "/" : "/welcome")} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+                <Pressable accessibilityLabel="rally" onPress={() => router.push(session ? "/" : "/welcome")} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                   <Logo height={30} />
                   <T size={22} weight="display" color={cream}>rally</T>
                 </Pressable>

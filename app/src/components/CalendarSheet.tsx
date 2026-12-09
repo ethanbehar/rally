@@ -11,7 +11,7 @@ const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
 /** A one-event calendar file. Apple Calendar (and most others) open this with an "add" prompt. */
 export function ics(e: CalEvent) {
   const [st, en] = span(e);
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Rally//EN", "BEGIN:VEVENT", `UID:${e.id}@rallyu.app`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(st)}`, `DTEND:${stamp(en)}`,
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//rally//EN", "BEGIN:VEVENT", `UID:${e.id}@rallyu.app`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(st)}`, `DTEND:${stamp(en)}`,
     `SUMMARY:${esc(e.title)}`, e.location_name ? `LOCATION:${esc(e.location_name)}` : "", `URL:${link(e)}`, "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
 }
 

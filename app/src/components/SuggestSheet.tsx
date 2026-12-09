@@ -18,7 +18,8 @@ type Kind = "event" | "idea" | "app" | "bug";
 // what's missing on campus, what rally itself should do, and what's broken: one box for all of it
 const KINDS: [Kind, string, string][] = [["event", "an event", "what's happening, where and when? a link or a photo of the flyer helps"], ["idea", "for campus", "what should rally have at your school?"], ["app", "a feature", "what should rally do that it doesn't?"], ["bug", "something broke", "what happened, and what were you doing when it did?"]];
 
-export function SuggestSheet({ open, onClose, start = "event", prefill }: { open: boolean; onClose: () => void; start?: Kind; prefill?: string }) {
+/** `only`: the kinds offered here. the post menu's event tab offers just "an event"; settings offers the app ones. */
+export function SuggestSheet({ open, onClose, start = "event", prefill, only }: { open: boolean; onClose: () => void; start?: Kind; prefill?: string; only?: Kind[] }) {
   const c = useColors();
   const toast = useToast();
   const [kind, setKind] = useState<Kind>(start);
@@ -46,9 +47,9 @@ export function SuggestSheet({ open, onClose, start = "event", prefill }: { open
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
-    <Sheet open={open} onClose={onClose} title="tell us" sub="an event you heard about, an idea, or something that broke">
+    <Sheet open={open} onClose={onClose} title={only?.length === 1 && only[0] === "event" ? "heard about an event?" : "tell us"} sub={only?.length === 1 && only[0] === "event" ? "we'll post it and say you spotted it" : "something broke, or something rally should do"}>
       <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{KINDS.map(([k, l]) => <Chip key={k} label={l} on={kind === k} onPress={() => setKind(k)} />)}</View>
+        {(only ?? KINDS.map(([k]) => k)).length > 1 ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{KINDS.filter(([k]) => !only || only.includes(k)).map(([k, l]) => <Chip key={k} label={l} on={kind === k} onPress={() => setKind(k)} />)}</View> : null}
         <Field value={body} onChangeText={setBody} multiline maxLength={300} placeholder={KINDS.find((k) => k[0] === kind)![2]} />
         {kind === "event" || kind === "bug" ? (
           photo ? (

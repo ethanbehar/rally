@@ -23,7 +23,7 @@ const SCREENS: { img: string; title: string; body: string; note: string }[] = [
   { img: "map", title: "find your friends", body: "friends who choose to share show up on the map, and you can tell them you're coming in one tap. sharing stays off until you turn it on, and you pick who sees you.", note: "off until you say so" },
   { img: "org", title: "your clubs, minus the five group chats", body: "join clubs or just get their updates, get the announcements that matter, and sign up for trips. officers get sign-ups with waitlists, dues and attendance in the same place.", note: "ski club runs its whole season here" },
   { img: "tasks", title: "earn money between classes", body: "need a hand moving a couch or grabbing your order? post it. want some cash? pick up a task nearby and get paid. the money's held until the poster says it's done.", note: "pickups, moving, tutoring" },
-  { img: "deals", title: "deals around town", body: "student discounts at places near campus. Rally tells you what to show at the counter.", note: "15% off bagels counts" },
+  { img: "deals", title: "deals around town", body: "student discounts at places near campus. rally tells you what to show at the counter.", note: "15% off bagels counts" },
 ];
 const PRINTS: { img: string; cap: string; r: number }[] = [
   { img: "jump", cap: "this week · Alex P.", r: -4 },
@@ -146,7 +146,7 @@ export default function SiteHome() {
               </div>
               <p className="live">students only, with your school email.</p>
             </div>
-            <div className="board" role="img" aria-label="A campus wall of event flyers with the Rally app in front">
+            <div className="board" role="img" aria-label="A campus wall of event flyers with the rally app in front">
               {WALL.map((f, i) => (
                 <div key={f.img} className="fly" style={{ left: `${f.x}%`, top: `${f.y}%`, width: `${f.w}%`, transform: `rotate(${f.r}deg)`, ["--r" as string]: `${f.r}deg`, animationDelay: `${i * 0.09}s`, zIndex: f.z ?? 1 }}>
                   <span className={`tape ${f.tape}`} />
@@ -167,7 +167,7 @@ export default function SiteHome() {
           <h2 id="what">the whole campus, the night you need it</h2>
           {SCREENS.map((s) => (
             <div key={s.img} className="row">
-              <div className="shot"><div className="frame"><img src={`/tour/${s.img}.jpg`} alt={`Rally screen: ${s.title}`} width={585} height={1170} loading="lazy" /></div></div>
+              <div className="shot"><div className="frame"><img src={`/tour/${s.img}.jpg`} alt={`rally screen: ${s.title}`} width={585} height={1170} loading="lazy" /></div></div>
               <div>
                 <h3>{s.title}</h3>
                 <p>{s.body}</p>
@@ -192,7 +192,7 @@ export default function SiteHome() {
       <section className="potw wall" aria-labelledby="potw">
         <div className="wrap">
           <h2 id="potw">the photo at the top of the app is picked by students</h2>
-          <p className="lead">anyone can enter a photo each week. everyone votes, and the winner sits at the top of Rally for every student at the school.</p>
+          <p className="lead">anyone can enter a photo each week. everyone votes, and the winner sits at the top of rally for every student at the school.</p>
         </div>
         <div className="prints">
           {PRINTS.map((p, i) => (
@@ -239,7 +239,7 @@ export default function SiteHome() {
           </div>
           <figure className="sheet print" style={{ transform: "rotate(3deg)", margin: 0 }}>
             <span className="tape blue" />
-            <img src="/site/flyer-pitch.jpg" alt="A pitch night flyer made in Rally" width={540} height={675} loading="lazy" />
+            <img src="/site/flyer-pitch.jpg" alt="A pitch night flyer made in rally" width={540} height={675} loading="lazy" />
             <figcaption className="cap hand">made in rally's flyer maker</figcaption>
           </figure>
         </div>

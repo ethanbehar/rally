@@ -33,7 +33,7 @@ export default function ForOrgs() {
         {group("event", "run your events", RUN, "the ski club runs its whole season here")}
         {group("org", "run your club", PEOPLE, "the treasurer will thank you")}
         <section className="feat" aria-label="get the word out">
-          <div className="frame" style={{ borderWidth: 0, borderRadius: 4, background: "transparent", boxShadow: "0 14px 30px rgba(60,38,18,0.24)", transform: "rotate(-3deg)" }}><img src="/site/flyer-jam.jpg" alt="A flyer made with Rally's flyer maker" width={540} height={675} loading="lazy" style={{ borderRadius: 0 }} /></div>
+          <div className="frame" style={{ borderWidth: 0, borderRadius: 4, background: "transparent", boxShadow: "0 14px 30px rgba(60,38,18,0.24)", transform: "rotate(-3deg)" }}><img src="/site/flyer-jam.jpg" alt="A flyer made with rally's flyer maker" width={540} height={675} loading="lazy" style={{ borderRadius: 0 }} /></div>
           <div><h2>get the word out</h2><ul>{WORD.map(([t, b]) => <li key={t}><b>{t}</b><span>{b}</span></li>)}</ul><span className="hand">this flyer took about a minute</span></div>
         </section>
         <section style={{ maxWidth: 640 }}>

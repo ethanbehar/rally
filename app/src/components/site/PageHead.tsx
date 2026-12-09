@@ -4,8 +4,8 @@ const SITE = "https://rallyu.app";
 
 /** Every public page needs its own title, description and canonical link, or search engines treat it as thin. */
 export function PageHead({ title, desc, path, noindex }: { title: string; desc?: string; path: string; noindex?: boolean }) {
-  const t = title.replace(/\brally\b/g, "Rally");
-  const full = /rally/i.test(t) ? t : `${t} · Rally`;
+  const t = title;   // the name is lowercase everywhere, titles too
+  const full = /rally/i.test(t) ? t : `${t} · rally`;
   const url = SITE + (path === "/" ? "/" : path.replace(/\/$/, ""));
   return (
     <Head>

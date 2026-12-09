@@ -16,7 +16,7 @@ export default function About() {
         <P>your school doesn't read your chats.</P>
       </Block>
       <Block title="the company">
-        <T size={16.5} asis style={{ lineHeight: 25 }}>Rally is built, owned and operated by {COMPANY}, a company founded by students at Rensselaer Polytechnic Institute. This website, rallyu.app, is {COMPANY}'s official site for the Rally app.</T>
+        <T size={16.5} asis style={{ lineHeight: 25 }}>rally is built, owned and operated by {COMPANY}, a company founded by students at Rensselaer Polytechnic Institute. This website, rallyu.app, is {COMPANY}'s official site for the rally app.</T>
         <T size={15} asis style={{ lineHeight: 23 }}>{COMPANY}{"\n"}{ADDRESS.join("\n")}</T>
       </Block>
       <Block title="get in touch"><P>questions, ideas, or want rally at your school? write to {CONTACT}.</P></Block>

@@ -1,7 +1,6 @@
 import { OrgListCard } from "@/components/OrgListCard";
 import { rankBy, scorer, signals } from "@/lib/signals";
 import { LINES } from "@/lib/duck";
-import { SuggestRow } from "@/components/SuggestSheet";
 import { TraditionsList } from "../traditions";
 import { searchInterests } from "@/lib/interests";
 import { found } from "@/lib/fold";
@@ -557,7 +556,7 @@ export default function Campus() {
           ) : null}
           <SchoolRow />
           {/* a footer, not a button: quiet, at the very bottom */}
-          <SuggestRow quiet label="heard about an event? tell us" start="event" />
+          
           </View>
         </ScrollView>
         </Animated.View>
