@@ -61,6 +61,14 @@ export function installKeyboardGuard() {
   // the keyboard takes a moment to finish opening, and iOS nudges the page itself along the way: look a few times
   const soon = () => { if (t) clearTimeout(t); t = setTimeout(reveal, 60); for (const ms of [220, 420, 700]) setTimeout(reveal, ms); };
   window.addEventListener("focusin", soon);
+  // the app never scrolls the page itself (every screen scrolls inside), but the page is a little taller than the
+  // screen so it fills behind the status bar, and a swipe can nudge it. iOS then blurs the top of the screen under the
+  // status bar until something scrolls it back. so any time it moves with no keyboard up, put it straight back
+  window.addEventListener("scroll", () => {
+    if (!window.scrollY || document.documentElement.classList.contains("site")) return;
+    if (window.innerHeight - v.height > 120) return;   // the keyboard is up: iOS is showing a text box, leave it
+    window.scrollTo(0, 0);
+  }, { passive: true });
   window.addEventListener("focusout", () => setTimeout(() => { if (!isField(document.activeElement)) { release(); settle(); } }, 250));
   v.addEventListener("resize", soon);
 }
