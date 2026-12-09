@@ -488,3 +488,5 @@ built-in drawn scenes; RPI's traditions written up.
 - Not yet: photos on reviews, landlords replying (they aren't on rally), a dedicated roommate finder.
 
 - List tab preview (Dec 9): `ListPreview` in compose shows where a listing goes ("campus › deals · after a mod approves it") and a mock of its card, filled in as you type.
+
+- Campus tiles (Dec 9): 206 tall instead of 246 (pictures inside shortened to match), a round open arrow (`OpenDot`) on each top strip instead of a faint ›, a soft lift, and a press that shrinks the tile a little.

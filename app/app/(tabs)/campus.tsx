@@ -218,10 +218,10 @@ export default function Campus() {
       {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>{count}</T> : null}
       {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: c.alert, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
       <View style={{ flex: 1 }} />
-      <T size={13} weight="bold" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>›</T>
+      <OpenDot light={light} />
     </Row>
   );
-  const TILE = { height: 246, borderRadius: rad.sm, overflow: "hidden" } as const;
+  const TILE = { height: 206, borderRadius: rad.sm, overflow: "hidden" } as const;   // smaller, so two rows show at once
   // a soft shadow under the strip's words so they read on any photo sliding under them
   const SH = { textShadowColor: "rgba(20,14,10,0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
   const go = (key: Exclude<Seg, "home"> | "services") => (key === "services" ? router.push("/services") : setSeg(key));
@@ -235,7 +235,7 @@ export default function Campus() {
           {count ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.85)" style={SH}>{count}</T> : null}
           <View style={{ flex: 1 }} />
           {list.length > 1 ? <Row gap={2}><Icon name="expand" size={10} color={fx.blush} stroke={2.8} /><T size={12} weight="black" color={fx.blush} style={SH}>{Math.min(i, list.length - 1) + 1}</T></Row> : null}
-          <T size={13} weight="bold" color="rgba(255,253,246,0.85)">›</T>
+          <OpenDot light />
         </Row>
       )} wash={WASH} onOpen={(i) => (key === "places" ? setSeg("places") : openAt(key, i))} />
     </View>
@@ -262,7 +262,7 @@ export default function Campus() {
       {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: fx.roseDusk, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
       <View style={{ flex: 1 }} />
       {Math.min(n, 6) > 1 ? <Row gap={2}><Icon name="expand" size={10} color={light ? fx.blush : c.roseInk} stroke={2.8} /><T size={12} weight="black" color={light ? fx.blush : c.roseInk}>{Math.min(i, Math.min(n, 6) - 1) + 1}</T></Row> : null}
-      <T size={13} weight="bold" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>›</T>
+      <OpenDot light={light} />
     </Row>
   );
   const svc0 = (services.data ?? [])[0];
@@ -422,7 +422,7 @@ export default function Campus() {
               head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length)}
               page={(i) => { const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
                 <View style={{ flex: 1, paddingTop: 36, paddingHorizontal: 9, paddingBottom: 10 }}>
-                  <View style={{ height: 108, backgroundColor: c.map, overflow: "visible" }}>
+                  <View style={{ height: 84, backgroundColor: c.map, overflow: "visible" }}>
                     {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[i % 4]} style={FILL} />}
                     <View style={{ position: "absolute", top: -7, left: "38%", width: 44, height: 14, backgroundColor: "rgba(246,226,160,0.85)", transform: [{ rotate: "-3deg" }] }} />
                     <View style={{ position: "absolute", top: 7, right: 7, paddingHorizontal: 7, height: 20, borderRadius: 6, backgroundColor: "#E9B978", justifyContent: "center", transform: [{ rotate: "3deg" }] }}><T size={11} weight="black" color={cream}>{(school.data?.city ?? "town").split(",")[0].toLowerCase()}</T></View>
@@ -463,7 +463,7 @@ export default function Campus() {
               head={(i) => headN("orgs", (orgs.data ?? []).length, true, i, hotFor("orgs").length, newer(orgs.data))}
               page={(i) => { const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
                 <>
-                  <View style={{ height: 112, backgroundColor: o?.color ?? c.soft }}>
+                  <View style={{ height: 88, backgroundColor: o?.color ?? c.soft }}>
                     <LinearGradient colors={WASH[(i + 1) % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={[FILL, { opacity: 0.85 }]} />
                     {ban ? <Image source={{ uri: ban }} style={FILL} contentFit="cover" transition={250} /> : null}
                     <LinearGradient colors={["rgba(20,14,10,0.45)", "rgba(20,14,10,0)"]} locations={[0, 0.5]} style={FILL} />
@@ -491,7 +491,7 @@ export default function Campus() {
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
                 <>
-                  <View style={{ height: 120 }}>
+                  <View style={{ height: 92 }}>
                     {sb.photo_paths?.[0] ? <Image source={{ uri: publicUrl("media", sb.photo_paths[0])! }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[2]} style={FILL} />}
                     <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
                     {/* the price and the landlord's rating, pinned on the photo */}
@@ -510,8 +510,8 @@ export default function Campus() {
               ) : (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingBottom: 12, gap: 6, justifyContent: "flex-end" }}>
                   <Icon name="home" size={22} color={c.ink} />
-                  <T size={16} weight="black">housing, things & borrowing</T>
-                  <T size={12.5} color={c.muted2}>sublets, move-out swap, and lending between students</T>
+                  <T size={16} weight="black">places rated by students</T>
+                  <T size={12.5} color={c.muted2}>landlords scored, rent people paid, and sublets</T>
                 </View>
               ); }} /></View>
             <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={(i) => router.push(((services.data ?? [])[i] ? `/service/${(services.data ?? [])[i].id}` : "/services") as never)}
@@ -695,6 +695,16 @@ function SwipeTile({ list, empty, height, head, wash, onOpen }: { list: { id: st
   );
 }
 
+/** The open arrow on a tile's top strip: a small round button, cream on a photo, soft on paper. */
+function OpenDot({ light }: { light?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.92)" : c.soft }}>
+      <Icon name="chevron" size={10} color={c.ink} stroke={2.8} />
+    </View>
+  );
+}
+
 function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number; height: number; bg: string; border?: string; label: string; head: (i: number) => React.ReactNode; page: (i: number) => React.ReactNode; onOpen: (i: number) => void }) {
   const c = useColors();
   const [w, setW] = useState(0);
@@ -708,7 +718,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tip = x.interpolate({ inputRange: [lastX, lastX + PULL - 1, lastX + PULL], outputRange: [0, 0, 1], extrapolate: "clamp" });
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: rad.sm, overflow: "hidden" }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: rad.sm, overflow: "hidden", ...(Platform.OS === "web" ? ({ boxShadow: "0 2px 8px rgba(78,58,44,0.12)" } as object) : shadow.card) }}>
       {w ? (
         <Animated.ScrollView horizontal snapToOffsets={Array.from({ length: Math.max(1, count) }, (_, k) => k * (w + GAP))} snapToEnd={false} decelerationRate="fast" disableIntervalMomentum showsHorizontalScrollIndicator={false} nestedScrollEnabled
           scrollEventThrottle={16}
@@ -723,7 +733,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
           {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
             <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
-              style={({ pressed }) => [{ width: w, height, borderRadius: rad.sm, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.92 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
+              style={({ pressed }) => [{ width: w, height, borderRadius: rad.sm, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.94 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
               {page(k)}
             </Pressable>
           ))}
