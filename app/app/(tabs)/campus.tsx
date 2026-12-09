@@ -108,6 +108,7 @@ export default function Campus() {
   const feed = useFeed();
   const orgs = useOrgs();
   const people = useSuggestions();
+  const topPlace = useQuery({ queryKey: ["housing", "places", "top", ""], queryFn: () => api.housingPlaces("top", ""), staleTime: 10 * 60_000, select: (l) => l.find((p) => p.stats.n > 0) ?? null });
   const opps = useQuery({ queryKey: ["opportunities"], queryFn: api.opportunities, staleTime: 5 * 60_000 });
   const school = useSchool();
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
@@ -525,7 +526,7 @@ export default function Campus() {
                 </View>
               ); }} /></View>
             <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/housing" as never)}
-              head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
+              head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length || !!topPlace.data, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
                 <>
                   <View style={{ height: 92 }}>
@@ -542,6 +543,21 @@ export default function Campus() {
                     <T size={14.5} weight="black" asis lines={2}>{sb.title}</T>
                     <View style={{ flex: 1 }} />
                     <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{sb.location_name ?? "near campus"}</T></Row>
+                  </View>
+                </>
+              ) : topPlace.data ? (
+                // no sublets right now: the best-rated place students live, with its score on its photo
+                <>
+                  <View style={{ height: 92 }}>
+                    {publicUrl("media", topPlace.data.photo) ? <Image source={{ uri: publicUrl("media", topPlace.data.photo)! }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[2]} style={FILL} />}
+                    <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
+                    {topPlace.data.stats.overall != null ? <View style={{ position: "absolute", left: 7, bottom: 7, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, height: 24, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.95)" }}><Icon name="star" size={11} color={c.butterInk} /><T size={13} weight="black">{topPlace.data.stats.overall.toFixed(1)}</T></View> : null}
+                  </View>
+                  <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 9, paddingBottom: 12, gap: 3 }}>
+                    <T size={11} weight="black" color={c.sageInk}>top rated</T>
+                    <T size={14.5} weight="black" asis lines={2}>{topPlace.data.name ?? topPlace.data.address}</T>
+                    <View style={{ flex: 1 }} />
+                    <T size={12} color={c.muted2} asis lines={1}>{topPlace.data.stats.n} reviews{topPlace.data.area ? ` · ${topPlace.data.area}` : ""}</T>
                   </View>
                 </>
               ) : (
