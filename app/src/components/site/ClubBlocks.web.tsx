@@ -30,7 +30,7 @@ export const BLOCK_CSS = `
 .rs .goal .bar i { display: block; height: 100%; background: var(--acc); border-radius: 6px; }
 .rs .blocks { display: flex; flex-direction: column; gap: 34px; position: relative; }
 .rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 26px; border-radius: 24px; }
-@media (max-width: 600px) { .rs .blocks { gap: 26px; } .rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 12px; margin: 0 -12px; border-radius: 20px; } .rs .rows > a, .rs .rows > div { padding: 10px 12px; } .rs .tabsbar { gap: 20px; overflow-x: auto; flex-wrap: nowrap; } .rs .tabsbar a { white-space: nowrap; } }
+@media (max-width: 600px) { .rs .blocks { gap: 26px; } .rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 12px; margin: 0 -12px; border-radius: 20px; } .rs .rows > a, .rs .rows > div { padding: 10px 12px; } .rs .tabsbar { gap: 20px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } .rs .tabsbar::-webkit-scrollbar { display: none; } .rs .tabsbar a { white-space: nowrap; } }
 .rs .blocks.bg-wash { background: color-mix(in srgb, var(--acc) 10%, transparent); }
 .rs .blk h2 { font-family: RallyDisplay, sans-serif; font-weight: 900; letter-spacing: -0.02em; font-size: 26px; margin: 0 0 14px; color: inherit; }
 @media (max-width: 600px) { .rs .blk h2 { font-size: 22px; } .rs .blk p.bd { font-size: 16px; } .rs .blk.card, .rs .blk.plain-card { padding: 18px; } .rs .blk .quotes > div { font-size: 18px; } }

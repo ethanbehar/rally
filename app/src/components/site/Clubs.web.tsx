@@ -341,7 +341,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
             </div>
             <aside>
               {c?.page?.cta_label && safe(c.page.cta_url) ? <a className="btn" href={safe(c.page.cta_url)!} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, c.page.cta_label!, "web")}>{c.page.cta_label}</a> : null}
-              <Go to={sharer ? `/join?r=${sharer}` : "/join"} className={c?.page?.cta_label ? "btn paper" : "btn"}>join on rally</Go>
+              <Go to={sharer ? `/join?r=${sharer}` : "/join"} className={c?.page?.cta_label && safe(c.page.cta_url) ? "btn paper" : "btn"}>join on rally</Go>
               <button type="button" className="btn paper" onClick={share}>{copied ? "link copied" : "share this club"}</button>
               {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
               {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, "instagram", "web")}>instagram · @{c.page.instagram}</a> : null}
