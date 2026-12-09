@@ -431,7 +431,8 @@ built-in drawn scenes; RPI's traditions written up.
 - Season card dates: each row has a 50px picture (the date's own photo, or the event cards' colour wash) with the day
   on it, the title, weekday · note, and a "going" chip. Tapping a row opens /event/<id>?date=<date>, and the event
   page's schedule opens that date in a sheet (its photo, "2 of 5", note, spots, i'm going). Schedule rows are tappable.
-- Season card: tinted (the colour wash under the blurred flyer) so it stands apart from the page; it's a Pressable,
+- Season card: a cream card with a border like the other cards (no wash or blurred flyer behind it), outlined buttons,
+  beige date rows; it's a Pressable,
   and every button, row and slide on it opens the card menu on press-and-hold, like other cards.
 - Daily drop: tapping a friend's sealed answer (the whole tile) puts the cursor in your answer box (photo days open
   /drop).
