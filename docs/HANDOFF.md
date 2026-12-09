@@ -402,3 +402,8 @@ built-in drawn scenes; RPI's traditions written up.
   half-screen sheet (who, what, when, who's in; i'm in / can't, see the plan, decide later). Swiping it away or
   "decide later" leaves it in today as before. Seen ids in AsyncStorage `rally.invitesSeen`. Not on the town scope.
 - Chat day dividers are a thin line with the day in the middle again (not a pill).
+
+## One page, not tabs, for the basics (Dec 9, migration 245)
+- `fold_small_tabs(page)`: tabs named join / the team / team / the club / about / officers / members / contact fold
+  into the first page, which then goes in the suggested order (a second one-per-page block is dropped). Run on the
+  sample campus only; real clubs keep what they made. The pages sheet now says most clubs only need one page.

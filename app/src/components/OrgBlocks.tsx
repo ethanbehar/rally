@@ -733,6 +733,8 @@ function TabsSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
         </Row>
       ))}
       {list.length < MAX_TABS ? <Button small kind="soft" icon="plus" label="add a page" onPress={() => setList([...list, { id: newId(), title: "" }])} /> : null}
+      {/* most clubs are best as one page people scroll; a page of its own is for something big */}
+      <T size={13} color={c.muted2} style={{ lineHeight: 18 }}>most clubs only need one page: people scroll, and few tap into a page called "join" or "the team". give something its own page when it's big on its own: a trip season, demo day, a project.</T>
       {list.length > 1 ? <T size={12} color={c.muted2}>removing a page moves its blocks to the first page</T> : null}
       <Button label="save pages" onPress={done} />
     </Sheet>
