@@ -201,11 +201,11 @@ export default function Onboarding() {
 
       {step === 5 && (
         <View style={{ gap: 12 }}>
-          <T size={28} weight="display">leave your mark</T>
-          <T size={14} color={c.muted2}>one small mark on the wall. everyone leaves one.</T>
+          <T size={28} weight="display">draw on the wall</T>
+          <T size={14} color={c.muted2}>one small drawing from everyone at your school. or skip it and draw one later.</T>
           <MarkMaker week={null} label="add it and go to rally" onDone={finish} />
-          <T size={13} weight="bold" color={c.muted2} center onPress={finish}>skip for now</T>
-          <T size={12} color={c.muted2} center>you can add or change it later from settings.</T>
+          <Button kind="soft" label="skip, i'll draw later" onPress={finish} />
+          <T size={12} color={c.muted2} center>the wall is on the campus page whenever you want to add one.</T>
         </View>
       )}
 

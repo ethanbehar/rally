@@ -32,6 +32,7 @@ export function placeMarks(n: number, w: number, h: number, floor: number, ceil 
 export function DrawField({ marks, scene, width, height, floor = 14, ceil = 0, onPick, goose = true, friends }: { /** nothing is placed above this (the logo sits at the top of the home banner) */ ceil?: number; marks: Mark[]; scene: string; width: number; height: number; /** kept clear at the bottom (the page card overlaps the banner there) */ floor?: number; onPick?: (m: Mark) => void; goose?: boolean; /** ring the drawings by your friends */ friends?: boolean }) {
   const sc = SCENES[scene] ?? SCENES.meadow;
   const horizon = height * 0.46;
+  marks = marks.filter((m) => m.kind !== "sticker");   // the wall is drawings only now: older picked stickers don't show
   const spots = placeMarks(marks.length, width, height, floor, ceil);
   return (
     <View style={{ width, height, overflow: "hidden", backgroundColor: sc.sky }}>

@@ -1,5 +1,5 @@
-// Making your mark: pick a ready-made one in a tap, or draw your own. Used for the wall (at sign-up and after) and,
-// drawing only, for a drawing week.
+// Making your mark: a small drawing. Used for the wall (at sign-up, skippable, and any time after) and for a drawing
+// week. Drawings only: the ready-made stickers (your photo or the duck on a ride) looked out of place among them.
 import { rulesOk } from "@/components/RulesCheck";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -18,7 +18,8 @@ export function MarkMaker({ week, drawOnly, hint, label = "add it", onDone }: { 
   const qc = useQueryClient();
   const { width } = useWindowDimensions();
   const size = Math.min(width - 48, 340);
-  const [mode, setMode] = useState<"sticker" | "draw">(drawOnly ? "draw" : "sticker");
+  const mode = "draw" as "sticker" | "draw";
+  void drawOnly;
   const [strokes, setStrokes] = useState<api.Stroke[]>([]);
   // a ready-made mark is you (your picture) or the duck, riding something. starts on your ride, or the season's
   const me = useMe().data as any;
@@ -38,16 +39,7 @@ export function MarkMaker({ week, drawOnly, hint, label = "add it", onDone }: { 
   };
   return (
     <View style={{ gap: 14, alignItems: "center" }}>
-      {drawOnly ? null : (
-        <Row gap={6} style={{ padding: 4, borderRadius: rad.md, backgroundColor: c.soft, alignSelf: "stretch" }}>
-          {([["sticker", "pick one"], ["draw", "draw your own"]] as const).map(([k, l]) => (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} onPress={() => setMode(k)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: mode === k ? c.card : "transparent" }}>
-              <T size={13.5} weight="bold" color={mode === k ? c.ink : c.muted2}>{l}</T>
-            </Pressable>
-          ))}
-        </Row>
-      )}
-      {mode === "draw" ? <DrawPad size={size} value={strokes} onChange={setStrokes} hint={hint ?? "draw with your finger"} /> : <RidePick value={pickVal} onChange={setSticker} me={me ? { name: me.full_name, path: me.avatar_path, id: me.id } : null} />}
+      {mode === "draw" ? <DrawPad size={size} value={strokes} onChange={setStrokes} hint={hint ?? "draw with your finger"} /> : null}
       <View style={{ alignSelf: "stretch" }}><Button label={label} loading={busy} disabled={mode === "draw" && !strokes.length} onPress={send} /></View>
       {mode === "draw" ? <T size={12} color={c.muted2} center>a campus mod looks at drawings before everyone sees them. keep it kind.</T> : null}
     </View>
