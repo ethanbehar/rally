@@ -1407,7 +1407,7 @@ export const submitPhoto = async (path: string, caption: string) => check(await 
  *  (a question and its answer; a meeting, when, where; a label and a value). */
 /** One block of an org's page. Officers stack them (on one page or across a few sub-pages); the app and the website
  *  draw the same blocks. `look` is how the block sits on the page; items carry each kind's rows (see orgBlocks.ts). */
-export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown" | "past";
+export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown" | "past" | "apply" | "goal" | "subteams" | "official";
 export type BlockItem = { a: string; b?: string; c?: string; img?: string; url?: string };
 export type PageSection = { id: string; kind: BlockKind; title: string; body?: string; by?: string; items?: BlockItem[];
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
@@ -1430,6 +1430,12 @@ export const orgLink = async (o: string) => ((await supabase.rpc("org_link", { o
 export const setOrgHandle = async (o: string, h: string) => check(await supabase.rpc("set_org_handle", { o, h })) as string;
 export const resolveHandle = async (short: string, h: string) => ((await supabase.rpc("resolve_handle", { short, h })).data ?? null) as { school: string; slug: string; id: string; handle: string } | null;
 export const shortClubLink = (l: OrgLink) => `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/${l.school}/${l.handle}`;
+/** The one link to hand out for a club, from anywhere: its short link (rallyu.app/rpi/ski) with your ?s= so sign-ups
+ *  count for you. Opens the club in the app for anyone signed in, and its public page for everyone else. */
+export const clubShareUrl = async (o: { id: string; share_code?: string | null }, ref?: string | null) => {
+  const l = await orgLink(o.id).catch(() => null);
+  return l?.handle ? `${shortClubLink(l)}${ref ? `?s=${ref}` : ""}` : shareLink("o", o, ref);
+};
 /** Invite links that drop someone straight into a club. */
 export type OrgInvite = { code: string; expires_at: string | null; max_uses: number | null; uses: number; created_at: string };
 export const createOrgInvite = async (o: string, days: number | null, max: number | null) => check(await supabase.rpc("create_org_invite", { o, days, max })) as string;
@@ -1636,6 +1642,33 @@ export async function orgAlbums(orgId: string): Promise<Album[]> {
   }
   return [...by.values()].filter((a) => a.photos.length).sort((x, y) => y.starts_at.localeCompare(x.starts_at)).map(({ who: _w, ...a }) => a);
 }
+// ---------- applications: clubs you apply to ----------
+export type CycleQuestion = { id: string; q: string; kind: "short" | "long" | "choice"; options?: string[]; required?: boolean };
+export type CycleRound = { id: string; title: string; kind: "review" | "interview" };
+export type InterviewSlot = { id: string; starts_at: string; minutes: number; place: string | null };
+export type MyApplication = { id: string; answers: Record<string, string>; roles: string[]; round: number; status: "active" | "accepted" | "declined" | "withdrawn"; message: string | null; submitted_at: string;
+  booking: { slot_id: string; starts_at: string; minutes: number; place: string | null } | null; slots: InterviewSlot[] };
+export type Cycle = { id: string; org_id: string; title: string; about: string | null; roles: string[]; questions: CycleQuestion[]; rounds: CycleRound[]; closes_at: string | null;
+  state: "draft" | "open" | "closed" | "done"; mine: MyApplication | null; applicants: number | null };
+export type BoardApp = { id: string; user_id: string; full_name: string; avatar_path: string | null; class_year: number | null; answers: Record<string, string>; roles: string[];
+  round: number; status: "active" | "accepted" | "declined" | "withdrawn"; pending: boolean; message: string | null; submitted_at: string; score: number | null; reviews: number;
+  my_score: number | null; my_note: string | null; notes: { who: string; score: number | null; note: string | null }[]; interview: { starts_at: string; place: string | null; minutes: number } | null };
+export type BoardSlot = { id: string; round: number; starts_at: string; minutes: number; place: string | null; capacity: number; booked: { app_id: string; full_name: string }[] };
+export type MyApp = { id: string; cycle_id: string; org_id: string; org_name: string; logo_path: string | null; color: string; title: string; round: number; round_title: string; round_kind: string; rounds: number; status: string; interview: string | null };
+export const orgCycle = async (orgId: string) => check(await supabase.rpc("org_cycle", { o: orgId })) as Cycle | null;
+export const cycleOrg = async (cycleId: string) => check(await supabase.rpc("cycle_org", { cy: cycleId })) as string | null;
+export const saveOrgCycle = async (orgId: string, c: Partial<Cycle>) => check(await supabase.rpc("save_org_cycle", { o: orgId, c })) as string;
+export const submitApplication = async (cycleId: string, answers: Record<string, string>, roles: string[]) => check(await supabase.rpc("submit_application", { cy: cycleId, answers, roles })) as string;
+export const withdrawApplication = async (id: string) => check(await supabase.rpc("withdraw_application", { a: id }));
+export const bookInterview = async (appId: string, slotId: string) => check(await supabase.rpc("book_interview", { a: appId, s: slotId }));
+export const myApplications = async () => check(await supabase.rpc("my_applications")) as MyApp[];
+export const cycleBoard = async (cycleId: string) => check(await supabase.rpc("cycle_board", { cy: cycleId })) as { apps: BoardApp[]; slots: BoardSlot[] };
+export const reviewApplication = async (id: string, score: number | null, note: string | null) => check(await supabase.rpc("review_application", { a: id, score, note }));
+export const moveApplications = async (ids: string[], act: "next" | "back" | "accept" | "decline" | "undo", msg?: string | null) => check(await supabase.rpc("move_applications", { ids, act, msg: msg ?? null })) as number;
+export const sendCycleUpdates = async (cycleId: string) => check(await supabase.rpc("send_cycle_updates", { cy: cycleId })) as number;
+export const addInterviewSlots = async (cycleId: string, round: number, starts: string, howMany: number, minutes: number, place: string, capacity = 1) =>
+  check(await supabase.rpc("add_interview_slots", { cy: cycleId, rnd: round, starts, how_many: howMany, minutes, place, capacity })) as number;
+export const deleteInterviewSlot = async (id: string) => check(await supabase.rpc("delete_interview_slot", { s: id }));
 // ---------- org channels, saved places, service details ----------
 export const createOrgChannel = async (orgId: string, name: string, officers: boolean) => check(await supabase.rpc("create_org_channel", { o: orgId, channel_name: name, officers })) as string;
 export const renameOrgChannel = async (threadId: string, name: string) => check(await supabase.rpc("rename_org_channel", { t: threadId, channel_name: name }));

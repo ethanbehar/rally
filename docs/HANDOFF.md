@@ -303,3 +303,34 @@ built-in drawn scenes; RPI's traditions written up.
 - Quick links are gone as a separate thing: migration 238 turned every `page.links` into a links block (kind buttons, id `quick`) at the top of the home page, and update_org_page strips `links`. The org tools page points officers to the block.
 - 238 also fixed update_org_page's kinds list, which was missing hours, socials and countdown (pages with them couldn't be saved).
 - New "past events" block (kind `past`, auto): the club's past events that have recap photos, as tiles opening /recap/<event>. Hidden from visitors until there's an album; not shown on the website. ESoc has one after its upcoming events.
+
+## Applications (Dec 9, migrations 239–240)
+- For clubs you apply to. A club runs one cycle at a time (`org_cycles`): title, about, positions to pick (`roles`),
+  questions (paragraph / one line / pick one, required or not), rounds after the application (`review` = officers
+  decide, `interview` = applicants book a time), deadline, state draft/open/closed/done.
+- Applicants: `/apply/<cycle>` — the form (editable until it's reviewed or closes), the rounds as steps, interview time
+  picker, the decision and message, withdraw. `my_applications()` lists theirs.
+- Officers: `/org/apps/<org>` (club menu › applications, dashboard panel, the applications block) — set up, stage tabs
+  with counts, select many and move on / accept / not this time / back, 1–5 scores and private notes per officer,
+  interview times (`add_interview_slots`: a run of back-to-back times), sort by score.
+- Nothing reaches applicants until "send updates" (`send_cycle_updates`): applications keep `round/status` (officers)
+  and `shown_round/shown_status` (what the applicant was told). Sending notifies everyone who changed; acceptances
+  become members with the club's chats. Interviews get a reminder the day before (cron `rally-interview-remind`).
+- While a cycle is open or closed, joining directly is blocked (`join_org_guard` trigger) and "join" becomes "apply".
+- Samples (Rally University only): Student Senate (modeled on RPI's: senate seats, class councils, judicial board,
+  committees; Ethan applied and is booked for an interview), and ESoc's spring build program (Ethan's the president:
+  15 applicants across 4 rounds, scores, booked times, two decisions not sent yet).
+
+## Club page cleanup (Dec 9)
+- Lists are one look everywhere: a card of rows with an icon square (links, socials, contact, when & where, coming up,
+  teams & committees, the official stuff). Same on the website (`.rows`). No more pills: sub-page tabs are underlined
+  text, in the page and in the bar that pins to the top once the banner scrolls away (logo, name, apply/join, tabs).
+- Members count moved onto the banner (small, tappable). The live sections under the blocks (coming up if the page
+  has no events block, who runs it, the board) show on the first tab only.
+- New blocks: applications (auto), teams & committees (time and seats per team), fundraising goal (progress bar +
+  chip-in link), the official stuff (advisor, constitution, disclaimer). "timeline" is now "steps & timeline".
+- Page colours are the palette's deep inks only (`ACCENTS`, `accentOf` maps old teal/green/purple picks).
+- Icon squares (GradTile, toasts, the move-out swap tile) draw the icon in the hue's own deep ink, never the background.
+- Edit-mode controls are bigger (46px bar, 40px move/edit buttons, 36px plus).
+- Sharing a club: `api.clubShareUrl` (short link + ?s=) everywhere; "copy link" copies only the URL. Short links and
+  old /o/ links open the club in the app for anyone signed in, the public page for everyone else.

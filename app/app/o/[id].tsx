@@ -19,7 +19,9 @@ export default function PublicOrg() {
   useEffect(() => { if (id) api.logShareOpen(id, "org", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const o = q.data;
   // clubs now live at /clubs/<school>/<slug>; send old links there
-  useEffect(() => { supabase.rpc("public_org_home", { o: id }).then(({ data }) => { const h = data as { school: string; slug: string } | null; if (h?.slug) router.replace(`/clubs/${h.school}/${h.slug}` as never); }, () => {}); }, [id]);
+  useEffect(() => { supabase.auth.getSession().then(({ data: ses }) => { if (!ses.session) supabase.rpc("public_org_home", { o: id }).then(({ data }) => { const h = data as { school: string; slug: string } | null; if (h?.slug) router.replace(`/clubs/${h.school}/${h.slug}` as never); }, () => {}); }); }, [id]);
+  // signed in: straight into the club in the app instead of its public page
+  useEffect(() => { if (q.data?.id) supabase.auth.getSession().then(({ data }) => { if (data.session) router.replace(`/org/${q.data.id}` as never); }); }, [q.data?.id]);
   if (q.isLoading) return <Loading />;
   if (!o) return <View style={{ flex: 1, backgroundColor: c.bg, padding: 24, gap: 12 }}><T size={18} weight="bold">this club isn't public</T><T size={14} weight="bold" color={c.muted2} onPress={() => router.replace("/welcome")}>what's rally?</T></View>;
   const banner = publicUrl("media", o.banner_path);

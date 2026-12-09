@@ -5,16 +5,29 @@ import { useEffect, useState } from "react";
 import type { OrgHours, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick } from "@/lib/api";
 import { lineFor, openNow } from "@/components/OrgHours";
-import { countdownTo, daysUntil, socialOf, ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
+import { accentOf, countdownTo, daysUntil, socialOf, ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 
 const media = (p?: string | null) => (!p ? "" : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7))! : publicUrl("media", p)!);
 const safeHref = (v?: string | null) => { const u = linkFor(v); return u && /^(https?:|mailto:)/i.test(u) ? u : null; };
 
 export const BLOCK_CSS = `
-.rs .tabsbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 26px; }
-.rs .tabsbar a { height: 40px; padding: 0 18px; border-radius: 20px; display: inline-flex; align-items: center; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 15px; background: #efe5d8; color: var(--ink); text-decoration: none; }
-.rs .tabsbar a.on { background: var(--acc); color: #fffdf6; }
+.rs .tabsbar { display: flex; gap: 26px; flex-wrap: wrap; margin: 0 0 26px; border-bottom: 1px solid #e8dccb; }
+.rs .tabsbar a { padding: 10px 0; margin-bottom: -1px; border-bottom: 3px solid transparent; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 16px; color: #8a7d72; text-decoration: none; }
+.rs .tabsbar a.on { border-bottom-color: var(--acc); color: var(--ink); font-family: Figtree_900Black, Figtree, sans-serif; }
+.rs .rows { background: #fffdf8; border-radius: 18px; overflow: hidden; }
+.rs .rows > a, .rs .rows > div { display: flex; align-items: center; gap: 14px; padding: 12px 14px; min-height: 64px; text-decoration: none; color: var(--ink); border-top: 1px solid #efe5d8; }
+.rs .rows > :first-child { border-top: 0; }
+.rs .rows > a:hover { background: #f6efe4; }
+.rs .rows .ic { width: 42px; height: 42px; flex: none; border-radius: 12px; background: #f1e8da; color: var(--acc); display: inline-flex; align-items: center; justify-content: center; font-family: Figtree_900Black, Figtree, sans-serif; font-size: 15px; }
+.rs .rows .ic.lead { background: var(--acc); color: #fffdf6; }
+.rs .rows .tx { flex: 1; min-width: 0; }
+.rs .rows .tx b { display: block; font-size: 16px; }
+.rs .rows .tag { color: var(--acc); font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 13.5px; margin-top: 2px; }
+.rs .rows .go { color: #a89a8c; }
+.rs .goal .big { font-family: Figtree_900Black, Figtree, sans-serif; font-size: 30px; }
+.rs .goal .bar { height: 12px; border-radius: 6px; background: #efe5d8; overflow: hidden; margin: 10px 0 12px; }
+.rs .goal .bar i { display: block; height: 100%; background: var(--acc); border-radius: 6px; }
 .rs .blocks { display: flex; flex-direction: column; gap: 34px; position: relative; }
 .rs .blocks.bg-wash, .rs .blocks.bg-photo { padding: 26px; border-radius: 24px; }
 .rs .blocks.bg-wash { background: color-mix(in srgb, var(--acc) 10%, transparent); }
@@ -109,6 +122,18 @@ export function HoursList({ hours }: { hours: OrgHours[] }) {
   return <>{hours.map((h) => <div key={h.id} className="meet"><i aria-hidden>🕒</i><div><b>{h.title}</b>{openNow(h) ? <span className="opennow">open now</span> : null}<div className="sub">{lineFor(h)}{h.place ? " · " + h.place : ""}</div>{h.note ? <div className="sub">{h.note}</div> : null}</div></div>)}</>;
 }
 
+/** One look for every list of things to tap or read: a card of rows with a square on the left. */
+function Rows({ rows }: { rows: { ic: string; lead?: boolean; over?: string; title: string; sub?: string; tag?: string; href?: string | null; onClick?: () => void }[] }) {
+  return (
+    <div className="rows">
+      {rows.map((r, n) => {
+        const inner = <><span className={r.lead ? "ic lead" : "ic"} aria-hidden>{r.ic}</span><span className="tx">{r.over ? <span className="sub">{r.over}</span> : null}<b>{r.title}</b>{r.sub ? <span className="sub">{r.sub}</span> : null}{r.tag ? <div className="tag">{r.tag}</div> : null}</span>{r.href ? <span className="go" aria-hidden>↗</span> : null}</>;
+        return r.href ? <a key={n} href={r.href} target="_blank" rel="noopener noreferrer" onClick={r.onClick}>{inner}</a> : <div key={n}>{inner}</div>;
+      })}
+    </div>
+  );
+}
+
 function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSection; name: string; eventsCount: number; joinHref: string; hours: OrgHours[]; orgId?: string }) {
   // the club's officers see which links get tapped (no person is recorded on the website)
   const tap = (label: string) => () => { if (orgId) logOrgClick(orgId, label, "web"); };
@@ -122,8 +147,8 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSectio
       case "join": return <>{items.map((i, n) => <div key={n} className="row"><span className="num">{n + 1}</span><div><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}<a className="bt main" href={joinHref}>join {name} on rally</a></>;
       case "faq": return <>{items.map((i, n) => <details key={n}><summary>{i.a}</summary>{i.b ? <p>{i.b}</p> : null}</details>)}</>;
       case "list": return <div className="cards">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t"><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}</div>;
-      case "meetings": case "spaces": return <>{items.map((i, n) => <div key={n} className="meet"><i aria-hidden>{b.kind === "meetings" ? "🕒" : "📍"}</i><div><b>{i.a}</b>{[i.b, i.c].filter(Boolean).length ? <div className="sub">{[i.b, i.c].filter(Boolean).join(" · ")}</div> : null}</div></div>)}</>;
-      case "contact": return <div className="contact">{items.map((i, n) => { const h = safeHref(i.b || i.a); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" onClick={tap(i.a)}><span className="sub">{i.a}</span><b>{i.b}</b></a> : <div key={n} className="sub">{i.a} {i.b}</div>; })}</div>;
+      case "meetings": case "spaces": return <Rows rows={items.map((i) => ({ ic: b.kind === "meetings" ? "◷" : "⌖", title: i.a, sub: [i.b, i.c].filter(Boolean).join(" · ") || undefined }))} />;
+      case "contact": return <Rows rows={items.map((i) => ({ ic: "@", over: i.a, title: i.b || i.a, href: safeHref(i.b || i.a), onClick: tap(i.a) }))} />;
       case "stats": return <div className="stats">{items.map((i, n) => <div key={n}><b>{i.a}</b><span className="sub">{i.b}</span></div>)}</div>;
       case "timeline": return <div className="tl">{items.map((i, n) => <div key={n}><b>{i.a}</b><div>{i.b}</div></div>)}</div>;
       case "team": return <div className="team">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span className="ini">{i.a.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>}<b>{i.a}</b>{i.b ? <div className="role">{i.b}</div> : null}{i.c ? <div className="sub" style={{ marginTop: 6, fontSize: 14 }}>{i.c}</div> : null}</div>)}</div>;
@@ -131,11 +156,15 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId }: { b: PageSectio
       case "sponsors": return <div className="logos">{items.map((i, n) => { const inner = i.img ? <img src={media(i.img)} alt={i.a} loading="lazy" /> : i.a; const h = safeHref(i.b); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" aria-label={i.a} onClick={tap(i.a)}>{inner}</a> : <span key={n}>{inner}</span>; })}</div>;
       case "photos": return <Carousel b={b} />;
       case "video": { const v = videoEmbed(b.url); return v && /youtube-nocookie|player\.vimeo/.test(v) ? <iframe title={`${name} video`} src={v} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 18 }} allow="encrypted-media; picture-in-picture" allowFullScreen /> : v ? <a className="bt main" href={v} target="_blank" rel="noopener noreferrer">watch the video</a> : null; }
-      case "buttons": return <>{items.map((i, n) => { const h = safeHref(i.b); return h ? <a key={n} className={`bt${n === 0 ? " main" : ""}`} href={h} target="_blank" rel="noopener noreferrer" onClick={tap(i.a)}>{i.a}</a> : null; })}</>;
+      case "buttons": return <Rows rows={items.map((i, n) => ({ ic: "↗", lead: n === 0, title: i.a, href: safeHref(i.b), onClick: tap(i.a) }))} />;
       case "pages": return <div className="cards">{items.map((i, n) => { const id = pageOfItem(i); return <a key={n} href={id ? `#${id}` : undefined} className="pcard" style={{ textDecoration: "none" }}><div>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span style={{ display: "block", height: 6, background: "var(--acc)" }} />}<div className="t"><b>{i.a} ›</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div></a>; })}</div>;
       case "trips": return <div className="trips">{items.map((i, n) => { const h = safeHref(i.url); return <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t">{i.b ? <span className="when">{i.b}</span> : null}<b>{i.a}</b>{i.c ? <div className="sub">{i.c}</div> : null}{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" onClick={tap(`sign up · ${i.a}`)} style={{ height: 40, display: "inline-flex", padding: "0 18px" }}>sign up</a> : null}</div></div>; })}</div>;
       case "plans": return <div className="plans">{items.map((i, n) => <div key={n} className={n === 0 ? "first" : ""}><span className="sub">{i.a}</span><b>{i.b}</b>{i.c ? <span className="sub">{i.c}</span> : null}</div>)}</div>;
-      case "socials": return <div className="socials">{items.map((i, n) => { const h = safeHref(i.a), net = socialOf(i.a); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" onClick={tap(net)}>{net}</a> : null; })}</div>;
+      case "socials": return <Rows rows={items.map((i) => { const net = socialOf(i.a); return { ic: net.slice(0, 1).toUpperCase(), title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), href: safeHref(i.a), onClick: tap(net) }; })} />;
+      case "subteams": return <Rows rows={items.map((i) => ({ ic: i.a.slice(0, 1).toUpperCase(), title: i.a, sub: i.b, tag: i.c }))} />;
+      case "official": return <Rows rows={items.map((i) => ({ ic: "§", over: i.a, title: i.b ?? "", href: /^https?:|@/.test(i.b ?? "") ? safeHref(i.b) : null, onClick: tap(i.a) }))} />;
+      case "goal": return <div className="goal">{items.map((i, n) => { const have = Number(String(i.b ?? "").replace(/[^0-9.]/g, "")) || 0, need = Number(String(i.c ?? "").replace(/[^0-9.]/g, "")) || 0, pct = need ? Math.min(1, have / need) : 0, h = safeHref(i.url);
+        return <div key={n}><div className="big">${have.toLocaleString("en")}</div><div className="sub">of ${need.toLocaleString("en")} · {i.a}</div><div className="bar"><i style={{ width: `${Math.max(2, pct * 100)}%` }} /></div>{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" onClick={tap(`give · ${i.a}`)}>chip in</a> : null}</div>; })}</div>;
       case "countdown": { const i = items[0], d = countdownTo(i?.b); if (!i || !d) return null; const n = daysUntil(d); return <div className="cd"><span className="cdn"><b>{n <= 0 ? "now" : n}</b>{n > 0 ? (n === 1 ? "day" : "days") : ""}</span><span><b>{n <= 0 ? `${i.a} is today` : `until ${i.a}`}</b><span className="sub" style={{ display: "block" }}>{d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toLowerCase()}</span></span></div>; }
       case "hours": return hours.length ? <HoursList hours={hours} /> : null;
       case "events": return <p className="bd">{eventsCount ? `${eventsCount} event${eventsCount === 1 ? "" : "s"} on the calendar. students can see them and sign up in rally.` : "nothing on the calendar right now."} <a href="/sign-in">open rally</a></p>;
@@ -158,9 +187,9 @@ export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgI
   const [tab, setTab] = useState(tabs[0].id);
   const inner = all.find((t) => t.id === tab && t.inner) ?? null;
   useEffect(() => { setTab(fromHash()); const on = () => setTab(fromHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && b.kind !== "past" && (b.kind !== "hours" || hours.length));
+  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && b.kind !== "past" && b.kind !== "apply" && (b.kind !== "hours" || hours.length));
   const bg = page.bg?.kind ?? "plain";
-  const acc = page.accent || ACCENTS[0];
+  const acc = accentOf(page.accent);
   return (
     <div style={{ ["--acc" as any]: acc }}>
       <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />

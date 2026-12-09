@@ -17,6 +17,7 @@ export type BlockMeta = {
   max?: number;
   /** still drawn, not offered in "add a block" */ legacy?: boolean;
   /** one per page: a second would just repeat it */ once?: boolean;
+  /** rows can also have a link (what the box says) */ itemUrl?: string;
 };
 export type Group = "top" | "about" | "when" | "people" | "pictures";
 export const GROUPS: [Group, string][] = [["top", "the essentials"], ["about", "about the club"], ["when", "when & where"], ["people", "people"], ["pictures", "pictures & video"]];
@@ -35,9 +36,13 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   // about the club
   pages:    { group: "about", add: "sections", hint: "teams, programs, projects, committees · each opens its own page", title: "what we do", icon: "layers", fields: ["its name (e.g. rock climbing)", "a line about it"], itemImg: "photo", max: 24 },
   stats:    { once: true, group: "about", add: "facts", hint: "120 members · since 1998 · 14 trophies", title: "", icon: "chart", fields: ["the number (e.g. 120)", "what it counts (e.g. members)"], max: 6 },
-  timeline: { group: "about", add: "timeline", hint: "your history, wins, the plan for this year", title: "our story", icon: "flag", fields: ["when (e.g. 2019)", "what happened"] },
+  timeline: { group: "about", add: "steps & timeline", hint: "how joining works, the semester's plan week by week, or your history", title: "", icon: "flag", fields: ["when or which step (e.g. week 3)", "what happens"] },
+  subteams: { once: true, group: "about", add: "teams & committees", hint: "your sub-teams with the time each takes and seats open, so people can pick", title: "where you'd fit", icon: "people", fields: ["the team (e.g. aerodynamics)", "what it does", "time & seats (e.g. 4 hrs a week · 3 open · no experience)"], max: 12 },
+  goal:     { once: true, group: "about", add: "fundraising goal", hint: "a progress bar: $3,400 of $5,000 for nationals", title: "help us get there", icon: "dollar", fields: ["what it's for (e.g. flights to nationals)", "raised so far (e.g. 3400)", "the goal (e.g. 5000)"], itemUrl: "where to give (optional)", max: 3 },
+  official: { once: true, group: "about", add: "the official stuff", hint: "advisor, constitution, minutes, the school's disclaimer", title: "the official stuff", icon: "shield", fields: ["what it is (e.g. faculty advisor)", "a name, email or link"], body: "a line like \"a registered student organization at…\" (optional)", max: 8 },
   sponsors: { group: "about", add: "partners", hint: "logos of sponsors and who supports you", title: "our partners", icon: "handshake", fields: ["their name", "their website (optional)"], itemImg: "logo", max: 16 },
   // when & where
+  apply:    { once: true, group: "top", add: "applications", hint: "open or closed, the deadline, the rounds and an apply button · fills itself", title: "", icon: "idcard", auto: true },
   events:   { once: true, group: "when", add: "upcoming events", hint: "fills itself from your events in rally", title: "coming up", icon: "cal", auto: true },
   hours:    { once: true, group: "when", add: "weekly hours", hint: "tuning hours, the gear room · with \"open now\"", title: "every week", icon: "clock", auto: true },
   meetings: { group: "when", add: "when & where", hint: "meetings, practices, your room or field", title: "when we meet", icon: "pin", fields: ["what (e.g. general meeting)", "when (e.g. tuesdays 7 pm)", "where"] },
@@ -57,7 +62,11 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   spaces:   { group: "when", legacy: true, add: "our spaces", hint: "", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
 };
 export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "on a card"], ["color", "on your colour"], ["photo", "on a photo"]];
-export const ACCENTS = ["#4E4440", "#C4747A", "#3d7480", "#8A6D3B", "#5E7A52", "#6B5B95", "#B8623A", "#2F6E9B"];
+/** A club's page colour: the app's own deep inks (brown, rose, berry, dusty blue, honey, clay), so nothing clashes. */
+export const ACCENTS = ["#4E4440", "#9A565C", "#8E3447", "#3D5C68", "#7E5210", "#80522F"];
+const OLD_ACCENT: Record<string, string> = { "#c4747a": "#9A565C", "#3d7480": "#3D5C68", "#2f6e9b": "#3D5C68", "#6b5b95": "#8E3447", "#5e7a52": "#3D5C68", "#8a6d3b": "#7E5210", "#b8623a": "#80522F" };
+/** The page colour to draw with, mapping old picks that weren't from the palette. */
+export const accentOf = (hex?: string | null) => (hex ? OLD_ACCENT[hex.toLowerCase()] ?? hex : ACCENTS[0]);
 export const MAX_BLOCKS = 80, MAX_TABS = 6, MAX_INNER = 30;
 
 /** All the sub-pages, always at least one ("home"); `navTabs` only the ones in the top bar. */

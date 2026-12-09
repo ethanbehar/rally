@@ -16,7 +16,7 @@ const ORDER: Hue[] = ["blue", "pink", "butter", "tan"];
 /** The same hue every time for the same thing (an event's id). */
 export const hueFor = (seed: string): Hue => { let h = 0; for (let k = 0; k < seed.length; k++) h = (h * 31 + seed.charCodeAt(k)) >>> 0; return ORDER[h % ORDER.length]; };
 
-export function GradTile({ hue, size, radius, icon, iconSize, iconColor }: { hue: Hue; size: number; radius: number; icon: IconName; iconSize?: number; /** the icon in the colour behind the tile (the card or page it sits on), so it reads as cut out */ iconColor?: string }) {
+export function GradTile({ hue, size, radius, icon, iconSize, iconColor }: { hue: Hue; size: number; radius: number; icon: IconName; iconSize?: number; /** defaults to the hue's own deep ink (Ethan, Dec 9: not the background colour) */ iconColor?: string }) {
   const h = HUES[hue];
   return (
     <View style={{ width: size, height: size, borderRadius: radius, overflow: "hidden" }}>

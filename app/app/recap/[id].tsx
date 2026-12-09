@@ -76,7 +76,7 @@ export default function Recap() {
       </Pressable> : null}
       {e?.album_link ? (
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(e.album_link).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
-          <GradTile hue="blue" size={36} radius={rad.sm} icon="external" iconSize={15} iconColor={c.card} />
+          <GradTile hue="blue" size={36} radius={rad.sm} icon="external" iconSize={15} />
           <View style={{ flex: 1 }}><T size={14} weight="bold">more photos on Google Photos</T><T size={12} color={c.muted2}>the group's own album</T></View>
           {canLink ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLinking(true)}>change</T> : <Icon name="chevron" size={12} color={c.muted} />}
         </Pressable>

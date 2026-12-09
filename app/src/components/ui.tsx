@@ -172,7 +172,7 @@ export function Screen({ children, title, back = true, right, scroll = true, pad
 /** With `underHeight` the sheet lays the page out around the pinned picture itself: a clear gap that tall (with `over`
  *  drawn on it: a host row, a tag), then the rest on the card's own colour so it slides up over the picture. */
 let sheetUp: { path: string; token: object } | null = null;
-export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, header, onClose }: { children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
+export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose }: { /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -213,8 +213,8 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
         {/* buttons that ride on the banner: they scroll away with it, and hold still when the page bounces down */}
         {over ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: underHeight, transform: [{ translateY: sy.interpolate({ inputRange: [-1, 0, 400], outputRange: [0, 0, -400] }) }] }}>{over}</Animated.View> : null}
         {header ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 62, paddingTop: 18, paddingHorizontal: 14, justifyContent: "center", backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.div }}>{header}</View> : null}
-        {pinned && underHeight ? (
-          <PinnedBar sy={sy} at={underHeight}>{pinned}</PinnedBar>
+        {pinned && (underHeight || pinAt) ? (
+          <PinnedBar sy={sy} at={(underHeight || pinAt)!}>{pinned}</PinnedBar>
         ) : null}
         {/* the grab strip sits over the top of the content */}
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
@@ -923,7 +923,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <View pointerEvents={act ? "auto" : "none"} style={[{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 6, paddingRight: act ? 6 : 16, paddingVertical: 6, borderRadius: rad.xl, maxWidth: "88%", borderWidth: 1, borderColor: c.div, ...shadow.toast }, frost(c.card, "E6") as any]}>
           <View style={{ width: 30, height: 30, borderRadius: 15, overflow: "hidden" }}>
             <LinearGradient colors={HUES[toastHue(msg)].grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-              <Icon name={toastIcon(msg)} size={14} color={c.card} stroke={2.4} />
+              <Icon name={toastIcon(msg)} size={14} color={HUES[toastHue(msg)].ink} stroke={2.4} />
             </LinearGradient>
           </View>
           <T size={13.5} weight="bold" lines={3} style={{ flexShrink: 1 }}>{msg}</T>

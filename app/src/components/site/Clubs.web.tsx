@@ -1,3 +1,4 @@
+import { accentOf } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
 import { found } from "@/lib/fold";
@@ -314,7 +315,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
               {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref={sharer ? `/join?r=${sharer}` : "/join"} hours={hours} orgId={c.id} /></div> : null}
               {/* weekly hours, when the page has no block for them */}
-              {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: (c?.page as OrgPage)?.accent || "#4E4440" }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
+              {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: accentOf((c?.page as OrgPage)?.accent) }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
               {(c as any)?.events_count && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
                 <div className="club-sec"><h2>coming up</h2><p style={{ fontSize: 17 }}>{(c as any).events_count} event{(c as any).events_count === 1 ? "" : "s"} on the calendar. students at {short} can see them and sign up in the app. <Go to="/sign-in">open rally</Go></p></div>
               ) : null}

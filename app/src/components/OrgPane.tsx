@@ -1,3 +1,4 @@
+import * as Clipboard from "expo-clipboard";
 import { ShareSheet } from "./ShareSheet";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -50,6 +51,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const toast = useToast();
   const [about, setAbout] = useState(false);
   const [shareOrg, setShareOrg] = useState(false);
+  const clubUrl = useQuery({ queryKey: ["clubShareUrl", orgId, (me.data as any)?.ref_code], queryFn: () => api.clubShareUrl({ id: orgId }, (me.data as any)?.ref_code), enabled: shareOrg }).data;
   const [reviewOpen, setReviewOpen] = useState(false);
   const [people, setPeople] = useState(false);
   const friends = useFriends();
@@ -71,12 +73,14 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const page = (o.page ?? {}) as api.OrgPage;
   const logo = (n = 44) => <Avatar name={o.name} path={o.logo_path} id={o.id} size={n} square bg={o.color} />;
   const tile = (icon: IconName) => <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>;
-  const copy = async (url: string) => { try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } };
+  // copies just the link, nothing around it, so it pastes cleanly into a browser or a bio
+  const copy = async (url: string | Promise<string>) => { try { await Clipboard.setStringAsync(await url); toast("link copied"); } catch { toast("couldn't copy the link"); } };
+  const ref = (me.data as any)?.ref_code as string | undefined;
   const site = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
   // sharing an org: to friends and chats here on rally first, with the link out to other apps in the same sheet
   const invite = () => setShareOrg(true);
   const holdOrg = () => setHold({ title: o.name, sub: `${members.length} member${members.length === 1 ? "" : "s"}${mine ? ` · you're ${mine.title ?? mine.role}` : ""}`, pic: logo(), groups: [
-    [{ label: "invite people", icon: "addfriend", onPress: invite }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("o", o)) }],
+    [{ label: "invite people", icon: "addfriend", onPress: invite }, { label: "copy link", icon: "link", onPress: () => copy(api.clubShareUrl(o, ref)) }],
     [{ label: "mark the whole org as read", icon: "eye", onPress: async () => {
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
@@ -263,7 +267,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       </Sheet>
       <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
-      <ShareSheet item={shareOrg ? { title: o.name, link: `/org/${o.id}`, outside: api.shareLink("o", o, (me.data as any)?.ref_code) } : null} onClose={() => setShareOrg(false)} />
+      <ShareSheet item={shareOrg ? { title: o.name, link: `/org/${o.id}`, outside: clubUrl ?? api.shareLink("o", o, ref) } : null} onClose={() => setShareOrg(false)} />
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
         <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} /></View>
         <View style={{ gap: 3, marginTop: -4 }}>
@@ -277,7 +281,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </View>
         <Row gap={8}>
           {([[`${orgWord(o as any)} page`, "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
-            ["invite", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); }],
+            ["invite", "addfriend", () => { api.clubShareUrl(o, ref).then((u) => Share.share({ message: u, url: u })).catch(() => {}); }],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
             ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
             <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: rad.lg, backgroundColor: pressed && !swiping ? c.press : c.card })}>

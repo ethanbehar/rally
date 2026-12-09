@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { Button, Empty, Loading, Screen } from "@/components/ui";
 import * as api from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 
 export default function ClubShortLink() {
   const { school, handle } = useLocalSearchParams<{ school: string; handle: string }>();
@@ -14,8 +15,12 @@ export default function ClubShortLink() {
     api.resolveHandle(String(school), String(handle)).then((r) => {
       if (!r) { setGone(true); return; }
       const qs = Platform.OS === "web" && typeof location !== "undefined" ? location.search : "";
-      // the website's club page (search engines know it by that address); in the app, the club itself
-      router.replace((Platform.OS === "web" ? `/clubs/${r.school}/${r.slug}${qs}` : `/org/${r.id}`) as never);
+      // signed in (the app, or the web app): the club itself. anyone else: its public page (search engines know it
+      // by that address), which counts the ?s= sharer and offers sign-up
+      supabase.auth.getSession().then(({ data }) => {
+        const inApp = Platform.OS !== "web" || !!data.session;
+        router.replace((inApp ? `/org/${r.id}` : `/clubs/${r.school}/${r.slug}${qs}`) as never);
+      });
     }, () => setGone(true));
   }, [school, handle]);
   if (!gone) return <Loading />;

@@ -25,6 +25,7 @@ function Organize() {
   const attendance = useOrgAttendance(id, officer);
   const points = useOrgPoints(id);
   const elections = useQuery({ queryKey: ["org", id, "elections"], queryFn: () => api.elections(id), enabled: officer });
+  const cycle = useQuery({ queryKey: ["orgCycle", id], queryFn: () => api.orgCycle(id), enabled: !!id });
   const rush = useQuery({ queryKey: ["org", id, "rush"], queryFn: () => api.rushList(id), enabled: officer });
   if (!q.data || !me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
   if (!officer) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}><Empty quiet title="officers only" sub="ask an officer to give you a role" /></View>;
@@ -89,6 +90,9 @@ function Organize() {
               <View style={{ height: 6, borderRadius: 3, backgroundColor: c.soft, marginTop: 4, overflow: "hidden" }}><View style={{ height: 6, width: `${members.length ? (d.payments.length / members.length) * 100 : 0}%`, backgroundColor: c.money }} /></View>
               <T size={12} color={c.muted2}>{d.payments.length} of {members.length} paid</T></View>
           )) : none("no dues set up"))}
+          {panel("applications", "idcard", [cycle.data ? "open" : "start", `/org/apps/${id}`], cycle.data ? (
+            <Row><T size={14.5} weight="black" asis style={{ flex: 1 }} lines={1}>{cycle.data.title}</T><T size={12.5} weight="bold" color={cycle.data.state === "open" ? c.roseInk : c.muted2}>{cycle.data.applicants ?? 0} applied</T></Row>
+          ) : none("for clubs you apply to: a form, interviews, and everyone hears back at once"))}
           {panel("elections", "poll", ["open", `/org/elections/${id}`], (elections.data ?? []).length ? (elections.data ?? []).slice(0, 4).map((e) => (
             <Row key={e.id}><T size={14.5} weight="black" asis style={{ flex: 1 }}>{e.position}</T><T size={12.5} weight="bold" color={e.open ? c.roseInk : c.muted2}>{e.open ? `open · ${e.turnout} voted` : "closed"}</T></Row>
           )) : none("no elections"))}

@@ -53,6 +53,14 @@
       "destination": "/org/elections/[id]"
     },
     {
+      "source": "/org/apps/:id",
+      "destination": "/org/apps/[id]"
+    },
+    {
+      "source": "/apply/:id",
+      "destination": "/apply/[id]"
+    },
+    {
       "source": "/org/house/:id",
       "destination": "/org/house/[id]"
     },

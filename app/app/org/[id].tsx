@@ -2,7 +2,7 @@ import { OrgWelcome } from "@/components/OrgWelcome";
 import { LinearGradient } from "expo-linear-gradient";
 import { OrgHoursSection } from "@/components/OrgHours";
 import { lineFor } from "@/lib/duck";
-import { BannerCycle, OrgPageBlocks } from "@/components/OrgBlocks";
+import { BannerCycle, OrgPageBlocks, PageTabs } from "@/components/OrgBlocks";
 import { openPhoto, openVideo } from "@/components/PhotoViewer";
 import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
@@ -20,6 +20,7 @@ import { FollowButton } from "@/components/Engage";
 import { MembersList } from "@/components/MembersList";
 import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
+import { accentOf, navTabs } from "@/lib/orgBlocks";
 import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -54,6 +55,8 @@ export default function OrgScreen() {
   const [ownerPick, setOwnerPick] = useState(false);
   const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [pageTab, setPageTab] = useState<string | undefined>(undefined);
+  const cycle = useQuery({ queryKey: ["orgCycle", id], queryFn: () => api.orgCycle(id), enabled: !!id });
   const q = useOrg(id);
   const known = useKnown(id);
   const me = useMe();
@@ -91,6 +94,11 @@ export default function OrgScreen() {
   const friendMembers = members.filter((m) => fids.has(m.user?.id));
   const officers = members.filter((m) => m.role !== "member");
   const pg = (((o as any).page ?? {}) as api.OrgPage);
+  const navs = navTabs(pg);
+  const accent = accentOf(pg.accent);
+  // taking applications: "join" becomes "apply" (or where you are, once you've applied)
+  const cy = cycle.data && cycle.data.state !== "draft" ? cycle.data : null;
+  const applied = cy?.mine && cy.mine.status !== "withdrawn" ? cy.mine : null;
 
   const join = async () => {
     if (!mine) { startJoin(); return; }
@@ -103,7 +111,18 @@ export default function OrgScreen() {
   };
 
   return (
-    <SheetScreen pad={false} under={
+    <SheetScreen pad={false} pinAt={HEAD} pinned={
+      // once the banner has scrolled away: the club's logo and name, and its pages, in one bar at the top
+      <View style={{ gap: 2 }}>
+        <Row gap={10}>
+          <Pressable accessibilityLabel="Back" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))}><Icon name="back" size={19} color={c.ink} /></Pressable>
+          <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square bg={o.color} />
+          <T size={16} weight="black" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+          {!mine && cy?.state === "open" && !applied ? <Button small label="apply" onPress={() => router.push(`/apply/${cy.id}` as never)} /> : !mine && !cy && o.join_policy === "open" ? <Button small label="join" loading={busy} onPress={join} /> : null}
+        </Row>
+        {navs.length > 1 ? <PageTabs tabs={navs} tab={pageTab ?? navs[0].id} onTab={setPageTab} accent={accent} inset={14} /> : null}
+      </View>
+    } under={
       // the banner is pinned behind the page: pulled down it stretches, with no gap above it
       <View style={{ height: HEAD + 60, overflow: "hidden" }}>
         <BannerCycle paths={[pg.banner_path, ...(pg.banners ?? [])].filter(Boolean) as string[]} fallback={<OrgBanner org={o as any} banner={null} />} />
@@ -126,17 +145,18 @@ export default function OrgScreen() {
           </View>
         </Row>
         {o.tagline ? <T size={15} weight="semi" asis color={fx.creamWarm}>{o.tagline}</T> : null}
+        {/* who's in, small, on the banner: the count and any friends' faces */}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${members.length} members`} onPress={() => setPeopleOpen(true)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
+          {friendMembers.length ? <Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={20} /> : <Icon name="people" size={14} color="rgba(255,253,246,0.85)" />}
+          <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{members.length} member{members.length === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
+          <Icon name="chevron" size={10} color="rgba(255,253,246,0.7)" />
+        </Pressable>
       </View>
       <View style={{ backgroundColor: c.bg, paddingBottom: 56, flexGrow: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
-      <Card onPress={() => setPeopleOpen(true)}>
-        <Row>
-          <Icon name="people" color={c.muted2} />
-          <T size={15} weight="black" style={{ flex: 1 }}>{members.length} member{members.length === 1 ? "" : "s"}</T>
-          {friendMembers.length ? <Row gap={6}><Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={24} /><T size={13} weight="bold" asis color={c.muted2}>{friendMembers[0].user.full_name.split(" ")[0]}{friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}</T></Row> : null}
-        </Row>
-      </Card>
-      {mine ? null : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} />}
+      {mine ? null : cy ? (
+        <Button label={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} kind={applied ? "soft" : "ink"} disabled={!applied && cy.state !== "open"} onPress={() => router.push(`/apply/${cy.id}` as never)} />
+      ) : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} />}
       <Row gap={8}>
         {mine ? <Button small kind="soft" icon="check" label="member" style={{ flex: 1 }} onPress={() => (((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true))} /> : <FollowButton kind="org" id={o.id} />}
         <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
@@ -146,17 +166,26 @@ export default function OrgScreen() {
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
-      <OrgPageBlocks org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : join}
+      <OrgPageBlocks tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
         onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
-      {/* what's coming up is why people open this page: it comes first */}
-      <T size={13} weight="black" color={c.muted2}>coming up</T>
-      {events.map((e) => (
-        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.card }}>
-          <View style={{ flex: 1 }}><T size={15} weight="black" asis>{e.title}</T><T size={12.5} color={c.muted2} asis>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
-          <Icon name="chevron" size={14} color={c.muted} />
-        </Pressable>
-      ))}
-      {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
+      {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
+      {(pageTab ?? navs[0]?.id) === navs[0]?.id ? <>
+      {/* the club's page has its own "coming up" block; a page without one still shows what's next, in the same card */}
+      {(pg.sections ?? []).some((x) => x.kind === "events") ? null : (
+        <View style={{ gap: 8 }}>
+          <T size={13} weight="black" color={c.muted2}>coming up</T>
+          {events.length ? (
+            <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
+              {events.slice(0, 6).map((e, n) => (
+                <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, minHeight: 60, borderTopWidth: n ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={2}>{e.title}</T><T size={13} color={c.muted2} asis>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
+                  <Icon name="chevron" size={12} color={c.muted} />
+                </Pressable>
+              ))}
+            </View>
+          ) : <T size={14} color={c.muted2}>nothing scheduled yet</T>}
+        </View>
+      )}
       {/* weekly hours sit wherever the page puts its "weekly hours" block; without one, here */}
       {(pg.sections ?? []).some((x) => x.kind === "hours") ? null : <OrgHoursSection orgId={o.id} canEdit={!!mine && mine.role !== "member"} />}
       {o.kind === "greek" && !mine ? (
@@ -209,6 +238,7 @@ export default function OrgScreen() {
         </Pressable>
       ))}
       {!(board.data ?? []).length ? <T size={14} color={c.muted2}>announcements from the officers show up here</T> : null}
+      </> : null}
       <Sheet open={askOpen} onClose={() => setAskOpen(false)} title={`message ${o.name}`} sub="goes to the officers' inbox · their reply comes back as a notification">
         <Field value={askBody} onChangeText={setAskBody} maxLength={600} multiline placeholder="ask about joining, events, anything" />
         <Button label="send" disabled={askBody.trim().length < 2} onPress={async () => { try { await api.writeToOrg(o.id, askBody); setAskBody(""); setAskOpen(false); toast("sent to the officers"); } catch (e) { toast(friendlyError(e)); } }} />
@@ -228,6 +258,7 @@ export default function OrgScreen() {
             { label: "manage", icon: "tool" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
             { label: "dashboard", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/organize/${o.id}`); } },
             { label: "page, inbox and announcements", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/org/tools/${o.id}`); } },
+            { label: cycle.data ? `applications · ${cycle.data.applicants ?? 0} applied` : "take applications", icon: "idcard" as const, onPress: () => { setMoreOpen(false); router.push(`/org/apps/${o.id}` as never); } },
           ] : []),
           { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },
           // an owner who has gone quiet or won't pass the club on: officers ask, and rally's team can change who runs it
