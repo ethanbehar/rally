@@ -7,13 +7,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { View } from "react-native";
 import { OrgBanner } from "@/components/OrgBanner";
+import { LoopVideo } from "@/components/LoopVideo";
 import { washFor } from "@/components/FeedCards";
 import { publicUrl } from "@/lib/supabase";
 import { colorKey, fx, inkOn, pastelFor, useColors } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-type Ev = { id: string; cover_path?: string | null; org?: { id?: string | null; name?: string | null; logo_path?: string | null; color?: string | null } | null; host?: { full_name?: string | null; avatar_path?: string | null } | null };
+type Ev = { id: string; cover_path?: string | null; video_path?: string | null; org?: { id?: string | null; name?: string | null; logo_path?: string | null; color?: string | null } | null; host?: { full_name?: string | null; avatar_path?: string | null } | null };
 
 /** No picture at all: their default picture's colour, washed from its light tile shade into its darker ink shade, so it
  *  reads like that little square blown up and blurred, the way a real picture is. */
@@ -35,7 +36,7 @@ export function EventCover({ e, shade }: { e: Ev; shade?: boolean }) {
   return (
     <View style={FILL}>
       <Cover e={e} />
-      {e.cover_path ? null : <LinearGradient colors={["rgba(30,20,15,0.16)", "rgba(30,20,15,0.2)", "rgba(30,20,15,0.32)", "rgba(30,20,15,0.46)"]} locations={[0, 0.22, 0.5, 1]} style={FILL} />}
+      {e.cover_path || e.video_path ? null : <LinearGradient colors={["rgba(30,20,15,0.16)", "rgba(30,20,15,0.2)", "rgba(30,20,15,0.32)", "rgba(30,20,15,0.46)"]} locations={[0, 0.22, 0.5, 1]} style={FILL} />}
     </View>
   );
 }
@@ -53,6 +54,8 @@ function Photo({ uri }: { uri: string }) {
 }
 
 function Cover({ e }: { e: Ev }) {
+  // a video moves where the picture would be (the picture, if there is one, shows while it loads)
+  if (e.video_path) return <LoopVideo uri={publicUrl("media", e.video_path)!} poster={publicUrl("media", e.cover_path)} />;
   if (e.cover_path) return <Photo uri={publicUrl("media", e.cover_path)!} />;
   if (e.org) return e.org.logo_path ? <View style={FILL}><OrgBanner org={e.org} /></View> : <NameWash name={e.org.name ?? "org"} />;
   const pic = e.host?.avatar_path ? publicUrl("avatars", e.host.avatar_path) : null;

@@ -852,7 +852,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                     <View style={{ position: "absolute", right: -5, top: -5, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></View>
                   </Pressable>
                 ) : null}
-                <View><Label icon="camera">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</Label>{cover || clip ? <T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>{coverIsFlyer ? "tap flyer to edit it" : "shows on the event"}</T> : null}</View>
+                <View><Label icon="camera">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</Label><T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>{cover || clip ? (coverIsFlyer ? "tap flyer to edit it" : clip ? "plays on the event, in the feed too" : "shows on the event") : "a short video gets the most looks · under a minute"}</T></View>
               </View>
               <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
               <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="semi">photo/video</T></Pressable>

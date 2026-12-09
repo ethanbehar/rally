@@ -323,7 +323,8 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   const savedPaths = useSavedPaths(item.savedIds);
   const proof = proofLine(item.saved, item.total, "saved");
   const [who, setWho] = useState(false);
-  const uri = publicUrl("media", e.cover_path);
+  // a video counts as the picture: the card is drawn the same, with the video moving behind the words
+  const uri = publicUrl("media", e.cover_path) ?? ((e as any).video_path ? publicUrl("media", (e as any).video_path) : null);
   const cream = fx.creamWarm;
   const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
   const pop = useRef(new Animated.Value(1)).current;
