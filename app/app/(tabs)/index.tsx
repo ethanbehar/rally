@@ -22,7 +22,7 @@ import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, From
 import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
-import { YouPanel, useBellCount } from "@/components/YouPanel";
+import { useBellCount } from "@/components/YouPanel";
 import { EventCover } from "@/components/EventCover";
 import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
@@ -71,7 +71,6 @@ export default function Home() {
   const drop = useDailyDrop();
   const hereQ = useHereQuiet();
   const bellN = useBellCount();
-  const [youOpen, setYouOpen] = useState(false);
   const shouts = useQuery({ queryKey: ["shoutouts"], queryFn: api.shoutoutsList });
   const [dropText, setDropText] = useState("");
   const insets = useSafeAreaInsets();
@@ -395,7 +394,7 @@ export default function Home() {
   // the bell opens one panel: what needs you, what you have out, then the rest. a number only for what's waiting on
   // you (a request to answer, a task to check); plain news is just a dot
   const bell = (ink: boolean) => (
-    <Pressable accessibilityLabel={bellN.need ? `You, ${bellN.need} waiting on you` : "You: notifications and what you have out"} onPress={() => setYouOpen(true)} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
+    <Pressable accessibilityLabel={bellN.need ? `You, ${bellN.need} waiting on you` : "You: notifications and what you have out"} onPress={() => router.push("/notifications")} hitSlop={10} style={{ padding: 6, marginRight: -6 }}>
       <Nudge on={!!bellN.need}><Icon name="bell" size={25} color={ink ? c.ink : fx.cream} /></Nudge>
       {bellN.need ? (
         <View style={{ position: "absolute", top: -1, right: -3, minWidth: 19, height: 19, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, borderWidth: 2, borderColor: ink ? c.bg : fx.cream, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="semi" color={fx.cream} style={{ lineHeight: 12 }}>{bellN.need > 9 ? "9+" : bellN.need}</T></View>
@@ -645,9 +644,6 @@ export default function Home() {
       />
       </Animated.View>
       {titleBar}
-      <Sheet open={youOpen} onClose={() => setYouOpen(false)} title="you" max="94%">
-        {youOpen ? <YouPanel go={(to) => { setYouOpen(false); setTimeout(() => router.push(to as never), 200); }} /> : null}
-      </Sheet>
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data as any)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>

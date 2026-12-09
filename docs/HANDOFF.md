@@ -244,7 +244,7 @@ built-in drawn scenes; RPI's traditions written up.
   2h), and within ~10 min walk when location is already allowed (`useHereQuiet`, never prompts); the feed allows one
   per six rows; campus's task list never goes big. Your own open task's page is the "what you have out" list
   (`YourStuffList`, that task first), the same list as the button beside the bell.
-- The bell (Dec 8) opens one panel, "you" (`YouPanel`): needs you (friend requests and NEEDS_YOU kinds: tasks, asks,
+- The bell (Dec 8) opens the notifications page (from the right, its old wash and drop row) holding `YouPanel`: needs you (friend requests and NEEDS_YOU kinds: tasks, asks,
   plans, guests, bookings, bids), what you have out (`YourStuffList`), then new and earlier news. The bell's badge is a
   number only for what needs you, a dot for other unread news. /notifications renders the same panel as a page. The
   separate stack icon beside the bell is gone.
