@@ -16,7 +16,7 @@ export default function PublicVote() {
   const q = useQuery({ queryKey: ["publicVote", id], queryFn: async () => (await supabase.rpc("public_vote_by", { k: id })).data as any, refetchInterval: 8000 });
   useEffect(() => { if (id) api.logShareOpen(id, "vote", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const v = q.data;
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (!v) return <View style={{ flex: 1, backgroundColor: c.bg, padding: 24 }}><T size={18} weight="bold">this vote isn't public</T></View>;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 48, paddingBottom: 60 }}>

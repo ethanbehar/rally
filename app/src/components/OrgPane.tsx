@@ -281,7 +281,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </View>
         <Row gap={8}>
           {([[`${orgWord(o as any)} page`, "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
-            ["invite", "addfriend", () => { api.clubShareUrl(o, ref).then((u) => Share.share({ message: u, url: u })).catch(() => {}); }],
+            ["invite", "addfriend", invite],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
             ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
             <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: rad.lg, backgroundColor: pressed && !swiping ? c.press : c.card })}>

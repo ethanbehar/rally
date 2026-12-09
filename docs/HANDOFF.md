@@ -373,3 +373,9 @@ built-in drawn scenes; RPI's traditions written up.
   word-heavy blocks on cards (BARE_WEB), section titles in the display font. A clash between the directory's `.sub`
   and the blocks' `.sub` drew stray bars in facts and the countdown; the directory's is `.subclub` now.
 - Countdown dates with no year ("apr 18") mean the next one; browsers had read them as 2001 ("now").
+- "Maya shared this with you" (migration 244, `sharer(code)`: first name and picture for a ?s= code): on the public
+  club page under the hero, and on the public event poster ("Maya invited you · tonight"). Opens with ?s= are still
+  logged (share_opens) and sign-ups from them credited to the sharer (rally.ref → claim_referral), so invites are
+  still counted without custom invite links.
+- The club popup's "invite" card opens the same send-to-friends sheet as the small invite button.
+- Public pages (/e, /o, /v) show a plain page while loading, not the app's loading screen.

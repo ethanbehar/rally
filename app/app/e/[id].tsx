@@ -40,8 +40,11 @@ export default function PublicEvent() {
   const [cal, setCal] = useState(false);
   const q = useQuery({ queryKey: ["publicEvent", id], queryFn: async () => (await supabase.rpc("public_event_by", { k: id })).data?.[0] ?? null });
   useEffect(() => { if (id) api.logShareOpen(id, "event", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // opened from someone's link: say who ("Maya invited you")
+  const who = useQuery({ queryKey: ["sharer", ref], queryFn: async () => (await supabase.rpc("sharer", { code: ref })).data as { first: string } | null, enabled: !!ref });
   const e = q.data as any;
-  if (q.isLoading) return <Loading />;
+  // a plain page while it loads, not the app's loading screen: this is the website
+  if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (!e) return (
     <View style={{ flex: 1, backgroundColor: c.bg, alignItems: "center", justifyContent: "center", padding: 28, gap: 10 }}>
       <Logo height={44} />
@@ -86,7 +89,7 @@ export default function PublicEvent() {
               </View>
               <View style={{ gap: 10 }}>
                 {/* the one handwritten thing on the page */}
-                <T size={22} weight="display" color="#FFE9A8" style={{ textShadowColor: "rgba(20,14,10,0.5)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{near ? `you're invited · ${near}` : "you're invited"}</T>
+                <T size={22} weight="display" color="#FFE9A8" style={{ textShadowColor: "rgba(20,14,10,0.5)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{who.data?.first ? `${who.data.first} invited you${near ? ` · ${near}` : ""}` : near ? `you're invited · ${near}` : "you're invited"}</T>
                 <T size={38} weight="display" color={cream} asis style={{ lineHeight: 41, letterSpacing: 0.2 }}>{e.title}</T>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Avatar name={e.host_name ?? "rally"} path={null} size={26} square />

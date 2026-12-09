@@ -70,6 +70,8 @@ const CSS = `
 .rs .clubrow.live .cn { font-size: 19px; }
 .rs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #5fb37a; margin-right: 7px; vertical-align: 1px; }
 .rs .cr { color: #2f7a4b; font-family: Figtree_700Bold, Figtree, sans-serif; }
+.rs .sharedby { display: flex; align-items: center; gap: 10px; margin: -12px 0 22px; font-size: 16px; color: #5b4f4a; }
+.rs .sharedby img { width: 30px; height: 30px; border-radius: 15px; object-fit: cover; }
 .rs .subclub { padding-left: 34px; border-left: 3px solid #e3d6c8; margin-left: 24px; }
 .rs .listed { margin-top: 10px; opacity: 0.78; }
 .rs .listed .badge { width: 40px; height: 40px; font-size: 14px; border-radius: 11px; filter: saturate(0.4); }
@@ -274,6 +276,8 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   useEffect(() => { if (c?.id) logOrgWebView(c.id, new URLSearchParams(location.search).get("from") ?? (document.referrer ? new URL(document.referrer).hostname : null)); }, [c?.id]);
   // ?s=<code>: who shared it. Their share is counted, and if this visitor signs up, it's credited to them
   const sharer = typeof location !== "undefined" ? (new URLSearchParams(location.search).get("s") ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
+  const [sharedBy, setSharedBy] = useState<{ first: string; avatar_path: string | null } | null>(null);
+  useEffect(() => { if (sharer) supabase.rpc("sharer", { code: sharer }).then(({ data }) => setSharedBy((data as any) ?? null), () => {}); }, [sharer]);
   useEffect(() => { if (c?.id && sharer) { logShareOpen(c.id, "org", sharer); try { localStorage.setItem("rally.ref", sharer); } catch { /* private mode */ } } }, [c?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (c?.id) supabase.rpc("public_org_hours", { o: c.id }).then(({ data }) => setHours((data ?? []) as OrgHours[]), () => {}); }, [c?.id]);
   const k = schoolKey(school);
@@ -315,6 +319,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p>{c?.parent ? <p style={{ marginTop: 6, fontSize: 16 }}>a committee of <Go to={`/clubs/${k}/${c.parent.slug}`}>{c.parent.name}</Go></p> : null}</div>
             </div>
           </div>
+          {sharedBy ? <p className="sharedby">{sharedBy.avatar_path ? <img src={publicUrl("avatars", sharedBy.avatar_path)!} alt="" /> : null}<span><b>{sharedBy.first}</b> shared this with you</span></p> : null}
           <div className="club-grid">
             <div>
               {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: fx.inkSoft }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}
