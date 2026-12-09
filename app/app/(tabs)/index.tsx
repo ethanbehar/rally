@@ -1,4 +1,3 @@
-import { TipBox } from "@/components/TipBox";
 import { signalsNow, trackItem } from "@/lib/signals";
 import { HideSwap } from "@/components/HideSwap";
 import { LINES, POSES, lineFor } from "@/lib/duck";
@@ -612,7 +611,6 @@ export default function Home() {
         ListFooterComponent={
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
             {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
-            {!town && !feed.isLoading ? <TipBox /> : null}
             {!town && shown.length && !feed.isFetching ? (
               // the duck pokes in sideways from the card's right edge, its neck running off the side
               <View style={{ gap: 4, paddingVertical: 18, paddingLeft: 16, paddingRight: 96, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>

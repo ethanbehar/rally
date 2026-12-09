@@ -14,7 +14,7 @@ import { fonts, fx, rad, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, Button, Card, Empty, Loading, Row, Sheet, T, useToast } from "./ui";
 
-export function TipBox() {
+export function TipBox({ bare }: { /** inside a sheet that already says what it is: just the box */ bare?: boolean } = {}) {
   const c = useColors();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -33,11 +33,11 @@ export function TipBox() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
-    <View style={{ gap: 10, padding: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-      <View style={{ gap: 2 }}>
+    <View style={bare ? { gap: 10 } : { gap: 10, padding: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+      {bare ? (sent ? <T size={13.5} weight="bold">got it, thank you. if it goes up, it'll say you spotted it.</T> : null) : <View style={{ gap: 2 }}>
         <T size={16} weight="black">heard about something?</T>
         <T size={13} color={c.muted2}>{sent ? "got it, thank you. if it goes up, it'll say you spotted it." : "an event, a flyer, free food. one line."}</T>
-      </View>
+      </View>}
       {photo ? (
         <View style={{ alignSelf: "flex-start" }}>
           <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" />
