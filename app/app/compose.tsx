@@ -30,7 +30,7 @@ import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Button, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
+import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { setTrackSection } from "@/lib/track";
@@ -44,7 +44,7 @@ import { registerForPush } from "@/lib/push";
 import { friendlyError, publicUrl, supabase, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
-type Kind = "task" | "event" | "pin" | "post" | "plan";
+type Kind = "task" | "event" | "pin" | "post" | "plan" | "list";
 type Draft = { id: string; kind: Kind; title: string; body: string; at: number };
 const DRAFTS = "rally.drafts";
 const loadDrafts = async (): Promise<Draft[]> => { try { const v = await AsyncStorage.getItem(DRAFTS); return v ? JSON.parse(v) : []; } catch { return []; } };
@@ -94,7 +94,8 @@ export default function Compose() {
   const drag = useDragDown(leave);
   // three tabs: a pin is a post that sits on the map for a few hours ("right now"), so it lives inside post
   // a plan is a small private event (your friends or a chat, not campus), so it's a tab here too (home keeps its shortcut)
-  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["plan", "plan", "people"], ["post", "post", "chat"]];
+  // "list" puts something on the campus page: a service people book from you, or a place or deal that's missing
+  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people" | "map"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["plan", "plan", "people"], ["post", "post", "chat"], ["list", "list", "map"]];
   const tabOf = (k: Kind): Kind => (k === "pin" ? "post" : k);
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);
@@ -158,7 +159,7 @@ export default function Compose() {
                   const on = tabOf(kind) === k;
                   return (
                     <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setKind(k); setShowDrafts(false); }} style={{ flex: 1, minHeight: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4 }}>
-                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : k === "plan" ? c.butter : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
+                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : k === "plan" ? c.butter : k === "list" ? c.blue : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
                       <T size={12} weight={on ? "semi" : "body"} style={{ opacity: on ? 1 : 0.7 }}>{label}</T>
                     </Pressable>
                   );
@@ -168,7 +169,7 @@ export default function Compose() {
             <CloseX onPress={leave} />
           </View>
         </View>
-        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : kind === "plan" ? <PlanTab {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
+        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : kind === "plan" ? <PlanTab {...props} /> : kind === "list" ? <ListTab {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
       </Animated.View>
     </View>
   );
@@ -1134,6 +1135,52 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
 }
 
 /** Top of the post tab: a post to campus, or a pin on the map for right now (free food, a hangout, lost & found…). */
+/** The list tab: put something on the campus page. A service goes up right away (people book times with you); a
+ *  missing place or deal goes to rally's team, who check it and add it (and say you added it). */
+function ListTab({ frame }: FormProps) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [what, setWhat] = useState<"service" | "place" | "deal">("service");
+  const [f, setF] = useState({ title: "", description: "", category: "tutoring" as api.ServiceCategory, price: "", minutes: "30", place: "" });
+  const [p, setP] = useState({ name: "", where: "", about: "" });
+  const [busy, setBusy] = useState(false);
+  const ready = what === "service" ? f.title.trim().length >= 3 : p.name.trim().length >= 2 && p.about.trim().length >= 3;
+  const post = async () => {
+    setBusy(true);
+    try {
+      if (what === "service") {
+        const id = await api.createService({ title: f.title.trim(), description: f.description.trim() || undefined, category: f.category, price_cents: Math.round(Number(f.price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(f.minutes || 30))), place: f.place.trim() || undefined } as any);
+        qc.invalidateQueries({ queryKey: ["services"] });
+        close(); setTimeout(() => router.push(`/service/${id}` as never), 250);
+      } else {
+        await api.suggestCampus(what, `${p.name.trim()}${p.where.trim() ? ` · ${p.where.trim()}` : ""}\n${p.about.trim()}`);
+        toast("thanks · once it's checked it goes on the campus page, with your name on it"); close();
+      }
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  return <>{frame(<>
+    <Row gap={6} style={{ flexWrap: "wrap" }}>
+      {([["service", "a service you offer"], ["place", "a place"], ["deal", "a deal"]] as const).map(([k, l]) => <Chip key={k} label={l} on={what === k} onPress={() => setWhat(k)} />)}
+    </Row>
+    <T size={12.5} color={c.muted2}>{what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing from the campus page. rally's team checks it first." : "a student discount near campus. rally's team checks it with the place first."}</T>
+    {what === "service" ? (<>
+      <Field label="what is it" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. calc 2 tutoring" maxLength={60} />
+      <Segmented options={[["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["tech", "tech"], ["other", "other"]]} value={f.category as "tutoring"} onChange={(v) => setF({ ...f, category: v })} />
+      <Row>
+        <View style={{ flex: 1 }}><Field label="price ($)" value={f.price} onChangeText={(v) => setF({ ...f, price: v.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="20" /></View>
+        <View style={{ flex: 1 }}><Field label="minutes" value={f.minutes} onChangeText={(v) => setF({ ...f, minutes: v.replace(/\D/g, "") })} keyboardType="number-pad" placeholder="30" /></View>
+      </Row>
+      <Field label="where" value={f.place} onChangeText={(v) => setF({ ...f, place: v })} placeholder="e.g. Folsom Library" maxLength={60} />
+      <Field label="details" value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline maxLength={500} placeholder="what people should know" />
+    </>) : (<>
+      <Field label={what === "place" ? "the place" : "the business"} value={p.name} onChangeText={(v) => setP({ ...p, name: v })} placeholder={what === "place" ? "e.g. the 4th floor of the library" : "e.g. Muddaddy Flats"} maxLength={80} />
+      <Field label="where" value={p.where} onChangeText={(v) => setP({ ...p, where: v })} placeholder="an address or a building" maxLength={100} />
+      <Field label={what === "place" ? "what it is, and when it's open" : "the deal, and how to get it"} value={p.about} onChangeText={(v) => setP({ ...p, about: v })} multiline maxLength={500} placeholder={what === "place" ? "quiet, outlets at every table, open till 2am" : "15% off with a student id, weekdays"} />
+    </>)}
+  </>, { label: what === "service" ? "list it" : "send it in", ready, busy, onPost: post, scheduled: false, onSchedule: () => toast(what === "service" ? "services go up right away" : "it goes to rally's team right away") })}</>;
+}
+
 /** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */
 function PlanTab({ frame }: FormProps) {
   const toast = useToast();

@@ -435,3 +435,8 @@ built-in drawn scenes; RPI's traditions written up.
   and every button, row and slide on it opens the card menu on press-and-hold, like other cards.
 - Daily drop: tapping a friend's sealed answer (the whole tile) puts the cursor in your answer box (photo days open
   /drop).
+
+## Post menu "list" tab (Dec 9)
+- Fifth tab: list. "a service you offer" creates the service right away (same fields as /services; opens it after),
+  "a place" / "a deal" send a structured note (name · where, then details) to rally's team through suggest_campus.
+  The add buttons inside campus categories and "tell us" stay.
