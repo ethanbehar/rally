@@ -1,5 +1,6 @@
 // rallyu.app/<school>/<handle>, a club's short link (rallyu.app/rpi/ski): finds the club and opens its page. A handle
 // the club used to have still works for 60 days after it changed it.
+import { schoolKey } from "@/lib/schoolKey";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
@@ -28,7 +29,7 @@ export default function ClubShortLink() {
     <Screen title="">
       <View style={{ gap: 12 }}>
         <Empty quiet title="no club at that link" sub="it may have a new name. find it in the club list." />
-        <Button kind="soft" label="see the clubs" onPress={() => router.replace(`/clubs/${String(school).toLowerCase()}` as never)} />
+        <Button kind="soft" label="see the clubs" onPress={() => router.replace(`/clubs/${schoolKey(String(school))}` as never)} />
       </View>
     </Screen>
   );

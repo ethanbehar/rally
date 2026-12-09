@@ -8,13 +8,14 @@ import { Linking, Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { GradTile, type Hue } from "./GradTile";
 import { openPhoto, openVideo } from "./PhotoViewer";
+import { Player } from "./Player";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import { OrgHoursSection } from "./OrgHours";
 import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick, orgAlbums, orgCycle } from "@/lib/api";
 import { RoundSteps, dueLine } from "./Rounds";
 import { useQuery } from "@tanstack/react-query";
-import { accentOf, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
+import { accentOf, playerFor, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost } from "@/lib/frost";
 import { when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
@@ -255,6 +256,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
   const c = useColors();
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const tile = onColor ? "rgba(255,253,246,0.16)" : c.soft;
   const strong = onColor ? CREAM : accent;
   // one look for everything that's a list of things to tap or read (links, socials, contact, times and places,
@@ -399,8 +401,12 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     }
     case "video": {
       const thumb = youtubeThumb(b.url);
+      // wide videos (youtube, vimeo, loom) play right where they are; tall ones (tiktok, reels) still open full screen
+      const wide = !!b.url && /youtu|vimeo|loom/.test(b.url) && !/shorts\//.test(b.url);
+      const vh = Math.round((w || 300) * 0.56);
+      if (playing && wide && playerFor(b.url)) return <View style={{ height: vh, borderRadius: rad.lg, overflow: "hidden", backgroundColor: "#000" }}><Player src={playerFor(b.url)!} width={w || 300} height={vh} /></View>;
       return (
-        <Pressable accessibilityRole="button" accessibilityLabel="Play the video" onPress={() => openVideo(b.url)} style={{ height: Math.round((w || 300) * 0.56), borderRadius: rad.lg, overflow: "hidden", backgroundColor: onColor ? tile : c.soft, alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Play the video" onPress={() => (wide && playerFor(b.url) ? setPlaying(true) : openVideo(b.url))} style={{ height: Math.round((w || 300) * 0.56), borderRadius: rad.lg, overflow: "hidden", backgroundColor: onColor ? tile : c.soft, alignItems: "center", justifyContent: "center" }}>
           {thumb ? <Image source={{ uri: thumb }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
           <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 4, width: 0, height: 0, borderTopWidth: 11, borderBottomWidth: 11, borderLeftWidth: 18, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: CREAM }} /></View>
         </Pressable>

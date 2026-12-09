@@ -1,5 +1,6 @@
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
+import { shareUrl } from "@/lib/shareUrl";
 import { frost } from "@/lib/frost";
 import { ProfileBanner } from "@/components/ProfileBanner";
 import { lineFor } from "@/lib/duck";
@@ -75,7 +76,7 @@ export default function ProfileScreen() {
   const [memo, setMemo] = useState("");
   const shareName = (p.data as any)?.full_name;
   useEffect(() => {
-    if (share === "1" && shareName) Share.share({ message: `${shareName} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${id}` }).catch(() => {});
+    if (share === "1" && shareName) shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${id}`).catch(() => {});
   }, [share, shareName, id]);
   if (!p.data || !me.data) return <SheetLoading {...known} />;
   const u = p.data as any;
@@ -193,7 +194,7 @@ export default function ProfileScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
             <Icon name="edit" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>edit</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => Share.share({ message: `${u.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}` }).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable accessibilityRole="button" onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name="send" size={14} color={c.ink} /><T size={13} weight="bold">share</T>
           </Pressable>
         </View>
@@ -304,7 +305,7 @@ export default function ProfileScreen() {
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[
           { label: note.data?.nickname || note.data?.note ? "edit nickname and note" : "add a nickname or note", icon: "edit" as const, onPress: () => { setMenu(false); setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); } },
-          { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); Share.share({ message: `${u.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}` }).catch(() => {}); } },
+          { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {}); } },
           ...(founding.data ? [{ label: (u as any).founding ? "take back the founding badge" : `make a founding member · ${Math.max(0, founding.data.cap - founding.data.used)} of ${founding.data.cap} left`, icon: "star" as const, onPress: async () => { setMenu(false); try { await api.foundingSet(u.id, !(u as any).founding); founding.refetch(); p.refetch(); toast((u as any).founding ? "badge removed" : "founding member · they've been told"); } catch (e) { toast(friendlyError(e)); } } }] : []),
           { label: "report", icon: "flag" as const, onPress: () => { setMenu(false); setRep(true); } },
           { label: "block", icon: "close" as const, danger: true, onPress: async () => { setMenu(false); try { await api.blockUser(u.id); toast("blocked · they can't see you or message you"); router.back(); } catch (e) { toast(friendlyError(e)); } } },

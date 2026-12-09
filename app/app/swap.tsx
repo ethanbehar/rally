@@ -1,5 +1,6 @@
 // Move-out swap: the countdown, how it works and when it runs (the prototype's swap page). The listings themselves
 // live on the market page; this is the front door the box button on home opens.
+import { shareUrl } from "@/lib/shareUrl";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pressable, Share, View } from "react-native";
@@ -42,7 +43,7 @@ export default function Swap() {
   const tiny = (bg: string, ink: string, label: string) => <View style={{ alignSelf: "flex-start", paddingHorizontal: 9, height: 22, borderRadius: 11, backgroundColor: bg, justifyContent: "center" }}><T size={11.5} weight="black" color={ink}>{label}</T></View>;
   return (
     <Screen title="move-out swap" right={
-      <Pressable accessibilityLabel="Share the swap" onPress={() => Share.share({ message: `rally's move-out swap · free and cheap stuff from students · https://${process.env.EXPO_PUBLIC_DOMAIN}/swap` }).catch(() => {})} style={{ width: 34, height: 34, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center", marginRight: 8 }}><Icon name="upload" size={15} color={c.ink} /></Pressable>}>
+      <Pressable accessibilityLabel="Share the swap" onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/swap`).catch(() => {})} style={{ width: 34, height: 34, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center", marginRight: 8 }}><Icon name="upload" size={15} color={c.ink} /></Pressable>}>
       {/* the postcard: a beach at golden hour, the duck bumping along with a box in the back */}
       <View style={{ borderRadius: rad.xl, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
         <View style={{ height: 188, overflow: "hidden" }}>

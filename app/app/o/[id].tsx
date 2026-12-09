@@ -1,3 +1,4 @@
+import { schoolKey } from "@/lib/schoolKey";
 import * as api from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -43,7 +44,7 @@ export default function PublicOrg() {
         {o.about ? <T size={15.5} asis style={{ lineHeight: 22 }}>{o.about}</T> : null}
         {o.events_count ? <T size={15} weight="bold" color={c.roseInk}>{o.events_count} event{o.events_count === 1 ? "" : "s"} coming up · see them in the app</T> : null}
         <GetRally open={`/org/${o.id}`} label="get rally to join" />
-        <T size={13} weight="bold" color={c.muted2} center asis onPress={() => router.push(`/visit/${String(o.school).toLowerCase()}`)}>more at {o.school}</T>
+        <T size={13} weight="bold" color={c.muted2} center asis onPress={() => router.push(`/visit/${schoolKey(String(o.school))}`)}>more at {o.school}</T>
       </View>
     </ScrollView>
   );

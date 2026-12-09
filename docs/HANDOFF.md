@@ -334,3 +334,13 @@ built-in drawn scenes; RPI's traditions written up.
 - Edit-mode controls are bigger (46px bar, 40px move/edit buttons, 36px plus).
 - Sharing a club: `api.clubShareUrl` (short link + ?s=) everywhere; "copy link" copies only the URL. Short links and
   old /o/ links open the club in the app for anyone signed in, the public page for everyone else.
+
+## Links (Dec 9, migration 241)
+- No spaces in links: a school's part of a link is `school_key(short_name)` on the server and `schoolKey()` in the app
+  (lowercase letters and digits only: "Rally U" → rallyu). 241 rewrote every function that lowercased a short name to
+  use it on both sides, so an old link with a space still resolves.
+- `shareUrl(url)` (src/lib/shareUrl.ts) hands out a bare link: copied on the web ("link copied" via `toastOut`), the
+  share sheet on a phone with nothing but the link. Used for clubs, profiles, flyers, campus, deals and the swap.
+  Wrapped still shares its summary on purpose.
+- Videos: on club pages, YouTube, Vimeo and Loom play in place (tap the thumbnail); TikTok, reels and shorts are tall,
+  so they still open full screen.

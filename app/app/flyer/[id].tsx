@@ -1,3 +1,4 @@
+import { shareUrl } from "@/lib/shareUrl";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
@@ -94,7 +95,7 @@ export default function Flyer() {
         <View style={{ height: 44, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Tagline" value={tagline} onChangeText={setTagline} placeholder="add a line · e.g. free pizza, bring a friend" placeholderTextColor={c.ph} maxLength={50} style={{ fontSize: 16, color: c.ink }} />
         </View>
-        <Button icon="share" label="share the link" onPress={() => Share.share({ message: `${e.title} · https://${link}` }).catch(() => {})} />
+        <Button icon="share" label="share the link" onPress={() => shareUrl(`https://${link}`).catch(() => {})} />
         <T size={12} color={c.muted2} center>screenshot the flyer to post or print it</T>
       </View>
     </SafeAreaView>

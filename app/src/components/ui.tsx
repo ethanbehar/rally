@@ -900,6 +900,9 @@ const BAD = /^(couldn|can't|cannot|that's|not |no |something went|try again|too 
 const toastHue = (m: string): Hue => BAD.test(m) ? "pink" : /^(hidden|muted|blocked|removed|deleted|cancel)/i.test(m) ? "tan" : /saved|copied|link/i.test(m) ? "butter" : "blue";
 const toastIcon = (m: string): IconName => BAD.test(m) ? "close" : /^(hidden|muted)/i.test(m) ? "eyeOff" : /copied|link/i.test(m) ? "link" : /saved/i.test(m) ? "save" : "check";
 
+/** A toast from outside a component (a helper in lib): shows when the app's toast is mounted. */
+export const toastOut: { show: ((m: string) => void) | null } = { show: null };
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const c = useColors();
   const [msg, setMsg] = useState("");
@@ -914,6 +917,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     Animated.timing(op, { toValue: 1, duration: 180, useNativeDriver: native }).start();
     timer.current = setTimeout(hide, a ? 4200 : 2600);
   }, [op, hide]);
+  useEffect(() => { toastOut.show = show; return () => { if (toastOut.show === show) toastOut.show = null; }; }, [show]);
   return (
     <ToastCtx.Provider value={show}>
       {children}

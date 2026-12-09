@@ -1,3 +1,4 @@
+import { schoolKey } from "@/lib/schoolKey";
 import { useQuery } from "@tanstack/react-query";
 import Head from "expo-router/head";
 import { router } from "expo-router";
@@ -26,7 +27,7 @@ export default function Schools() {
             </T>
             <T size={13} weight="black" color={c.muted2}>open now</T>
             {d.open.map((s) => (
-              <Pressable key={s.short} onPress={() => router.push(`/visit/${s.short.toLowerCase()}`)} style={({ pressed }) => [row, { opacity: pressed ? 0.75 : 1 }]}>
+              <Pressable key={s.short} onPress={() => router.push(`/visit/${schoolKey(s.short)}`)} style={({ pressed }) => [row, { opacity: pressed ? 0.75 : 1 }]}>
                 <View style={{ width: 46, height: 46, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" asis>{s.short.slice(0, 4)}</T></View>
                 <View style={{ flex: 1 }}><T size={16} weight="bold" asis>{s.name}</T><T size={13} color={c.muted2} asis>{s.city ?? ""}{s.city ? " · " : ""}{s.people >= 25 ? `${s.people.toLocaleString()} students` : "just opened"}{s.orgs >= 5 ? ` · ${s.orgs} clubs` : ""}</T></View>
                 <Icon name="chevron" size={15} color={c.muted} />

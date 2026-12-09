@@ -1,3 +1,4 @@
+import { schoolKey } from "@/lib/schoolKey";
 import { PageHead } from "@/components/site/PageHead";
 import { Image } from "expo-image";
 import { useSiteScroll } from "@/lib/siteScroll";
@@ -34,12 +35,12 @@ export default function Visit() {
   const [seen, setSeen] = useState<string[]>([]);
   useEffect(() => {
     AsyncStorage.getItem("rally.visit.schools").then((v) => {
-      const list = [String(school).toLowerCase(), ...((v ? JSON.parse(v) : []) as string[]).filter((x) => x !== String(school).toLowerCase())].slice(0, 4);
+      const list = [schoolKey(String(school)), ...((v ? JSON.parse(v) : []) as string[]).filter((x) => x !== schoolKey(String(school)))].slice(0, 4);
       setSeen(list); AsyncStorage.setItem("rally.visit.schools", JSON.stringify(list)).catch(() => {});
-    }).catch(() => setSeen([String(school).toLowerCase()]));
+    }).catch(() => setSeen([schoolKey(String(school))]));
   }, [school]);
   const others = seen.slice(1, 3);
-  const cmp = useQueries({ queries: [String(school).toLowerCase(), ...others].map((k) => ({ queryKey: ["visitFacts", k], queryFn: async () => {
+  const cmp = useQueries({ queries: [schoolKey(String(school)), ...others].map((k) => ({ queryKey: ["visitFacts", k], queryFn: async () => {
     const [sc, ev, og, qa, inc] = await Promise.all([supabase.rpc("public_school", { short: k }), supabase.rpc("public_event_count", { short: k }), supabase.rpc("public_orgs", { short: k }), supabase.rpc("public_answers", { short: k }), supabase.rpc("incoming_public", { short: k })]);
     const orgs = (og.data ?? []) as any[];
     const kinds = Object.entries(orgs.reduce((a: Record<string, number>, o: any) => { a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
@@ -57,7 +58,7 @@ export default function Visit() {
       </View>
     );
   }
-  const me = String(school).toLowerCase();
+  const me = schoolKey(String(school));
   const kinds = Object.entries(d.orgs.reduce((a: Record<string, number>, o: any) => { if (o.category) a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const KRAFT = "#E6D2BB", INK = fx.ink;
   const wide = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;

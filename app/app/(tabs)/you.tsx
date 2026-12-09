@@ -1,3 +1,4 @@
+import { shareUrl } from "@/lib/shareUrl";
 import { PersonRide } from "@/components/GooseRide";
 import { ProfileBanner } from "@/components/ProfileBanner";
 import { FoundingBadge } from "@/components/Founding";
@@ -346,7 +347,7 @@ export default function You() {
             <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={230} />
             <T size={19} weight="display" asis>{me.data?.full_name}</T>
             <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in</T>
-            <Pressable onPress={() => Share.share({ message: `${me.data?.full_name} on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}` }).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
+            <Pressable onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
           </View>
         ) : <Scanner on={pass && passTab === "scan"} onLink={(path) => { setPass(false); router.push(path as never); }} />}
       </Sheet>

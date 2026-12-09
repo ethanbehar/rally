@@ -1,5 +1,6 @@
 // rallyu.app's front page. The idea: the campus flyer wall, the place every event used to live, with Rally on it.
 // The flyers are made with Rally's own flyer maker; the screens are the real app; the photos are real campus photos.
+import { schoolKey } from "@/lib/schoolKey";
 import { useSiteScroll } from "@/lib/siteScroll";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -138,7 +139,7 @@ export default function SiteHome() {
               </div>
               <div className="onrally" aria-label="Schools on rally">
                 <span className="lbl">on rally now</span>
-                {(open.length ? open.map((x) => x.short) : ["RPI"]).map((n) => <Go key={n} to={`/visit/${n.toLowerCase()}`} className="chip"><i />{n}</Go>)}
+                {(open.length ? open.map((x) => x.short) : ["RPI"]).map((n) => <Go key={n} to={`/visit/${schoolKey(n)}`} className="chip"><i />{n}</Go>)}
                 {(d?.waiting ?? []).slice(0, 2).map((w) => <Go key={w.key} to={`/join?school=${encodeURIComponent(w.key)}`} className="chip wait">{w.name.replace(/^(the )?university of /i, "").replace(/ university$/i, "")}, {w.count} waiting</Go>)}
                 <Go to="/clubs" className="chip">clubs</Go>
                 <Go to="/schools" className="chip more">all schools</Go>

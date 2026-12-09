@@ -1,3 +1,4 @@
+import { shareUrl } from "@/lib/shareUrl";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -47,7 +48,7 @@ export default function Deals() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const used = async (d: api.Deal) => { try { await api.useDeal(d.id); refresh(); toast("nice · counted"); } catch (e) { toast(friendlyError(e)); } };
-  const share = (d?: api.Deal) => Share.share({ message: d ? `${d.title} at ${d.business} · student deal on rally · https://${process.env.EXPO_PUBLIC_DOMAIN}/deals` : `student deals near campus · https://${process.env.EXPO_PUBLIC_DOMAIN}/deals` }).catch(() => {});
+  const share = (_d?: api.Deal) => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/deals`);
   const remove = (d: api.Deal) => Alert.alert("remove this deal?", d.business, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteDeal(d.id); setSel(null); refresh(); } catch (e) { toast(friendlyError(e)); } } }]);
   const [suggest, setSuggest] = useState(false);
   const usedLine = (d: api.Deal) => (d.uses ? `used by ${d.uses} this month` : "new this month");

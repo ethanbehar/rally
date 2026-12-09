@@ -1,3 +1,4 @@
+import { schoolKey } from "@/lib/schoolKey";
 import { accentOf } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
@@ -16,7 +17,7 @@ import type { OrgPage } from "@/lib/api";
 import { colorKey, fx, inkOn, lightPalette, pastelFor } from "@/lib/theme";
 type Built = { short: string; name: string; city: string | null; added?: string; clubs: { slug: string; name: string; tagline: string | null; about: string | null; category: string; unclaimed: boolean }[] };
 const BUILT = SITE as unknown as Built[];
-export const builtSchool = (k: string) => BUILT.find((s) => s.short.toLowerCase() === String(k).toLowerCase()) ?? null;
+export const builtSchool = (k: string) => BUILT.find((s) => schoolKey(s.short) === schoolKey(String(k))) ?? null;
 export const builtSchools = () => BUILT;
 
 const CAT: Record<string, string> = { sports: "sports", arts: "arts & music", tech: "tech & engineering", career: "academic & career", culture: "culture & faith", greek: "fraternities & sororities", service: "service", games: "games", campus: "student government", media: "media", interest: "interest" };
@@ -187,7 +188,7 @@ export function ClubDirectory({ school }: { school: string }) {
   for (const [, v] of order) v.live.sort((a, b) => (b.members ?? 0) - (a.members ?? 0) || a.name.localeCompare(b.name));
   const liveCount = clubs.filter(live).length;
   const onRally = order.flatMap(([, v]) => v.live).sort((a, b) => (b.members ?? 0) - (a.members ?? 0) || a.name.localeCompare(b.name));
-  const k = school.toLowerCase();
+  const k = schoolKey(school);
   const short = sch?.short ?? school.toUpperCase();
   const title = `${short} clubs and organizations · every club at ${sch?.name ?? short}`;
   const desc = `All ${clubs.length || ""} clubs and student organizations at ${sch?.name ?? short}: sports, arts, tech, culture, Greek life and more. See what each club does, when they meet and what's coming up, on Rally.`;
@@ -270,7 +271,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const sharer = typeof location !== "undefined" ? (new URLSearchParams(location.search).get("s") ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
   useEffect(() => { if (c?.id && sharer) { logShareOpen(c.id, "org", sharer); try { localStorage.setItem("rally.ref", sharer); } catch { /* private mode */ } } }, [c?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (c?.id) supabase.rpc("public_org_hours", { o: c.id }).then(({ data }) => setHours((data ?? []) as OrgHours[]), () => {}); }, [c?.id]);
-  const k = school.toLowerCase();
+  const k = schoolKey(school);
   const name = c?.name ?? b?.name ?? slug.replace(/-/g, " ");
   const short = c?.school ?? built?.short ?? school.toUpperCase();
   const tagline = c?.tagline ?? b?.tagline ?? null;
@@ -363,7 +364,7 @@ export function AllClubs() {
               const fresh = s.added ? new Date(s.added).getTime() > month : false;
               return (
                 <li key={s.short}>
-                  <Go to={`/clubs/${s.short.toLowerCase()}`} className="srow" label={`${s.name} clubs`}>
+                  <Go to={`/clubs/${schoolKey(s.short)}`} className="srow" label={`${s.name} clubs`}>
                     <span className="sb">{s.short}</span>
                     <span>
                       <span className="stt">{s.name}{fresh ? <span className="newtag">new</span> : null}</span>
@@ -387,7 +388,7 @@ export function GreekPage({ school }: { school: string }) {
   const built = builtSchool(school);
   const [liveData, setLiveData] = useState<{ clubs: DirClub[] } | null>(null);
   useEffect(() => { supabase.rpc("public_club_directory", { short: school }).then(({ data }) => { if (data) setLiveData(data as never); }, () => {}); }, [school]);
-  const k = school.toLowerCase();
+  const k = schoolKey(school);
   const short = built?.short ?? school.toUpperCase();
   const all = ((liveData?.clubs ?? built?.clubs ?? []) as DirClub[]).filter(isGreek);
   const frat = all.filter((c) => !isSorority(c));
