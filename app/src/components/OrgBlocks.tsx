@@ -6,11 +6,13 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "./Icon";
+import { GradTile, type Hue } from "./GradTile";
 import { openPhoto, openVideo } from "./PhotoViewer";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import { OrgHoursSection } from "./OrgHours";
 import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
-import { logOrgClick } from "@/lib/api";
+import { logOrgClick, orgAlbums } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import { countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost } from "@/lib/frost";
 import { when } from "@/lib/format";
@@ -60,7 +62,9 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   };
   const all = draft.sections ?? [];
   const here = blocksOn(draft, tab);
-  const shown = editing ? here : here.filter(hasContent);
+  // a past-events block with nothing to show yet stays hidden from visitors
+  const albums = useQuery({ queryKey: ["orgAlbums", org.id], queryFn: () => orgAlbums(org.id), enabled: here.some((b) => b.kind === "past") });
+  const shown = editing ? here : here.filter((b) => hasContent(b) && (b.kind !== "past" || (albums.data ?? []).some((a) => a.photos.length)));
   const putBlock = (b: PageSection, at?: number) => {
     let clean = cleanBlock(b);
     let tabsNext = draft.tabs, sectionsNow = all;
@@ -92,9 +96,20 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   };
 
   const bg = draft.bg?.kind ?? "plain";
-  const plus = (at: number) => editing && all.length < MAX_BLOCKS ? (
-    <Pressable accessibilityLabel="Add a block here" onPress={() => setAdding(at)} style={({ pressed }) => ({ height: 34, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
-      <Icon name="plus" size={13} color={c.muted2} stroke={2.4} /><T size={12.5} weight="bold" color={c.muted2}>add a block</T>
+  // adding: one big button at the end of the page, and a small + between blocks to put one in a particular spot
+  const plus = (at: number) => editing && all.length < MAX_BLOCKS && at < shown.length ? (
+    <View style={{ height: 26, justifyContent: "center", alignItems: "center", marginVertical: -6 }}>
+      <View style={{ position: "absolute", left: 30, right: 30, height: 1, backgroundColor: c.div }} />
+      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft, borderWidth: 1, borderColor: c.edge })}>
+        <Icon name="plus" size={12} color={c.ink} stroke={2.6} />
+      </Pressable>
+    </View>
+  ) : null;
+  const addEnd = editing && all.length < MAX_BLOCKS ? (
+    <Pressable accessibilityRole="button" accessibilityLabel="Add a block" onPress={() => setAdding(shown.length)}
+      style={({ pressed }) => ({ minHeight: 64, borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: pressed ? c.press : c.card })}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={15} color={c.bg} stroke={2.6} /></View>
+      <View><T size={15.5} weight="bold">add a block</T><T size={12} color={c.muted2}>links, photos, the team, trips, hours…</T></View>
     </Pressable>
   ) : null;
 
@@ -146,25 +161,34 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {plus(0)}
       {shown.map((b, i) => (
         <View key={b.id} style={{ gap: 14 }}>
-          <View>
-            <BlockView b={b} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
+          {/* editing: a slim bar above each block (what it is, move, edit) so nothing covers the block itself, and a
+              dashed outline so you can see where each block starts and ends */}
+          <View style={editing ? { borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, padding: 8, gap: 8 } : undefined}>
             {editing ? (
-              <Row gap={4} style={{ position: "absolute", top: -8, right: -6 }}>
-                {[["edit", () => setEdit({ ...b, items: b.items ? [...b.items] : b.items })], ["arrow", () => move(b, -1), -90, i === 0], ["arrow", () => move(b, 1), 90, i === shown.length - 1]].map(([icon, fn, rot, off]: any, n) => (
-                  <Pressable key={n} accessibilityLabel={n === 0 ? `Edit ${b.title || BLOCKS[b.kind].add}` : n === 1 ? "Move up" : "Move down"} disabled={!!off} onPress={fn} hitSlop={4}
-                    style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: n === 0 ? c.ink : pressed ? c.press : c.card, opacity: off ? 0.3 : 1, borderWidth: n === 0 ? 0 : 1, borderColor: c.div })}>
-                    <View style={{ transform: [{ rotate: `${rot ?? 0}deg` }] }}><Icon name={icon} size={13} color={n === 0 ? c.bg : c.ink} stroke={2.4} /></View>
+              <Row gap={6}>
+                <Icon name={BLOCKS[b.kind].icon} size={13} color={c.muted2} />
+                <T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{BLOCKS[b.kind].add}{b.title ? ` · ${b.title}` : ""}</T>
+                {[["up", -90, i === 0, () => move(b, -1)], ["down", 90, i === shown.length - 1, () => move(b, 1)]].map(([k, rot, off, fn]: any) => (
+                  <Pressable key={k} accessibilityLabel={k === "up" ? "Move up" : "Move down"} disabled={off} onPress={fn} hitSlop={4}
+                    style={({ pressed }) => ({ width: 32, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft, opacity: off ? 0.35 : 1 })}>
+                    <View style={{ transform: [{ rotate: `${rot}deg` }] }}><Icon name="arrow" size={12} color={c.ink} stroke={2.4} /></View>
                   </Pressable>
                 ))}
+                <Pressable accessibilityLabel={`Edit ${b.title || BLOCKS[b.kind].add}`} onPress={() => setEdit({ ...b, items: b.items ? [...b.items] : b.items })}
+                  style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+                  <Icon name="edit" size={12} color={c.bg} /><T size={12.5} weight="bold" color={c.bg}>edit</T>
+                </Pressable>
               </Row>
             ) : null}
+            <BlockView b={b} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
           </View>
           {plus(i + 1)}
         </View>
       ))}
       {editing && !shown.length ? <T size={13} color={c.muted2} center>this page is empty · add a block to start</T> : null}
+      {addEnd}
 
-      <AddSheet open={adding !== null} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); const b = newBlock(kind, tabs.length > 1 || inner ? tab : undefined); if (BLOCKS[kind].auto) putBlock(b, at ?? undefined); else setEdit({ ...b, _at: at } as any); }} />
+      <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); const b = newBlock(kind, tabs.length > 1 || inner ? tab : undefined); if (BLOCKS[kind].auto) putBlock(b, at ?? undefined); else setEdit({ ...b, _at: at } as any); }} />
       <BlockSheet block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onClose={() => setEdit(null)}
         onSave={(b) => { const at = (b as any)._at; delete (b as any)._at; setEdit(null); putBlock(b, at); }}
         onRemove={(b) => { setEdit(null); save({ ...draft, sections: all.filter((x) => x.id !== b.id) }); }} />
@@ -187,8 +211,8 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
       {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
       {empty ? <T size={13} color={sub}>{BLOCKS[b.kind].hint} · tap the pencil to fill it in</T> : null}
-      {b.body?.trim() && b.kind !== "note" ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
-      {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
+      {b.body?.trim() && b.kind !== "note" && !(b.kind === "text" && b.by) ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
+      {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
   if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card) as any]}>{inner}</View>;
@@ -210,6 +234,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
   const tile = onColor ? "rgba(255,253,246,0.16)" : c.soft;
   const strong = onColor ? CREAM : accent;
   switch (b.kind) {
+    case "text": if (!b.by) return null;   // text with a "from" is a note in someone's own words
+    // fallthrough
     case "note": return (
       <View style={{ gap: 8 }}>
         <T size={34} weight="display" color={strong} style={{ lineHeight: 30, marginBottom: -10 }}>“</T>
@@ -427,29 +453,63 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
   }
 }
 
+/** The club's past events that have an album: a row of photo tiles, newest first, each opening the recap. */
+function PastEvents({ orgId, ink, sub }: { orgId: string; ink: string; sub: string }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["orgAlbums", orgId], queryFn: () => orgAlbums(orgId) });
+  const list = (q.data ?? []).filter((a) => a.photos.length).slice(0, 12);
+  if (!list.length) return <T size={14} color={sub}>after your events, everyone's photos land here</T>;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+      {list.map((a) => (
+        <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}` as never)} style={({ pressed }) => ({ width: 150, gap: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          <View style={{ width: 150, height: 170, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+            <Image source={{ uri: media(a.photos[0])! }} style={{ flex: 1 }} contentFit="cover" />
+            <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 7, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(24,16,12,0.55)" }}><T size={11} weight="bold" color={CREAM}>{a.photos.length}</T></View>
+          </View>
+          <T size={14} weight="bold" asis lines={1} color={ink}>{a.title}</T>
+          <T size={12} color={sub}>{new Date(a.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 function Dots({ n, at, color }: { n: number; at: number; color: string }) {
   return <Row gap={5} style={{ justifyContent: "center" }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: i === at ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: color, opacity: i === at ? 0.9 : 0.3 }} />)}</Row>;
 }
 
 // ---------------- editing ----------------
 
-function AddSheet({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (k: keyof typeof BLOCKS) => void }) {
+const POPULAR: (keyof typeof BLOCKS)[] = ["buttons", "text", "photos", "events", "team", "join"];
+const GROUP_HUE: Record<string, Hue> = { top: "pink", about: "butter", when: "blue", people: "tan", pictures: "pink" };
+
+/** Choosing a block: the six most used up top, then every block in its group, as tiles you can scan at a glance. */
+function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () => void; onPick: (k: keyof typeof BLOCKS) => void; /** kinds already on this page */ here: string[] }) {
   const c = useColors();
+  const tile = (k: keyof typeof BLOCKS) => { const taken = !!BLOCKS[k].once && here.includes(k); return (
+    <Pressable key={k} accessibilityLabel={`${BLOCKS[k].add}: ${BLOCKS[k].hint}`} accessibilityState={{ disabled: taken }} disabled={taken} onPress={() => onPick(k)}
+      style={({ pressed }) => ({ width: "31.6%", paddingVertical: 12, paddingHorizontal: 6, borderRadius: rad.md, alignItems: "center", gap: 7, opacity: taken ? 0.45 : 1, backgroundColor: pressed ? c.press : c.card, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <GradTile hue={GROUP_HUE[BLOCKS[k].group]} size={44} radius={rad.md} icon={BLOCKS[k].icon} iconSize={19} iconColor={c.card} />
+      <T size={13} weight="bold" center lines={2} style={{ lineHeight: 16 }}>{BLOCKS[k].add}</T>
+      {taken ? <T size={11} color={c.muted2}>on this page</T> : null}
+    </Pressable>
+  ); };
   return (
-    <Sheet open={open} onClose={onClose} title="add a block" sub="pick one, then make it yours. you can move it anywhere after.">
-      {GROUPS.map(([g, label]) => (
-        <View key={g} style={{ gap: 6 }}>
-          <T size={12.5} weight="black" color={c.muted2}>{label}</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {(Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => BLOCKS[k].group === g).map((k) => (
-              <Pressable key={k} onPress={() => onPick(k)} style={({ pressed }) => ({ width: "48.5%", minHeight: 62, padding: 10, borderRadius: rad.md, flexDirection: "row", gap: 10, alignItems: "center", backgroundColor: pressed ? c.press : c.card })}>
-                <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={BLOCKS[k].icon} size={15} color={c.ink} /></View>
-                <View style={{ flex: 1 }}><T size={14} weight="bold">{BLOCKS[k].add}</T><T size={11.5} color={c.muted2} lines={2}>{BLOCKS[k].hint}</T></View>
-              </Pressable>
-            ))}
+    <Sheet open={open} onClose={onClose} title="add a block" sub="tap one to fill it in. you can move it anywhere after.">
+      <View style={{ gap: 8 }}>
+        <T size={12.5} weight="black" color={c.muted2}>most used</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{POPULAR.map(tile)}</View>
+      </View>
+      {GROUPS.map(([g, label]) => {
+        const ks = (Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => BLOCKS[k].group === g && !BLOCKS[k].legacy && !POPULAR.includes(k));
+        return ks.length ? (
+          <View key={g} style={{ gap: 8 }}>
+            <T size={12.5} weight="black" color={c.muted2}>{label}</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ks.map(tile)}</View>
           </View>
-        </View>
-      ))}
+        ) : null;
+      })}
     </Sheet>
   );
 }
@@ -490,7 +550,7 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove }: { block:
         </View>
       ) : null}
       {m.body ? <Field label={b.kind === "text" || b.kind === "note" ? "text" : "a line above (optional)"} value={b.body ?? ""} onChangeText={(v) => setB({ ...b, body: v.slice(0, 2000) })} multiline placeholder={m.body} /> : null}
-      {b.kind === "note" ? <Field label="from" value={b.by ?? ""} onChangeText={(v) => setB({ ...b, by: v.slice(0, 60) })} placeholder="your name and role" autoCapitalize="words" /> : null}
+      {b.kind === "note" || b.kind === "text" ? <Field label={b.kind === "text" ? "from (optional · makes it a note from them)" : "from"} value={b.by ?? ""} onChangeText={(v) => setB({ ...b, by: v.slice(0, 60) })} placeholder="your name and role" autoCapitalize="words" /> : null}
       {b.kind === "video" ? <Field label="the link" value={b.url ?? ""} onChangeText={(v) => setB({ ...b, url: v.slice(0, 300) })} placeholder="https://youtube.com/…" autoCapitalize="none" autoCorrect={false} /> : null}
       {m.auto ? <T size={13} color={c.muted2}>this fills itself with your upcoming events. nothing to type.</T> : null}
       {b.kind === "pages" ? <T size={12.5} color={c.muted2}>each one gets its own page: tap it on your page to fill it in (photos, who leads it, when it meets, trips…). removing one removes its page.</T> : null}

@@ -46,7 +46,6 @@ export default function OrgTools() {
   const [about, setAbout] = useState("");
   const [page, setPage] = useState<api.OrgPage>({});
   const [busy, setBusy] = useState(false);
-  const [link, setLink] = useState({ label: "", url: "" });
   const [pick, setPick] = useState<any | null>(null);
   const [reply, setReply] = useState("");
   const [aTitle, setATitle] = useState("");
@@ -65,8 +64,7 @@ export default function OrgTools() {
     setBusy(true);
     try { await api.updateOrgPage(id, tagline, about, next); setPage(next); qc.invalidateQueries({ queryKey: ["org", id] }); toast("page saved"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const links = page.links ?? [], gallery = page.gallery ?? [];
-  const move = (i: number, d: number) => { const l = [...links]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setPage({ ...page, links: l }); };
+  const gallery = page.gallery ?? [];
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const label = { marginTop: 6 } as const;
   return (
@@ -98,23 +96,8 @@ export default function OrgTools() {
           <Field value={page.video_url ?? ""} onChangeText={(v) => setPage({ ...page, video_url: v })} autoCapitalize="none" placeholder="a youtube or other video link" />
           <T size={13} weight="black" color={c.muted2} style={label}>instagram</T>
           <Field value={page.instagram ?? ""} onChangeText={(v) => setPage({ ...page, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourclub" />
-          <T size={13} weight="black" color={c.muted2} style={label}>quick links</T>
-          <T size={12.5} color={c.muted2}>the first thing on your page, like a link in bio: sign-ups, dues, the group chat, merch. the top one stands out. up to 6.</T>
-          {links.map((l, i) => (
-            <Row key={l.url + i} gap={6} style={{ padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-              <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.label}</T><T size={12} color={c.muted2} asis lines={1}>{l.url}</T></View>
-              <Pressable accessibilityLabel="Move up" hitSlop={8} onPress={() => move(i, -1)} style={{ transform: [{ rotate: "-90deg" }], opacity: i ? 1 : 0.3 }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
-              <Pressable accessibilityLabel="Move down" hitSlop={8} onPress={() => move(i, 1)} style={{ transform: [{ rotate: "90deg" }], opacity: i < links.length - 1 ? 1 : 0.3 }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
-              <Pressable accessibilityLabel="Remove link" hitSlop={8} onPress={() => setPage({ ...page, links: links.filter((_, k) => k !== i) })}><Icon name="trash" size={16} color={c.muted2} /></Pressable>
-            </Row>
-          ))}
-          {links.length < 6 ? (
-            <Row gap={6}>
-              <View style={{ flex: 1 }}><Field value={link.label} onChangeText={(v) => setLink({ ...link, label: v })} maxLength={30} placeholder="label" /></View>
-              <View style={{ flex: 1.4 }}><Field value={link.url} onChangeText={(v) => setLink({ ...link, url: v })} autoCapitalize="none" placeholder="link" /></View>
-              <Pressable accessibilityLabel="Add link" disabled={!link.label.trim() || !link.url.trim()} onPress={() => { setPage({ ...page, links: [...links, { label: link.label.trim(), url: url(link.url) }] }); setLink({ label: "", url: "" }); }} style={{ width: 46, height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: !link.label.trim() || !link.url.trim() ? 0.35 : 1 }}><Icon name="plus" size={18} color={c.bg} /></Pressable>
-            </Row>
-          ) : null}
+          <T size={13} weight="black" color={c.muted2} style={label}>links</T>
+          <T size={12.5} color={c.muted2}>sign-ups, dues, the group chat: add a links block on your page (edit page → add a block → links) and move it to the top. the first link stands out.</T>
           <T size={13} weight="black" color={c.muted2} style={label}>video</T>
           {page.video_path ? (
             <View style={{ gap: 6 }}>

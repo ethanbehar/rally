@@ -15,34 +15,46 @@ export type BlockMeta = {
   /** rows have a picture (a face, a logo, a photo) */ itemImg?: "face" | "logo" | "photo";
   /** the block fills itself from the app (upcoming events): nothing to type */ auto?: boolean;
   max?: number;
+  /** still drawn, not offered in "add a block" */ legacy?: boolean;
+  /** one per page: a second would just repeat it */ once?: boolean;
 };
-export type Group = "basics" | "happening" | "people" | "pictures" | "reach";
-export const GROUPS: [Group, string][] = [["basics", "the basics"], ["happening", "what you do"], ["people", "people"], ["pictures", "pictures & video"], ["reach", "getting in touch"]];
+export type Group = "top" | "about" | "when" | "people" | "pictures";
+export const GROUPS: [Group, string][] = [["top", "the essentials"], ["about", "about the club"], ["when", "when & where"], ["people", "people"], ["pictures", "pictures & video"]];
 
+// 19 to pick from, in five groups. Four older kinds (note, list, contact, spaces) still draw on pages that have them
+// but aren't offered any more: note is text with a "from", list is sections, contact is social links, spaces is
+// "when & where".
 export const BLOCKS: Record<BlockKind, BlockMeta> = {
-  text:     { group: "basics", add: "text", hint: "what you do, who it's for, your story", title: "what we do", icon: "list", body: "write a few lines" },
-  pages:    { group: "basics", add: "sections with their own pages", hint: "activities, projects, teams, committees · each opens its own page", title: "what we do", icon: "layers", fields: ["its name (e.g. rock climbing)", "a line about it"], itemImg: "photo", max: 24 },
-  join:     { group: "basics", add: "how to join", hint: "the steps, what it costs, a join button", title: "how to join", icon: "addfriend", fields: ["a step (e.g. come to a meeting)", "a line about it"], body: "anything people should know first (optional)", max: 8 },
-  faq:      { group: "basics", add: "questions people ask", hint: "do i need experience? what does it cost?", title: "questions people ask", icon: "shrug", fields: ["the question", "the answer"] },
-  note:     { group: "basics", add: "a note from an officer", hint: "a message in someone's own words", title: "a note from the president", icon: "chat", body: "what do you want people to know?" },
-  countdown: { group: "happening", add: "a countdown", hint: "days until the show, the trip, demo day", title: "", icon: "clock", fields: ["what (e.g. spring show)", "when (e.g. apr 18)"], max: 1 },
-  events:   { group: "happening", add: "upcoming events", hint: "fills itself from your events in rally", title: "coming up", icon: "cal", auto: true },
-  hours:    { group: "happening", add: "weekly hours", hint: "tuning hours, the gear room, open studio · with \"open now\"", title: "every week", icon: "clock", auto: true },
-  meetings: { group: "happening", add: "when we meet", hint: "weekly meetings, practices, regular trips", title: "when we meet", icon: "clock", fields: ["what", "when (e.g. tuesdays 7 pm)", "where"] },
-  list:     { group: "happening", add: "parts of the club", hint: "each team, committee, program or trip", title: "what's in the club", icon: "layers", fields: ["its name", "a line or two about it"], itemImg: "photo" },
-  stats:    { group: "happening", add: "a few facts", hint: "120 members · since 1998 · 14 trophies", title: "", icon: "chart", fields: ["the number (e.g. 120)", "what it counts (e.g. members)"], max: 6 },
-  trips:    { group: "happening", add: "trips", hint: "where you go, when, what it costs, a sign-up link", title: "trips", icon: "map", fields: ["where (e.g. Killington)", "when (e.g. sat, dec 18)", "cost and details (e.g. $35, bus + lift)"], itemImg: "photo", max: 30 },
-  plans:    { group: "basics", add: "membership & prices", hint: "dues, tiers, what each includes", title: "membership", icon: "idcard", fields: ["the plan (e.g. full year)", "the price (e.g. $30)", "what it includes"], max: 6 },
-  timeline: { group: "happening", add: "a timeline", hint: "your history, wins, what's planned this year", title: "our story", icon: "flag", fields: ["when (e.g. 2019)", "what happened"] },
+  // the essentials
+  buttons:  { group: "top", add: "links", hint: "your link-in-bio list: sign-ups, dues, merch, the group chat · the first stands out", title: "", icon: "link", fields: ["what it says (e.g. pay spring dues)", "the link"], max: 8 },
+  text:     { group: "top", add: "text", hint: "what you do, who it's for · add a name to make it a note from someone", title: "what we do", icon: "list", body: "write a few lines" },
+  join:     { once: true, group: "top", add: "how to join", hint: "the steps, and a join button", title: "how to join", icon: "addfriend", fields: ["a step (e.g. come to a meeting)", "a line about it"], body: "anything people should know first (optional)", max: 8 },
+  plans:    { once: true, group: "top", add: "dues & prices", hint: "membership tiers and what each includes", title: "membership", icon: "idcard", fields: ["the plan (e.g. full year)", "the price (e.g. $30)", "what it includes"], max: 6 },
+  faq:      { group: "top", add: "questions", hint: "do i need experience? what does it cost?", title: "questions people ask", icon: "shrug", fields: ["the question", "the answer"] },
+  socials:  { once: true, group: "top", add: "socials", hint: "instagram, tiktok, discord, email · one small row", title: "", icon: "globe", fields: ["a link, @handle or email"], max: 8 },
+  // about the club
+  pages:    { group: "about", add: "sections", hint: "teams, programs, projects, committees · each opens its own page", title: "what we do", icon: "layers", fields: ["its name (e.g. rock climbing)", "a line about it"], itemImg: "photo", max: 24 },
+  stats:    { once: true, group: "about", add: "facts", hint: "120 members · since 1998 · 14 trophies", title: "", icon: "chart", fields: ["the number (e.g. 120)", "what it counts (e.g. members)"], max: 6 },
+  timeline: { group: "about", add: "timeline", hint: "your history, wins, the plan for this year", title: "our story", icon: "flag", fields: ["when (e.g. 2019)", "what happened"] },
+  sponsors: { group: "about", add: "partners", hint: "logos of sponsors and who supports you", title: "our partners", icon: "handshake", fields: ["their name", "their website (optional)"], itemImg: "logo", max: 16 },
+  // when & where
+  events:   { once: true, group: "when", add: "upcoming events", hint: "fills itself from your events in rally", title: "coming up", icon: "cal", auto: true },
+  hours:    { once: true, group: "when", add: "weekly hours", hint: "tuning hours, the gear room · with \"open now\"", title: "every week", icon: "clock", auto: true },
+  meetings: { group: "when", add: "when & where", hint: "meetings, practices, your room or field", title: "when we meet", icon: "pin", fields: ["what (e.g. general meeting)", "when (e.g. tuesdays 7 pm)", "where"] },
+  trips:    { group: "when", add: "trips", hint: "where, when, the cost, a sign-up link", title: "trips", icon: "map", fields: ["where (e.g. Killington)", "when (e.g. sat, dec 18)", "cost and details (e.g. $35, bus + lift)"], itemImg: "photo", max: 30 },
+  countdown: { once: true, group: "when", add: "countdown", hint: "days until the show, the trip, demo day", title: "", icon: "clock", fields: ["what (e.g. spring show)", "when (e.g. apr 18)"], max: 1 },
+  // people
   team:     { group: "people", add: "the team", hint: "officers and leads, with a photo and a line", title: "meet the team", icon: "people", fields: ["their name", "their role", "a line about them (optional)"], itemImg: "face", max: 24 },
   quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "what members say", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
-  sponsors: { group: "people", add: "sponsors & partners", hint: "logos of who supports you", title: "our partners", icon: "handshake", fields: ["their name", "their website (optional)"], itemImg: "logo", max: 16 },
+  // pictures & video
+  past:     { once: true, group: "pictures", add: "past events", hint: "what you've done, with everyone's photos · fills itself", title: "what we've done", icon: "folder", auto: true },
   photos:   { group: "pictures", add: "photos", hint: "a swipeable carousel or a grid", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 20 },
-  video:    { group: "pictures", add: "a video", hint: "YouTube, Vimeo or TikTok", title: "watch", icon: "open" },
-  socials:  { group: "reach", add: "social links", hint: "instagram, tiktok, discord, linkedin, a website · one row", title: "", icon: "globe", fields: ["a link or @handle"], max: 8 },
-  buttons:  { group: "reach", add: "buttons", hint: "sign-up form, store, donate, website", title: "", icon: "link", fields: ["what it says (e.g. buy merch)", "the link"], max: 6 },
-  contact:  { group: "reach", add: "how to reach us", hint: "email, instagram, a website, a form", title: "get in touch", icon: "mail", fields: ["what it is (e.g. email)", "the address or link"] },
-  spaces:   { group: "reach", add: "our spaces", hint: "a room, a gear locker, a field", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
+  video:    { group: "pictures", add: "video", hint: "YouTube, Vimeo, TikTok or an Instagram reel · plays right here", title: "watch", icon: "open" },
+  // no longer offered (older pages keep them)
+  note:     { group: "top", legacy: true, add: "a note from an officer", hint: "", title: "a note from the president", icon: "chat", body: "what do you want people to know?" },
+  list:     { group: "about", legacy: true, add: "parts of the club", hint: "", title: "what's in the club", icon: "layers", fields: ["its name", "a line or two about it"], itemImg: "photo" },
+  contact:  { group: "top", legacy: true, add: "how to reach us", hint: "", title: "get in touch", icon: "mail", fields: ["what it is (e.g. email)", "the address or link"] },
+  spaces:   { group: "when", legacy: true, add: "our spaces", hint: "", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
 };
 export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "on a card"], ["color", "on your colour"], ["photo", "on a photo"]];
 export const ACCENTS = ["#4E4440", "#C4747A", "#3d7480", "#8A6D3B", "#5E7A52", "#6B5B95", "#B8623A", "#2F6E9B"];

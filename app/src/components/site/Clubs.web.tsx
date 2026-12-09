@@ -306,12 +306,6 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p>{c?.parent ? <p style={{ marginTop: 6, fontSize: 16 }}>a committee of <Go to={`/clubs/${k}/${c.parent.slug}`}>{c.parent.name}</Go></p> : null}</div>
             </div>
           </div>
-          {/* quick links first, like a link-in-bio page: the few things people come for */}
-          {(c?.page?.links ?? []).filter((l) => safe(l.url)).length ? (
-            <div className="quick">
-              {(c!.page!.links ?? []).filter((l) => safe(l.url)).slice(0, 6).map((l, n) => <a key={l.url + n} className={n === 0 ? "q main" : "q"} href={l.url} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c!.id, l.label, "web")}>{l.label}</a>)}
-            </div>
-          ) : null}
           <div className="club-grid">
             <div>
               {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: fx.inkSoft }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}

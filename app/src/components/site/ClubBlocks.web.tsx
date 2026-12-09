@@ -158,7 +158,7 @@ export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgI
   const [tab, setTab] = useState(tabs[0].id);
   const inner = all.find((t) => t.id === tab && t.inner) ?? null;
   useEffect(() => { setTab(fromHash()); const on = () => setTab(fromHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && (b.kind !== "hours" || hours.length));
+  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && b.kind !== "past" && (b.kind !== "hours" || hours.length));
   const bg = page.bg?.kind ?? "plain";
   const acc = page.accent || ACCENTS[0];
   return (

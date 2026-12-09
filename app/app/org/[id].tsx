@@ -129,19 +129,6 @@ export default function OrgScreen() {
       </View>
       <View style={{ backgroundColor: c.bg, paddingBottom: 56, flexGrow: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
-      {/* quick links, like a link-in-bio: the few things people come for (sign-ups, dues, the group chat), first */}
-      {pg.links?.length ? (
-        <View style={{ gap: 6 }}>
-          {pg.links.slice(0, 6).map((l, n) => (
-            <Pressable key={l.url + n} accessibilityRole="link" onPress={() => { api.logOrgClick(o.id, l.label); Linking.openURL(l.url).catch(() => {}); }}
-              style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 16, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: n === 0 ? (pressed ? fx.inkDeep : c.ink) : pressed ? c.press : c.card })}>
-              <Icon name="link" size={14} color={n === 0 ? c.bg : c.muted2} />
-              <T size={15} weight="bold" asis lines={1} color={n === 0 ? c.bg : c.ink} style={{ flex: 1 }}>{l.label}</T>
-              <Icon name="external" size={13} color={n === 0 ? c.bg : c.muted} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
       <Card onPress={() => setPeopleOpen(true)}>
         <Row>
           <Icon name="people" color={c.muted2} />
