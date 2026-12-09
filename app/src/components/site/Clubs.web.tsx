@@ -277,12 +277,14 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const tagline = c?.tagline ?? b?.tagline ?? null;
   const about = c?.about ?? b?.about ?? null;
   const category = c?.category ?? b?.category ?? "";
-  const url = `https://rallyu.app/clubs/${k}/${slug}`;
+  const url = `https://rallyu.app/clubs/${k}/${slug}`;   // the canonical page, for search engines
+  // what people hand out: the club's short link, the same one sharing from the app gives (rallyu.app/rpi/ski)
+  const shortUrl = (c as { handle?: string } | null)?.handle ? `https://rallyu.app/${k}/${(c as { handle?: string }).handle}` : url;
   const desc = (tagline ? `${tagline}. ` : "") + (about ? about.slice(0, 140) : `${name} is a student organization at ${built?.name ?? short}. See what it does, what's coming up and how to join on Rally.`);
   const banner = c?.page?.banner_path ? publicUrl("media", c.page.banner_path) : null;
   const vid = embed(c?.page?.video_url);
   const share = async () => {
-    try { if ((navigator as any).share) { await (navigator as any).share({ title: `${name} · ${short}`, url }); return; } await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* closed */ }
+    try { if ((navigator as any).share) { await (navigator as any).share({ url: shortUrl }); return; } await navigator.clipboard.writeText(shortUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* closed */ }
   };
   if (gone && !b) return <SiteShell head={<header className="pagehead"><h1>club not found</h1><p>it may have moved. see <Go to={`/clubs/${k}`}>every club at {short}</Go>.</p></header>}><div /></SiteShell>;
   return (

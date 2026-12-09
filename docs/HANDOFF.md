@@ -356,3 +356,10 @@ built-in drawn scenes; RPI's traditions written up.
 - Share buttons open the share panel with just the link (`navigator.share` on the web app); "copy link" copies.
 - Club page sections: word-heavy plain blocks sit on their own card (`BARE` lists the ones that don't), 24px between
   blocks, and the headers below the blocks (coming up, who runs it, teams, board) match block titles.
+
+## Short links, fixed (Dec 9, migration 243)
+- rallyu.app/<school>/<handle> sent signed-out visitors to the home page: the boot script in app/+html.tsx bounced any
+  unknown path before the app loaded. It now lets two-part paths (and /<school>/<handle>/e/<code>) and /i/ through;
+  the app's own guard in _layout still sends anything that isn't public to the front page.
+- One link per club: the in-app share, the invite sheet's "share to another app", and the website's "share this club"
+  all hand out the short link (with ?s= from the app). 243 adds `handle` and `school_key` to public_club.

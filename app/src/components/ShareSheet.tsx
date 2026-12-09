@@ -1,6 +1,7 @@
+import { shareUrl } from "@/lib/shareUrl";
 import { found } from "@/lib/fold";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Easing, Platform, Pressable, Share, TextInput, View } from "react-native";
+import { Animated, Dimensions, Easing, Pressable, TextInput, View } from "react-native";
 import { useFriends, useMe, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -59,11 +60,8 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const outside = async () => {
-    const m = item!;
-    try {
-      if (Platform.OS === "web" && !(navigator as any).share) { await navigator.clipboard.writeText(url); toast("link copied"); }
-      else await Share.share({ message: `${m.title} · ${url}` });
-    } catch { /* they closed the share sheet */ }
+    // just the link: the preview card carries the name, and it pastes cleanly anywhere
+    await shareUrl(url);
     close();
   };
   return (
