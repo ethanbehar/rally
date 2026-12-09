@@ -9,7 +9,9 @@ import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { openComments } from "@/components/CommentsSheet";
 import { Icon } from "@/components/Icon";
-import { Avatar, Loading, Row, Screen, T, useToast } from "@/components/ui";
+import { Avatar, Faces, Loading, Row, SheetScreen, T, useToast } from "@/components/ui";
+import { OrgBanner } from "@/components/OrgBanner";
+import { LinearGradient } from "expo-linear-gradient";
 import { useMe, useOrgs, useSchool } from "@/hooks/data";
 import { FlagSheet, type FlagTarget } from "@/components/FlagSheet";
 import * as api from "@/lib/api";
@@ -18,6 +20,7 @@ import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 const ago = (iso: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+const HEAD = 280;   // the banner the name sits on
 const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
 export default function InterestPage() {
@@ -57,50 +60,86 @@ export default function InterestPage() {
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
-  const head = (t: string) => <T size={13} weight="bold" color={c.muted2}>{t}</T>;
+  const head = (t: string) => <T size={17} weight="display">{t}</T>;
+  // the banner: a photo from the board, or from an event or club where it happens
+  const photo0 = publicUrl("media", (posts.data ?? []).find((p) => p.image_paths?.[0])?.image_paths?.[0])
+    ?? publicUrl("media", theEvents.find((e) => e.cover_path)?.cover_path) ?? publicUrl("media", (theOrgs.find((o: any) => o.page?.banner_path) as any)?.page?.banner_path);
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/social"));
+  const joinBtn = (small?: boolean) => (
+    <Pressable accessibilityLabel={on ? "Take it off your interests" : "Add to your interests"} onPress={toggle} style={({ pressed }) => ({ height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? "rgba(255,253,246,0.25)" : fx.cream, borderWidth: on ? 1 : 0, borderColor: "rgba(255,253,246,0.6)", opacity: pressed ? 0.85 : 1 })}>
+      <Icon name={on ? "check" : "plus"} size={13} color={on ? fx.cream : c.ink} stroke={2.6} />
+      <T size={14} weight="black" color={on ? fx.cream : c.ink}>{on ? "into it" : "i'm into this"}</T>
+    </Pressable>
+  );
   return (
-    <Screen title={name} right={
-      <Pressable accessibilityLabel={on ? "Take it off your interests" : "Add to your interests"} onPress={toggle} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, marginRight: 6, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: on ? c.soft : c.ink, opacity: pressed ? 0.85 : 1 })}>
-        <Icon name={on ? "check" : "plus"} size={12} color={on ? c.ink : c.bg} stroke={2.6} />
-        <T size={13.5} weight="bold" color={on ? c.ink : c.bg}>{on ? "into it" : "i'm into this"}</T>
-      </Pressable>
+    <SheetScreen pad={false} pinAt={HEAD} pinned={
+      <Row gap={10}>
+        <Pressable accessibilityLabel="Back" hitSlop={8} onPress={back}><Icon name="back" size={19} color={c.ink} /></Pressable>
+        <T size={17} weight="display" asis lines={1} style={{ flex: 1 }}>{name}</T>
+        <Pressable onPress={toggle} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: on ? c.soft : c.ink }}><T size={13} weight="bold" color={on ? c.ink : c.bg}>{on ? "into it" : "i'm into this"}</T></Pressable>
+      </Row>
+    } under={
+      <View style={{ height: HEAD + 60, overflow: "hidden", backgroundColor: "#7E6A8E" }}>
+        {photo0 ? <Image source={{ uri: photo0 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={250} />
+          : <LinearGradient colors={["#8C6F9E", "#E3B7A4"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+        <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.74)"]} locations={[0, 0.25, 0.48, 0.82]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      </View>
+    } over={
+      <Row style={{ position: "absolute", top: 18, left: 14, right: 14 }}>
+        <Pressable accessibilityLabel="Back" onPress={back} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={fx.cream} /></Pressable>
+      </Row>
     }>
-      {/* who's into it here */}
-      {page.isLoading ? <Loading /> : (
+      {/* the interest's name big on its picture, who's into it, and the one button */}
+      <View style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 10 }}>
+        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 6, backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="star" size={11} color={fx.cream} /><T size={11.5} weight="black" color={fx.cream}>interest</T></View>
+        <T size={38} weight="display" asis color={fx.creamWarm} style={{ lineHeight: 42 }}>{name}</T>
         <Row gap={10}>
-          <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="star" size={17} color={c.muted} /></View>
-          <View style={{ flex: 1 }}>
-            <T size={14.5} weight="bold">{page.data?.people ? `${page.data.people} ${page.data.people === 1 ? "person" : "people"} into ${name}` : `nobody's added ${name} yet`}</T>
-            <T size={12.5} color={c.muted2} asis>{page.data?.friends.length ? `${page.data.friends.length} of your friends · ` : ""}at {school.data?.short_name ?? "your school"}</T>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {people.length ? <Faces names={people.slice(0, 4).map((p) => p.full_name)} paths={people.slice(0, 4).map((p) => p.avatar_path)} size={24} /> : null}
+            <T size={13.5} weight="bold" color="rgba(255,253,246,0.92)" asis lines={2} style={{ flexShrink: 1 }}>
+              {page.isLoading ? "" : page.data?.people ? `${page.data.people} into it at ${school.data?.short_name ?? "your school"}${page.data.friends.length ? ` · ${page.data.friends.length} friends` : ""}` : "nobody's added it yet"}
+            </T>
           </View>
+          {joinBtn()}
         </Row>
-      )}
+      </View>
+      <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 56, gap: 18, flexGrow: 1 }}>
+      {page.isLoading ? <Loading /> : null}
       {people.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 8 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
-          {people.map((p) => (
-            <Pressable key={p.id} onPress={() => router.push(`/u/${p.id}`)} style={{ width: 64, alignItems: "center", gap: 4 }}>
-              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={48} />
-              <T size={11.5} weight="bold" asis lines={1}>{p.full_name.split(" ")[0]}</T>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
-
-      {/* where it happens: clubs and what's coming up */}
-      {theOrgs.length || theEvents.length ? (
-        <View style={{ gap: 8 }}>
-          {head("at your school")}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
-            {theOrgs.map((o: any) => (
-              <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: 150, padding: 10, gap: 8, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-                <Avatar name={o.name} path={o.logo_path} size={34} square />
-                <View><T size={13.5} weight="bold" asis lines={1}>{o.name}</T><T size={11.5} color={c.muted2}>{o.members?.[0]?.count ?? 0} members</T></View>
+        <View style={{ gap: 10 }}>
+          {head("who's into it")}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }} style={{ marginHorizontal: -16 }}>
+            {people.map((p, i) => (
+              <Pressable key={p.id} onPress={() => router.push(`/u/${p.id}`)} style={{ width: 66, alignItems: "center", gap: 5 }}>
+                <View style={{ borderRadius: 30, borderWidth: i < (page.data?.friends.length ?? 0) ? 2.5 : 0, borderColor: c.roseInk, padding: i < (page.data?.friends.length ?? 0) ? 2 : 0 }}><Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={52} /></View>
+                <T size={12} weight="bold" asis lines={1}>{p.full_name.split(" ")[0]}</T>
               </Pressable>
             ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* where it happens: clubs and what's coming up, picture first */}
+      {theOrgs.length || theEvents.length ? (
+        <View style={{ gap: 10 }}>
+          {head("where it happens")}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }} style={{ marginHorizontal: -16 }}>
             {theEvents.map((e) => (
-              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ width: 150, padding: 10, gap: 8, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-                {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 34, height: 34, borderRadius: rad.sm }} /> : <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={15} color={c.ink} /></View>}
-                <View><T size={13.5} weight="bold" asis lines={1}>{e.title}</T><T size={11.5} color={c.muted2}>{when(e.starts_at)}</T></View>
+              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+                <View style={{ height: 100, backgroundColor: c.pink }}>
+                  {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={24} color={c.pinkInk} /></View>}
+                  <View style={{ position: "absolute", left: 8, top: 8, height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.94)" }}><T size={11.5} weight="black" color={c.roseInk}>{when(e.starts_at)}</T></View>
+                </View>
+                <View style={{ padding: 10 }}><T size={14} weight="black" asis lines={2}>{e.title}</T>{e.org?.name ? <T size={12} color={c.muted2} asis lines={1}>{e.org.name}</T> : null}</View>
+              </Pressable>
+            ))}
+            {theOrgs.map((o: any) => (
+              <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+                <View style={{ height: 100 }}><OrgBanner org={o} banner={o.page?.banner_path ?? null} /></View>
+                <View style={{ padding: 10, paddingTop: 0, marginTop: -18, gap: 4 }}>
+                  <View style={{ alignSelf: "flex-start", borderRadius: 11, borderWidth: 2, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={34} square bg={o.color} /></View>
+                  <T size={14} weight="black" asis lines={1}>{o.name}</T><T size={12} color={c.muted2}>{o.members?.[0]?.count ?? 0} members</T>
+                </View>
               </Pressable>
             ))}
           </ScrollView>
@@ -109,7 +148,7 @@ export default function InterestPage() {
 
       {/* the board */}
       <View style={{ gap: 8 }}>
-        {head("board")}
+        {head("the board")}
         <View style={{ padding: 12, gap: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
           <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} multiline maxLength={1200} placeholder={`ask or post something about ${name}`} placeholderTextColor={c.muted2} style={{ minHeight: 44, fontSize: 15, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
           {photo ? (
@@ -147,7 +186,8 @@ export default function InterestPage() {
           </View>
         )}
       </View>
+      </View>
       <FlagSheet target={flag} onClose={() => { setFlag(null); posts.refetch(); }} />
-    </Screen>
+    </SheetScreen>
   );
 }
