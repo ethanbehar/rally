@@ -600,7 +600,25 @@ export default function Social() {
                 </Pressable>
               );
             }) : null}
-            {!space && !q.trim() && !openFolder && (projects.length || folderNames.length) ? <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 12, marginVertical: 4 }} /> : null}
+            {/* your interests, each a page of people into it and its board: one slim line like the folders, with the
+                interests as chips you slide through, and a way to add more */}
+            {!space && !q.trim() && !openFolder ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 44, paddingLeft: 12 }}>
+                <Icon name="star" size={17} color={c.ink} />
+                <T size={14.5} weight="black">interests</T>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, paddingRight: 12, alignItems: "center" }}>
+                  {((me.data as any)?.interests ?? []).map((k: string) => (
+                    <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+                      <T size={13} weight="bold" asis>{k}</T>
+                    </Pressable>
+                  ))}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+                    <Icon name="plus" size={11} color={c.muted2} stroke={2.6} /><T size={13} weight="bold" color={c.muted2}>{((me.data as any)?.interests ?? []).length ? "add" : "add your interests"}</T>
+                  </Pressable>
+                </ScrollView>
+              </View>
+            ) : null}
+            {!space && !q.trim() && !openFolder ? <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 12, marginVertical: 4 }} /> : null}
             {!space && (requests.length || waiting.length) ? (
               <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                 <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
