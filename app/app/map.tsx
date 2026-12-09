@@ -14,7 +14,7 @@ import { Icon } from "@/components/Icon";
 import { MapTaskPin } from "@/components/MiniMap";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
-import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners } from "@/components/ui";
+import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners, useCanModerate } from "@/components/ui";
 import { nearName, placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
@@ -61,6 +61,7 @@ export default function MapScreen() {
 /** The friends map. On its own it is the /map page; the social tab also keeps one behind its chats (`embedded`)
  *  and uncovers it in place when the chats card is pulled down, so nothing is reloaded and nothing jumps. */
 export function MapPane({ embedded, open = true, times = true, reveal, onClose, onBackDrag, onBackEnd }: { embedded?: boolean; open?: boolean; /** show the start times under event pins. off while the map is only a strip behind the chats */ times?: boolean; reveal?: Animated.AnimatedInterpolation<number> | Animated.Value; onClose?: () => void; onBackDrag?: (p: number) => void; onBackEnd?: (close: boolean) => void }) {
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -679,7 +680,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T size={19} weight="display" asis>{selectedPin.body}</T><T size={13} color={c.muted2} asis>{selectedPin.location_name ?? "nearby"} · {ago(selectedPin.created_at)} ago</T></View></View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button label="thanks!" kind="soft" style={{ flex: 1 }} onPress={async () => { await api.thankPin(selectedPin.id).catch(() => {}); toast("sent"); clear(); }} />
-                <Button label="report" kind="outline" style={{ flex: 1 }} onPress={async () => { await api.report("pin", selectedPin.id, "other").catch(() => {}); toast("reported"); clear(); }} />
+                <Button label={canMod ? "remove · mods" : "report"} kind="outline" style={{ flex: 1 }} onPress={async () => { if (canMod) { await api.modRemove("pin", selectedPin.id).catch(() => {}); toast("removed"); } else { await api.report("pin", selectedPin.id, "other").catch(() => {}); toast("reported"); } clear(); }} />
               </View>
             </>
           ) : listAll ? (

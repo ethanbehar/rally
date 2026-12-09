@@ -9,7 +9,9 @@ import { Icon } from "./Icon";
 import { Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, uploadImage } from "@/lib/supabase";
+import { pickPhoto } from "@/lib/pickPhoto";
+import { Image } from "expo-image";
 import { rad, useColors } from "@/lib/theme";
 
 /** The score, coloured by how good it is: sage 4+, butter 3+, pink under. */
@@ -187,13 +189,16 @@ export function AddPlaceSheet({ open, onClose, landlords }: { open: boolean; onC
   const toast = useToast();
   const qc = useQueryClient();
   const [f, setF] = useState({ address: "", name: "", area: "", kind: "apartment", landlord: "" });
+  const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const match = f.landlord.trim() ? landlords.filter((l) => l.name.toLowerCase().includes(f.landlord.trim().toLowerCase())).slice(0, 3) : [];
   const add = async () => {
     setBusy(true);
     try {
       const known = landlords.find((l) => l.name.toLowerCase() === f.landlord.trim().toLowerCase());
-      const id = await api.housingAddPlace({ address: f.address, name: f.name, area: f.area, kind: f.kind, landlord: known?.id ?? null, landlordName: known ? undefined : f.landlord });
+      const path = photo ? await uploadImage("media", photo, "places") : null;
+      const id = await api.housingAddPlace({ address: f.address, name: f.name, area: f.area, kind: f.kind, landlord: known?.id ?? null, landlordName: known ? undefined : f.landlord, photo: path });
+      setPhoto(null);
       qc.invalidateQueries({ queryKey: ["housing"] });
       setF({ address: "", name: "", area: "", kind: "apartment", landlord: "" }); onClose();
       setTimeout(() => router.push(`/housing/place/${id}?rate=1` as never), 250);
@@ -214,6 +219,9 @@ export function AddPlaceSheet({ open, onClose, landlords }: { open: boolean; onC
             {match.map((l) => <Pressable key={l.id} onPress={() => setF({ ...f, landlord: l.name })} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{l.name}</T></Pressable>)}
           </Row>
         ) : null}
+        {photo ? (
+          <Pressable accessibilityLabel="Remove the photo" onPress={() => setPhoto(null)}><Image source={{ uri: photo }} style={{ height: 140, borderRadius: rad.md }} contentFit="cover" /></Pressable>
+        ) : <Button kind="soft" icon="camera" label="add a photo of it" onPress={async () => { try { const u = await pickPhoto([4, 3]); if (u) setPhoto(u); } catch (e) { toast(friendlyError(e)); } }} />}
         <Button label="add it, then rate it" loading={busy} disabled={f.address.trim().length < 3} onPress={add} />
       </View>
     </Sheet>

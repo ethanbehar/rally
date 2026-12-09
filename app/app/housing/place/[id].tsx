@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
+import { Image } from "expo-image";
+import { publicUrl } from "@/lib/supabase";
 import { Again, CatBars, ReviewCard, ReviewSheet, Score, Tags } from "@/components/Housing";
 import { Icon } from "@/components/Icon";
 import { Button, Empty, Loading, Row, Screen, T } from "@/components/ui";
@@ -22,6 +24,7 @@ export default function Place() {
   const s = p.stats, rent = api.rentRange(s), mine = p.reviews.find((r) => r.mine) ?? null;
   return (
     <Screen title={p.name ?? p.address}>
+      {publicUrl("media", p.photo) ? <Image source={{ uri: publicUrl("media", p.photo)! }} style={{ height: 200, borderRadius: rad.lg, marginTop: -6 }} contentFit="cover" transition={200} /> : null}
       <View style={{ gap: 2, marginTop: -6 }}>
         <T size={14} color={c.muted2} asis>{[p.name ? p.address : null, p.area, p.kind].filter(Boolean).join(" · ")}</T>
       </View>

@@ -12,7 +12,7 @@ import { ChatView } from "@/components/ChatView";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { StepBar } from "@/components/StepBar";
-import { ActionList, Avatar, Button, Card, IconButton, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, IconButton, Loading, Row, Screen, Sheet, T, useToast, useCanModerate } from "@/components/ui";
 import { useLiveTask, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { firstName, when } from "@/lib/format";
@@ -23,6 +23,7 @@ import { useColors, rad, fx } from "@/lib/theme";
 
 import { Rich } from "@/components/Rich";
 export default function TaskScreen() {
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
   const { id, claim } = useLocalSearchParams<{ id: string; claim?: string }>();
@@ -201,7 +202,7 @@ export default function TaskScreen() {
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[
           ...(doer && (t.status === "claimed" || t.status === "proof") ? [{ label: "i can't do this anymore", icon: "close" as const, onPress: () => { setMenu(false); run(() => api.cancelTask(t.id), "you're off this task"); } }] : []),
-          { label: "report a problem", icon: "flag" as const, onPress: () => { setMenu(false); setRep(true); } },
+          { label: canMod ? "remove · mods only" : "report a problem", icon: (canMod ? "trash" : "flag") as "flag", onPress: () => { setMenu(false); setRep(true); } },
         ]} />
       </Sheet>
       <ReportSheet target={rep ? { type: "task", id: t.id } : null} onClose={() => setRep(false)} />

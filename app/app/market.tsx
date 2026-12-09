@@ -10,7 +10,7 @@ import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { MapView, Marker } from "@/components/Map";
 import { currentSpot } from "@/lib/location";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
+import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, VerifiedBadge, useToast, useCanModerate, ModOnly } from "@/components/ui";
 import { useListings, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -23,6 +23,7 @@ const day = (d: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateStr
 
 /** Move-out swap (things) and housing (sublets and rooms). Students deal with each other directly. */
 export default function Market() {
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -140,7 +141,9 @@ export default function Market() {
                 {kind === "item" ? <Button kind={open.reserved_by === me.data?.id ? "outline" : "ink"} disabled={!!open.reserved_by && open.reserved_by !== me.data?.id} label={open.reserved_by === me.data?.id ? "you reserved this · let it go" : open.reserved_by ? "someone reserved this" : "reserve it"} onPress={async () => { try { const r = await api.reserveListing(open.id); await refresh(); setOpen(null); toast(r === "reserved" ? "reserved · message them to set a pickup" : "you let it go"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
                 <Button kind="soft" icon="chat" label={`message ${open.seller?.full_name?.split(" ")[0] ?? ""}`} onPress={async () => { try { const t = await api.startDm(open.seller_id); await api.sendMessage(t, `hi! is "${open.title}" still available?`); setOpen(null); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
                 <T size={12} color={c.muted2} center>meet somewhere public on campus · pay each other directly</T>
-                <T size={13} weight="bold" color={c.muted2} center onPress={() => { setRep(open); setOpen(null); }}>report this listing</T>
+                {canMod ? (
+                  <Row gap={6} style={{ justifyContent: "center" }}><ModOnly /><T size={13} weight="bold" color={c.alert} onPress={async () => { const l = open; setOpen(null); try { await api.modRemove("listing", l.id); await refresh(); toast("listing removed"); } catch (e) { toast(friendlyError(e)); } }}>remove this listing</T></Row>
+                ) : <T size={13} weight="bold" color={c.muted2} center onPress={() => { setRep(open); setOpen(null); }}>report this listing</T>}
               </>
             )}
           </>

@@ -36,7 +36,7 @@ import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
-import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce } from "@/components/ui";
+import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { MUSIC_HINT, isMusicLink } from "@/lib/music";
@@ -59,6 +59,7 @@ import { dollars } from "@/lib/taskFlow";
 let rodeOnce = false;
 export default function Home() {
   const c = useColors();
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const toast = useToast();
   const feed = useFeed();
   const pins = usePins();
@@ -707,7 +708,7 @@ export default function Home() {
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title} more={menu ? [
           // the heavier things, kept off the first menu
           ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bellOff" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
-          { label: "report", icon: "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
+          { label: canMod ? "remove · mods only" : "report", icon: canMod ? "trash" : "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
           ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
         ] : undefined}>
         {menu?.event ? (

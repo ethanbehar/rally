@@ -952,7 +952,7 @@ export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 export type Slot = { id: string; service_id: string; starts_at: string; booked_by: string | null; note: string | null; booker?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null };
 export type Service = {
   id: string; provider_id: string; title: string; description: string | null; category: ServiceCategory; price_cents: number;
-  duration_min: number; location_name: string | null; active: boolean;
+  duration_min: number; location_name: string | null; active: boolean; photo_paths?: string[] | null; link?: string | null; tags?: string[] | null;
   provider?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean }; slots?: Slot[]; reviews?: { stars: number }[];
 };
 export async function services() {
@@ -977,6 +977,9 @@ export async function isAdmin() {
 }
 export type ModReport = { id: string; created_at: string; reason: ReportReason; details: string | null; target_type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo"; target_id: string; reporter: string | null; summary: string | null; report_count: number; /** an album photo */ image_path?: string | null; /** where it is in the app */ link?: string | null; /** whose it is */ owner_name?: string | null };
 export const modQueue = async () => check(await supabase.rpc("mod_queue")) as ModReport[];
+/** A moderator removes something straight away (mods only, at their own school), instead of reporting it to themselves. */
+export const modRemove = async (kind: "post" | "comment" | "message" | "drawing" | "shoutout" | "album_photo" | "profile" | "event" | "pin" | "task" | "listing" | "drop" | "deal", id: string) =>
+  check(await supabase.rpc("mod_remove", { kind, target: id }));
 export const modResolve = async (reportId: string, action: "dismiss" | "hide" | "suspend", note?: string) => check(await supabase.rpc("mod_resolve", { report_id: reportId, action, note: note ?? null }));
 export const modPendingOrgs = async () => check(await supabase.rpc("mod_pending_orgs")) as Org[];
 export const modReviewOrg = async (orgId: string, approve: boolean) => check(await supabase.rpc("mod_review_org", { o: orgId, approve }));
@@ -993,7 +996,7 @@ export async function addCampusHours(h: Omit<CampusHours, "id">) {
   check(await supabase.from("campus_hours").insert({ ...h, school_id: me_.school_id, created_by: await uid() }));
 }
 export async function removeCampusHours(id: string) { check(await supabase.from("campus_hours").delete().eq("id", id)); }
-export type Deal = { id: string; business: string; title: string; detail: string | null; redeem: string; location_name: string | null; ends_at: string | null; created_at: string; category?: DealCat; uses?: number };
+export type Deal = { id: string; business: string; title: string; detail: string | null; redeem: string; location_name: string | null; ends_at: string | null; created_at: string; category?: DealCat; uses?: number; /** the place or the food */ image_path?: string | null };
 export const DEAL_CATS = ["food", "coffee", "shopping", "services", "fun"] as const;
 export type DealCat = (typeof DEAL_CATS)[number];
 export const useDeal = async (id: string) => check(await supabase.rpc("use_deal", { d: id })) as number;
@@ -1001,7 +1004,7 @@ export async function deals(): Promise<Deal[]> {
   const r = await supabase.from("deals").select("*").order("created_at", { ascending: false });
   return r.error ? [] : (r.data as Deal[]);
 }
-export async function createDeal(d: { business: string; title: string; detail?: string; redeem?: string; location_name?: string; ends_at?: string | null; category?: DealCat }) {
+export async function createDeal(d: { business: string; title: string; detail?: string; redeem?: string; location_name?: string; ends_at?: string | null; category?: DealCat; image_path?: string | null }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
   check(await supabase.from("deals").insert({ ...d, school_id: me_.school_id, created_by: await uid() }));
 }
@@ -1463,11 +1466,11 @@ export const orgAnnounce = async (orgId: string, title: string, body: string) =>
 export const claimOrg = async (orgId: string, code: string) => check(await supabase.rpc("claim_org", { o: orgId, code }));
 // ---------- housing hub: places, structured reviews, landlords ----------
 export type PlaceStats = { n: number; overall: number | null; again: number | null; rent_lo: number | null; rent_hi: number | null; repairs: number | null; responsive: number | null; deposit: number | null; value: number | null; quiet?: number | null; tags: string[]; places?: number };
-export type HousingPlace = { id: string; address: string; name: string | null; area: string | null; kind: string; lat: number | null; lng: number | null; landlord: { id: string; name: string } | null; stats: PlaceStats; sublets: number };
+export type HousingPlace = { id: string; photo: string | null; address: string; name: string | null; area: string | null; kind: string; lat: number | null; lng: number | null; landlord: { id: string; name: string } | null; stats: PlaceStats; sublets: number };
 export type PlaceReview = { overall: number; repairs: number | null; responsive: number | null; deposit: number | null; value: number | null; quiet: number | null; would_again: boolean | null; rent_cents: number | null; beds: number | null; years: string | null; tags: string[]; body: string | null; at: string; mine: boolean; year: number | null; verified: boolean | null; place?: string };
 export type HousingPlaceFull = Omit<HousingPlace, "landlord" | "sublets"> & { landlord: { id: string; name: string; phone: string | null; site: string | null; stats: PlaceStats } | null; reviews: PlaceReview[]; sublets: { id: string; title: string; price_cents: number }[] };
 export type HousingLandlord = { id: string; name: string; area: string | null; phone: string | null; site: string | null; stats: PlaceStats };
-export type HousingLandlordFull = HousingLandlord & { places: { id: string; address: string; name: string | null; area: string | null; stats: PlaceStats }[]; reviews: PlaceReview[]; older: { stars: number; body: string; at: string }[] };
+export type HousingLandlordFull = HousingLandlord & { places: { id: string; photo: string | null; address: string; name: string | null; area: string | null; stats: PlaceStats }[]; reviews: PlaceReview[]; older: { stars: number; body: string; at: string }[] };
 export const HOUSING_TAGS = ["fast repairs", "slow repairs", "got my deposit back", "kept my deposit", "easy to reach", "hard to reach", "quiet", "loud", "close to campus", "good value", "pricey", "pests", "heat works", "cold in winter", "parking", "laundry inside", "great landlord", "would avoid"] as const;
 export const GOOD_TAGS = new Set(["fast repairs", "got my deposit back", "easy to reach", "quiet", "close to campus", "good value", "heat works", "parking", "laundry inside", "great landlord"]);
 /** Albums people at your school have on their profiles, newest profiles first. */
@@ -1476,8 +1479,8 @@ export const housingPlaces = async (sort: "top" | "cheap" | "reviewed", q: strin
 export const housingLandlords = async () => (check(await supabase.rpc("housing_landlords_list")) ?? []) as HousingLandlord[];
 export const housingPlace = async (id: string) => check(await supabase.rpc("housing_place", { p: id })) as HousingPlaceFull | null;
 export const housingLandlord = async (id: string) => check(await supabase.rpc("housing_landlord", { l: id })) as HousingLandlordFull | null;
-export const housingAddPlace = async (a: { address: string; name?: string; area?: string; kind?: string; landlord?: string | null; landlordName?: string; lat?: number | null; lng?: number | null }) =>
-  check(await supabase.rpc("housing_add_place", { address_: a.address, name_: a.name ?? null, area_: a.area ?? null, kind_: a.kind ?? "apartment", landlord_: a.landlord ?? null, landlord_name: a.landlordName ?? null, lat_: a.lat ?? null, lng_: a.lng ?? null })) as string;
+export const housingAddPlace = async (a: { address: string; name?: string; area?: string; kind?: string; landlord?: string | null; landlordName?: string; lat?: number | null; lng?: number | null; photo?: string | null }) =>
+  check(await supabase.rpc("housing_add_place", { address_: a.address, name_: a.name ?? null, area_: a.area ?? null, kind_: a.kind ?? "apartment", landlord_: a.landlord ?? null, landlord_name: a.landlordName ?? null, lat_: a.lat ?? null, lng_: a.lng ?? null, photo_: a.photo ?? null })) as string;
 export type ReviewInput = { overall: number; repairs?: number | null; responsive?: number | null; deposit?: number | null; value?: number | null; quiet?: number | null; would_again?: boolean | null; rent_cents?: number | null; beds?: number | null; years?: string | null; tags: string[]; body?: string | null };
 export const housingReview = async (place: string, r: ReviewInput) => check(await supabase.rpc("housing_review", { p: place, overall_: r.overall, repairs_: r.repairs ?? null, responsive_: r.responsive ?? null, deposit_: r.deposit ?? null,
   value_: r.value ?? null, quiet_: r.quiet ?? null, would_again_: r.would_again ?? null, rent_cents_: r.rent_cents ?? null, beds_: r.beds ?? null, years_: r.years ?? null, tags_: r.tags, body_: r.body ?? null }));

@@ -550,7 +550,8 @@ export default function Campus() {
               head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
               page={(i) => { const d = (deals.data ?? [])[i]; const code = d?.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : null; return (
                 // a plain card like the tiles beside it: the deal big, where it is, and a code if there is one
-                <View style={{ flex: 1, paddingHorizontal: 12, paddingTop: 42, paddingBottom: 12 }}>
+                <View style={{ flex: 1, paddingHorizontal: 12, paddingTop: d?.image_path ? 100 : 42, paddingBottom: 12 }}>
+                  {publicUrl("media", d?.image_path) ? <Image source={{ uri: publicUrl("media", d!.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 92 }} contentFit="cover" transition={200} /> : null}
                   {d ? (
                     <>
                       <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>

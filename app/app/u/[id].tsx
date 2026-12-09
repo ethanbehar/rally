@@ -17,7 +17,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen, SheetLoading, Row } from "@/components/ui";
+import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen, SheetLoading, Row, useCanModerate } from "@/components/ui";
 import { useFriendLinks, useFriends, useKnown, useMe, useProfile, useSchool } from "@/hooks/data";
 import { ProgramLines } from "@/components/Programs";
 import * as api from "@/lib/api";
@@ -38,6 +38,7 @@ const first = (n: string) => n.split(" ")[0];
 const replyText = (m: number) => (m < 20 ? "usually within minutes" : m < 90 ? "usually within the hour" : m < 6 * 60 ? "usually a few hours" : "usually within a day");
 
 export default function ProfileScreen() {
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
   const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
@@ -304,7 +305,7 @@ export default function ProfileScreen() {
           { label: note.data?.nickname || note.data?.note ? "edit nickname and note" : "add a nickname or note", icon: "edit" as const, onPress: () => { setMenu(false); setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); } },
           { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {}); } },
           ...(founding.data ? [{ label: (u as any).founding ? "take back the founding badge" : `make a founding member · ${Math.max(0, founding.data.cap - founding.data.used)} of ${founding.data.cap} left`, icon: "star" as const, onPress: async () => { setMenu(false); try { await api.foundingSet(u.id, !(u as any).founding); founding.refetch(); p.refetch(); toast((u as any).founding ? "badge removed" : "founding member · they've been told"); } catch (e) { toast(friendlyError(e)); } } }] : []),
-          { label: "report", icon: "flag" as const, onPress: () => { setMenu(false); setRep(true); } },
+          { label: canMod ? "take their photo down · mods only" : "report", icon: (canMod ? "trash" : "flag") as "flag", onPress: () => { setMenu(false); setRep(true); } },
           { label: "block", icon: "close" as const, danger: true, onPress: async () => { setMenu(false); try { await api.blockUser(u.id); toast("blocked · they can't see you or message you"); router.back(); } catch (e) { toast(friendlyError(e)); } } },
         ]} />
       </Sheet>

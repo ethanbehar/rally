@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { publicUrl } from "@/lib/supabase";
 import { AddPlaceSheet, Again, Score, Tags } from "@/components/Housing";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { Icon } from "@/components/Icon";
@@ -115,21 +118,28 @@ export default function Housing() {
   );
 }
 
+/** A place, picture first: the building with its score and rent on it, then the facts. With no photo, the place's
+ *  colour and a house. */
 function PlaceRow({ p }: { p: api.HousingPlace }) {
   const c = useColors();
   const rent = api.rentRange(p.stats);
+  const photo = publicUrl("media", p.photo);
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/housing/place/${p.id}` as never)}
-      style={({ pressed }) => ({ flexDirection: "row", gap: 12, padding: 14, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-      <Score n={p.stats.overall} />
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <T size={16} weight="black" asis lines={1}>{p.name ?? p.address}</T>
-        <T size={12.5} color={c.muted2} asis lines={1}>{[p.name ? p.address : null, p.area, p.landlord?.name].filter(Boolean).join(" · ")}</T>
-        <Row gap={10} style={{ flexWrap: "wrap" }}>
-          {rent ? <T size={13} weight="black" color={c.money}>{rent}<T size={12} weight="bold" color={c.muted2}> /mo each</T></T> : null}
-          <T size={12.5} weight="bold" color={c.muted2}>{p.stats.n ? `${p.stats.n} ${p.stats.n === 1 ? "review" : "reviews"}` : "no reviews yet"}</T>
-          {p.sublets ? <T size={12.5} weight="bold" color={c.roseInk}>{p.sublets} sublet{p.sublets === 1 ? "" : "s"}</T> : null}
-        </Row>
+      style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+      <View style={{ height: 150, backgroundColor: c.sage }}>
+        {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+          : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={34} color={c.sageInk} /></View>}
+        <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0.55)"]} locations={[0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={{ position: "absolute", top: 10, left: 10 }}><Score n={p.stats.overall} size="sm" /></View>
+        {p.sublets ? <View style={{ position: "absolute", top: 12, right: 10, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12} weight="black" color={c.pinkInk}>{p.sublets} sublet{p.sublets === 1 ? "" : "s"}</T></View> : null}
+        <View style={{ position: "absolute", left: 12, right: 12, bottom: 10 }}>
+          <T size={18} weight="display" color="#FFFDF6" asis lines={1}>{p.name ?? p.address}</T>
+          {rent ? <T size={13} weight="black" color="#FFFDF6">{rent}<T size={12} weight="bold" color="rgba(255,253,246,0.85)"> /mo each</T></T> : null}
+        </View>
+      </View>
+      <View style={{ padding: 12, gap: 5 }}>
+        <T size={12.5} color={c.muted2} asis lines={1}>{[p.name ? p.address : null, p.area, p.landlord?.name, p.stats.n ? `${p.stats.n} ${p.stats.n === 1 ? "review" : "reviews"}` : "no reviews yet"].filter(Boolean).join(" · ")}</T>
         <Again pct={p.stats.again} />
         <Tags tags={p.stats.tags} max={3} />
       </View>

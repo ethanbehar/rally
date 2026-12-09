@@ -15,6 +15,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
 import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
+import { useQuery } from "@tanstack/react-query";
+import * as api from "@/lib/api";
 import { DuckSays } from "./DuckSays";
 import { POSES, lineFor, type Pose } from "@/lib/duck";
 import { tap, thump } from "@/lib/haptics";
@@ -447,6 +449,21 @@ export function Skeleton({ height = 120, radius = 16, style }: { height?: number
     return () => loop.stop();
   }, [v]);
   return <Animated.View style={[{ height, borderRadius: radius, backgroundColor: c.soft, opacity: v }, style]} />;
+}
+
+/** Whether you can moderate here (a mod at your school, or an admin, signed in with two-step). */
+export function useCanModerate() {
+  const q = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
+  return q.data === "mod" || q.data === "admin";
+}
+/** The small mark beside anything only moderators can do, so nobody wonders why they have that button. */
+export function ModOnly({ label = "mods only" }: { label?: string }) {
+  const c = useColors();
+  return (
+    <View accessibilityLabel="moderators only" style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 18, paddingHorizontal: 6, borderRadius: 5, backgroundColor: c.ink, alignSelf: "center" }}>
+      <Icon name="shield" size={9} color={c.bg} stroke={2.6} /><T size={10} weight="black" color={c.bg} style={{ lineHeight: 12 }}>{label}</T>
+    </View>
+  );
 }
 
 export function Card({ children, style, onPress, onLongPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void }) {

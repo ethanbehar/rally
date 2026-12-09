@@ -14,7 +14,7 @@ import { DrawView, rideMark } from "@/components/Draw";
 import { Icon, type IconName } from "@/components/Icon";
 import { MarkMaker } from "@/components/MarkMaker";
 import { useHomeLook } from "@/components/HomeExtras";
-import { Avatar, Loading, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Loading, Sheet, T, useToast, ModOnly } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, useIsDark, rad, shadow } from "@/lib/theme";
@@ -130,7 +130,8 @@ export default function Wall() {
                   </>
                 ) : (
                   <>
-                    <T size={12.5} weight="bold" color={c.muted2} onPress={() => { const t = { id: shown.id, name: shown.name }; setPick(null); setRep(t); }}>report</T>
+                    {role.data === "admin" || role.data === "mod" ? null : <T size={12.5} weight="bold" color={c.muted2} onPress={() => { const t = { id: shown.id, name: shown.name }; setPick(null); setRep(t); }}>report</T>}
+                    {role.data === "admin" || role.data === "mod" ? <ModOnly label="mods" /> : null}
                     {role.data === "admin" || role.data === "mod" ? <T size={12.5} weight="bold" color={c.alert} onPress={async () => { const id = shown.id; setPick(null); try { await api.drawingReview(id, false); wall.refetch(); toast("taken down · they've been told"); } catch (e) { toast(friendlyError(e)); } }}>take down</T> : null}
                   </>
                 )) : null}

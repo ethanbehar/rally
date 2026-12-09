@@ -143,12 +143,14 @@ export default function Account() {
       header={
         <Row gap={8}>
           <T size={20} weight="display" style={{ flex: 1 }}>edit profile</T>
-          {dirty ? <Pressable accessibilityRole="button" accessibilityLabel="Save" disabled={busy || igBad || mailBad} onPress={saveAll} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: pressed ? fx.inkDeep : c.ink, opacity: busy || igBad || mailBad ? 0.5 : 1 })}><T size={13.5} weight="bold" color={c.bg}>{busy ? "saving…" : "save"}</T></Pressable>
-            : savedAt ? <Row gap={4}><Icon name="check" size={12} color={c.muted2} stroke={2.6} /><T size={12.5} weight="bold" color={c.muted2}>saved</T></Row> : null}
-          <DotsMenu items={[
-            { label: "view full profile", icon: "eye" as const, onPress: () => router.push(`/u/${p.id}`) },
-            { label: "close", icon: "close" as const, onPress: () => tryClose() },
-          ]} />
+          {/* save sits here all the time, in the dots' old spot: beige and greyed out until there's something to save */}
+          {(() => { const can = dirty && !busy && !igBad && !mailBad && !songBad; return (
+            <Pressable accessibilityRole="button" accessibilityLabel="Save" accessibilityState={{ disabled: !can }} disabled={!can} onPress={saveAll}
+              style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: can ? (pressed ? fx.inkDeep : c.ink) : c.soft })}>
+              {!dirty && savedAt ? <Icon name="check" size={12} color={c.muted2} stroke={2.6} /> : null}
+              <T size={13.5} weight="bold" color={can ? c.bg : c.muted2}>{busy ? "saving…" : !dirty && savedAt ? "saved" : "save"}</T>
+            </Pressable>
+          ); })()}
         </Row>
       }>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}

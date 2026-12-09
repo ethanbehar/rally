@@ -8,12 +8,13 @@ import { useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { ReportSheet } from "@/components/ReportSheet";
 import { PhotoSwiper, SwipeButton } from "@/components/PhotoSwiper";
-import { Button, Empty, Loading, Screen, T, useToast } from "@/components/ui";
+import { Button, Empty, Loading, Screen, T, useToast, useCanModerate } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
 export default function MomentPage() {
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
   const { width } = useWindowDimensions();
@@ -64,7 +65,7 @@ export default function MomentPage() {
           <>
             {p.mine ? null : <SwipeButton label="profile" icon="people" onPress={() => { setAt(null); router.push(`/u/${p.user_id}`); }} />}
             {p.mine || mod ? <SwipeButton label={p.mine ? "remove" : "take down"} icon="trash" onPress={async () => { setAt(null); try { await api.momentPhotoRemove(p.id); photos.refetch(); list.refetch(); toast("removed"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
-            {p.mine ? null : <SwipeButton label="report" icon="flag" onPress={() => { setAt(null); setRep({ id: p.id, name: p.name }); }} />}
+            {p.mine ? null : <SwipeButton label={canMod ? "remove" : "report"} icon={canMod ? "trash" : "flag"} onPress={() => { setAt(null); setRep({ id: p.id, name: p.name }); }} />}
           </>
         ); }} />
       <ReportSheet target={rep ? { type: "album_photo", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />

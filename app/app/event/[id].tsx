@@ -22,7 +22,7 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { QR } from "@/components/QR";
 import { QRBig } from "@/components/QRBig";
 import { Rich } from "@/components/Rich";
-import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX, useCanModerate } from "@/components/ui";
 import { useComments, useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks, useCloseness } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -39,6 +39,7 @@ import { maybeAskNotify } from "@/components/NotifyPrompt";
 import { useColors, rad, fx } from "@/lib/theme";
 
 export default function EventScreen() {
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
   const { id, code: scanned, comments: toComments, guest: guestRow, date: dateParam } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string; date?: string }>();
@@ -448,7 +449,7 @@ export default function EventScreen() {
             { label: "qr code for this event", icon: "qr" as const, onPress: () => { setMore(false); setQrBig("link"); } },
           ]),
           ...(ended ? [{ label: "see the recap album", icon: "camera" as const, onPress: () => { setMore(false); router.push(`/recap/${e.id}`); } }] : []),
-          { label: "report", icon: "flag" as const, danger: true, onPress: () => { setMore(false); setRep(true); } },
+          { label: canMod ? "remove · mods only" : "report", icon: (canMod ? "trash" : "flag") as "flag", danger: true, onPress: () => { setMore(false); setRep(true); } },
         ]} />
         {/* how the link has done (shown to whoever can see it) */}
         {shareStats.data ? (

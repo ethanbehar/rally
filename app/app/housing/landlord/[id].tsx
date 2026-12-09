@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking, Pressable, View } from "react-native";
+import { Image } from "expo-image";
+import { publicUrl } from "@/lib/supabase";
 import { Again, CatBars, ReviewCard, Score, Tags } from "@/components/Housing";
 import { Icon } from "@/components/Icon";
 import { Empty, Loading, Row, Screen, T } from "@/components/ui";
@@ -44,6 +46,7 @@ export default function Landlord() {
           {l.places.map((p) => (
             <Pressable key={p.id} accessibilityRole="button" onPress={() => router.push(`/housing/place/${p.id}` as never)}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+              {publicUrl("media", p.photo) ? <Image source={{ uri: publicUrl("media", p.photo)! }} style={{ width: 52, height: 52, borderRadius: rad.sm }} contentFit="cover" /> : null}
               <Score n={p.stats.overall} size="sm" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={14.5} weight="black" asis lines={1}>{p.name ?? p.address}</T>

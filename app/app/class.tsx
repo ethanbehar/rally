@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { StoryStrip } from "@/components/Stories";
-import { ActionList, Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { ActionList, Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useToast, useCanModerate } from "@/components/ui";
 import { useClassSpace, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -13,6 +13,7 @@ import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Your class year's space: the class chat, who's in your year, and a board with slow mode. */
 export default function ClassSpace() {
+  const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
   const cls = useClassSpace();
@@ -90,7 +91,7 @@ export default function ClassSpace() {
           ...(pick.own ? [
             { label: pick.pinned ? "unpin" : "pin to the top", icon: "pin" as const, onPress: async () => { const p = pick; setPick(null); try { await api.setSpacePost(p.id, !p.pinned, null); posts.refetch(); } catch (e) { toast(friendlyError(e)); } } },
             { label: "take it down", icon: "trash" as const, danger: true, onPress: async () => { const p = pick; setPick(null); try { await api.setSpacePost(p.id, null, true); posts.refetch(); toast("removed"); } catch (e) { toast(friendlyError(e)); } } },
-          ] : [{ label: "report", icon: "flag" as const, danger: true, onPress: async () => { const p = pick; setPick(null); try { await api.report("profile", p.author_id, "other"); toast("reported · a mod will look"); } catch (e) { toast(friendlyError(e)); } } }]),
+          ] : [{ label: canMod ? "take their photo down · mods only" : "report", icon: (canMod ? "trash" : "flag") as "flag", danger: true, onPress: async () => { const p = pick; setPick(null); try { if (canMod) { await api.modRemove("profile", p.author_id); toast("photo taken down"); } else { await api.report("profile", p.author_id, "other"); toast("reported · a mod will look"); } } catch (e) { toast(friendlyError(e)); } } }]),
         ]} /> : null}
       </Sheet>
       <Sheet open={people} onClose={() => setPeople(false)} title={`class of '${String(yr).slice(2)}`} sub={`${(mates.data?.people ?? []).length} on rally`}>
