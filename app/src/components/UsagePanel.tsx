@@ -32,6 +32,24 @@ function everyDay<R extends { day: string }>(rows: R[], blank: (day: string) => 
   return out;
 }
 const sh = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
+/** One part, two bars: the share of new people who tried it while learning, and the share of people past that who use it. */
+function TwoBars({ label, icon, a, b }: { label: string; icon: IconName; a: number; b: number }) {
+  const c = useColors();
+  const bar = (v: number, color: string) => (
+    <Row gap={6}>
+      <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(2, Math.min(100, v * 100))}%`, height: 6, borderRadius: 3, backgroundColor: color }} /></View>
+      <T size={11.5} weight="black" style={{ width: 34, textAlign: "right" }}>{Math.round(v * 100)}%</T>
+    </Row>
+  );
+  return (
+    <Row gap={8} style={{ paddingVertical: 4 }}>
+      <Icon name={icon} size={14} color={c.muted2} />
+      <T size={13} weight="bold" asis lines={1} style={{ width: 120 }}>{label}</T>
+      <View style={{ flex: 1, gap: 3 }}>{bar(a, c.roseInk)}{bar(b, c.ink)}</View>
+    </Row>
+  );
+}
+
 /** What people are doing in rally, as pictures: who's here, what they use, who they are, when. Admins only. */
 export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a moderator: their own school only, no school pickers */ mod?: boolean }) {
   const c = useColors();
@@ -39,6 +57,11 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
   const [school, setSchool] = useState<string | null>(null);
   const [pickSchool, setPickSchool] = useState(false);
   const q = useQuery({ queryKey: ["overview", days, school], queryFn: () => api.analyticsOverview(Number(days), school) });
+  // how people use it, split from how they explore it: "settled" leaves out everyone's first 3 visits and anyone's
+  // first time on a page or button, so poking around while learning doesn't skew what looks popular
+  const [phase, setPhase] = useState<"settled" | "learning" | "all">("settled");
+  const qp = useQuery({ queryKey: ["overview", days, school, phase], queryFn: () => api.analyticsOverview(Number(days), school, phase === "all" ? null : phase) });
+  const fv = useQuery({ queryKey: ["firstVisits", days, school], queryFn: () => api.analyticsFirstVisits(Math.max(7, Number(days)), school) });
   const deep = useQuery({ queryKey: ["deepNumbers", days, school], queryFn: () => api.analyticsDeep(Math.max(7, Number(days)), school) });
   const x = deep.data;
   // the day-by-day charts always have three months behind them, to swipe back through
@@ -94,6 +117,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
         // a habit: on an average day, what share of this period's people opened rally
         const avgDay = d.daily.length ? d.daily.reduce((a, x) => a + x.people, 0) / d.daily.length : 0;
         const habit = d.people && days !== "1" ? Math.round((avgDay / d.people) * 100) : null;
+        const U = qp.data ?? d;   // the "using it" numbers, split by phase
         const pctOfActive = (n: number) => Math.round((n / Math.max(1, d.people)) * 100);
         return (
         <>
@@ -168,12 +192,64 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             ) : <T size={13} color={c.muted2}>nothing yet</T> },
           ]} />
 
-          <Section title="using it" sub={range} pages={[
+          {(() => {
+            const f = fv.data;
+            if (!f) return null;
+            const back = f.came_back;
+            return (
+              <Section title="first visits" sub={`the ${f.people} who signed up ${days === "1" || days === "7" ? "in the last 7 days" : range}, while they're learning it (their first 3 visits)`} pages={[
+                { key: "first", label: "the first visit", node: (
+                  <View style={{ gap: 10 }}>
+                    <StatGrid per={3}>{[
+                      <Stat key="m" bare n={f.first_visit.mins} suffix="m" label="long" sub="the middle one" />,
+                      <Stat key="s" bare n={f.first_visit.screens} label="pages" sub="opened" />,
+                      <Stat key="t" bare n={f.first_visit.taps} label="taps" sub="on buttons" />,
+                    ]}</StatGrid>
+                    <Shares rows={[
+                      { label: `opened it · ${f.opened} of ${f.people}`, pct: f.people ? Math.round((f.opened / f.people) * 100) : null },
+                      { label: "came back again", pct: back.of ? Math.round((back.second / back.of) * 100) : null },
+                      { label: "past 3 visits", pct: back.of ? Math.round((back.fourth / back.of) * 100) : null },
+                    ]} />
+                    <T size={12} weight="bold" color={c.muted2}>the way they went, first four pages</T>
+                    {f.paths.length ? <Bars rows={f.paths.map((x2) => ({ label: x2.k, value: x2.n }))} total={f.opened} /> : <T size={12.5} color={c.muted2}>nothing yet</T>}
+                  </View>
+                ) },
+                { key: "tried", label: "what they try", node: (
+                  <View style={{ gap: 8 }}>
+                    <T size={12} color={c.muted2}>share of new people who opened each part while learning, next to the share of people who know the app and keep using it</T>
+                    {f.tried.length ? f.tried.slice(0, 12).map((x2) => <TwoBars key={x2.k} label={x2.k} icon={FEATURE_ICON[x2.k] ?? "more"} a={f.opened ? x2.new / f.opened : 0} b={f.regulars ? x2.reg / f.regulars : 0} />) : <T size={12.5} color={c.muted2}>nothing yet</T>}
+                    <Row gap={14}><Row gap={5}><View style={{ width: 10, height: 6, borderRadius: 3, backgroundColor: c.roseInk }} /><T size={11.5} color={c.muted2}>learning</T></Row><Row gap={5}><View style={{ width: 10, height: 6, borderRadius: 3, backgroundColor: c.ink }} /><T size={11.5} color={c.muted2}>using it</T></Row></Row>
+                  </View>
+                ) },
+                { key: "firsts", label: "first things they do", node: f.firsts.length ? (
+                  <View style={{ gap: 4 }}>
+                    <Bars rows={f.firsts.map((x2) => ({ label: `${x2.k} · ${x2.visit <= 1 ? "first visit" : `visit ${x2.visit}`}`, value: x2.n }))} total={f.opened} />
+                    <T size={11.5} color={c.muted2}>how many did it before their 4th visit, and the visit it usually happened on</T>
+                  </View>
+                ) : <T size={13} color={c.muted2}>nothing yet</T> },
+                { key: "stopped", label: "where they stop", node: f.stopped.length ? (
+                  <View style={{ gap: 4 }}>
+                    <Bars rows={f.stopped.map((x2) => ({ label: x2.k, value: x2.n }))} />
+                    <T size={11.5} color={c.muted2}>the last page of the first visit, for people who never came back</T>
+                  </View>
+                ) : <T size={13} color={c.muted2}>nobody's dropped off yet</T> },
+                { key: "taps", label: "what they tap", node: f.taps.length ? (
+                  <View style={{ gap: 4 }}>
+                    <Bars rows={f.taps.map((x2) => ({ label: x2.k, value: x2.n }))} total={f.opened} />
+                    <T size={11.5} color={c.muted2}>buttons people tried on their first visit · see them on the app in the analytics view, under "exploring"</T>
+                  </View>
+                ) : <T size={13} color={c.muted2}>nothing yet</T> },
+              ]} />
+            );
+          })()}
+
+          <Section title="using it" sub={phase === "settled" ? `${range} · leaving out first visits and first tries` : phase === "learning" ? `${range} · only first visits and first tries` : range}
+            top={<Segmented options={[["settled", "using it"], ["learning", "exploring"], ["all", "everything"]]} value={phase} onChange={setPhase} />} pages={[
             { key: "open", label: "what they open", node: (
               <View style={{ gap: 8 }}>
-                <Segmented options={[["all", "everything"], ["first", "first thing on a visit"]]} value={openWhat} onChange={setOpenWhat} />
+                <Segmented options={[["all", "anywhere"], ["first", "first page of a visit"]]} value={openWhat} onChange={setOpenWhat} />
                 {openWhat === "all"
-                  ? <Bars rows={d.features.filter((f) => f.name !== "other").slice(0, 12).map((f) => ({ label: f.name, value: f.people, icon: FEATURE_ICON[f.name] ?? "more", before: f.before }))} total={d.people} />
+                  ? <Bars rows={U.features.filter((f) => f.name !== "other").slice(0, 12).map((f) => ({ label: f.name, value: f.people, icon: FEATURE_ICON[f.name] ?? "more", before: f.before }))} total={d.people} />
                   : R?.first_opened.length ? <Bars rows={R.first_opened.map((f) => ({ label: f.k, value: f.n, icon: FEATURE_ICON[f.k] ?? "more" }))} total={R.first_opened.reduce((a2, f) => a2 + f.n, 0)} /> : <T size={13} color={c.muted2}>nothing yet</T>}
                 <T size={11.5} color={c.muted2}>{openWhat === "all" ? "people who opened each part, and the share of everyone active" : "what returning people open first when they come back"}</T>
               </View>
@@ -212,10 +288,16 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                 {F?.entries.length ? <><T size={12} weight="bold" color={c.muted2}>links people opened</T><Bars rows={F.entries.map((x2) => ({ label: x2.k, value: x2.n }))} /></> : null}
                 {F?.sites.length ? <><T size={12} weight="bold" color={c.muted2}>sites that sent them</T><Bars rows={F.sites.map((x2) => ({ label: x2.k, value: x2.n }))} /></> : null}
                 <T size={12} weight="bold" color={c.muted2}>how often people come</T>
-                <Split parts={[{ label: "once", value: d.regulars.once }, { label: "2–3 visits", value: d.regulars.few }, { label: "4–9 visits", value: d.regulars.often }, { label: "10+ visits", value: d.regulars.daily }]} />
+                <Split parts={[{ label: "once", value: U.regulars.once }, { label: "2–3 visits", value: U.regulars.few }, { label: "4–9 visits", value: U.regulars.often }, { label: "10+ visits", value: U.regulars.daily }]} />
               </View>
             ) },
-            { key: "when", label: "when", node: <Heat cells={d.when} /> },
+            { key: "when", label: "when", node: <Heat cells={U.when} /> },
+            { key: "do", label: "what they do", node: (
+              <View style={{ gap: 4 }}>
+                <Bars rows={U.actions.filter((a2) => a2.count).map((a2) => ({ label: a2.name, value: a2.people, icon: ACTION_ICON[a2.name] ?? "more" }))} total={U.people} />
+                <T size={11.5} color={c.muted2}>people who did each{phase === "settled" ? ", counting only what they did after their first 3 visits" : phase === "learning" ? ", counting only what they did in their first 3 visits" : ""}</T>
+              </View>
+            ) },
           ]} />
           <Sheet open={pickHold} onClose={() => setPickHold(false)} title="how many">
             <ActionList items={(hold.data ?? []).map((h2) => ({ label: `${h2.k} · ${h2.avg} on average`, icon: (holdK === h2.k ? "check" : undefined) as IconName | undefined, onPress: () => { setHoldK(h2.k); setPickHold(false); } })) as never} />

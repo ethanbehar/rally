@@ -1745,7 +1745,16 @@ export type Holding = { k: string; avg: number; median: number; max: number; peo
 export const analyticsHoldings = async (school: string | null) => ((check(await supabase.rpc("analytics_holdings", { school })) ?? []) as Holding[]);
 export const analyticsRetention = async (school: string | null) => check(await supabase.rpc("analytics_retention", { school })) as Retention;
 export const analyticsDeep = async (days: number, school: string | null) => check(await supabase.rpc("analytics_deep", { days, school })) as DeepNumbers;
-export const analyticsOverview = async (days: number, school: string | null) => check(await supabase.rpc("analytics_overview", { days, school })) as Overview;
+/** phase: null = everything; "settled" = only repeat use by people who know the app; "learning" = only exploring
+ *  (someone's first 3 visits, or the first time anyone opens a page or taps a button). */
+export const analyticsOverview = async (days: number, school: string | null, phase: "settled" | "learning" | null = null) => check(await supabase.rpc("analytics_overview", { days, school, phase })) as Overview;
+export type FirstVisits = {
+  people: number; opened: number; first_visit: { mins: number | null; screens: number | null; taps: number | null };
+  paths: { k: string; n: number }[]; tried: { k: string; new: number; reg: number }[]; regulars: number;
+  firsts: { k: string; n: number; visit: number }[]; came_back: { second: number; fourth: number; of: number };
+  stopped: { k: string; n: number }[]; taps: { k: string; n: number }[];
+};
+export const analyticsFirstVisits = async (days: number, school: string | null) => check(await supabase.rpc("analytics_first_visits", { days, school })) as FirstVisits;
 export type ErrorGroup = { fp: string; message: string; count: number; people: number; first: string; last: string; today: number; fatal: boolean; platforms: string[] | null; version: string | null; screen: string | null; stack: string | null; resolved_at: string | null; note: string | null; status: "new" | "open" | "back" | "fixed"; since_fix: number; trend: number[] };
 export const errorsOverview = async (days: number) => check(await supabase.rpc("errors_overview", { days })) as { errors: ErrorGroup[]; people_hit: number; people_active: number };
 export const setErrorStatus = async (fp: string, fixed: boolean, why?: string) => check(await supabase.rpc("set_error_status", { f: fp, fixed, why: why ?? null }));

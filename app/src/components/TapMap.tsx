@@ -60,7 +60,9 @@ function TapLayer() {
   // one number by default: what share of the people who opened this screen tapped it (taps and people are in filters)
   const [metric, setMetric] = useState<Metric>("share");
   const [device, setDevice] = useState<string | null>(null);
-  const [who, setWho] = useState<string | null>(null);
+  // "settled": repeat use by people who know the app (the default, so first-visit poking around doesn't skew it);
+  // "new": exploring, i.e. someone's first 3 visits or their first tap on that button
+  const [who, setWho] = useState<string | null>("settled");
   const [school, setSchool] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [low, setLow] = useState(true);   // the bar sits at the bottom (the top of a screen is where the buttons are)
@@ -150,7 +152,7 @@ function TapLayer() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={13.5} weight="black" lines={1}>{where}</T>
-            <T size={11.5} color={c.muted2} lines={1}>{q.isLoading ? "loading" : `${metric === "share" ? "% of" : metric === "people" ? "people of" : "taps by"} the ${visitors} ${visitors === 1 ? "person" : "people"} who opened it · ${days === "1" ? "today" : `${days} days`}`}</T>
+            <T size={11.5} color={c.muted2} lines={1}>{q.isLoading ? "loading" : `${metric === "share" ? "% of" : metric === "people" ? "people of" : "taps by"} the ${visitors} ${visitors === 1 ? "person" : "people"} who opened it · ${days === "1" ? "today" : `${days} days`}${who === "settled" ? " · using it" : who === "new" ? " · exploring" : ""}`}</T>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={low ? "move the bar to the top" : "move the bar to the bottom"} onPress={() => setLow(!low)} style={{ width: 32, height: 32, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}>
             <T size={14} weight="black">{low ? "↑" : "↓"}</T>
@@ -167,7 +169,7 @@ function TapLayer() {
             <View style={{ flexDirection: "row", gap: 6 }}><Chip k="share" v={metric} set={setMetric} label="% of people" /><Chip k="people" v={metric} set={setMetric} label="people" /><Chip k="taps" v={metric} set={setMetric} label="taps" /></View>
             <View style={{ flexDirection: "row", gap: 6 }}><Chip k="1" v={days} set={setDays} label="today" /><Chip k="7" v={days} set={setDays} label="7 days" /><Chip k="30" v={days} set={setDays} label="30 days" /></View>
             <View style={{ flexDirection: "row", gap: 6 }}><Chip k={null} v={device} set={setDevice} label="any device" /><Chip k="phone" v={device} set={setDevice} label="phone" /><Chip k="computer" v={device} set={setDevice} label="computer" /></View>
-            <View style={{ flexDirection: "row", gap: 6 }}><Chip k={null} v={who} set={setWho} label="everyone" /><Chip k="new" v={who} set={setWho} label="new this week" /></View>
+            <View style={{ flexDirection: "row", gap: 6 }}><Chip k="settled" v={who} set={setWho} label="using it" /><Chip k="new" v={who} set={setWho} label="exploring" /><Chip k={null} v={who} set={setWho} label="everyone" /></View>
             {(schools.data?.length ?? 0) > 1 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 <Chip k={null} v={school} set={setSchool} label="all schools" />
