@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "./Icon";
-import { openPhoto } from "./PhotoViewer";
+import { openPhoto, openVideo } from "./PhotoViewer";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
@@ -311,14 +311,14 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
       const pics = items.filter((i) => i.img);
       if (b.layout === "grid") return (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, borderRadius: rad.md, overflow: "hidden" }}>
-          {pics.map((i, n) => <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(media(i.img)!)} style={{ width: w ? (w - 8) / 3 : 100, height: w ? (w - 8) / 3 : 100 }}><Image source={{ uri: media(i.img)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>)}
+          {pics.map((i, n) => <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w ? (w - 8) / 3 : 100, height: w ? (w - 8) / 3 : 100 }}><Image source={{ uri: media(i.img)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>)}
         </View>
       );
       return (
         <View style={{ gap: 8 }}>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={(e) => w && setAt(Math.round(e.nativeEvent.contentOffset.x / w))} scrollEventThrottle={32} style={{ borderRadius: rad.lg }}>
             {pics.map((i, n) => (
-              <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(media(i.img)!)} style={{ width: w || 300, height: Math.round((w || 300) * 0.72) }}>
+              <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w || 300, height: Math.round((w || 300) * 0.72) }}>
                 <Image source={{ uri: media(i.img)! }} style={{ flex: 1 }} contentFit="cover" />
                 {i.a ? <View style={[{ position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: rad.md, paddingVertical: 8, paddingHorizontal: 12 }, frost(c.card) as any]}><T size={13.5} weight="bold" asis lines={2}>{i.a}</T></View> : null}
               </Pressable>
@@ -331,7 +331,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
     case "video": {
       const thumb = youtubeThumb(b.url);
       return (
-        <Pressable accessibilityRole="link" accessibilityLabel="Play the video" onPress={() => go(b.url)} style={{ height: Math.round((w || 300) * 0.56), borderRadius: rad.lg, overflow: "hidden", backgroundColor: onColor ? tile : c.soft, alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Play the video" onPress={() => openVideo(b.url)} style={{ height: Math.round((w || 300) * 0.56), borderRadius: rad.lg, overflow: "hidden", backgroundColor: onColor ? tile : c.soft, alignItems: "center", justifyContent: "center" }}>
           {thumb ? <Image source={{ uri: thumb }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
           <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 4, width: 0, height: 0, borderTopWidth: 11, borderBottomWidth: 11, borderLeftWidth: 18, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: CREAM }} /></View>
         </Pressable>

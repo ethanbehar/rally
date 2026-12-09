@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { openVideo } from "@/components/PhotoViewer";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -118,7 +119,7 @@ export default function Market() {
           <>
             {open.photo_paths[0] ? <Image source={{ uri: publicUrl("media", open.photo_paths[0])! }} style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: rad.md }} contentFit="cover" /> : null}
             {open.description ? <T size={15} asis>{open.description}</T> : null}
-            {open.video_url ? <Button kind="soft" label="watch the video tour" onPress={() => Linking.openURL(open.video_url!).catch(() => {})} /> : null}
+            {open.video_url ? <Button kind="soft" label="watch the video tour" onPress={() => openVideo(open.video_url)} /> : null}
             {open.landlord_id ? <Pressable onPress={() => { setOpen(null); router.push("/landlords"); }}><T size={13.5} weight="bold" color={c.muted2} asis>landlord · {(lords.data ?? []).find((l) => l.id === open.landlord_id)?.name ?? "see reviews"}  ›</T></Pressable> : null}
             {kind === "sublet" && !mine(open) ? <Button kind="outline" icon="save" label={saved[open.id] ? "saved · tap to remove" : "save this place"} onPress={() => toggleSave(open.id)} /> : null}
             {open.available_from ? <T size={13.5} weight="bold">available {day(open.available_from)}{open.available_to ? " – " + day(open.available_to) : ""}</T> : null}

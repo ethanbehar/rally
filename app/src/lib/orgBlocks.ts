@@ -80,11 +80,17 @@ export const linkFor = (v?: string | null) => {
   const s = (v ?? "").trim();
   return /^https?:\/\//i.test(s) ? s : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? `mailto:${s}` : /^@[\w.]+$/.test(s) ? `https://instagram.com/${s.slice(1)}` : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s) ? `https://${s}` : null;
 };
-/** YouTube / Vimeo → an embeddable player; TikTok and anything else just opens. */
-export const videoEmbed = (u?: string | null) => {
+/** A video link → a player that plays inside rally (YouTube, Vimeo, TikTok, Instagram reels and posts, Loom). Null if
+ *  it isn't one we can play in place; then it opens as a link. */
+export const playerFor = (u?: string | null) => {
   if (!u) return null;
-  const y = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(u); if (y) return `https://www.youtube-nocookie.com/embed/${y[1]}`;
-  const v = /vimeo\.com\/(\d+)/.exec(u); if (v) return `https://player.vimeo.com/video/${v[1]}`;
-  return linkFor(u);
+  const y = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/.exec(u); if (y) return `https://www.youtube-nocookie.com/embed/${y[1]}?autoplay=1&playsinline=1&rel=0`;
+  const v = /vimeo\.com\/(?:video\/)?(\d+)/.exec(u); if (v) return `https://player.vimeo.com/video/${v[1]}?autoplay=1`;
+  const t = /tiktok\.com\/@[\w.-]+\/video\/(\d+)/.exec(u); if (t) return `https://www.tiktok.com/embed/v2/${t[1]}`;
+  const ig = /instagram\.com\/(?:p|reel|reels|tv)\/([\w-]+)/.exec(u); if (ig) return `https://www.instagram.com/p/${ig[1]}/embed`;
+  const l = /loom\.com\/share\/(\w+)/.exec(u); if (l) return `https://www.loom.com/embed/${l[1]}?autoplay=1`;
+  return null;
 };
+/** For the website's inline player (no autoplay); anything else just opens. */
+export const videoEmbed = (u?: string | null) => { const p = playerFor(u); return p ? p.replace(/[?&]autoplay=1/, "").replace("?&", "?") : linkFor(u); };
 export const youtubeThumb = (u?: string | null) => { const y = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(u ?? ""); return y ? `https://img.youtube.com/vi/${y[1]}/hqdefault.jpg` : null; };

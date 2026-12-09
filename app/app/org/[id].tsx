@@ -1,8 +1,9 @@
 import { OrgWelcome } from "@/components/OrgWelcome";
-import { frost } from "@/lib/frost";
+import { LinearGradient } from "expo-linear-gradient";
 import { OrgHoursSection } from "@/components/OrgHours";
 import { lineFor } from "@/lib/duck";
 import { BannerCycle, OrgPageBlocks } from "@/components/OrgBlocks";
+import { openPhoto, openVideo } from "@/components/PhotoViewer";
 import { openSpace } from "@/lib/openSpace";
 import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
@@ -27,14 +28,13 @@ import { friendlyError, publicUrl } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
 import { useColors, rad, fx } from "@/lib/theme";
 
-const OTOP = 110;   // how much banner shows above the frosted card
+const HEAD = 300;   // the banner the name sits on
 
 export default function OrgScreen() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const { id: orgId, edit: editParam } = useLocalSearchParams<{ id: string; edit?: string }>();
-  const [headH, setHeadH] = useState(90);   // the frosted card's height: the banner reaches just past it
   useEffect(() => { trackItem(`org:${orgId}`); }, [orgId]);   // what you open shapes your order and what trends
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
   const admin = useIsAdmin();
@@ -105,26 +105,28 @@ export default function OrgScreen() {
   return (
     <SheetScreen pad={false} under={
       // the banner is pinned behind the page: pulled down it stretches, with no gap above it
-      <View style={{ height: OTOP + headH + 70, overflow: "hidden" }}><BannerCycle paths={[pg.banner_path, ...(pg.banners ?? [])].filter(Boolean) as string[]} fallback={<OrgBanner org={o as any} banner={null} />} /></View>
+      <View style={{ height: HEAD + 60, overflow: "hidden" }}>
+        <BannerCycle paths={[pg.banner_path, ...(pg.banners ?? [])].filter(Boolean) as string[]} fallback={<OrgBanner org={o as any} banner={null} />} />
+        {/* the same shading as an event card, so the name reads in cream over any picture or colour */}
+        <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.25, 0.48, 0.8]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      </View>
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
           <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
         </Row>
     }>
-      {/* the new style: the banner runs under the top and the org sits on it in a frosted card */}
-      <View style={{ height: OTOP }} />
-      <View onLayout={(ev) => setHeadH(Math.round(ev.nativeEvent.layout.height))} style={[{ marginHorizontal: 12, borderRadius: rad.lg, padding: 12, gap: 10 }, frost(c.card) as any]}>
+      {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
+      <View style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 8 }}>
         <Row gap={12}>
-          <Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} />
+          <View style={{ borderRadius: Math.round(56 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.85)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={56} square bg={o.color} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Row gap={6}><T size={21} weight="display" asis lines={2} style={{ flexShrink: 1 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
-            <T size={13} color={c.muted2}>{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
+            <Row gap={6}><T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
+            <T size={13.5} weight="bold" color="rgba(255,253,246,0.85)">{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
           </View>
         </Row>
-        {o.tagline ? <T size={14.5} asis>{o.tagline}</T> : null}
+        {o.tagline ? <T size={15} weight="semi" asis color={fx.creamWarm}>{o.tagline}</T> : null}
       </View>
-      <View style={{ height: 14 }} />
       <View style={{ backgroundColor: c.bg, paddingBottom: 56, flexGrow: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
       <Card onPress={() => setPeopleOpen(true)}>
@@ -186,10 +188,10 @@ export default function OrgScreen() {
       <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} />
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
-      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => Linking.openURL(pg.video_url!).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
+      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
       {pg.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={pg.instagram} height={36} /></View> : null}
       {pg.links?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pg.links.map((l) => <Pressable key={l.url} onPress={() => Linking.openURL(l.url).catch(() => {})} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold" asis>{l.label}</T></Pressable>)}</View> : null}
-      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g) => <Image key={g} source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, backgroundColor: c.soft }} contentFit="cover" />)}</ScrollView> : null}
+      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g, gi) => <Pressable key={g} accessibilityLabel={`Photo ${gi + 1}`} onPress={() => openPhoto(pg.gallery!.map((x) => publicUrl("media", x)!), gi)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {!officers.length ? (
         <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 8 }}>
           <T size={15} weight="black">do you run this org?</T>
