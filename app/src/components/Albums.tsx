@@ -72,6 +72,16 @@ export function EventPhotos({ eventId, canAdd }: { eventId: string; canAdd: bool
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   if (!photos.length && !canAdd) return null;
+  // nothing yet: one quiet row, not a card
+  if (!photos.length) return (
+    <Row gap={10} style={{ paddingHorizontal: 2 }}>
+      <Icon name="camera" size={16} color={c.muted2} />
+      <T size={13} color={c.muted2} lines={1} style={{ flex: 1 }}>no photos yet · add yours to the album</T>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft, opacity: busy ? 0.6 : 1 })}>
+        <Icon name="plus" size={12} color={c.ink} stroke={2.4} /><T size={12.5} weight="bold">{busy ? "adding…" : "add"}</T>
+      </Pressable>
+    </Row>
+  );
   return (
     <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
       <Pressable onPress={() => photos.length && router.push(`/recap/${eventId}`)} disabled={!photos.length}>

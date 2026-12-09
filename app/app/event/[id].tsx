@@ -106,6 +106,8 @@ export default function EventScreen() {
   const started = new Date(e.starts_at).getTime() < Date.now();
   // once it's over the page says so: when it happened, who went, how it was, and what's next from the host
   const ended = (e.ends_at ? new Date(e.ends_at).getTime() : new Date(e.starts_at).getTime() + 2 * 3600e3) < Date.now() && !(e.dates?.length && api.sortedDates(e).some((d) => new Date(d.starts_at).getTime() > Date.now()));
+  // an hour before until it ends: the host's "update" becomes "heads-up" (it's pinned in the org chat till the end)
+  const live = Date.now() > new Date(e.starts_at).getTime() - 60 * 6e4 && Date.now() < new Date(e.ends_at ?? new Date(e.starts_at).getTime() + 3 * 36e5).getTime();
   const liveNow = started && !ended;
   const checkinOpen = !!(e as any).checkin_open;
   // the faces and names shown first are the people you're closest to
@@ -282,37 +284,6 @@ export default function EventScreen() {
           <T size={12.5} color={c.muted2}>{going.length} {ended ? "went" : "going"} · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
         </Card>
       ) : !ended && !started && !canEdit ? <View style={{ paddingVertical: 4 }}><DuckSays spot="noneGoing" size="sm" center={false} /></View> : null}
-      {started ? <EventPhotos eventId={e.id} canAdd={mine === "going" || !!myRow?.checked_in_at || canEdit} /> : null}
-      {/* going alone is the hard part: join a small group of others going and meet up first */}
-      {!past ? (
-        <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
-          <View style={{ gap: 1 }}>
-            {/* what's already happening comes first: people going together catches the eye more than an offer to join */}
-            <T size={15} weight="black">{pod.data?.thread_id ? "your group" : (pod.data?.groups ?? 0) > 1 ? `${pod.data!.groups} groups going · join one` : pod.data?.people ? `${pod.data.people} ${pod.data.people === 1 ? "person is" : "people are"} going together · join them` : "going alone? go with a group"}</T>
-            <T size={12} color={c.muted2}>{pod.data?.thread_id ? "a chat just for getting there. it closes after the event" : pod.data?.people ? "no one to go with? join a group." : "up to 6. meet first."}</T>
-          </View>
-          {pod.data?.thread_id && (pod.data.meet_spot || pod.data.meet_at) ? (
-            <Pressable accessibilityLabel="Change where the group meets" onPress={() => { setSpot(pod.data?.meet_spot ?? ""); setSpotOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
-              <Icon name="pin" size={15} color={c.ink} />
-              <T size={13.5} weight="bold" asis style={{ flex: 1 }}>meet {pod.data.meet_spot ?? "up"}{pod.data.meet_at ? ` at ${new Date(pod.data.meet_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "")}` : ""}</T>
-              <T size={12.5} weight="bold" color={c.muted2}>change</T>
-            </Pressable>
-          ) : null}
-          {pod.data?.thread_id ? (
-            <Row gap={10}>
-              <Faces names={pod.data.members.map((m) => m.full_name)} paths={pod.data.members.map((m) => m.avatar_path)} size={30} />
-              <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{pod.data.members.length === 1 ? "just you so far" : `${pod.data.members.length} of you`}</T>
-              <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
-              <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { try { await api.leaveEventPod(e.id); pod.refetch(); } catch (er) { toast(friendlyError(er)); } }}>leave</T>
-            </Row>
-          ) : (
-            <Pressable accessibilityRole="button" disabled={podBusy} onPress={async () => { setPodBusy(true); try { await api.joinEventPod(e.id); await pod.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); toast("you're in a group · say hi in the chat"); } catch (er) { toast(friendlyError(er)); } finally { setPodBusy(false); } }}
-              style={({ pressed }) => ({ height: 36, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
-              <T size={13} weight="bold">{pod.data?.people ? "join them" : "find me a group"}</T>
-            </Pressable>
-          )}
-        </View>
-      ) : null}
       {went.data && went.data.loved + went.data.ok + went.data.no > 0 ? (
         <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 8 }}>
           <T size={13.5} weight="bold">how it went <T size={12.5} color={c.muted2}>· only you and your officers see this</T></T>
@@ -323,18 +294,50 @@ export default function EventScreen() {
           </Row>
         </View>
       ) : null}
-      {/* the link: opens this event for anyone, with or without the app */}
-      <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 12, gap: 9 }}>
-        <Row gap={8}><Icon name="link" size={15} color={c.muted2} /><T size={13} asis lines={1} style={{ flex: 1 }}><T size={13} weight="bold" asis>{link.replace("https://", "").split("?")[0]}</T></T><T size={12} color={c.muted2}>works without the app</T></Row>
-        <Row gap={8}>
-          <Pressable accessibilityRole="button" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
-            <Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">copy link</T>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
-            <Icon name="send" size={13} color={c.bg} /><T size={13} weight="bold" color={c.bg}>send to friends</T>
-          </Pressable>
-        </Row>
-      </View>
+      {canEdit ? (
+        <Card>
+          <T size={13} weight="black" color={c.muted2}>host tools</T>
+          {checkinOpen && code ? (
+            <View style={{ alignItems: "center", gap: 2, paddingVertical: 6 }}>
+              <T size={12.5} color={c.muted2}>show this code at the door</T>
+              <T size={44} weight="display" style={{ letterSpacing: 8 }}>{code}</T>
+              <Pressable accessibilityLabel="Show the code big" onPress={() => setQrBig("door")} style={{ marginTop: 8 }}><QR value={`https://${domain}/event/${e.id}?code=${code}`} size={170} /></Pressable>
+              <T size={12} color={c.muted2}>or let them scan this with their camera · tap it to fill the screen</T>
+            </View>
+          ) : null}
+          {/* the one thing you do at the door gets the button; everything else is a small tile, four across */}
+          <Button small kind={checkinOpen ? "outline" : "ink"} icon="check" label={checkinOpen ? (code ? "close check-in" : "show the door code") : "open check-in"} onPress={async () => {
+            try {
+              if (checkinOpen && code) { await api.closeCheckin(e.id); setCode(null); } else setCode(await api.openCheckin(e.id));
+              ev.refetch(); checkedIn.refetch();
+            } catch (er) { toast(friendlyError(er)); }
+          }} />
+          <Row gap={8}>
+            {([
+              { icon: "edit", label: "edit", go: () => router.push({ pathname: "/edit", params: { kind: "event", id: e.id } } as never) },
+              { icon: "megaphone", label: live ? "heads-up" : "update", go: () => setUpd(true) },
+              { icon: "share", label: "flyer", go: () => router.push(`/flyer/${e.id}`) },
+              { icon: "poll", label: "live vote", go: () => { setVq(""); setVopts(["", ""]); setVoteOpen(true); } },
+              { icon: "camera", label: "album", go: () => router.push(`/recap/${e.id}`) },
+            ] as const).map((t) => (
+              <Pressable key={t.label} accessibilityRole="button" accessibilityLabel={t.label} onPress={t.go} style={({ pressed }) => ({ flex: 1, height: 62, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+                <Icon name={t.icon} size={18} color={c.ink} /><T size={12} weight="bold" lines={1}>{t.label}</T>
+              </Pressable>
+            ))}
+          </Row>
+          {/* who's in: a count and a few faces. the full list opens only if you ask for it */}
+          {(checkedIn.data?.length ?? 0) || summary.data?.ratings ? (
+            <Pressable disabled={!(checkedIn.data?.length)} onPress={() => setSeeIn(!seeIn)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}>
+              {checkedIn.data?.length ? <Faces names={checkedIn.data.slice(0, 3).map((x) => x.full_name)} paths={checkedIn.data.slice(0, 3).map((x) => x.avatar_path)} size={24} /> : null}
+              <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>
+              {checkedIn.data?.length ? <T size={12.5} weight="bold" color={c.muted2}>{seeIn ? "hide" : "see who"}</T> : null}
+            </Pressable>
+          ) : <T size={12.5} color={c.muted2}>nobody's checked in yet</T>}
+          {seeIn ? (checkedIn.data ?? []).slice(0, 60).map((x) => (
+            <Row key={x.user_id}><Avatar name={x.full_name} path={x.avatar_path} id={x.user_id} size={28} /><T size={14} weight="bold" asis>{x.full_name}</T></Row>
+          )) : null}
+        </Card>
+      ) : null}
       {vote.data ? (() => {
         const v = vote.data!;
         const total = v.results ? v.results.reduce((a, b) => a + b, 0) : 0;
@@ -362,61 +365,6 @@ export default function EventScreen() {
           : <Button kind="ink" icon="check" label="check in" onPress={() => setCheckOpen(true)} />
       ) : null}
       {canEdit && e.signup_required ? <HostSignups eventId={e.id} /> : null}
-      {/* an hour before until it ends: the heads-up to everyone coming is the first thing a host sees */}
-      {canEdit && Date.now() > new Date(e.starts_at).getTime() - 60 * 6e4 && Date.now() < new Date(e.ends_at ?? new Date(e.starts_at).getTime() + 3 * 36e5).getTime() ? (
-        <Pressable onPress={() => setUpd(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1.5, borderColor: c.rose })}>
-          <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="megaphone" size={17} color={c.ink} /></View>
-          <View style={{ flex: 1 }}>
-            <T size={15} weight="bold">send a heads-up{going.length ? ` to the ${going.length} going` : ""}</T>
-            <T size={12.5} color={c.muted2}>a reminder or a rule for today. it's pinned in your org's chat till the event ends</T>
-          </View>
-          <Icon name="chevron" size={13} color={c.muted} />
-        </Pressable>
-      ) : null}
-      {canEdit ? (
-        <Card>
-          <T size={13} weight="black" color={c.muted2}>host tools</T>
-          {checkinOpen && code ? (
-            <View style={{ alignItems: "center", gap: 2, paddingVertical: 6 }}>
-              <T size={12.5} color={c.muted2}>show this code at the door</T>
-              <T size={44} weight="display" style={{ letterSpacing: 8 }}>{code}</T>
-              <Pressable accessibilityLabel="Show the code big" onPress={() => setQrBig("door")} style={{ marginTop: 8 }}><QR value={`https://${domain}/event/${e.id}?code=${code}`} size={170} /></Pressable>
-              <T size={12} color={c.muted2}>or let them scan this with their camera · tap it to fill the screen</T>
-            </View>
-          ) : null}
-          {/* the one thing you do at the door gets the button; everything else is a small tile, four across */}
-          <Button small kind={checkinOpen ? "outline" : "ink"} icon="check" label={checkinOpen ? (code ? "close check-in" : "show the door code") : "open check-in"} onPress={async () => {
-            try {
-              if (checkinOpen && code) { await api.closeCheckin(e.id); setCode(null); } else setCode(await api.openCheckin(e.id));
-              ev.refetch(); checkedIn.refetch();
-            } catch (er) { toast(friendlyError(er)); }
-          }} />
-          <Row gap={8}>
-            {([
-              { icon: "edit", label: "edit", go: () => router.push({ pathname: "/edit", params: { kind: "event", id: e.id } } as never) },
-              { icon: "megaphone", label: "update", go: () => setUpd(true) },
-              { icon: "share", label: "flyer", go: () => router.push(`/flyer/${e.id}`) },
-              { icon: "poll", label: "live vote", go: () => { setVq(""); setVopts(["", ""]); setVoteOpen(true); } },
-              { icon: "camera", label: "album", go: () => router.push(`/recap/${e.id}`) },
-            ] as const).map((t) => (
-              <Pressable key={t.label} accessibilityRole="button" accessibilityLabel={t.label} onPress={t.go} style={({ pressed }) => ({ flex: 1, height: 62, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
-                <Icon name={t.icon} size={18} color={c.ink} /><T size={12} weight="bold" lines={1}>{t.label}</T>
-              </Pressable>
-            ))}
-          </Row>
-          {/* who's in: a count and a few faces. the full list opens only if you ask for it */}
-          {(checkedIn.data?.length ?? 0) || summary.data?.ratings ? (
-            <Pressable disabled={!(checkedIn.data?.length)} onPress={() => setSeeIn(!seeIn)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}>
-              {checkedIn.data?.length ? <Faces names={checkedIn.data.slice(0, 3).map((x) => x.full_name)} paths={checkedIn.data.slice(0, 3).map((x) => x.avatar_path)} size={24} /> : null}
-              <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{checkedIn.data?.length ?? 0} checked in{summary.data?.ratings ? ` · rated ${summary.data.average} by ${summary.data.ratings}` : ""}</T>
-              {checkedIn.data?.length ? <T size={12.5} weight="bold" color={c.muted2}>{seeIn ? "hide" : "see who"}</T> : null}
-            </Pressable>
-          ) : <T size={12.5} color={c.muted2}>nobody's checked in yet</T>}
-          {seeIn ? (checkedIn.data ?? []).slice(0, 60).map((x) => (
-            <Row key={x.user_id}><Avatar name={x.full_name} path={x.avatar_path} id={x.user_id} size={28} /><T size={14} weight="bold" asis>{x.full_name}</T></Row>
-          )) : null}
-        </Card>
-      ) : null}
       {inlineC && !toComments ? <Comments type="event" id={e.id} /> : null}
       {/* questions and comments live in their own popup; here, one clear way in */}
       {(() => {
@@ -434,6 +382,54 @@ export default function EventScreen() {
           </Pressable>
         );
       })()}
+      {started ? <EventPhotos eventId={e.id} canAdd={mine === "going" || !!myRow?.checked_in_at || canEdit} /> : null}
+      {/* going alone is the hard part: join a small group of others going and meet up first */}
+      {!past && !canEdit ? (
+        pod.data?.thread_id ? (
+        <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
+          <View style={{ gap: 1 }}>
+            {/* what's already happening comes first: people going together catches the eye more than an offer to join */}
+            <T size={15} weight="black">{pod.data?.thread_id ? "your group" : (pod.data?.groups ?? 0) > 1 ? `${pod.data!.groups} groups going · join one` : pod.data?.people ? `${pod.data.people} ${pod.data.people === 1 ? "person is" : "people are"} going together · join them` : "going alone? go with a group"}</T>
+            <T size={12} color={c.muted2}>{pod.data?.thread_id ? "a chat just for getting there. it closes after the event" : pod.data?.people ? "no one to go with? join a group." : "up to 6. meet first."}</T>
+          </View>
+          {pod.data?.thread_id && (pod.data.meet_spot || pod.data.meet_at) ? (
+            <Pressable accessibilityLabel="Change where the group meets" onPress={() => { setSpot(pod.data?.meet_spot ?? ""); setSpotOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+              <Icon name="pin" size={15} color={c.ink} />
+              <T size={13.5} weight="bold" asis style={{ flex: 1 }}>meet {pod.data.meet_spot ?? "up"}{pod.data.meet_at ? ` at ${new Date(pod.data.meet_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "")}` : ""}</T>
+              <T size={12.5} weight="bold" color={c.muted2}>change</T>
+            </Pressable>
+          ) : null}
+          {pod.data?.thread_id ? (
+            <Row gap={10}>
+              <Faces names={pod.data.members.map((m) => m.full_name)} paths={pod.data.members.map((m) => m.avatar_path)} size={30} />
+              <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{pod.data.members.length === 1 ? "just you so far" : `${pod.data.members.length} of you`}</T>
+              <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
+              <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { try { await api.leaveEventPod(e.id); pod.refetch(); } catch (er) { toast(friendlyError(er)); } }}>leave</T>
+            </Row>
+          ) : null}
+        </View>
+        ) : (
+        <Row gap={10} style={{ paddingHorizontal: 2 }}>
+          <Icon name="people" size={16} color={c.muted2} />
+          <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{(pod.data?.groups ?? 0) > 1 ? `${pod.data!.groups} groups going together` : pod.data?.people ? `${pod.data.people} going together` : "going alone? go with a group"}</T>
+            <Pressable accessibilityRole="button" disabled={podBusy} onPress={async () => { setPodBusy(true); try { await api.joinEventPod(e.id); await pod.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); toast("you're in a group · say hi in the chat"); } catch (er) { toast(friendlyError(er)); } finally { setPodBusy(false); } }}
+              style={({ pressed }) => ({ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
+              <T size={13} weight="bold">{pod.data?.people ? "join them" : "find me a group"}</T>
+            </Pressable>
+        </Row>
+        )
+      ) : null}
+      {/* the link: opens this event for anyone, with or without the app */}
+      <Row gap={8} style={{ paddingHorizontal: 2 }}>
+        <Icon name="link" size={15} color={c.muted2} />
+        <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{link.replace("https://", "").split("?")[0]}</T>
+        <Pressable accessibilityRole="button" accessibilityLabel="Copy link" onPress={async () => { try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+          <T size={12.5} weight="bold">copy</T>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Send to friends" onPress={() => setShareOpen(true)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="send" size={12} color={c.ink} /><T size={12.5} weight="bold">send</T>
+        </Pressable>
+      </Row>
       <QRBig open={!!qrBig} onClose={() => setQrBig(null)} title={e.title}
         value={qrBig === "door" && code ? `https://${domain}/event/${e.id}?code=${code}` : `https://${domain}/e/${e.id}`}
         sub={qrBig === "door" ? "scan to check in" : "scan to see it on rally"} />
