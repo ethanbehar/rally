@@ -416,10 +416,10 @@ export function taskBigness(task: Task, meId: string | null | undefined, here: {
 }
 
 // the frosted card that sits on a task's map: you see the map softly through it
-const FROST = Platform.OS === "web"
-  ? ({ backgroundColor: "rgba(255,253,246,0.7)", backdropFilter: "blur(22px) saturate(1.3)", WebkitBackdropFilter: "blur(22px) saturate(1.3)", borderWidth: 1, borderColor: "rgba(255,253,246,0.6)" } as object)
-  : { backgroundColor: "rgba(255,253,246,0.94)", borderWidth: 1, borderColor: "rgba(255,253,246,0.6)" };
-const FROST_BTN = { backgroundColor: "rgba(255,253,246,0.55)", borderWidth: 1, borderColor: "rgba(255,253,246,0.75)" };
+// the card on a task's map: the same cream as every other post (a little see-through on the web, with a blur)
+const frost = (card: string) => Platform.OS === "web"
+  ? ({ backgroundColor: card + "ED", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object)
+  : { backgroundColor: card };
 
 export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: () => void; /** the feed allows one big task per screenful */ bigOK?: boolean }) {
   const c = useColors();
@@ -448,7 +448,7 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
           <Pressable accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={({ pressed }) => ({ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: pressed ? "rgba(255,253,246,0.12)" : "transparent" })} />
         </>
       )}
-      <View style={[{ padding: 13, gap: 9, borderRadius: 12 }, FROST]}>
+      <View style={[{ padding: 13, gap: 9, borderRadius: 12 }, frost(c.card)]}>
       {big ? <View style={{ position: "absolute", left: 12, top: -238, paddingHorizontal: 12, height: 30, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butterTile }}><Icon name="walk" size={14} color={c.butterInk} /><T size={13} weight="semi" color={c.butterInk} asis>{b.tag}</T></View> : null}
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
@@ -488,8 +488,8 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
         )}
         <View style={{ flex: 1 }} />
         {/* you can't ask yourself about your own task */}
-        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...FROST_BTN, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
-        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, ...FROST_BTN, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
+        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       </View>
       </View>
