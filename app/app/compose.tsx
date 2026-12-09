@@ -56,7 +56,7 @@ const qcRef: { current: ReturnType<typeof useQueryClient> | null } = { current: 
 
 /** What each form hands the frame: its body, and how the bar at the bottom should read. */
 type Bar = { label: string; ready: boolean; busy: boolean; onPost: () => void; onSchedule: () => void; scheduled: boolean; note?: string; /** post pressed before it's ready: take them to what's missing */ onBlocked?: () => void };
-type FormProps = { frame: (body: ReactNode, bar: Bar) => ReactNode; report: (t: { title: string; body: string }) => void; restore: Draft | null };
+type FormProps = { frame: (body: ReactNode, bar: Bar) => ReactNode; report: (t: { title: string; body: string }) => void; restore: Draft | null; setKind?: (k: Kind) => void };
 
 export default function Compose() {
   qcRef.current = useQueryClient();
@@ -91,8 +91,10 @@ export default function Compose() {
   const seen = useVisibleArea();
   useEffect(() => { if (H > 200) setSized(true); }, [H]);
   const drag = useDragDown(leave);
-  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["pin", "pin", "pin"], ["post", "post", "chat"]];
-  const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === kind), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
+  // three tabs: a pin is a post that sits on the map for a few hours ("right now"), so it lives inside post
+  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["post", "post", "chat"]];
+  const tabOf = (k: Kind): Kind => (k === "pin" ? "post" : k);
+  const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);
   const inTabs = useRef(false);
   const scrim = useRef(new Animated.Value(0)).current;
@@ -130,7 +132,7 @@ export default function Compose() {
       </View>
     </>
   );
-  const props: FormProps = { frame, report: (t) => { text.current = t; }, restore };
+  const props: FormProps = { frame, report: (t) => { text.current = t; }, restore, setKind: (k) => { setKind(k); setShowDrafts(false); } };
   return (
     <View style={{ flex: 1 }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.2)", opacity: scrim }}>
@@ -151,7 +153,7 @@ export default function Compose() {
               <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row" }}>
                 {rowW ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: rowW / TABS.length, borderRadius: 12, backgroundColor: c.card, shadowColor: fx.ink, shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: Animated.multiply(slide.pos, rowW / TABS.length) }] }} /> : null}
                 {TABS.map(([k, label, icon]) => {
-                  const on = kind === k;
+                  const on = tabOf(kind) === k;
                   return (
                     <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setKind(k); setShowDrafts(false); }} style={{ flex: 1, minHeight: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4 }}>
                       <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
@@ -1012,7 +1014,7 @@ function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]; onPic
 // ---------- pin ----------
 /** A plain post to campus, with a type that says what it's for. The type also decides where else it shows:
  *  an opportunity is listed on the opportunities page too. */
-function PostForm({ frame, report, restore }: FormProps) {
+function PostForm({ frame, report, restore, setKind }: FormProps) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -1057,6 +1059,7 @@ function PostForm({ frame, report, restore }: FormProps) {
   const body_ = (
     <>
       <HostMenu fixed />
+      <PostOrPin value="post" setKind={setKind} />
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {TAGS.map((t) => {
@@ -1122,7 +1125,18 @@ function PostForm({ frame, report, restore }: FormProps) {
   return <>{frame(body_, { onBlocked: () => nudge("title"), label: "post", ready: shout ? title.trim().length >= 2 && body.trim().length >= 4 : title.trim().length >= 3, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
 }
 
-function PinForm({ frame, report, restore }: FormProps) {
+/** Top of the post tab: a post to campus, or a pin on the map for right now (free food, a hangout, lost & found…). */
+function PostOrPin({ value, setKind }: { value: "post" | "pin"; setKind?: (k: Kind) => void }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 4 }}>
+      <Slide options={[["post", "say something"], ["pin", "right now, on the map"]] as const} value={value} onChange={(v) => setKind?.(v)} />
+      <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>{value === "pin" ? "free food, a pickup game, something lost or found · sits on the map for a few hours" : "a question, a heads up, looking for someone, a shoutout · stays in the feed"}</T>
+    </View>
+  );
+}
+
+function PinForm({ frame, report, restore, setKind }: FormProps) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -1168,6 +1182,7 @@ function PinForm({ frame, report, restore }: FormProps) {
     <>
       {/* a pin is always from you */}
       <HostMenu fixed />
+      <PostOrPin value="pin" setKind={setKind} />
       {start ? <PlaceMap start={start} onMove={setSpot} color={COL[stop]} label={place.trim() || (guess ? "drag the map to the spot" : "where you are now")} />
         : <View style={{ height: 150, borderRadius: rad.lg, backgroundColor: c.map, alignItems: "center", justifyContent: "center" }}><T size={13} color={fx.cream}>finding you…</T></View>}
       <PinSelector value={stop} onChange={setStop} />
