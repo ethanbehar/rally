@@ -497,3 +497,5 @@ built-in drawn scenes; RPI's traditions written up.
 - Campus widgets: every tile the same size (two to a row, nearly square, from the window width), 22 radius, no outline, a soft two-layer shadow. Orgs is half width now, beside a new wall widget (`WallTile`: the number of marks, "add yours"), which replaces the wall row under the tiles.
 
 - The wall is drawings only (Dec 9, migration 256): MarkMaker always draws; sign-up says "draw on the wall" with a real "skip, i will draw later" button; older sticker marks are hidden on the wall, do not count in its number, and their owners are asked to draw one.
+
+- Projects from new message (Dec 9): with two or more people picked, `NewChat` offers group chat or project; a project needs a name and goes in the projects folder (`createProject`). Press and hold the projects folder: start a project, mark them all read, fold or open it. The separate button is now "a project linked to your orgs".

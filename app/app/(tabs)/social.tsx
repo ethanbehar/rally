@@ -88,6 +88,7 @@ export default function Social() {
   const [q, setQ] = useState("");
   const [picker, setPicker] = useState(false);
   const [projOpen, setProjOpen] = useState(true);
+  const [projMenu, setProjMenu] = useState(false);   // press and hold "projects": start one, mark them read, fold it
   // the incoming class: current students can help as guides
   const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace });
   const [guideOpen, setGuideOpen] = useState(false);
@@ -560,7 +561,7 @@ export default function Social() {
                 "projects" opens in place, its chats hanging off a thin line, one line each */}
             {!space && !q.trim() && !openFolder && projects.length ? (
               <View>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} onPress={() => setProjOpen(!projOpen)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} accessibilityHint="Press and hold for more" onPress={() => setProjOpen(!projOpen)} onLongPress={() => { swallowRelease(); setProjMenu(true); }} delayLongPress={380} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <Icon name="folder" size={17} color={c.ink} />
                   <T size={14.5} weight="black">projects</T>
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{projects.length}</T>
@@ -813,9 +814,16 @@ export default function Social() {
           </View>
         ) : null}
       </Sheet>
+      <Sheet open={projMenu} onClose={() => setProjMenu(false)} title="projects" sub="chats for getting one thing done">
+        <ActionList items={[
+          { label: "start a project", icon: "plus", onPress: () => { setProjMenu(false); setProj({ name: "", people: [], orgs: [] }); } },
+          ...(projects.some((t) => t.unread) ? [{ label: "mark them all read", icon: "check" as const, onPress: async () => { setProjMenu(false); await Promise.all(projects.filter((t) => t.unread).map((t) => api.markRead(t.id).catch(() => {}))); threads.refetch(); } }] : []),
+          { label: projOpen ? "fold the folder" : "open the folder", icon: "folder", onPress: () => { setProjMenu(false); setProjOpen(!projOpen); } },
+        ] as never} />
+      </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {picker ? <NewChat onDone={() => setPicker(false)} /> : null}
-        <Button kind="soft" icon="folder" label="start a project chat" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
+        <Button kind="soft" icon="folder" label="a project linked to your orgs" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
         <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); router.push("/friends"); }} />
       </Sheet>
       <Sheet open={guideOpen} onClose={() => setGuideOpen(false)}>

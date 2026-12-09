@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "./Icon";
-import { Avatar, Button, Row, T, useToast } from "./ui";
+import { Avatar, Button, Row, T, useToast, Segmented } from "./ui";
 import { useFriends, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -23,6 +23,9 @@ export function NewChat({ onDone }: { onDone: () => void }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<P[]>([]);
   const [busy, setBusy] = useState(false);
+  // two or more people: a plain group chat, or a project (a chat for getting one thing done, kept in "projects")
+  const [project, setProject] = useState(false);
+  const [projName, setProjName] = useState("");
   const term = q.trim().toLowerCase();
   const found = useQuery({ queryKey: ["peopleFind", term], queryFn: () => api.peopleFind(term), enabled: term.length >= 2, staleTime: 60_000 });
   const match = (n: string) => !term || n.toLowerCase().split(" ").some((w) => w.startsWith(term)) || n.toLowerCase().startsWith(term);
@@ -40,6 +43,7 @@ export function NewChat({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       const t = picked.length === 1 ? await api.startDm(picked[0].id)
+        : project ? await api.createProject(projName.trim(), picked.map((p) => p.id), [])
         : await api.startGroupChat(picked.map((p) => first(p.full_name)).join(", ").slice(0, 40), picked.map((p) => p.id));
       qc.invalidateQueries({ queryKey: ["threads"] });
       onDone(); router.push(`/chat/${t}` as never);
@@ -72,8 +76,17 @@ export function NewChat({ onDone }: { onDone: () => void }) {
         <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} placeholder={picked.length ? "add someone" : "search a name"} placeholderTextColor={c.ph} autoCorrect={false} autoCapitalize="words"
           style={{ flex: 1, minWidth: 110, height: 34, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
       </View>
+      {picked.length >= 2 ? (
+        <View style={{ gap: 8 }}>
+          <Segmented options={[["group", "group chat"], ["project", "project"]]} value={project ? "project" : "group"} onChange={(v) => setProject(v === "project")} />
+          {project ? <TextInput maxFontSizeMultiplier={1.3} value={projName} onChangeText={setProjName} placeholder="what's it for? e.g. spring fest leads" placeholderTextColor={c.ph} maxLength={60}
+            style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft, fontSize: 15, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} /> : null}
+          {project ? <T size={12} color={c.muted2}>a chat for getting one thing done. it's kept in your projects folder.</T> : null}
+        </View>
+      ) : null}
       {picked.length ? (
-        <Button label={busy ? "opening…" : one ? (one.friend ? `message ${first(one.full_name)}` : `send ${first(one.full_name)} a message request`) : `start a group with ${picked.length}`} asis onPress={go} />
+        <Button label={busy ? "opening…" : one ? (one.friend ? `message ${first(one.full_name)}` : `send ${first(one.full_name)} a message request`) : project ? "start the project" : `start a group with ${picked.length}`} asis
+          disabled={project && picked.length >= 2 && projName.trim().length < 2} onPress={go} />
       ) : null}
       {one && !one.friend ? <T size={12.5} color={c.muted2}>you're not friends yet, so this goes as a request. they can accept it or delete it, and you can send up to 3 messages until they do.</T> : null}
       {mine.length ? <T size={13} weight="black" color={c.muted2}>friends</T> : null}
