@@ -8,7 +8,7 @@ import type { TaskKind, TaskStatus } from "./taskFlow";
 
 export type Profile = {
   id: string; school_id: string; full_name: string; class_year: number | null; major: string | null;
-  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null; /** their current song: a spotify, apple music, youtube or soundcloud link */ song_url?: string | null;
+  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null; /** the album they have on repeat: a spotify or apple music album, a youtube music album, a soundcloud set */ album_url?: string | null; /** they made it */ album_mine?: boolean;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean; incoming?: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
   interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
@@ -101,7 +101,7 @@ export async function profilesMany(ids: string[]) {
   if (!ids.length) return [] as any[];
   return (check(await supabase.from("profile_cards").select("*").in("id", ids.slice(0, 80))) ?? []) as any[];
 }
-export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "song_url" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
+export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "album_url" | "album_mine" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
 export async function setName(name: string) {
@@ -1470,6 +1470,8 @@ export type HousingLandlord = { id: string; name: string; area: string | null; p
 export type HousingLandlordFull = HousingLandlord & { places: { id: string; address: string; name: string | null; area: string | null; stats: PlaceStats }[]; reviews: PlaceReview[]; older: { stars: number; body: string; at: string }[] };
 export const HOUSING_TAGS = ["fast repairs", "slow repairs", "got my deposit back", "kept my deposit", "easy to reach", "hard to reach", "quiet", "loud", "close to campus", "good value", "pricey", "pests", "heat works", "cold in winter", "parking", "laundry inside", "great landlord", "would avoid"] as const;
 export const GOOD_TAGS = new Set(["fast repairs", "got my deposit back", "easy to reach", "quiet", "close to campus", "good value", "heat works", "parking", "laundry inside", "great landlord"]);
+/** Albums people at your school have on their profiles, newest profiles first. */
+export const schoolAlbums = async () => ((check(await supabase.from("profile_cards").select("id, full_name, avatar_path, album_url, album_mine, class_year").not("album_url", "is", null).order("album_mine", { ascending: false }).limit(60)) ?? []) as { id: string; full_name: string; avatar_path: string | null; album_url: string; album_mine: boolean; class_year: number | null }[]);
 export const housingPlaces = async (sort: "top" | "cheap" | "reviewed", q: string) => (check(await supabase.rpc("housing_places_list", { sort, q: q.trim() || null })) ?? []) as HousingPlace[];
 export const housingLandlords = async () => (check(await supabase.rpc("housing_landlords_list")) ?? []) as HousingLandlord[];
 export const housingPlace = async (id: string) => check(await supabase.rpc("housing_place", { p: id })) as HousingPlaceFull | null;

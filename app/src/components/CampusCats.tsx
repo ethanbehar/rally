@@ -86,6 +86,28 @@ export function AddBtn({ onPress, label = "add one" }: { onPress: () => void; la
   );
 }
 
+// each category's own icons, scattered over its colour when there's no photo: so deals looks like deals, housing like
+// housing, not one plain colour
+const MOTIFS: Record<string, IconName[]> = {
+  events: ["cal", "megaphone", "star", "people"], places: ["pin", "map", "compass", "walk"], orgs: ["people", "flag", "megaphone", "star"],
+  people: ["smile", "addfriend", "chat", "heart"], deals: ["star", "dollar", "heart", "box"], services: ["tool", "camera", "cap", "clock"],
+  housing: ["home", "pin", "box", "lock"],
+};
+function Motif({ k }: { k: string }) {
+  const icons = MOTIFS[k] ?? MOTIFS.events;
+  // the same spots every time, a few sizes and turns, faint
+  const spots = [[6, 18, 34, -12], [22, 58, 26, 10], [38, 12, 40, 6], [52, 62, 30, -8], [68, 22, 36, 14], [84, 54, 28, -16], [93, 8, 24, 8], [76, 78, 22, 0], [30, 84, 22, 18], [60, 40, 20, -20]];
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+      {spots.map(([x, y, sz, r], i) => (
+        <View key={i} style={{ position: "absolute", left: `${x}%`, top: `${y}%`, transform: [{ rotate: `${r}deg` }], opacity: 0.22 }}>
+          <Icon name={icons[i % icons.length]} size={sz} color="#FFFDF6" stroke={1.8} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 // each category's own colour, behind its banner when there's no photo to show
 const WASHES: Record<string, [string, string]> = {
   events: ["#D98C93", "#F2BCC3"], places: ["#7E9A73", "#B9CFAE"], orgs: ["#6F8E9A", "#B9CFD7"], people: ["#A88AA0", "#D9C3D3"],
@@ -94,7 +116,7 @@ const WASHES: Record<string, [string, string]> = {
 
 /** The top of every category page: a picture (the top thing there, or the category's colour), the title you tap to
  *  switch category, one line about it, a few live numbers, back, and its add button. */
-export function CatBanner<K extends string>({ current, sub, photo, stats, action, onBack, onPick, places, tabs }: { current: string; sub: string; photo?: string | null; stats: string[];
+export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, action, onBack, onPick, places, tabs }: { current: string; sub: string; photo?: string | null; stats: string[];
   action?: { label: string; icon?: IconName; onPress: () => void }; onBack: () => void; onPick?: (c: CampusCat) => void; /** the places category's title (it has the town in it) */ places?: string;
   /** the category's own pages, as tabs along the bottom of the banner, like a website's nav */ tabs?: { options: [K, string][]; value: K; onChange: (k: K) => void } }) {
   const insets = useSafeAreaInsets();
@@ -107,11 +129,11 @@ export function CatBanner<K extends string>({ current, sub, photo, stats, action
   return (
     <View style={{ zIndex: 10 }}>
       {/* edge to edge and up under the status bar, like the top of a website */}
-      <View style={{ height: insets.top + 158 + (tabs ? 42 : 0), overflow: "hidden", backgroundColor: w[0] }}>
+      <View style={{ height: insets.top + 116 + (tabs ? 40 : 0), overflow: "hidden", backgroundColor: w[0] }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
-          : <LinearGradient colors={w} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+          : <><LinearGradient colors={w} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /><Motif k={current} /></>}
         <LinearGradient colors={["rgba(30,20,15,0.28)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.66)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View style={{ flex: 1, paddingTop: insets.top + 8, paddingHorizontal: 14, paddingBottom: tabs ? 8 : 14, justifyContent: "space-between" }}>
+        <View style={{ flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 14, paddingBottom: tabs ? 6 : 12, justifyContent: "space-between" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Pressable accessibilityLabel="Back to campus" onPress={onBack} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: glass, opacity: pressed ? 0.8 : 1 })}>
               <Icon name="back" size={16} color={c.ink} />
@@ -125,19 +147,18 @@ export function CatBanner<K extends string>({ current, sub, photo, stats, action
           </View>
           <View style={{ gap: 4 }}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${cur?.title ?? current}, switch category`} onPress={() => setOpen((o) => !o)} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
-              <T size={30} weight="display" color="#FFFDF6" style={{ textShadowColor: "rgba(20,14,10,0.35)", textShadowRadius: 8 }}>{cur?.title ?? current}</T>
+              <T size={26} weight="display" color="#FFFDF6" style={{ textShadowColor: "rgba(20,14,10,0.35)", textShadowRadius: 8 }}>{cur?.title ?? current}</T>
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.25)", transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color="#FFFDF6" stroke={2.8} /></View>
             </Pressable>
-            <T size={13} weight="semi" color="rgba(255,253,246,0.92)" lines={1}>{sub}</T>
             {stats.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 2 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
                 {stats.map((s) => <View key={s} style={{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><T size={11.5} weight="black" color="#FFFDF6">{s}</T></View>)}
               </View>
             ) : null}
           </View>
         </View>
         {tabs ? (
-          <View style={{ height: 42, flexDirection: "row", paddingHorizontal: 8, backgroundColor: "rgba(20,14,10,0.28)" }}>
+          <View style={{ height: 40, flexDirection: "row", paddingHorizontal: 8, backgroundColor: "rgba(20,14,10,0.28)" }}>
             {tabs.options.map(([k, label]) => {
               const on = k === tabs.value;
               return (
@@ -150,7 +171,7 @@ export function CatBanner<K extends string>({ current, sub, photo, stats, action
           </View>
         ) : null}
       </View>
-      {open ? <CatMenu cats={cats} current={current} style={{ top: insets.top + 96, left: 12 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}
+      {open ? <CatMenu cats={cats} current={current} style={{ top: insets.top + 80, left: 12 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}
     </View>
   );
 }

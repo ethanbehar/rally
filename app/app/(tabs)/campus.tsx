@@ -53,15 +53,19 @@ function WallTile({ height }: { height: number }) {
   const n = look.data?.wall_n ?? 0;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)}
-      style={({ pressed }) => ({ height, borderRadius: 22, padding: 14, justifyContent: "space-between", backgroundColor: c.blueTile, opacity: pressed ? 0.9 : 1,
-        ...(Platform.OS === "web" ? ({ boxShadow: "0 1px 2px rgba(78,58,44,0.08), 0 6px 18px rgba(78,58,44,0.12)" } as object) : shadow.card) })}>
-      <Row gap={6}><Icon name="edit" size={14} color={c.blueInk} /><T size={14} weight="black" color={c.blueInk}>the wall</T></Row>
-      <View style={{ gap: 2 }}>
-        <T size={40} weight="display" color={c.blueInk} style={{ lineHeight: 42 }}>{n}</T>
-        <T size={13} weight="bold" color={c.blueInk}>{n === 1 ? "mark" : "marks"} from people here</T>
+      style={({ pressed }) => ({ height, borderRadius: rad.lg, padding: 12, paddingTop: 9, justifyContent: "space-between", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.9 : 1 })}>
+      <Row gap={7}>
+        <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="edit" size={12} color={c.ink} /></View>
+        <T size={14} weight="black">the wall</T>
+        <View style={{ flex: 1 }} />
+        <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />
+      </Row>
+      <View style={{ gap: 1 }}>
+        <T size={40} weight="display" style={{ lineHeight: 42 }}>{n}</T>
+        <T size={13} weight="bold" color={c.muted2}>{n === 1 ? "drawing" : "drawings"} from people here</T>
       </View>
-      <View style={{ alignSelf: "flex-start", height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.7)" }}>
-        <T size={12.5} weight="black" color={c.blueInk}>{look.data?.wall ? "see it" : "add yours"}</T>
+      <View style={{ height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
+        <Icon name="edit" size={13} color={c.ink} /><T size={13.5} weight="bold">{look.data?.wall ? "see it" : "draw yours"}</T>
       </View>
     </Pressable>
   );
@@ -229,7 +233,7 @@ export default function Campus() {
     </Row>
   );
   // widgets, like a phone home screen: all the same size, two to a row, nearly square
-  const TILE = { height: Math.round(((Math.min(winW, 560) - 36) / 2) * 1.08), borderRadius: 22, overflow: "hidden" } as const;
+  const TILE = { height: Math.round(((Math.min(winW, 560) - 36) / 2) * 1.08), borderRadius: rad.lg, overflow: "hidden" } as const;
   // a soft shadow under the strip's words so they read on any photo sliding under them
   const SH = { textShadowColor: "rgba(20,14,10,0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
   const go = (key: Exclude<Seg, "home"> | "services") => (key === "services" ? router.push("/services") : setSeg(key));
@@ -237,15 +241,7 @@ export default function Campus() {
    *  expanded page with that one up first. */
   const photoTile = (key: Exclude<Seg, "home">, title: string, count: number, list: Hot[], empty: string) => (
     <View key={key} style={{ flex: 1 }}>
-      <SwipeTile list={list} empty={empty} height={TILE.height} head={(i) => (
-        <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
-          <T size={14} weight="black" color={cream} style={SH}>{title}</T>
-          {count ? <T size={12.5} weight="semi" color="rgba(255,253,246,0.85)" style={SH}>{count}</T> : null}
-          <View style={{ flex: 1 }} />
-          {list.length > 1 ? <Row gap={2}><Icon name="expand" size={10} color={fx.blush} stroke={2.8} /><T size={12} weight="black" color={fx.blush} style={SH}>{Math.min(i, list.length - 1) + 1}</T></Row> : null}
-          <OpenDot light />
-        </Row>
-      )} wash={WASH} onOpen={(i) => (key === "places" ? setSeg("places") : openAt(key, i))} />
+      <SwipeTile list={list} empty={empty} height={TILE.height} head={() => headN(title, count, true)} wash={WASH} onOpen={(i) => (key === "places" ? setSeg("places") : openAt(key, i))} />
     </View>
   );
   /** A paper tile: its own content under the strip. */
@@ -263,14 +259,17 @@ export default function Campus() {
   const rush = items.filter((i: any) => i.type === "event" && greekIds.has(i.event?.org_id) && /rush|recruit|bid day|bid night/i.test(i.event?.title ?? "")
     && new Date(i.event.starts_at).getTime() > Date.now() - 3 * 864e5 && new Date(i.event.starts_at).getTime() < Date.now() + 21 * 864e5);
   /** A tile's top strip with which one of the trending few you're on. */
-  const headN = (title: string, count: number, light: boolean, i: number, n = count, fresh = 0) => (
-    <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
-      <T size={14} weight="black" color={light ? cream : c.ink} style={light ? SH : undefined}>{title}</T>
+  // a tile's top line, like a feed card's "from" line: the category's icon in a small chip, its name, how many, what's
+  // new, and the way in. on a photo it's cream; on paper it's ink
+  const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "services" ? "tool" : "compass");
+  const headN = (title: string, count: number, light: boolean, _i?: number, _n?: number, fresh = 0) => (
+    <Row gap={7} style={{ height: 40, paddingHorizontal: 11 }}>
+      <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.9)" : c.soft }}><Icon name={iconFor(title)} size={12} color={c.ink} /></View>
+      <T size={14} weight="black" color={light ? cream : c.ink} style={light ? SH : undefined} lines={1}>{title}</T>
       {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2} style={light ? SH : undefined}>{count}</T> : null}
       {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: fx.roseDusk, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
       <View style={{ flex: 1 }} />
-      {Math.min(n, 6) > 1 ? <Row gap={2}><Icon name="expand" size={10} color={light ? fx.blush : c.roseInk} stroke={2.8} /><T size={12} weight="black" color={light ? fx.blush : c.roseInk}>{Math.min(i, Math.min(n, 6) - 1) + 1}</T></Row> : null}
-      <OpenDot light={light} />
+      <Icon name="chevron" size={12} color={light ? cream : c.muted2} stroke={2.6} />
     </Row>
   );
   const svc0 = (services.data ?? [])[0];
@@ -337,20 +336,22 @@ export default function Campus() {
   );
 
   /** "trending this week": big cards across the top of every category, the same as on deals */
+  // small cards: a glance at what's hot, two and a bit on screen, so the full list starts right under it
+  const TREND_W = Math.round(Math.min(winW, 560) * 0.42);
   const trendRow = (<View style={{ gap: 10, marginBottom: 4 }}>
             <Row gap={6}><Icon name="star" size={14} color={c.roseInk} /><T size={15} weight="black">trending this week</T></Row>
-            <ScrollView ref={hotRef} key={listSeg} horizontal showsHorizontalScrollIndicator={false} snapToInterval={hotW + 10} decelerationRate="fast" onLayout={() => { if (hotStart) setTimeout(() => hotRef.current?.scrollTo({ x: hotStart * (hotW + 10), animated: false }), 0); }} contentOffset={{ x: hotStart * (hotW + 10), y: 0 }} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
+            <ScrollView ref={hotRef} key={listSeg} horizontal showsHorizontalScrollIndicator={false} snapToInterval={TREND_W + 10} decelerationRate="fast" onLayout={() => { if (hotStart) setTimeout(() => hotRef.current?.scrollTo({ x: hotStart * (TREND_W + 10), animated: false }), 0); }} contentOffset={{ x: hotStart * (TREND_W + 10), y: 0 }} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
               {hot.map((h) => (
-                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => h.go && router.push(h.go as never)} style={{ width: hotW, height: 300, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.map }}>
+                <Bounce key={h.id} label={h.title} scale={0.98} onPress={() => h.go && router.push(h.go as never)} style={{ width: TREND_W, height: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.map }}>
                   <LinearGradient colors={WASH[h.wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
                   {h.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
                   <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.7)"]} locations={[0, 0.45, 1]} style={FILL} />
                   <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
                   {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color={fx.ink}>{h.tag}</T></View> : null}
                   <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
-                    {h.logo ? <View style={{ alignSelf: "flex-start", marginBottom: 4, borderRadius: 13, borderWidth: 2, borderColor: cream }}><Avatar name={h.logo.name} path={h.logo.path} id={h.logo.id} size={46} square bg={h.logo.bg ?? undefined} /></View> : null}
-                    <T size={22} weight="display" color={cream} asis lines={2}>{h.title}</T>
-                    {h.sub ? <T size={13} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
+                    {h.logo ? <View style={{ alignSelf: "flex-start", marginBottom: 2, borderRadius: 10, borderWidth: 2, borderColor: cream }}><Avatar name={h.logo.name} path={h.logo.path} id={h.logo.id} size={30} square bg={h.logo.bg ?? undefined} /></View> : null}
+                    <T size={16} weight="display" color={cream} asis lines={2} style={{ lineHeight: 19 }}>{h.title}</T>
+                    {h.sub ? <T size={11.5} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
                   </View>
                 </Bounce>
               ))}
@@ -444,46 +445,8 @@ export default function Campus() {
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
           <WentNudge style={{ marginBottom: 2 }} />
           <QuestBanner />
+          {/* most used first: the org directory and what's around town; deals (checked when you're heading out) last */}
           <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
-            {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
-            <View style={{ flex: 1 }}><Pager n={hotFor("places").length} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={() => setSeg("places")}
-              head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length)}
-              page={(i) => { const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
-                <View style={{ flex: 1, paddingTop: 36, paddingHorizontal: 9, paddingBottom: 10 }}>
-                  <View style={{ height: 84, backgroundColor: c.map, overflow: "visible" }}>
-                    {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[i % 4]} style={FILL} />}
-                    <View style={{ position: "absolute", top: -7, left: "38%", width: 44, height: 14, backgroundColor: "rgba(246,226,160,0.85)", transform: [{ rotate: "-3deg" }] }} />
-                    <View style={{ position: "absolute", top: 7, right: 7, paddingHorizontal: 7, height: 20, borderRadius: 6, backgroundColor: "#E9B978", justifyContent: "center", transform: [{ rotate: "3deg" }] }}><T size={11} weight="black" color={cream}>{(school.data?.city ?? "town").split(",")[0].toLowerCase()}</T></View>
-                  </View>
-                  <View style={{ paddingTop: 9, gap: 2 }}>
-                    <T size={15} weight="black" asis lines={1}>{h?.title ?? "places worth going"}</T>
-                    {act ? <T size={12} color={c.muted2} asis lines={1}>{act.label} <T size={12} weight="bold" color={c.muted2}>↑{act.up}</T></T> : null}
-                    {pl?.area ? <T size={12} weight="bold" color="#A8743A" asis lines={1}>{pl.area}</T> : null}
-                  </View>
-                </View>
-              ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Deals" onOpen={() => router.push("/deals")}
-              head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
-              page={(i) => { const d = (deals.data ?? [])[i]; const code = d?.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : null; return (
-                // a plain card like the tiles beside it: the deal big, where it is, and a code if there is one
-                <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 38, paddingBottom: 12 }}>
-                  {d ? (
-                    <>
-                      <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
-                        <T size={26} weight="display" color={c.roseInk} asis lines={2} style={{ letterSpacing: -0.4, lineHeight: 28 }}>{d.title}</T>
-                        <T size={14} weight="black" color={c.ink} asis lines={1}>{d.business}</T>
-                      </View>
-                      {code ? (
-                        <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={12} weight="black" color={c.roseInk} asis lines={1}>code {code}</T></View>
-                      ) : (
-                        <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{d.location_name ?? "near campus"}</T></Row>
-                      )}
-                    </>
-                  ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
-                </View>
-              ); }} /></View>
-          </Row></Appear>
-          <Appear delay={90}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
               head={(i) => headN("orgs", (orgs.data ?? []).length, true, i, hotFor("orgs").length, newer(orgs.data))}
               page={(i) => { const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
@@ -508,11 +471,25 @@ export default function Campus() {
                   ); })() : null}
                 </>
               ); }} /></View>
-            <View style={{ flex: 1 }}><WallTile height={TILE.height} /></View>
+            {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
+            <View style={{ flex: 1 }}><Pager n={hotFor("places").length} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={() => setSeg("places")}
+              head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length)}
+              page={(i) => { const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
+                <View style={{ flex: 1, paddingTop: 36, paddingHorizontal: 9, paddingBottom: 10 }}>
+                  <View style={{ height: 84, backgroundColor: c.map, overflow: "visible" }}>
+                    {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[i % 4]} style={FILL} />}
+                    <View style={{ position: "absolute", top: -7, left: "38%", width: 44, height: 14, backgroundColor: "rgba(246,226,160,0.85)", transform: [{ rotate: "-3deg" }] }} />
+                    <View style={{ position: "absolute", top: 7, right: 7, paddingHorizontal: 7, height: 20, borderRadius: 6, backgroundColor: "#E9B978", justifyContent: "center", transform: [{ rotate: "3deg" }] }}><T size={11} weight="black" color={cream}>{(school.data?.city ?? "town").split(",")[0].toLowerCase()}</T></View>
+                  </View>
+                  <View style={{ paddingTop: 9, gap: 2 }}>
+                    <T size={15} weight="black" asis lines={1}>{h?.title ?? "places worth going"}</T>
+                    {act ? <T size={12} color={c.muted2} asis lines={1}>{act.label} <T size={12} weight="bold" color={c.muted2}>↑{act.up}</T></T> : null}
+                    {pl?.area ? <T size={12} weight="bold" color="#A8743A" asis lines={1}>{pl.area}</T> : null}
+                  </View>
+                </View>
+              ); }} /></View>
           </Row></Appear>
-          {/* housing and services only once someone at this school has listed one */}
-          {true ? (
-          <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+          <Appear delay={90}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/housing" as never)}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
@@ -568,7 +545,29 @@ export default function Campus() {
                 </View>
               ); }} /></View>
           </Row></Appear>
-          ) : null}
+          <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+            <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Deals" onOpen={() => router.push("/deals")}
+              head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
+              page={(i) => { const d = (deals.data ?? [])[i]; const code = d?.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : null; return (
+                // a plain card like the tiles beside it: the deal big, where it is, and a code if there is one
+                <View style={{ flex: 1, paddingHorizontal: 12, paddingTop: 42, paddingBottom: 12 }}>
+                  {d ? (
+                    <>
+                      <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
+                        <T size={26} weight="display" color={c.roseInk} asis lines={2} style={{ letterSpacing: -0.4, lineHeight: 28 }}>{d.title}</T>
+                        <T size={14} weight="black" color={c.ink} asis lines={1}>{d.business}</T>
+                      </View>
+                      {code ? (
+                        <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={12} weight="black" color={c.roseInk} asis lines={1}>code {code}</T></View>
+                      ) : (
+                        <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{d.location_name ?? "near campus"}</T></Row>
+                      )}
+                    </>
+                  ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
+                </View>
+              ); }} /></View>
+            <View style={{ flex: 1 }}><WallTile height={TILE.height} /></View>
+          </Row></Appear>
           {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
           {rush.length ? (
             <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
@@ -748,7 +747,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tip = x.interpolate({ inputRange: [lastX, lastX + PULL - 1, lastX + PULL], outputRange: [0, 0, 1], extrapolate: "clamp" });
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 22, overflow: "hidden", ...(Platform.OS === "web" ? ({ boxShadow: "0 1px 2px rgba(78,58,44,0.08), 0 6px 18px rgba(78,58,44,0.12)" } as object) : shadow.card) }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: rad.lg, overflow: "hidden" }}>
       {w ? (
         <Animated.ScrollView horizontal snapToOffsets={Array.from({ length: Math.max(1, count) }, (_, k) => k * (w + GAP))} snapToEnd={false} decelerationRate="fast" disableIntervalMomentum showsHorizontalScrollIndicator={false} nestedScrollEnabled
           scrollEventThrottle={16}
@@ -763,7 +762,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
           {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
             <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
-              style={({ pressed }) => [{ width: w, height, borderRadius: 22, overflow: "hidden", backgroundColor: bg, opacity: pressed ? 0.9 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
+              style={({ pressed }) => [{ width: w, height, borderRadius: rad.lg, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.9 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
               {page(k)}
             </Pressable>
           ))}

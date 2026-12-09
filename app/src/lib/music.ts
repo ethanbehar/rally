@@ -7,6 +7,14 @@ export const MUSIC_HINT = "a link from spotify, apple music, youtube or soundclo
 export const isMusicLink = (u?: string | null) =>
   !!u && /^https:\/\/([a-z0-9-]+\.)?(open\.spotify\.com|spotify\.link|music\.apple\.com|youtube\.com|youtu\.be|music\.youtube\.com|soundcloud\.com|on\.soundcloud\.com)\//i.test(u.trim()) && u.trim().length <= 300;
 
+/** An album (not a single song): what a profile shows. Spotify and Apple Music albums, YouTube Music album
+ *  playlists, SoundCloud sets. */
+export const isAlbumLink = (u?: string | null) => {
+  const s = (u ?? "").trim();
+  return isMusicLink(s) && (/open\.spotify\.com\/(intl-[a-z-]+\/)?album\//i.test(s) || (/music\.apple\.com\/.*\/album\//i.test(s) && !/[?&]i=/.test(s))
+    || /music\.youtube\.com\/playlist\?list=OLAK/i.test(s) || /soundcloud\.com\/[^/]+\/sets\//i.test(s));
+};
+
 export function musicFor(link?: string | null): Music | null {
   const u = (link ?? "").trim();
   if (!isMusicLink(u)) return null;
