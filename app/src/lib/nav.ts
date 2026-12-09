@@ -52,6 +52,10 @@ export const navScroll = { onScroll: onNavScroll, scrollEventThrottle: 16 } as c
 let focusSearch: (() => void) | null = null;
 export const onCampusSearch = (fn: (() => void) | null) => { focusSearch = fn; };
 export const campusSearch = () => focusSearch?.();
+/** Whether campus is showing one of its categories: the round search button hides there (each has its own). */
+let inCat = false; const catSubs = new Set<(v: boolean) => void>();
+export const setCampusInCat = (v: boolean) => { if (v === inCat) return; inCat = v; catSubs.forEach((f) => f(v)); };
+export const onCampusInCat = (f: (v: boolean) => void) => { catSubs.add(f); f(inCat); return () => { catSubs.delete(f); }; };
 
 // tapping the status bar scrolls the current tab to the top. each tab registers how.
 let topFn: (() => void) | null = null;

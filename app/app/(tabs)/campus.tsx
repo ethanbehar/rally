@@ -29,7 +29,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as api from "@/lib/api";
 import { dollars, taskPay } from "@/lib/taskFlow";
 import { useQuery } from "@tanstack/react-query";
-import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
+import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset, setCampusInCat } from "@/lib/nav";
 import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { SearchPanel, type SearchFrom, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
@@ -177,6 +177,8 @@ export default function Campus() {
     return (people.data ?? []).filter((p: any) => match(p.full_name) || match(p.major));
   }, [segIn, q, feed.data, orgs.data, people.data, friendsIn.data, meQ.data]);
   const seg = segIn; // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setCampusInCat(segIn !== "home"); }, [segIn]);
+  useEffect(() => () => setCampusInCat(false), []);
 
   const items = feed.data ?? [];
   const trending = items.filter((i: any) => i.type === "event" && i.total >= 2 && new Date(i.event.starts_at).getTime() > Date.now()).sort((x: any, y: any) => y.total - x.total).slice(0, 3);

@@ -24,7 +24,7 @@ import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
 import { TaskPreviewHost } from "@/components/TaskPreview";
 import { CommunityApp } from "@/components/Community";
-import { navGone, navPull, campusSearch, navHide, navIsHidden, setNavHidden, setNavPinned, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
+import { navGone, navPull, campusSearch, onCampusInCat, navHide, navIsHidden, setNavHidden, setNavPinned, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors, rad, fx } from "@/lib/theme";
 
 const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
@@ -131,6 +131,8 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   const lookQ = useHomeLook();
   const ride = (lookQ.data?.ride ?? seasonRide()) as Ride | "none";
   const [flying, setFlying] = useState(false);
+  const [inCat, setInCat] = useState(false);
+  useEffect(() => onCampusInCat(setInCat), []);
   useEffect(() => onPosted(() => { setFlying(true); setTimeout(() => setFlying(false), 2600); }), []);
   const turn = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
@@ -140,7 +142,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   }, [open, turn, fade]);
   const pick = (to: string) => { setOpen(false); if (to === "#checkin") openCheckIn(); else router.push(to as never); };
   const dock = { position: "absolute" as const, right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] };
-  if (tab === "campus" && town) return null;   // the local page has its own search
+  if (tab === "campus" && (town || inCat)) return null;   // the local page, and each category, has its own search
   if (tab === "campus") {
     return (
       <Animated.View style={dock}>
