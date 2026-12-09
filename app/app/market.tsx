@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { openVideo } from "@/components/PhotoViewer";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
+import { CatTitle, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
@@ -62,9 +63,12 @@ export default function Market() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const mine = (l: api.Listing) => l.seller_id === me.data?.id;
+  const asCat = params.kind === "sublet";
+  const campusCats = useCampusCats();
 
   return (
-    <Screen title="marketplace">
+    // opened as campus's housing category: the title is the category switcher and a swipe walks the loop
+    <Screen {...(asCat ? { titleNode: <CatTitle current="housing" />, next: () => goCat(nextCat(campusCats, "housing"), true), onLeave: exitCats } : { title: "marketplace" })}>
       <Segmented look="tabs" options={[["item", "things"], ["sublet", "housing"], ["borrow", "borrow"]]} value={tab} onChange={setTab} />
       {tab === "borrow" ? <><BorrowList open={lend} setOpen={setLend} /><Button kind="soft" icon="plus" label="ask or offer something" onPress={() => setLend(true)} /></> : <>
       {kind === "sublet" ? (

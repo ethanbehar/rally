@@ -5,5 +5,5 @@ export const TOUR: [string, string, string][] = [
   ["event", "every event, one tap to save", "see who's going, add it to your week, bring a friend"],
   ["org", "your clubs, without the group chat chaos", "join, follow, get the announcements that matter"],
   ["campus", "the whole campus at a glance", "new clubs, photo of the week, activities"],
-  ["deals", "student deals nearby", "show your rally card at local spots"],
+  ["deals", "student deals nearby", "discounts at local spots, with your student id"],
 ];

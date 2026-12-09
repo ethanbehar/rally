@@ -97,16 +97,18 @@ const unsaved = { dirty: false };
 export function useUnsaved(dirty: boolean) {
   useEffect(() => { unsaved.dirty = dirty; return () => { unsaved.dirty = false; }; }, [dirty]);
 }
-export function SideFrame({ children, canClose = true }: { children: ReactNode; canClose?: boolean }) {
+/** `next`: a swipe with the finger moving left goes there (the campus categories loop this way). `onLeave`: where a
+ *  swipe right or the back arrow goes instead of back. */
+export function SideFrame({ children, canClose = true, next, onLeave }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void }) {
   const peek = usePeek();
   if (peek) return <View style={{ flex: 1, backgroundColor: useColors().bg }}>{children}</View>;   // drawn inside a swipe preview
-  return <SideFrameReal canClose={canClose}>{children}</SideFrameReal>;
+  return <SideFrameReal canClose={canClose} next={next} onLeave={onLeave}>{children}</SideFrameReal>;
 }
-function SideFrameReal({ children, canClose = true }: { children: ReactNode; canClose?: boolean }) {
+function SideFrameReal({ children, canClose = true, next, onLeave }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void }) {
   const c = useColors();
   const [asking, setAsking] = useState(false);
-  const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  const side = useSideSwipe(null, canClose ? () => close() : null, !canClose, undefined, true);
+  const leave = () => (onLeave ? onLeave() : router.canGoBack() ? router.back() : router.replace("/"));
+  const side = useSideSwipe(next ?? null, canClose ? () => close() : null, !canClose, undefined, true);
   const close = () => {
     if (unsaved.dirty) { Animated.spring(side.x, { toValue: 0, useNativeDriver: false, speed: 16, bounciness: 6 }).start(); setAsking(true); return; }
     leave();
@@ -142,18 +144,18 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
   return function Side(p: P) { return <SideFrame><Page {...p} /></SideFrame>; };
 }
 
-export function Screen({ children, title, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
+export function Screen({ children, title, titleNode, next, onLeave, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
   return (
-    <SideFrame canClose={back}>
+    <SideFrame canClose={back} next={next} onLeave={onLeave}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateY: shiftY ?? 0 }] }}>
-      {title !== undefined && (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 6 }}>
+      {(title !== undefined || titleNode) && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 6, zIndex: 10 }}>
           {back ? <BackArrow /> : <View style={{ width: 8 }} />}
-          <T size={22} weight="display" asis style={{ flex: 1 }} lines={1}>{title}</T>
+          {titleNode ?? <T size={22} weight="display" asis style={{ flex: 1 }} lines={1}>{title}</T>}
           {right}
         </View>
       )}

@@ -1,8 +1,8 @@
 // Tapping a search bar opens this: a full page with your recent searches and some suggestions while it's empty,
 // and grouped results as you type. Each page (campus, social) brings its own suggestions and results.
+import { router } from "expo-router";
 import { DuckSays } from "./DuckSays";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { SuggestRow } from "./SuggestSheet";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Dimensions, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
@@ -146,7 +146,8 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                     <DuckSays pose="shrug" spot="noResults" />
                     <T size={15} weight="bold" center asis style={{ marginTop: 8 }}>nothing matches “{term}”</T>
                     <T size={13} color={c.muted2} center>try a shorter word, or a name</T>
-                    <SuggestRow label="should it be here? add it" prefill={term} />
+                    {/* a place that should be here: straight to the post menu's list tab with the name filled in */}
+                    <T size={13} weight="bold" color={c.muted2} center onPress={() => { onClose(); router.push({ pathname: "/compose", params: { kind: "list", what: "place", name: term } } as never); }} style={{ paddingVertical: 8, textDecorationLine: "underline" }}>is it a place that should be here? add it</T>
                   </View>
                 )
               ) : (

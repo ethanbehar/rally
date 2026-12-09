@@ -7,8 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useDeals, useIsAdmin, useMe } from "@/hooks/data";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
-import { SuggestRow, SuggestSheet } from "@/components/SuggestSheet";
-import { QR } from "@/components/QR";
+import { CatTitle, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -28,7 +27,6 @@ export default function Deals() {
   const me = useMe();
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
-  const [card, setCard] = useState(false);
   const [cat, setCat] = useState<"all" | api.DealCat>("all");
   const [sel, setSel] = useState<api.Deal | null>(null);
   const [f, setF] = useState(BLANK);
@@ -50,15 +48,15 @@ export default function Deals() {
   const used = async (d: api.Deal) => { try { await api.useDeal(d.id); refresh(); toast("nice · counted"); } catch (e) { toast(friendlyError(e)); } };
   const share = (_d?: api.Deal) => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/deals`);
   const remove = (d: api.Deal) => Alert.alert("remove this deal?", d.business, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteDeal(d.id); setSel(null); refresh(); } catch (e) { toast(friendlyError(e)); } } }]);
-  const [suggest, setSuggest] = useState(false);
+  const campusCats = useCampusCats();
   const usedLine = (d: api.Deal) => (d.uses ? `used by ${d.uses} this month` : "new this month");
 
   return (
-    <Screen title="deals" right={
+    <Screen titleNode={<CatTitle current="deals" />} next={() => goCat(nextCat(campusCats, "deals"), true)} onLeave={exitCats} right={
       <Row gap={6} style={{ paddingRight: 4 }}>
         {/* students add a deal and it goes up once a moderator approves it. the team's adds skip the wait, and the
             button says so */}
-        <Pressable accessibilityLabel="Add a deal" onPress={() => (admin.data ? setOpen(true) : setSuggest(true))} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
+        <Pressable accessibilityLabel="Add a deal" onPress={() => (admin.data ? setOpen(true) : router.push("/compose?kind=list&what=deal" as never))} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
           <Icon name="plus" size={12} color={c.ink} /><T size={13} weight="bold">add one</T>
           {admin.data ? <View style={{ height: 17, paddingHorizontal: 5, borderRadius: 4, backgroundColor: c.ink, justifyContent: "center" }}><T size={9.5} weight="black" color={c.bg}>team</T></View> : null}
         </Pressable>
@@ -82,8 +80,8 @@ export default function Deals() {
                     {[usedLine(d), plainId(d.redeem) ? null : d.redeem, d.location_name].filter(Boolean).map((x) => <View key={x as string} style={{ height: 24, paddingHorizontal: 8, borderRadius: 6, backgroundColor: c.grey3, justifyContent: "center" }}><T size={12} weight="bold" asis>{x}</T></View>)}
                   </View>
                   <Row gap={8}>
-                    <Pressable onPress={() => { api.dealTap(d.id).catch(() => {}); setCard(true); }} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>show my card</T></Pressable>
-                    <Pressable accessibilityLabel="I used this" onPress={() => used(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={16} color={c.ink} /></Pressable>
+                    <Pressable onPress={() => setSel(d)} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>how to get it</T></Pressable>
+                    <Pressable accessibilityLabel="I used this" onPress={() => { api.dealTap(d.id).catch(() => {}); used(d); }} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={16} color={c.ink} /></Pressable>
                     <Pressable accessibilityLabel="Share this deal" onPress={() => share(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={15} color={c.ink} /></Pressable>
                   </Row>
                 </View>
@@ -97,11 +95,6 @@ export default function Deals() {
               {cats.map((k) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: cat === k ? c.ink : c.line, backgroundColor: cat === k ? c.ink : "transparent", justifyContent: "center" }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}
             </ScrollView>
           ) : null}
-          <Pressable accessibilityLabel="Your rally student card" onPress={() => setCard(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: rad.lg, backgroundColor: c.ink, opacity: pressed ? 0.92 : 1 })}>
-            <Image source={require("../assets/goose.png")} style={{ width: 30, height: 36 }} resizeMode="contain" />
-            <View style={{ flex: 1 }}><T size={15} weight="black" color={c.bg}>your rally student card</T><T size={12} color={c.bg} style={{ opacity: 0.75 }}>{me.data?.verified ? "verified student" : "student"} · show it at checkout</T></View>
-            <T size={12} weight="black" color={c.bg}>open</T>
-          </Pressable>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: -4 }}>
             {list.map((d) => (
               <Pressable key={d.id} onPress={() => setSel(d)} style={({ pressed }) => ({ width: (Math.min(width, 520) - 24 - 8) / 2, minHeight: 132, padding: 12, gap: 14, justifyContent: "space-between", borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
@@ -116,7 +109,6 @@ export default function Deals() {
           </View>
         </>
       )}
-      <SuggestRow label="know a student discount we're missing? add it" start="deal" />
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel?.title} sub={sel ? `at ${sel.business}` : undefined}>
         {sel ? (
           <>
@@ -126,9 +118,10 @@ export default function Deals() {
               <T size={15} weight="black">{plainId(sel.redeem) ? "show your student id at the counter" : sel.redeem}</T>
               <T size={12.5} color={c.muted2} asis>{[sel.location_name, usedLine(sel), sel.ends_at ? "ends " + new Date(sel.ends_at).toLocaleDateString("en", { month: "short", day: "numeric" }) : null].filter(Boolean).join(" · ")}</T>
             </View>
-            <Button label="show my student card" onPress={() => { api.dealTap(sel.id).catch(() => {}); setSel(null); setCard(true); }} />
+            {/* no in-app card: counters want the real student id, so the deal just says what to show. "i used it" counts
+                it and, a few hours later, asks whether it actually worked */}
             <Row gap={8}>
-              <View style={{ flex: 1 }}><Button kind="soft" icon="check" label="i used it" onPress={() => used(sel)} /></View>
+              <View style={{ flex: 1 }}><Button icon="check" label="i used it" onPress={() => { api.dealTap(sel.id).catch(() => {}); used(sel); setSel(null); }} /></View>
               <View style={{ flex: 1 }}><Button kind="soft" icon="share" label="share" onPress={() => share(sel)} /></View>
             </Row>
             {/* how sure we are it's still on, and a way to say it isn't */}
@@ -139,15 +132,6 @@ export default function Deals() {
             {admin.data ? <Button kind="outline" icon="trash" label="remove this deal" onPress={() => remove(sel)} /> : null}
           </>
         ) : null}
-      </Sheet>
-      <Sheet open={card} onClose={() => setCard(false)} title="rally card">
-        <View style={{ alignItems: "center", gap: 10, padding: 18, borderRadius: rad.xl, backgroundColor: c.pink }}>
-          <Avatar name={me.data?.full_name ?? ""} path={me.data?.avatar_path} id={me.data?.id} size={84} />
-          <T size={22} weight="display" asis>{me.data?.full_name}</T>
-          <T size={13} weight="bold" color={c.pinkInk} asis>{me.data?.verified ? "verified student" : "student"}{me.data?.class_year ? ` · class of '${String(me.data.class_year).slice(2)}` : ""}</T>
-          <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={150} />
-          <T size={11.5} color={c.pinkInk}>{new Date().toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }).toLowerCase()}</T>
-        </View>
       </Sheet>
       <Sheet open={open} onClose={() => setOpen(false)} title="add a deal" sub="everyone at your school sees it">
         <Field label="business" value={f.business} onChangeText={(v) => setF({ ...f, business: v })} placeholder="e.g. Collar City Bagels" autoCapitalize="words" maxLength={60} />
@@ -160,7 +144,6 @@ export default function Deals() {
         <Field label="where" value={f.where} onChangeText={(v) => setF({ ...f, where: v })} placeholder="optional" maxLength={60} />
         <Button label="add deal" loading={busy} disabled={f.business.trim().length < 2 || f.title.trim().length < 2} onPress={add} />
       </Sheet>
-      <SuggestSheet open={suggest} onClose={() => setSuggest(false)} start="deal" />
     </Screen>
   );
 }

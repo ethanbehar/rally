@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
 import { useMe, useServices } from "@/hooks/data";
+import { AddBtn, CatTitle, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -18,24 +19,13 @@ export default function Services() {
   const me = useMe();
   const q = useServices();
   const [cat, setCat] = useState<api.ServiceCategory | "all">("all");
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: "", description: "", category: "tutoring" as api.ServiceCategory, price: "", minutes: "30", place: "" });
-  const [busy, setBusy] = useState(false);
+  const cats = useCampusCats();
   const now = Date.now();
   const list = (q.data ?? []).filter((s) => cat === "all" || s.category === cat);
-  const create = async () => {
-    setBusy(true);
-    try {
-      const id = await api.createService({ title: f.title.trim(), description: f.description.trim() || undefined, category: f.category, price_cents: Math.round(Number(f.price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(f.minutes) || 30)), location_name: f.place.trim() || undefined });
-      qc.invalidateQueries({ queryKey: ["services"] });
-      setOpen(false);
-      router.push(`/service/${id}`);
-    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
-  };
+
   return (
-    <Screen title="services">
+    <Screen titleNode={<CatTitle current="services" />} next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} right={<AddBtn onPress={() => router.push("/compose?kind=list&what=service" as never)} />}>
       <Segmented look="tabs" options={[["all", "all"], ["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["other", "other"]]} value={["all", "tutoring", "hair", "photo"].includes(cat) ? (cat as "all") : ("other" as "all")} onChange={(v) => setCat(v as api.ServiceCategory | "all")} />
-      <Button kind="soft" icon="plus" label="offer a service" onPress={() => setOpen(true)} />
       {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : list.map((s) => {
         const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;
         return (
@@ -50,17 +40,6 @@ export default function Services() {
           </Pressable>
         );
       })}
-      <Sheet open={open} onClose={() => setOpen(false)} title="offer a service" sub="you set the price · people pay you directly for now">
-        <Field label="what is it" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. calc 2 tutoring" maxLength={60} />
-        <Segmented options={[["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["tech", "tech"], ["other", "other"]]} value={f.category as "tutoring"} onChange={(v) => setF({ ...f, category: v })} />
-        <Row>
-          <View style={{ flex: 1 }}><Field label="price ($)" value={f.price} onChangeText={(v) => setF({ ...f, price: v.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="20" /></View>
-          <View style={{ flex: 1 }}><Field label="minutes" value={f.minutes} onChangeText={(v) => setF({ ...f, minutes: v.replace(/\D/g, "") })} keyboardType="number-pad" placeholder="30" /></View>
-        </Row>
-        <Field label="where" value={f.place} onChangeText={(v) => setF({ ...f, place: v })} placeholder="e.g. Folsom Library" maxLength={60} />
-        <Field label="details" value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline maxLength={500} placeholder="what people should know" />
-        <Button label="create" loading={busy} disabled={f.title.trim().length < 3} onPress={create} />
-      </Sheet>
     </Screen>
   );
 }

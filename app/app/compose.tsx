@@ -1141,9 +1141,10 @@ function ListTab({ frame }: FormProps) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const [what, setWhat] = useState<"service" | "place" | "deal">("service");
+  const lp = useLocalSearchParams<{ what?: "service" | "place" | "deal"; name?: string }>();
+  const [what, setWhat] = useState<"service" | "place" | "deal">(lp.what === "place" || lp.what === "deal" ? lp.what : "service");
   const [f, setF] = useState({ title: "", description: "", category: "tutoring" as api.ServiceCategory, price: "", minutes: "30", place: "" });
-  const [p, setP] = useState({ name: "", where: "", about: "" });
+  const [p, setP] = useState({ name: lp.name ? String(lp.name).slice(0, 80) : "", where: "", about: "" });
   const [busy, setBusy] = useState(false);
   const ready = what === "service" ? f.title.trim().length >= 3 : p.name.trim().length >= 2 && p.about.trim().length >= 3;
   const post = async () => {

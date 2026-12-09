@@ -1,5 +1,6 @@
-// "tell us": an event you heard about (it goes to rally's team, who post it and credit you), a place that's missing,
-// a deal, an idea, a bug. One box for everything someone at the school knows and rally doesn't yet.
+// "tell us": an event you heard about (it goes to rally's team, who post it and credit you), an idea, a bug.
+// Places and deals aren't here: they're added from the post menu's list tab (or a category's "add one").
+// One box for everything someone at the school knows and rally doesn't yet.
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -13,11 +14,11 @@ import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 import { Button, Chip, Field, Sheet, T, useToast } from "./ui";
 
-type Kind = "event" | "place" | "deal" | "idea" | "app" | "bug";
+type Kind = "event" | "idea" | "app" | "bug";
 // what's missing on campus, what rally itself should do, and what's broken: one box for all of it
-const KINDS: [Kind, string, string][] = [["event", "an event", "what's happening, where and when? a link or a photo of the flyer helps"], ["place", "a place", "which place is missing, and where is it?"], ["deal", "a deal", "which place gives students a discount, and what is it?"], ["idea", "for campus", "what should rally have at your school?"], ["app", "a feature", "what should rally do that it doesn't?"], ["bug", "something broke", "what happened, and what were you doing when it did?"]];
+const KINDS: [Kind, string, string][] = [["event", "an event", "what's happening, where and when? a link or a photo of the flyer helps"], ["idea", "for campus", "what should rally have at your school?"], ["app", "a feature", "what should rally do that it doesn't?"], ["bug", "something broke", "what happened, and what were you doing when it did?"]];
 
-export function SuggestSheet({ open, onClose, start = "place", prefill }: { open: boolean; onClose: () => void; start?: Kind; prefill?: string }) {
+export function SuggestSheet({ open, onClose, start = "event", prefill }: { open: boolean; onClose: () => void; start?: Kind; prefill?: string }) {
   const c = useColors();
   const toast = useToast();
   const [kind, setKind] = useState<Kind>(start);
@@ -40,12 +41,12 @@ export function SuggestSheet({ open, onClose, start = "place", prefill }: { open
         const path = photo ? await uploadImage("verify", photo, "bugs") : null;
         await api.suggestCampus("bug", body.trim().length >= 4 ? body.trim() : "see the screenshot", null, path, bugContext());
         toast("thanks · we'll let you know when it's fixed");
-      } else { await api.suggestCampus(kind, body); toast(kind === "place" || kind === "deal" ? "added · a moderator approves it, usually within a day or two. we'll let you know when it's up" : "thanks · we'll take a look"); }
+      } else { await api.suggestCampus(kind, body); toast("thanks · we'll take a look"); }
       onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
-    <Sheet open={open} onClose={onClose} title="tell us" sub="an event you heard about, a place or a deal that's missing, an idea">
+    <Sheet open={open} onClose={onClose} title="tell us" sub="an event you heard about, an idea, or something that broke">
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{KINDS.map(([k, l]) => <Chip key={k} label={l} on={kind === k} onPress={() => setKind(k)} />)}</View>
         <Field value={body} onChangeText={setBody} multiline maxLength={300} placeholder={KINDS.find((k) => k[0] === kind)![2]} />
@@ -57,7 +58,7 @@ export function SuggestSheet({ open, onClose, start = "place", prefill }: { open
             </View>
           ) : <Button small kind="soft" icon="camera" label={kind === "bug" ? "add a screenshot" : "add a photo of the flyer"} onPress={async () => { try { const u = await pickPhoto(kind === "bug" ? null : [4, 5]); if (u) setPhoto(u); } catch (e) { toast(friendlyError(e)); } }} />
         ) : null}
-        <Button label={kind === "place" || kind === "deal" ? "add it" : "send it in"} loading={busy} disabled={body.trim().length < 4 && !((kind === "event" || kind === "bug") && photo)} onPress={send} />
+        <Button label="send it in" loading={busy} disabled={body.trim().length < 4 && !((kind === "event" || kind === "bug") && photo)} onPress={send} />
         <T size={12.5} color={c.muted2} center>the people who run rally at your school read every one</T>
       </View>
     </Sheet>

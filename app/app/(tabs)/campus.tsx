@@ -35,11 +35,13 @@ import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset 
 import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { SearchPanel, type SearchFrom, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
+import { CatMenu, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { MapPane } from "../map";
 import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
 
 type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
+const CAT_PLACES = (city?: string | null) => "around " + (city ?? "town").split(",")[0].toLowerCase();
 const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks live on home and the map, not here
 
 /** Is this time on the day that's `d` days from today? */
@@ -172,10 +174,11 @@ export default function Campus() {
   const showHome = seg === "home" && !q.trim();
   const listSeg: Exclude<Seg, "home"> = seg === "home" ? "events" : seg;
   const hotW = Math.min(360, (typeof window !== "undefined" && (window as any).innerWidth ? (window as any).innerWidth : 390) - 44);
+  const cats = useCampusCats(CAT_PLACES(school.data?.city));
   const CAT: Record<Exclude<Seg, "home">, { title: string; sub: string; action: string; icon: any; act: () => void }> = {
     activities: { title: "activities", sub: "things to do around here", action: "your list", icon: "save", act: () => router.push("/list") },
     events: { title: "events", sub: "what's on this week", action: "post one", icon: "plus", act: () => router.push("/compose?kind=event" as never) },
-    places: { title: "around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), sub: "places, and things to do at them", action: "i went", icon: "check", act: () => openCheckIn() },
+    places: { title: CAT_PLACES(school.data?.city), sub: "places, and things to do at them", action: "add one", icon: "plus", act: () => router.push("/compose?kind=list&what=place" as never) },
     orgs: { title: "orgs", sub: "clubs, chapters and groups on rally", action: "start an org", icon: "plus", act: () => router.push("/org/new") },
     tasks: { title: "tasks", sub: "get paid to help out", action: "post a task", icon: "plus", act: () => router.push("/compose?kind=task" as never) },
     people: { title: "people", sub: "find classmates", action: "invite", icon: "addfriend", act: () => router.push("/you") },
@@ -367,7 +370,7 @@ export default function Campus() {
     <>
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search events, orgs, people, places" store="rally.searches" suggest={suggest} results={results} from={from} />
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={MAP_ON_CAMPUS && mapOpen}
-      next={seg === "home" ? () => router.navigate("/you") : () => setSeg(SUBS[(SUBS.indexOf(seg as (typeof SUBS)[number]) + 1) % SUBS.length])}
+      next={seg === "home" ? () => router.navigate("/you") : () => { const n = nextCat(cats, seg); if (n.seg) setSeg(n.seg); else goCat(n, false); }}
       prev={seg === "home" ? () => router.navigate("/social") : () => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} nextTab={seg === "home"} prevTab={seg === "home"} follow={seg !== "home"} page={seg} onX={setPageX}>
       {/* kept mounted under the category pages too, so coming back to campus never reloads the map */}
       {MAP_ON_CAMPUS ? (
@@ -548,7 +551,7 @@ export default function Campus() {
           ) : null}
           <SchoolRow />
           {/* a footer, not a button: quiet, at the very bottom */}
-          <SuggestRow quiet label="heard about an event, a deal, a place? tell us" start="event" />
+          <SuggestRow quiet label="heard about an event? tell us" start="event" />
           </View>
         </ScrollView>
         </Animated.View>
@@ -573,16 +576,7 @@ export default function Campus() {
           </Pressable>
         </Row>
         {q.trim() ? <View style={{ marginTop: 10 }}>{searchBar}</View> : null}
-        {menu ? (
-          <View style={{ position: "absolute", top: 58, left: 56, width: 220, paddingVertical: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.card }}>
-            {([...SUBS.map((k) => [k, CAT[k].title, CAT[k].sub]), ...(pages.data && !pages.data.sublets ? [] : [["/market?kind=sublet", "housing", "sublets and landlords"]]), ...(pages.data && !pages.data.services ? [] : [["/services", "services", "tutors, rides and more"]])] as [string, string, string][]).map(([k, t, sub]) => (
-              <Pressable key={k} onPress={() => { setMenu(false); setHotStart(0); if (k.startsWith("/")) router.push(k as never); else setSeg(k as Seg); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 44, backgroundColor: pressed ? c.press : "transparent" })}>
-                <View style={{ flex: 1 }}><T size={15} weight="bold">{t}</T><T size={11.5} color={c.muted2}>{sub}</T></View>
-                {k === listSeg ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+        {menu ? <CatMenu cats={cats} current={listSeg} style={{ top: 58, left: 56 }} onPick={(k) => { setMenu(false); setHotStart(0); goCat(k, false); }} /> : null}
       </View>
       {listSeg === "places" || listSeg === "activities" ? (
         // around town: the places, or the things to do at them (what used to be its own activities page)
@@ -592,6 +586,8 @@ export default function Campus() {
             <Row gap={8} style={{ marginTop: 8 }}>
               <Pressable accessibilityRole="button" onPress={() => router.push("/list")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="save" size={14} color={c.ink} /><T size={13} weight="bold">my list</T></Pressable>
               <Pressable accessibilityRole="button" onPress={() => router.push("/passport")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="check" size={14} color={c.ink} /><T size={13} weight="bold">been</T></Pressable>
+              {/* checking in moved here from the header, which is now "add one" like every category */}
+              <Pressable accessibilityRole="button" onPress={() => openCheckIn()} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="pin" size={14} color={c.ink} /><T size={13} weight="bold">i went</T></Pressable>
             </Row>
           </View>
           {townView === "traditions" ? <TraditionsList /> : listSeg === "activities" || townView === "things"

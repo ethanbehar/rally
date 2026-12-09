@@ -108,7 +108,7 @@ export default function Town() {
       ) : null}
       {(deals.data ?? []).length && cat === "all" && !find && !savedOnly ? (
         <Pressable onPress={() => router.push("/deals")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.tan })}>
-          <View style={{ flex: 1 }}><T size={15} weight="black">{(deals.data ?? []).length} student deals nearby</T><T size={12.5} color={c.muted2}>show your rally card</T></View><Icon name="chevron" size={15} color={c.ink} />
+          <View style={{ flex: 1 }}><T size={15} weight="black">{(deals.data ?? []).length} student deals nearby</T><T size={12.5} color={c.muted2}>bring your student id</T></View><Icon name="chevron" size={15} color={c.ink} />
         </Pressable>
       ) : null}
       <Row style={{ justifyContent: "space-between", marginTop: 4 }}><T size={13} weight="black" color={c.muted2}>visits</T><Pressable hitSlop={10} onPress={() => setAdd(true)}><Row gap={5}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="bold">post a visit</T></Row></Pressable></Row>

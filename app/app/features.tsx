@@ -22,7 +22,7 @@ const GROUPS: { shot: string; title: string; note: string; items: [string, strin
   ] },
   { shot: "deals", title: "around town", note: "Troy, filled in by students", items: [
     ["places worth going", "parks, cafés, food and things to do near campus, with what students actually do there."],
-    ["student deals", "discounts at local spots. show your Rally card at the counter."],
+    ["student deals", "discounts at local spots, with what to show at the counter."],
     ["paid tasks", "need help moving a couch? post it. the money is held until you confirm it's done."],
     ["move-out swap", "sell what you're not taking home, or find what someone else left behind."],
   ] },

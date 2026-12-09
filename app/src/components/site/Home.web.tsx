@@ -23,7 +23,7 @@ const SCREENS: { img: string; title: string; body: string; note: string }[] = [
   { img: "map", title: "find your friends", body: "friends who choose to share show up on the map, and you can tell them you're coming in one tap. sharing stays off until you turn it on, and you pick who sees you.", note: "off until you say so" },
   { img: "org", title: "your clubs, minus the five group chats", body: "join clubs or just get their updates, get the announcements that matter, and sign up for trips. officers get sign-ups with waitlists, dues and attendance in the same place.", note: "ski club runs its whole season here" },
   { img: "tasks", title: "earn money between classes", body: "need a hand moving a couch or grabbing your order? post it. want some cash? pick up a task nearby and get paid. the money's held until the poster says it's done.", note: "pickups, moving, tutoring" },
-  { img: "deals", title: "deals around town", body: "student discounts at places near campus. show your Rally card at the counter.", note: "15% off bagels counts" },
+  { img: "deals", title: "deals around town", body: "student discounts at places near campus. Rally tells you what to show at the counter.", note: "15% off bagels counts" },
 ];
 const PRINTS: { img: string; cap: string; r: number }[] = [
   { img: "jump", cap: "this week · Alex P.", r: -4 },
