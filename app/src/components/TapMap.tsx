@@ -57,17 +57,20 @@ export function TapMap() {
 function TapLayer() {
   const c = useColors();
   const [days, setDays] = useState<"1" | "7" | "30">("7");
-  const [metric, setMetric] = useState<Metric>("taps");
+  // one number by default: what share of the people who opened this screen tapped it (taps and people are in filters)
+  const [metric, setMetric] = useState<Metric>("share");
   const [device, setDevice] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const [school, setSchool] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [low, setLow] = useState(false);   // the bar can sit at the bottom, to see what it covers at the top
+  const [low, setLow] = useState(true);   // the bar sits at the bottom (the top of a screen is where the buttons are)
+  const [moving, setMoving] = useState(false);   // while scrolling the numbers step aside instead of chasing the page
   const [place, setPlace] = useState(trackPlace());
   const [badges, setBadges] = useState<Badge[]>([]);
   const schools = useQuery({ queryKey: ["adminSchools"], queryFn: api.adminSchools });
   const q = useQuery({ queryKey: ["tapCounts", days, school, place.screen, place.section, device, who],
-    queryFn: () => api.analyticsTaps(Number(days), school, place.screen || "/", place.section || null, device, who) });
+    queryFn: () => api.analyticsTaps(Number(days), school, place.screen || "/", place.section || null, device, who),
+    staleTime: 5 * 60e3, refetchOnWindowFocus: false });
   // not an admin (or signed out): the server says no, so the view turns itself off
   useEffect(() => { if (q.error) setTapView(false); }, [q.error]);
   const counts = useMemo(() => new Map((q.data?.items ?? []).map((i) => [i.kind + ":" + i.label, i])), [q.data]);
@@ -103,17 +106,22 @@ function TapLayer() {
         if (covered(el, (left + right) / 2, (top + bottom) / 2)) return;
         const it = counts.get(hit.kind + ":" + hit.label);
         const v = !it ? 0 : metric === "taps" ? it.taps : it.people;
+        if (!v) return;   // nothing on what nobody used: fewer numbers, easier to read
         const text = metric === "share" ? `${visitors ? Math.round(((it?.people ?? 0) / visitors) * 100) : 0}%` : metric === "people" ? `${v} ppl` : String(v);
         const ratio = v / top;
-        out.push({ key: hit.label + ":" + n, x: Math.min(window.innerWidth - 8, right), y: Math.max(4, top), text, field: hit.kind === "field", level: !v ? 0 : ratio > 0.6 ? 3 : ratio > 0.25 ? 2 : 1 });
+        // whole pixels, rounded to 2, so a button that shifts half a pixel in an animation doesn't make its number jitter
+        out.push({ key: hit.label + ":" + n, x: Math.round(Math.min(window.innerWidth - 8, right) / 2) * 2, y: Math.round(Math.max(4, top) / 2) * 2, text, field: hit.kind === "field", level: !v ? 0 : ratio > 0.6 ? 3 : ratio > 0.25 ? 2 : 1 });
       });
       const sig = JSON.stringify(out);
       if (sig !== last) { last = sig; setBadges(out); }
     };
     scan();
-    const t = setInterval(scan, 500);
-    window.addEventListener("scroll", scan, true);
-    return () => { clearInterval(t); window.removeEventListener("scroll", scan, true); };
+    const t = setInterval(scan, 700);
+    // scrolling: hide the numbers, put them back once the page stops
+    let still: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => { setMoving(true); clearTimeout(still); still = setTimeout(() => { scan(); setMoving(false); }, 220); };
+    window.addEventListener("scroll", onScroll, true);
+    return () => { clearInterval(t); clearTimeout(still); window.removeEventListener("scroll", onScroll, true); };
   }, [counts, metric, top, visitors]);
 
   const fill = (l: Badge["level"]) => [c.card, c.pink, c.pinkLight, c.alert][l];
@@ -123,35 +131,40 @@ function TapLayer() {
 
   return (
     <>
-      {badges.map((b) => (
+      {q.isLoading || moving ? null : badges.map((b) => (
         <View key={b.key} pointerEvents="none" style={{ ...fixed, left: b.x, top: b.y, transform: [{ translateX: "-85%" as unknown as number }, { translateY: -8 }], zIndex: 9998,
           minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: fill(b.level), borderWidth: 1.5, borderColor: b.level === 3 ? c.alert : c.pinkInk,
           borderStyle: b.field ? "dashed" : "solid", alignItems: "center", justifyContent: "center" }}>
           <T size={11} weight="black" color={ink(b.level)}>{b.text}</T>
         </View>
       ))}
+      {/* always at the top, whatever the bar is doing: one tap turns the view off */}
+      <Pressable {...({ dataSet: { tapmap: "1" } } as object)} accessibilityRole="button" accessibilityLabel="Stop the analytics view" onPress={() => setTapView(false)}
+        style={({ pressed }) => ({ ...fixed, top: 10, left: "50%" as unknown as number, transform: [{ translateX: "-50%" as unknown as number }], zIndex: 10000, flexDirection: "row", alignItems: "center", gap: 8, height: 34, paddingLeft: 12, paddingRight: 6, borderRadius: 17, backgroundColor: pressed ? "#000" : c.ink, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} />
+        <T size={12.5} weight="bold" color={c.bg}>analytics view</T>
+        <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(255,253,246,0.18)", justifyContent: "center" }}><T size={12} weight="black" color={c.bg}>stop</T></View>
+      </Pressable>
       <View {...({ dataSet: { tapmap: "1" } } as object)} style={{ ...fixed, left: 8, right: 8, ...(low ? { bottom: 8 } : { top: 8 }), zIndex: 9999, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink,
         padding: 10, gap: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={13.5} weight="black" lines={1}>{where}</T>
-            <T size={11.5} color={c.muted2} lines={1}>{q.isLoading ? "loading" : `${visitors} ${visitors === 1 ? "person" : "people"} · ${days === "1" ? "today" : `${days} days`} · dashed = text box`}</T>
+            <T size={11.5} color={c.muted2} lines={1}>{q.isLoading ? "loading" : `${metric === "share" ? "% of" : metric === "people" ? "people of" : "taps by"} the ${visitors} ${visitors === 1 ? "person" : "people"} who opened it · ${days === "1" ? "today" : `${days} days`}`}</T>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={low ? "move the bar to the top" : "move the bar to the bottom"} onPress={() => setLow(!low)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, justifyContent: "center" }}>
-            <T size={12.5} weight="bold">{low ? "up" : "down"}</T>
+          <Pressable accessibilityRole="button" accessibilityLabel={low ? "move the bar to the top" : "move the bar to the bottom"} onPress={() => setLow(!low)} style={{ width: 32, height: 32, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}>
+            <T size={14} weight="black">{low ? "↑" : "↓"}</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, justifyContent: "center" }}>
-            <T size={12.5} weight="bold">{open ? "hide filters" : "filters"}</T>
+          <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: open ? c.ink : c.edge, justifyContent: "center" }}>
+            <T size={12.5} weight="bold">filters</T>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setTapView(false)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}>
             <T size={12.5} weight="bold" color={c.bg}>done</T>
           </Pressable>
         </View>
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          <Chip k="taps" v={metric} set={setMetric} label="taps" /><Chip k="people" v={metric} set={setMetric} label="people" /><Chip k="share" v={metric} set={setMetric} label="% of people" />
-        </View>
         {open ? (
           <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: "row", gap: 6 }}><Chip k="share" v={metric} set={setMetric} label="% of people" /><Chip k="people" v={metric} set={setMetric} label="people" /><Chip k="taps" v={metric} set={setMetric} label="taps" /></View>
             <View style={{ flexDirection: "row", gap: 6 }}><Chip k="1" v={days} set={setDays} label="today" /><Chip k="7" v={days} set={setDays} label="7 days" /><Chip k="30" v={days} set={setDays} label="30 days" /></View>
             <View style={{ flexDirection: "row", gap: 6 }}><Chip k={null} v={device} set={setDevice} label="any device" /><Chip k="phone" v={device} set={setDevice} label="phone" /><Chip k="computer" v={device} set={setDevice} label="computer" /></View>
             <View style={{ flexDirection: "row", gap: 6 }}><Chip k={null} v={who} set={setWho} label="everyone" /><Chip k="new" v={who} set={setWho} label="new this week" /></View>

@@ -420,3 +420,11 @@ built-in drawn scenes; RPI's traditions written up.
 - The invite card is in the new style (pink wash with who and what, icons for when/where/stops/who's in).
 - Suggested order is now a slim butter note ("see it" / X). "see it" opens a sheet with the whole suggested order,
   how far each block moves (up in pink, down in grey), a switch to "what you have", and use / keep mine.
+
+## Analytics view, calmer (Dec 9)
+- Opening it from admin closes settings and admin (`dismissAll`) and goes home.
+- One number by default: % of the people who opened the screen that tapped it (taps / people in filters). Nothing is
+  drawn on what nobody used. Numbers hide while you scroll and come back when the page stops, positions snap to 2px,
+  and the counts don't refetch on focus, so they hold still.
+- The bar sits at the bottom and reads as one line ("% of the 42 people who opened it · 7 days"); a dark "analytics
+  view · stop" pill always sits at the top center to turn it off.

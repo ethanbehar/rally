@@ -77,7 +77,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
       </Row>
       {/* the numbers on the app itself: every button and text box shows how much it's used (web only) */}
       {!mod && Platform.OS === "web" ? (
-        <Pressable accessibilityRole="button" onPress={() => { setTapView(true); router.navigate("/" as never); }}
+        <Pressable accessibilityRole="button" onPress={() => { setTapView(true); router.dismissAll?.(); router.navigate("/" as never); }}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : c.card })}>
           <Icon name="eye" size={18} color={c.ink} />
           <View style={{ flex: 1 }}>
