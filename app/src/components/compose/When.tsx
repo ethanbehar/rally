@@ -5,7 +5,7 @@ import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View }
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";
-import { Label, Slide, useTint } from "@/components/compose/kit";
+import { Label, useTint } from "@/components/compose/kit";
 import { Sheet, T, useToast } from "@/components/ui";
 import { useColors, rad } from "@/lib/theme";
 
@@ -48,19 +48,35 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   );
   const sub = at ? (event && value.end ? `${timeLabel(at)}–${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : timeLabel(at)) : "";
   const pickAt = () => { if (!at) onChange({ at: nextSlot(), end: null }); setOpen(true); };
-  // tasks: four equal tiles, two by two (now, tonight, this week, pick a time), and a line under it says how long the post stays up
-  // tasks: one segmented control, no outlines. asap / by tonight / this week are deadlines; "schedule" opens the
-  // calendar and then shows the time picked
+  // tasks: four tiles in one row, no outlines, the picked one in the post's colour. asap / by tonight / this week are
+  // deadlines; "schedule" opens the calendar and then shows the time picked. text matches the other sections' controls.
   const grid = rough ? (() => {
     const key = at ? "at" : value.hint ?? "now";
     const opts: [string, string][] = [["now", "asap"], ...HINTS.filter(([k]) => k === "tonight" || k === "week" || value.hint === k).map(([k, label]) => [k, k === "tonight" ? "by tonight" : label] as [string, string]),
-      ["at", at ? `${DOW[at.getDay()]} ${timeLabel(at)}` : "schedule"]];
+      ["at", "schedule"]];
+    const pick = (k: string) => { tick(); if (k === "at") pickAt(); else if (k === "now") { onChange({ at: null, end: null }); setOpen(false); } else { onChange({ at: null, end: null, hint: k as Hint }); setOpen(false); } };
     const up = at ? `done at ${timeLabel(at)}, ${dayLabel(at)}` : value.hint === "tonight" ? "done anytime before midnight" : value.hint === "tomorrow" ? "done anytime before midnight tomorrow"
       : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "as soon as someone can · comes down after 3 hours";
     return (
       <View style={{ gap: 8 }}>
-        <Slide height={36} options={opts} value={key} onChange={(k) => { tick(); if (k === "at") pickAt(); else if (k === "now") { onChange({ at: null, end: null }); setOpen(false); } else { onChange({ at: null, end: null, hint: k as Hint }); setOpen(false); } }} />
-        <T size={12.5} weight="body" color={c.muted2}>{up}</T>
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          {opts.map(([k, label]) => {
+            const on = k === key;
+            return (
+              <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={k === "at" ? (at ? "Change the date and time" : "Pick a date and time") : label} onPress={() => pick(k)}
+                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, backgroundColor: on ? tint?.bg ?? c.ink : pressed ? c.press : c.soft,
+                  alignItems: "center", justifyContent: "center", paddingHorizontal: 4, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                {k === "at" && at ? (
+                  <View style={{ alignItems: "center", minWidth: 0 }}>
+                    <T size={13} weight="semi" color={tint?.ink ?? c.bg} lines={1} style={{ lineHeight: 15 }}>{DOW[at.getDay()]}</T>
+                    <T size={11} weight="body" color={tint?.ink ?? c.bg} lines={1} style={{ lineHeight: 13, opacity: 0.8 }}>{timeLabel(at)}</T>
+                  </View>
+                ) : <T size={13} weight={on ? "semi" : "body"} color={on ? tint?.ink ?? c.bg : c.ink} lines={1} style={{ opacity: on ? 1 : 0.75 }}>{label}</T>}
+              </Pressable>
+            );
+          })}
+        </View>
+        <T size={11} weight="body" color={c.muted}>{up}</T>
       </View>
     );
   })() : null;
