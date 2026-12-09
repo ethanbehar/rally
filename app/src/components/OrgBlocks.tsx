@@ -281,7 +281,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
         {items.map((i, n) => (
           <View key={n} style={{ width: 132, padding: 12, gap: 6, borderRadius: rad.md, backgroundColor: onColor ? tile : c.card, alignItems: "center" }}>
-            {i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.soft }} contentFit="cover" /> : <Avatar name={i.a} size={76} />}
+            {i.img?.startsWith("avatar:") ? <Avatar name={i.a} path={i.img.slice(7)} size={76} /> : i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.soft }} contentFit="cover" /> : <Avatar name={i.a} size={76} />}
             <T size={14.5} weight="bold" asis center lines={2} color={ink}>{i.a}</T>
             {i.b ? <T size={12.5} weight="bold" asis center lines={2} color={strong}>{i.b}</T> : null}
             {i.c ? <T size={12.5} asis center lines={4} color={sub}>{i.c}</T> : null}

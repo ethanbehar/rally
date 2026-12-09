@@ -8,7 +8,7 @@ import { lineFor, openNow } from "@/components/OrgHours";
 import { countdownTo, daysUntil, socialOf, ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 
-const media = (p?: string | null) => (p ? publicUrl("media", p)! : "");
+const media = (p?: string | null) => (!p ? "" : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7))! : publicUrl("media", p)!);
 const safeHref = (v?: string | null) => { const u = linkFor(v); return u && /^(https?:|mailto:)/i.test(u) ? u : null; };
 
 export const BLOCK_CSS = `
