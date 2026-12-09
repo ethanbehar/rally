@@ -1170,7 +1170,9 @@ function ListTab({ frame }: FormProps) {
       {/* a club or group has its own setup (name, logo, who can join), so this one opens it rather than a form here */}
       <Chip label="+ an org" dashed on={false} onPress={() => { close(); setTimeout(() => router.push("/org/new"), 250); }} />
     </Row>
-    <T size={12.5} color={c.muted2}>{what === "idea" ? "just for your school. the mods here read every one." : what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing from the campus page. it goes up once a moderator approves it, usually within a day or two." : "a student discount near campus. it goes up once a moderator checks it with the place, usually within a day or two."}</T>
+    <T size={12.5} color={c.muted2}>{what === "idea" ? "just for your school. the mods here read every one." : what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing. approved within a day or two." : "a student discount near campus. checked with the place within a day or two."}</T>
+    {/* where it goes and what it'll look like there, filling in as you type */}
+    <ListPreview what={what} title={what === "service" ? f.title : what === "idea" ? idea : p.name} sub={what === "service" ? [f.price ? `$${f.price}` : "free", f.minutes ? `${f.minutes} min` : null, f.place || null].filter(Boolean).join(" · ") : what === "idea" ? "" : [p.where, p.about.split("\n")[0]].filter(Boolean).join(" · ")} />
     {what === "idea" ? (
       // something your school should have, for the people running rally here (not the app itself: that's in settings)
       <Field label="what should your school have on rally?" value={idea} onChangeText={setIdea} multiline maxLength={300} placeholder="e.g. a page for intramural scores" />
@@ -1189,6 +1191,33 @@ function ListTab({ frame }: FormProps) {
       <Field label={what === "place" ? "what it is, and when it's open" : "the deal, and how to get it"} value={p.about} onChangeText={(v) => setP({ ...p, about: v })} multiline maxLength={500} placeholder={what === "place" ? "quiet, outlets at every table, open till 2am" : "15% off with a student id, weekdays"} />
     </>)}
   </>, { label: what === "service" ? "list it" : what === "idea" ? "send it" : "add it", ready, busy, onPost: post, scheduled: false, onSchedule: () => toast(what === "service" ? "services go up right away" : "it goes to a moderator right away") })}</>;
+}
+
+/** A small picture of where a listing goes ("campus → deals") and a mock of its card there, filled in as you type. */
+function ListPreview({ what, title, sub }: { what: "service" | "place" | "deal" | "idea"; title: string; sub: string }) {
+  const c = useColors();
+  const where = what === "service" ? ["campus", "services"] : what === "place" ? ["campus", "around town"] : what === "deal" ? ["campus", "deals"] : ["your school's mods"];
+  const icon = what === "service" ? "tool" : what === "place" ? "pin" : what === "deal" ? "star" : "flag";
+  return (
+    <View style={{ gap: 6, padding: 10, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.edge }}>
+      <Row gap={5}>
+        <T size={11.5} weight="black" color={c.muted2}>{what === "idea" ? "goes to" : "shows up in"}</T>
+        {where.map((w, i) => <Row key={w} gap={5}>{i ? <Icon name="chevron" size={9} color={c.muted2} stroke={2.6} /> : null}<T size={11.5} weight="black" color={c.ink}>{w}</T></Row>)}
+        {what === "place" || what === "deal" ? <T size={11.5} color={c.muted2}>· after a mod approves it</T> : null}
+      </Row>
+      {what === "idea" ? null : (
+        <Row gap={10} style={{ padding: 10, borderRadius: rad.sm, backgroundColor: c.card }}>
+          <View style={{ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: what === "deal" ? c.butter : what === "place" ? c.sage : c.blue, alignItems: "center", justifyContent: "center" }}>
+            <Icon name={icon as never} size={17} color={what === "deal" ? c.butterInk : what === "place" ? c.sageInk : c.blueInk} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={14.5} weight="black" asis lines={1} color={title.trim() ? c.ink : c.muted2}>{title.trim() || (what === "service" ? "your service" : what === "place" ? "the place" : "the business")}</T>
+            <T size={12} color={c.muted2} asis lines={1}>{sub || (what === "service" ? "price · how long · where" : "where · what it is")}</T>
+          </View>
+        </Row>
+      )}
+    </View>
+  );
 }
 
 /** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */

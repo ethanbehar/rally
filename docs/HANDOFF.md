@@ -486,3 +486,5 @@ built-in drawn scenes; RPI's traditions written up.
 - Reviews are set questions: overall, repairs, gets back to you, deposit back, value, quiet (1–5), rent again yes/no, rent each a month, bedrooms, school year lived there, tags from a fixed list (`housing_tags()`), optional words (600). One per person per place, editable. Readers see "a verified student · class of '27", never a name; only the same school reads them. Admins can delete any (`housing_review_delete(p, author)`).
 - Tables `housing_places`, `place_reviews`; functions `housing_places_list`, `housing_landlords_list`, `housing_place`, `housing_landlord`, `housing_add_place`, `housing_review`, `place_stats`, `landlord_stats`. `/landlords` redirects to the landlords tab. Sample campus: 5 landlords, 8 places, ~45 reviews. Components in `src/components/Housing.tsx`.
 - Not yet: photos on reviews, landlords replying (they aren't on rally), a dedicated roommate finder.
+
+- List tab preview (Dec 9): `ListPreview` in compose shows where a listing goes ("campus › deals · after a mod approves it") and a mock of its card, filled in as you type.
