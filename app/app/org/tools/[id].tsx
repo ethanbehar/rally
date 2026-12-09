@@ -98,7 +98,8 @@ export default function OrgTools() {
           <Field value={page.video_url ?? ""} onChangeText={(v) => setPage({ ...page, video_url: v })} autoCapitalize="none" placeholder="a youtube or other video link" />
           <T size={13} weight="black" color={c.muted2} style={label}>instagram</T>
           <Field value={page.instagram ?? ""} onChangeText={(v) => setPage({ ...page, instagram: v })} autoCapitalize="none" autoCorrect={false} placeholder="@yourclub" />
-          <T size={13} weight="black" color={c.muted2} style={label}>links</T>
+          <T size={13} weight="black" color={c.muted2} style={label}>quick links</T>
+          <T size={12.5} color={c.muted2}>the first thing on your page, like a link in bio: sign-ups, dues, the group chat, merch. the top one stands out. up to 6.</T>
           {links.map((l, i) => (
             <Row key={l.url + i} gap={6} style={{ padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
               <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.label}</T><T size={12} color={c.muted2} asis lines={1}>{l.url}</T></View>

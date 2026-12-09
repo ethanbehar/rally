@@ -10,7 +10,7 @@ const maya=P(21,'Maya Rao'),jordan=P(22,'Jordan Lee'),alex=P(23,'Alex Park'),dev
 const O=(n,name,ini,cat,kind='club',color='#b9f0f9',tag=null)=>({id:id(100+n),name,slug:name.toLowerCase().replace(/\W+/g,'-'),initials:ini,tagline:tag,about:null,category:cat,kind,logo_path:null,color,join_policy:'open',listed:true,status:'active',created_at:iso(-30*D)});
 const orgs=[O(1,'Climbing Club','CC','sports','club','#DCE5D2','Top-rope and bouldering, all levels'),O(2,'Pickleball Club','PB','sports','club','#FFF0C4','Paddles provided, all levels'),O(3,'Chess Club','CH','interest','club','#e3d9f3','Open boards every tuesday'),O(4,'Kappa Omega','ΚΩ','greek','greek','#FFF0C4'),O(5,'Student Union','SU','official','official','#b9f0f9','Events from the Union')];
 
-orgs[0].page={accent:'#3d7480',tabs:[{id:'home',title:'home'},{id:'join',title:'join'},{id:'team',title:'the team'}],bg:{kind:'wash'},sections:[
+orgs[0].page={accent:'#3d7480',links:[{label:'sign up for the gunks trip',url:'https://rallyu.app'},{label:'pay spring dues',url:'https://rallyu.app'},{label:'the group chat',url:'https://rallyu.app'}],tabs:[{id:'home',title:'home'},{id:'join',title:'join'},{id:'team',title:'the team'}],bg:{kind:'wash'},sections:[
  {id:'s1',kind:'stats',title:'by the numbers',look:'color',items:[{a:'120',b:'members'},{a:'2009',b:'founded'},{a:'14',b:'trips a year'}]},
  {id:'s2',kind:'text',title:'what we do',body:'we climb. top-rope nights at the wall every tuesday and thursday, bouldering trips most weekends, and a big spring trip to the gunks.'},
  {id:'s3',kind:'photos',title:'photos',layout:'carousel',items:[{a:'gunks trip, spring',img:'p1.jpg'},{a:'',img:'p2.jpg'}]},

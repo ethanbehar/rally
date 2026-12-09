@@ -48,6 +48,9 @@ const CSS = `
 .rs .club-hero .in { position: relative; z-index: 1; display: flex; gap: 18px; align-items: flex-end; color: #fffdf6; }
 .rs .club-hero .badge { width: 84px; height: 84px; border-radius: 22px; font-size: 28px; color: var(--ink); border: 4px solid #fffdf6; }
 .rs .club-hero h1 { font-size: clamp(36px, 5vw, 60px); color: #fffdf6; }
+.rs .quick { display: flex; flex-direction: column; gap: 10px; max-width: 620px; margin: -8px auto 36px; }
+.rs .quick a.q { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 20px; border-radius: 16px; background: var(--card); border: 1px solid #e8dccd; color: var(--ink); text-decoration: none; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 17px; text-align: center; }
+.rs .quick a.q.main { background: var(--ink); color: #fffdf6; border-color: var(--ink); }
 .rs .club-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; }
 .rs .club-grid aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid #e8dccd; }
 .rs .club-about { font-size: 19px; line-height: 1.6; color: #4E4440; white-space: pre-wrap; }
@@ -303,6 +306,12 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p>{c?.parent ? <p style={{ marginTop: 6, fontSize: 16 }}>a committee of <Go to={`/clubs/${k}/${c.parent.slug}`}>{c.parent.name}</Go></p> : null}</div>
             </div>
           </div>
+          {/* quick links first, like a link-in-bio page: the few things people come for */}
+          {(c?.page?.links ?? []).filter((l) => safe(l.url)).length ? (
+            <div className="quick">
+              {(c!.page!.links ?? []).filter((l) => safe(l.url)).slice(0, 6).map((l, n) => <a key={l.url + n} className={n === 0 ? "q main" : "q"} href={l.url} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c!.id, l.label, "web")}>{l.label}</a>)}
+            </div>
+          ) : null}
           <div className="club-grid">
             <div>
               {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: fx.inkSoft }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}
@@ -328,7 +337,6 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               <button type="button" className="btn paper" onClick={share}>{copied ? "link copied" : "share this club"}</button>
               {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
               {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, "instagram", "web")}>instagram · @{c.page.instagram}</a> : null}
-              {(c?.page?.links ?? []).filter((l) => safe(l.url)).map((l) => <a key={l.url} className="lnk" href={l.url} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c!.id, l.label, "web")}>{l.label}</a>)}
               {c?.unclaimed || (!c && b?.unclaimed) ? (
                 <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: fx.inkSoft, marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on Rally`)}`}>ask for a claim code</a></p></div>
               ) : null}

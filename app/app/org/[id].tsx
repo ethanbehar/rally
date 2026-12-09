@@ -129,6 +129,19 @@ export default function OrgScreen() {
       </View>
       <View style={{ backgroundColor: c.bg, paddingBottom: 56, flexGrow: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
+      {/* quick links, like a link-in-bio: the few things people come for (sign-ups, dues, the group chat), first */}
+      {pg.links?.length ? (
+        <View style={{ gap: 6 }}>
+          {pg.links.slice(0, 6).map((l, n) => (
+            <Pressable key={l.url + n} accessibilityRole="link" onPress={() => { api.logOrgClick(o.id, l.label); Linking.openURL(l.url).catch(() => {}); }}
+              style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 16, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: n === 0 ? (pressed ? fx.inkDeep : c.ink) : pressed ? c.press : c.card })}>
+              <Icon name="link" size={14} color={n === 0 ? c.bg : c.muted2} />
+              <T size={15} weight="bold" asis lines={1} color={n === 0 ? c.bg : c.ink} style={{ flex: 1 }}>{l.label}</T>
+              <Icon name="external" size={13} color={n === 0 ? c.bg : c.muted} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <Card onPress={() => setPeopleOpen(true)}>
         <Row>
           <Icon name="people" color={c.muted2} />
@@ -191,7 +204,6 @@ export default function OrgScreen() {
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
       {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
       {pg.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={pg.instagram} height={36} /></View> : null}
-      {pg.links?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{pg.links.map((l) => <Pressable key={l.url} onPress={() => Linking.openURL(l.url).catch(() => {})} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold" asis>{l.label}</T></Pressable>)}</View> : null}
       {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g, gi) => <Pressable key={g} accessibilityLabel={`Photo ${gi + 1}`} onPress={() => openPhoto(pg.gallery!.map((x) => publicUrl("media", x)!), gi)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {!officers.length ? (
         <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 8 }}>
