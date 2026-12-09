@@ -36,6 +36,20 @@ export default function PlanPage() {
         <Row gap={14} style={{ flexWrap: "wrap" }}>
           <Row gap={6}><Icon name="clock" size={15} color={c.muted2} /><T size={14.5} weight="semi" asis>{planWhen(p.at)}</T></Row>
           {p.place ? <Row gap={5}><Icon name="pin" size={15} color={c.muted2} /><T size={14.5} weight="semi" asis>{p.place}</T></Row> : null}
+          {/* the rest of the night, in order */}
+          {(p.stops ?? []).length ? (
+            <View style={{ width: "100%", gap: 8, marginTop: 6, paddingLeft: 4 }}>
+              {p.stops!.map((st, n) => (
+                <Row key={n} gap={10} style={{ alignItems: "flex-start" }}>
+                  <View style={{ alignItems: "center", width: 14, paddingTop: 5 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.rose }} /></View>
+                  <View style={{ flex: 1 }}>
+                    <T size={15} weight="bold" asis>{st.what}</T>
+                    {st.at || st.place ? <T size={13.5} color={c.muted2} asis>{[st.at ? new Date(st.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(" ", "") : null, st.place].filter(Boolean).join(" · ")}</T> : null}
+                  </View>
+                </Row>
+              ))}
+            </View>
+          ) : null}
         </Row>
         {p.cancelled ? <T size={14} weight="bold" color={c.danger}>this one was called off</T> : (
           p.mine ? (

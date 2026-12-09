@@ -69,6 +69,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const tabs = navTabs(draft), allTabs = tabsOf(draft);
   const [ownTab, setOwnTab] = useState(tabs[0].id);
   const [undoOrder, setUndoOrder] = useState<PageSection[] | null>(null);
+  const [orderOpen, setOrderOpen] = useState(false);
   const tab = tabIn ?? ownTab;
   const setTab = (id: string) => (onTab ? onTab(id) : setOwnTab(id));
   useEffect(() => { if (!allTabs.some((t) => t.id === tab)) setTab(tabs[0].id); }, [allTabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -172,33 +173,25 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {/* sub-pages: only when there's more than one */}
       {tabs.length > 1 && !inner ? <View style={{ borderBottomWidth: 1, borderBottomColor: c.div, marginTop: -6 }}><PageTabs tabs={tabs} tab={tab} onTab={setTab} accent={accent} /></View> : null}
 
-      {/* editing the landing page: a suggested order (what visitors look for first), one tap to use, X to never see it */}
+      {/* editing the landing page: a slim note that there's a suggested order (what visitors look for first). "see it"
+          shows the whole order with what moves; X hides it for good */}
       {editing && !inner && tab === tabs[0].id && !draft.order_tip_off && (undoOrder || here.some((b, i) => suggestedOrder(here)[i]?.id !== b.id)) ? (
-        <View style={{ borderRadius: rad.lg, padding: 14, gap: 10, backgroundColor: c.butter }}>
-          <Row gap={10} style={{ alignItems: "flex-start" }}>
-            <Icon name="star" size={17} color={c.butterInk} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <T size={15} weight="black" color={c.butterInk}>{undoOrder ? "reordered" : "a suggested order"}</T>
-              <T size={13} color={c.butterInk} style={{ lineHeight: 18 }}>{undoOrder ? "what visitors look for first is at the top now." : "people opening a club page look for how to join and your links first, then what's coming up and when you meet, then what you're about. photos and the team after."}</T>
-              {!undoOrder ? <T size={13} weight="bold" color={c.butterInk} asis lines={2}>{suggestedOrder(here).slice(0, 5).map((b) => b.title || BLOCKS[b.kind].add).join(" → ")}{here.length > 5 ? " → …" : ""}</T> : null}
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Don't suggest an order" hitSlop={10} onPress={() => { setUndoOrder(null); save({ ...draft, order_tip_off: true }); }}><Icon name="close" size={16} color={c.butterInk} /></Pressable>
-          </Row>
-          {undoOrder ? (
-            <Pressable accessibilityRole="button" onPress={() => { save({ ...draft, sections: undoOrder }); setUndoOrder(null); }} style={({ pressed }) => ({ height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "rgba(126,82,16,0.16)" : "rgba(126,82,16,0.1)" })}>
-              <T size={14.5} weight="bold" color={c.butterInk}>undo</T>
-            </Pressable>
-          ) : (
-            <Pressable accessibilityRole="button" onPress={() => {
-              const order = suggestedOrder(here); const slots = all.map((x, k) => (here.some((h) => h.id === x.id) ? k : -1)).filter((k) => k >= 0);
-              const next = [...all]; slots.forEach((k, n) => { next[k] = order[n]; });
-              setUndoOrder(all); save({ ...draft, sections: next });
-            }} style={({ pressed }) => ({ height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? fx.inkDeep : c.ink })}>
-              <T size={14.5} weight="bold" color={c.bg}>use this order</T>
-            </Pressable>
-          )}
+        <View style={{ borderRadius: rad.lg, padding: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.butter }}>
+          <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.butterInk, alignItems: "center", justifyContent: "center" }}><Icon name="star" size={16} color={c.butter} /></View>
+          <View style={{ flex: 1 }}>
+            <T size={14.5} weight="black">{undoOrder ? "reordered" : "a suggested order"}</T>
+            <T size={12.5} color={c.muted2}>{undoOrder ? "what visitors look for first is at the top" : "what visitors look for first, at the top"}</T>
+          </View>
+          {undoOrder ? <Button small kind="soft" label="undo" onPress={() => { save({ ...draft, sections: undoOrder }); setUndoOrder(null); }} />
+            : <Button small label="see it" onPress={() => setOrderOpen(true)} />}
+          <Pressable accessibilityRole="button" accessibilityLabel="Don't suggest an order" hitSlop={10} onPress={() => { setUndoOrder(null); save({ ...draft, order_tip_off: true }); }}><Icon name="close" size={16} color={c.muted2} /></Pressable>
         </View>
       ) : null}
+      <OrderSheet open={orderOpen} now={here} onClose={() => setOrderOpen(false)} onUse={() => {
+        const order = suggestedOrder(here); const slots = all.map((x, k) => (here.some((h) => h.id === x.id) ? k : -1)).filter((k) => k >= 0);
+        const next = [...all]; slots.forEach((k, n) => { next[k] = order[n]; });
+        setUndoOrder(all); setOrderOpen(false); save({ ...draft, sections: next });
+      }} />
 
       {plus(0)}
       {shown.map((b, i) => (
@@ -242,6 +235,43 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 
 /** One block, as everyone sees it. */
 const BARE = new Set(["photos", "video", "team", "pages", "past", "sponsors", "buttons", "socials", "contact", "meetings", "spaces", "events", "subteams", "list", "trips", "plans", "official"]);
+
+/** The suggested order, all of it: each block where it would go, with how far it moves (up in pink, down in grey),
+ *  or the order you have now, to compare. Use it, or close. */
+function OrderSheet({ open, now, onClose, onUse }: { open: boolean; now: PageSection[]; onClose: () => void; onUse: () => void }) {
+  const c = useColors();
+  const [view, setView] = useState<"new" | "now">("new");
+  const next = suggestedOrder(now);
+  const list = view === "new" ? next : now;
+  const name = (b: PageSection) => b.title || BLOCKS[b.kind].add;
+  return (
+    <Sheet open={open} onClose={onClose} title="a suggested order" sub="people opening a club page look for how to join and your links first, then what's coming up and when you meet, then what you're about">
+      <Segmented options={[["new", "suggested"], ["now", "what you have"]]} value={view} onChange={setView} />
+      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
+        {list.map((b, i) => {
+          const was = now.findIndex((x) => x.id === b.id), moved = view === "new" ? was - i : 0;
+          return (
+            <Row key={b.id} gap={10} style={{ paddingHorizontal: 12, minHeight: 50, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: moved > 0 ? c.pinkLight : "transparent" }}>
+              <T size={13} weight="black" color={c.muted2} style={{ width: 18 }}>{i + 1}</T>
+              <Icon name={BLOCKS[b.kind].icon} size={15} color={c.muted2} />
+              <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{name(b)}</T>
+              {moved ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: moved > 0 ? c.pink : c.soft }}>
+                  <View style={{ transform: [{ rotate: moved > 0 ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={moved > 0 ? c.pinkInk : c.muted2} stroke={3} /></View>
+                  <T size={12} weight="black" color={moved > 0 ? c.pinkInk : c.muted2}>{Math.abs(moved)}</T>
+                </View>
+              ) : view === "new" ? <T size={12} color={c.faint}>same</T> : null}
+            </Row>
+          );
+        })}
+      </View>
+      <Row gap={10}>
+        <Button kind="soft" label="keep mine" style={{ flex: 1 }} onPress={onClose} />
+        <Button label="use this order" style={{ flex: 1.4 }} onPress={onUse} />
+      </Row>
+    </Sheet>
+  );
+}
 
 function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, onOpenPage }: { b: PageSection; accent: string; events: Ev[]; orgName: string; orgId: string; canEdit: boolean; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
   const c = useColors();

@@ -47,9 +47,33 @@ export function readWhen(text: string): Date | null {
   return d;
 }
 
+/** A stop's time ("9 pm", "11:30") on the plan's day, rolled to the next day if that's before the plan. */
+function readWhenAfter(t: string, after: Date): Date | null {
+  const m = t.trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?$/);
+  if (!m) return readWhen(t);
+  let h = Number(m[1]); const min = Number(m[2] ?? 0);
+  if (m[3]?.startsWith("p") && h < 12) h += 12;
+  if (m[3]?.startsWith("a") && h === 12) h = 0;
+  if (!m[3] && h < 12 && h + 12 > after.getHours()) h += 12;   // "9" after a 7pm dinner is 9 pm
+  const d = new Date(after); d.setHours(h, min, 0, 0);
+  if (d < after) d.setDate(d.getDate() + 1);
+  return d;
+}
+
 /** Making one. A few of the people and group chats you talk to most are right there; everyone else is a search away.
  *  From a group chat, the chat's people are the ones asked and there's nobody to pick. */
 export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; onClose: () => void; fromChat?: { id: string; name: string; count: number } | null; start?: { what?: string; place?: string } }) {
+  const f = usePlanForm({ open, onDone: onClose, fromChat, start });
+  return (
+    <Sheet open={open} onClose={onClose} title={fromChat ? "make it a plan" : "make a plan"} sub={fromChat ? `everyone in ${fromChat.name} can say they're in` : "the friends you pick each get asked. it isn't posted anywhere"}>
+      {f.body}
+      <Button label={f.label} loading={f.busy} onPress={f.send} />
+    </Sheet>
+  );
+}
+
+/** The plan form itself (what, where, when, more stops, who, a limit), for the sheet and for the post menu's plan tab. */
+export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; onDone: () => void; fromChat?: { id: string; name: string; count: number } | null; start?: { what?: string; place?: string } }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -67,7 +91,9 @@ export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; o
   const [find, setFind] = useState("");
   const [everyone, setEveryone] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setWhat(start?.what ?? ""); setPlace(start?.place ?? ""); setTi(1); setOwn(null); setLimit(null); setAsk({}); setChat(null); setFind(""); setEveryone(false); } }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // more stops after the first (dinner, then the show, then dessert): what, where, and a time typed like the plan's
+  const [stops, setStops] = useState<{ what: string; place: string; at: string }[]>([]);
+  useEffect(() => { if (open) { setStops([]); setWhat(start?.what ?? ""); setPlace(start?.place ?? ""); setTi(1); setOwn(null); setLimit(null); setAsk({}); setChat(null); setFind(""); setEveryone(false); } }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const all = useMemo(() => ((friends.data ?? []) as any[]).slice().sort((a, b) => (close.get(b.id) ?? 0) - (close.get(a.id) ?? 0)), [friends.data, close]);
   const groups = useMemo(() => ((threads.data ?? []) as any[]).filter((t) => t.kind === "group" && !t.event_id && t.name).slice(0, 3), [threads.data]);
   const picked = Object.keys(ask).filter((k) => ask[k]);
@@ -82,15 +108,19 @@ export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; o
     if (!target && !everyone && !picked.length) { toast("pick who to ask"); return; }
     setBusy(true);
     try {
+      const more = stops.filter((x) => x.what.trim().length >= 2);
+      const moreAt = more.map((x) => (x.at.trim() ? readWhenAfter(x.at, at) : null));
+      if (moreAt.some((t, i) => more[i].at.trim() && !t)) { toast("a stop's time didn't read. try 9 pm"); setBusy(false); return; }
       const id = await api.planMake({ what: what.trim(), place: place.trim() || null, at: at.toISOString(), seats: limit, ask: target ? [] : picked, everyone: target ? false : everyone, fromChat: target?.id ?? null });
+      if (more.length) await api.planSetStops(id, more.map((x, i) => ({ what: x.what.trim(), place: x.place.trim() || null, at: moreAt[i] ? moreAt[i]!.toISOString() : null })));
       qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] });
       toast(target ? `it's a plan · everyone in ${target.name} can say they're in` : `asked ${everyone && !picked.length ? "your friends" : picked.length === 1 ? "them" : picked.length + " people"}`);
-      onClose(); router.push(`/plan/${id}` as never);
+      onDone(); router.push(`/plan/${id}` as never);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
-  return (
-    <Sheet open={open} onClose={onClose} title={fromChat ? "make it a plan" : "make a plan"} sub={fromChat ? `everyone in ${fromChat.name} can say they're in` : "the friends you pick each get asked. it isn't posted anywhere"}>
+  const body = (
+    <>
       <Field value={what} onChangeText={setWhat} placeholder="dinner at commons" maxLength={80} />
       <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet (optional)" maxLength={80} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
@@ -103,6 +133,18 @@ export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; o
           <T size={12.5} weight="bold" color={ownAt ? c.muted2 : c.ph} asis>{ownAt ? planWhen(ownAt.toISOString()) + (ownAt.toDateString() !== new Date().toDateString() ? ` · ${ownAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : "") : own.trim() ? "can't read that yet" : "type a time"}</T>
         </View>
       ) : null}
+      {/* more stops: one plan for the whole night, not a separate itinerary */}
+      {stops.map((st, n) => (
+        <View key={n} style={{ gap: 6, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
+          <Row gap={8}><T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>then · stop {n + 2}</T><Pressable accessibilityLabel="Remove this stop" hitSlop={8} onPress={() => setStops(stops.filter((_, k) => k !== n))}><Icon name="close" size={14} color={c.muted2} /></Pressable></Row>
+          <Field value={st.what} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, what: v } : x)))} placeholder={n === 0 ? "the show" : "dessert"} maxLength={60} />
+          <Row gap={6}>
+            <View style={{ flex: 1.3 }}><Field value={st.place} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, place: v } : x)))} placeholder="where (optional)" maxLength={80} /></View>
+            <View style={{ flex: 1 }}><Field value={st.at} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, at: v } : x)))} placeholder="9 pm" autoCapitalize="none" maxLength={20} /></View>
+          </Row>
+        </View>
+      ))}
+      {stops.length < 5 ? <T size={13} weight="bold" color={c.muted2} onPress={() => setStops([...stops, { what: "", place: "", at: "" }])}>+ add a stop (then the show, then dessert)</T> : null}
       {fromChat ? null : (
         <>
           <Row gap={8}>
@@ -137,9 +179,10 @@ export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; o
           <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLimit(null)}>no limit</T>
         </Row>
       )}
-      <Button label={fromChat ? "make it a plan" : chat ? `ask ${chat.name}` : picked.length ? `ask ${picked.length === 1 ? "them" : "all " + picked.length}` : "make the plan"} loading={busy} onPress={send} />
-    </Sheet>
+    </>
   );
+  const label = fromChat ? "make it a plan" : chat ? `ask ${chat.name}` : picked.length ? `ask ${picked.length === 1 ? "them" : "all " + picked.length}` : "make the plan";
+  return { body, send, busy, label, ready: what.trim().length >= 2 };
 }
 
 /** On home: plans you're in or were asked to, one tap to answer, and the way to make one. */
@@ -198,7 +241,7 @@ export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
     <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
       thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} square />}
       kicker={p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} invited you · want in?`} title={p.what}
-      sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
+      sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""}${p.stops?.length ? ` · then ${p.stops[0].what}${p.stops.length > 1 ? ` +${p.stops.length - 1}` : ""}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
       actions={open ? [{ label: "can't", icon: "close", onPress: () => answer(false) }, { label: "i'm in", icon: "check", main: true, onPress: () => answer(true) }] : undefined} />
   );
 }

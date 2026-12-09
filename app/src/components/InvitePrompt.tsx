@@ -6,12 +6,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { usePlans, planWhen } from "@/components/Plans";
-import { Avatar, Button, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Faces, Row, Sheet, T, useToast } from "@/components/ui";
+import { Icon } from "@/components/Icon";
+import { LinearGradient } from "expo-linear-gradient";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { rad, useColors } from "@/lib/theme";
 import { useScope } from "@/lib/scope";
 
 const KEY = "rally.invitesSeen";
@@ -39,25 +41,32 @@ export function InvitePrompt() {
   const inn = next.people.filter((x) => x.status === "in");
   return (
     <Sheet open onClose={() => done(next.id)}>
-      <View style={{ gap: 16, paddingBottom: 4 }}>
-        <Row gap={12}>
-          <Avatar name={next.host.full_name} path={next.host.avatar_path} id={next.host.id} size={52} />
-          <View style={{ flex: 1 }}>
-            <T size={14} weight="bold" color={c.roseInk} asis>{next.host.full_name.split(" ")[0]} invited you</T>
-            <T size={24} weight="display" asis lines={3}>{next.what}</T>
+      <View style={{ gap: 14, paddingBottom: 4 }}>
+        {/* the new style: a warm pink wash with who and what on it, like the cards in the feed */}
+        <View style={{ borderRadius: rad.lg, overflow: "hidden", padding: 16, gap: 12 }}>
+          <LinearGradient colors={[c.pink, c.pinkLight, c.card]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <Row gap={10}>
+            <Avatar name={next.host.full_name} path={next.host.avatar_path} id={next.host.id} size={44} />
+            <View style={{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkInk }}><T size={12.5} weight="black" color={c.pinkLight} asis>{next.host.full_name.split(" ")[0]} invited you</T></View>
+          </Row>
+          <T size={28} weight="display" asis lines={3} style={{ lineHeight: 32 }}>{next.what}</T>
+          <View style={{ gap: 6 }}>
+            <Row gap={8}><Icon name="clock" size={15} color={c.pinkInk} /><T size={15} weight="bold" asis>{planWhen(next.at)}</T></Row>
+            {next.place ? <Row gap={8}><Icon name="pin" size={15} color={c.pinkInk} /><T size={15} weight="bold" asis>{next.place}</T></Row> : null}
+            {next.stops?.length ? <Row gap={8}><Icon name="list" size={15} color={c.pinkInk} /><T size={14.5} asis style={{ flex: 1 }}>then {next.stops.map((x) => x.what).join(", then ")}</T></Row> : null}
+            <Row gap={8}>
+              {inn.length ? <Faces names={inn.map((x) => x.full_name)} size={22} /> : <Icon name="people" size={15} color={c.pinkInk} />}
+              <T size={14} asis color={c.muted2}>{inn.length ? `${inn.map((x) => x.full_name.split(" ")[0]).slice(0, 3).join(", ")}${inn.length > 3 ? ` +${inn.length - 3}` : ""} ${inn.length === 1 ? "is" : "are"} in` : "you'd be the first one in"}{next.seats ? ` · ${next.seats} spots` : ""}</T>
+            </Row>
           </View>
-        </Row>
-        <View style={{ gap: 4 }}>
-          <T size={16} weight="bold" asis>{planWhen(next.at)}{next.place ? ` · ${next.place}` : ""}</T>
-          <T size={14} color={c.muted2} asis>{inn.length ? `${inn.map((x) => x.full_name.split(" ")[0]).slice(0, 3).join(", ")}${inn.length > 3 ? ` +${inn.length - 3}` : ""} ${inn.length === 1 ? "is" : "are"} in` : "you'd be the first one in"}{next.seats ? ` · ${next.seats} spots` : ""}</T>
         </View>
         <Row gap={10}>
           <Button kind="soft" label="can't" style={{ flex: 1 }} disabled={busy} onPress={() => answer(false)} />
-          <Button label="i'm in" icon="check" style={{ flex: 1.4 }} loading={busy} onPress={() => answer(true)} />
+          <Button label="i'm in" icon="check" style={{ flex: 1.6 }} loading={busy} onPress={() => answer(true)} />
         </Row>
-        <Row gap={10} style={{ justifyContent: "center" }}>
-          <Button small kind="soft" label="see the plan" onPress={() => { done(next.id); router.push(`/plan/${next.id}` as never); }} />
-          <Button small kind="soft" label="decide later" onPress={() => done(next.id)} />
+        <Row gap={22} style={{ justifyContent: "center" }}>
+          <Pressable hitSlop={8} onPress={() => { done(next.id); router.push(`/plan/${next.id}` as never); }}><T size={13.5} weight="bold" color={c.muted2}>see the plan</T></Pressable>
+          <Pressable hitSlop={8} onPress={() => done(next.id)}><T size={13.5} weight="bold" color={c.muted2}>decide later</T></Pressable>
         </Row>
       </View>
     </Sheet>

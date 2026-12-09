@@ -2039,8 +2039,9 @@ export const artSet = async (key: string, path: string | null) => check(await su
 export const podMeetSet = async (eventId: string, spot: string, at?: string | null) => check(await supabase.rpc("pod_meet_set", { e: eventId, spot_: spot, at_: at ?? null }));
 export const podCounts = async (ids: string[]) => (ids.length ? (((await supabase.rpc("pod_counts", { ids })).data ?? {}) as Record<string, { groups: number; people: number }>) : {});
 export type PlanPerson = { id: string; full_name: string; avatar_path: string | null; status: "asked" | "in" | "out" };
-export type Plan = { id: string; what: string; place: string | null; at: string; seats: number | null; everyone: boolean; thread_id: string | null; cancelled: boolean; mine: boolean; host: { id: string; full_name: string; avatar_path: string | null }; me: PlanPerson["status"] | null; people: PlanPerson[] };
+export type Plan = { /** stops after the first */ stops?: { what: string; place: string | null; at: string | null }[]; id: string; what: string; place: string | null; at: string; seats: number | null; everyone: boolean; thread_id: string | null; cancelled: boolean; mine: boolean; host: { id: string; full_name: string; avatar_path: string | null }; me: PlanPerson["status"] | null; people: PlanPerson[] };
 export const plansMine = async () => (((await supabase.rpc("plans_mine")).data ?? []) as Plan[]).filter(Boolean);
+export const planSetStops = async (id: string, stops: { what: string; place: string | null; at: string | null }[]) => check(await supabase.rpc("plan_set_stops", { p: id, stops_: stops }));
 export const planGet = async (id: string) => (check(await supabase.rpc("plan_get", { p: id })) as Plan | null);
 export const planMake = async (v: { what: string; place?: string | null; at: string; seats: number | null; ask: string[]; everyone: boolean; fromChat?: string | null }) =>
   check(await supabase.rpc("plan_make", { what_: v.what, place_: v.place ?? null, at_: v.at, seats_: v.seats, ask: v.ask, everyone_: v.everyone, from_chat: v.fromChat ?? null })) as string;

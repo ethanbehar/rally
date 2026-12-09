@@ -387,14 +387,12 @@ built-in drawn scenes; RPI's traditions written up.
   page's blocks (undo right there); the X sets `page.order_tip_off` so it never shows again for that club.
 
 ## Feed cards in the new style (Dec 9)
-- Event cards: the strip under the picture stays (who saved it, going together, caption, first comment), drawn as a
-  warm wash (`FOOT_WASH`) fading into the card instead of flat white. Ethan wanted it kept, not moved onto the photo.
-- Series cards (a season of dates): blurred flyer fading into a deep tone, cream words, glass buttons, dates as
-  see-through rows. Recap cards: the words on the photos over a shade with a glass "follow" (no frosted white card).
+- Event cards: the strip under the picture stays white, as before (Ethan: no washes on what were white cards).
+- Series cards stay light (a dark version was tried and undone). Recap cards: the words on the photos over a shade with a glass "follow" (no frosted white card).
 - Generated backgrounds are warm, not grey: a beige layer (`WARM` in OrgBanner/EventCover) over blurred logos and
   colour washes, a brown (not near-black) shade on photoless cards, and beige (`PHOTO_BG`) behind loading pictures.
 - Buttons on posts aren't faded: ink words and icons on a beige chip, pink when on (upvote, comment, shoutout heart).
-- Shoutouts get a pink wash, the daily drop a butter wash with its label as a chip. Daily drop answers you haven't
+- Shoutout and daily drop labels are small chips; the cards themselves stay white (washes were tried and undone). Daily drop answers you haven't
   earned are sealed tiles ("answered", with a lock), not blurred text.
 
 ## Invites come up on their own (Dec 9)
@@ -407,3 +405,15 @@ built-in drawn scenes; RPI's traditions written up.
 - `fold_small_tabs(page)`: tabs named join / the team / team / the club / about / officers / members / contact fold
   into the first page, which then goes in the suggested order (a second one-per-page block is dropped). Run on the
   sample campus only; real clubs keep what they made. The pages sheet now says most clubs only need one page.
+
+## Post menu: plan tab, heads up on the map, plan stops (Dec 9, migration 246)
+- The post menu has four tabs: task, event, plan, post. "plan" is the make-a-plan form (`usePlanForm` in Plans.tsx,
+  shared with home's PlanSheet). Plans go out right away (no scheduling).
+- The post/pin switch is gone: choosing "heads up" offers "happening right now? put it on the map" which opens the pin
+  form (with a way back). Pins are unchanged underneath.
+- Plans can have up to 5 more stops (`plans.stops`, `plan_set_stops`): what, where, a time ("9 pm" reads as after the
+  plan). Shown on the plan page, its today card ("then the show +1") and the invite card. No separate itinerary.
+- Club page: the member / message / share / more buttons under the header are rich brown (ink).
+- The invite card is in the new style (pink wash with who and what, icons for when/where/stops/who's in).
+- Suggested order is now a slim butter note ("see it" / X). "see it" opens a sheet with the whole suggested order,
+  how far each block moves (up in pink, down in grey), a switch to "what you have", and use / keep mine.

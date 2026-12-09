@@ -180,11 +180,8 @@ function TalkLine({ talk, onOpen, light }: { talk?: api.Talk; onOpen: () => void
 }
 
 const cream = fx.creamWarm;
-const SERIES_DEEP = "#3A2E29";
 /** behind a picture while it loads (or if it never does): warm beige, not grey-blue */
 const PHOTO_BG = "#D8C2A8";
-/** the top of the strip under an event picture: a warm beige that fades into the card */
-const FOOT_WASH = "#EADBC6";
 const GLASS = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
 const dayPill = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
@@ -220,20 +217,16 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   };
   return (
     <>
-    <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, backgroundColor: SERIES_DEEP }}>
-      {/* the new style, like a one-off event: the season's flyer colors fading into a deep tone, cream words, glass
-          buttons, and the dates as see-through rows (no white box) */}
-      {flyer ? <Image source={{ uri: flyer }} blurRadius={40} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} contentFit="cover" /> : <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-      <LinearGradient colors={["rgba(30,20,15,0.35)", "rgba(30,20,15,0.6)", "rgba(30,20,15,0.86)"]} locations={[0, 0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+    <View onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingTop: 12, paddingBottom: 12, gap: 10 }}>
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
         <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
         <NameRow>
-          <T size={14} weight="black" asis lines={1} onPress={goHost} color={cream} style={{ flexShrink: 1 }}>{hostName}</T>
+          <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
           {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
-          <Posted at={item.at < e.created_at ? item.at : e.created_at} color={cream} />
+          <Posted at={item.at < e.created_at ? item.at : e.created_at} />
         </NameRow>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
+        <Pressable accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
       {w ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideW + 8} decelerationRate="fast" scrollEventThrottle={32}
@@ -244,7 +237,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
               <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="cover" transition={200} />
             </Pressable>
           ) : (
-            <Pressable key={sl.d.id} onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
+            <Pressable key={sl.d.id} onPress={open} style={{ width: slideW, height: slideW * 1.25, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.blue }}>
               {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -267,32 +260,32 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
           ))}
         </ScrollView>
       ) : <View style={{ height: 300 }} />}
-      {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? cream : "rgba(255,248,236,0.35)" }} />)}</Row> : null}
+      {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? c.ink : c.line }} />)}</Row> : null}
       <Row gap={8} style={{ paddingHorizontal: 12 }}>
-        <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [GLASS, { paddingHorizontal: 14, flexDirection: "row", gap: 7, opacity: pressed ? 0.75 : 1 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
-          <Icon name={item.mine ? "check" : "save"} size={14} color={cream} /><T size={13} weight="black" color={cream}>{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
+        <Pressable accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: c.line, backgroundColor: item.mine ? c.pink : c.soft, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name={item.mine ? "check" : "save"} size={15} color={c.ink} /><T size={14} weight="bold">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[GLASS, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
-        <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[GLASS, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
+        <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={{ width: 44, height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 38, height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
-      <View style={{ paddingHorizontal: 12, gap: 6 }}>
-        <SpottedBy event={e} light />
-        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? "rgba(255,248,236,0.14)" : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={cream} asis>{proof}</T></Row></Pressable> : null}
-        {e.description ? <Caption light name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
-        <TalkLine light talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
+      <View style={{ paddingHorizontal: 12, gap: 5 }}>
+        <SpottedBy event={e} />
+        {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
-      <View style={{ marginHorizontal: 12, gap: 6 }}>
-        <T size={11.5} weight="black" color="rgba(255,248,236,0.7)" style={{ letterSpacing: 0.8, marginTop: 2 }}>{dates.length} dates</T>
+      <View style={{ marginHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.bg, paddingVertical: 4 }}>
+        <T size={11.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, letterSpacing: 0.8 }}>{dates.length} dates</T>
         {dates.slice(0, 3).map((d, i) => (
-          <Pressable key={d.id} onPress={open} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? "rgba(255,248,236,0.2)" : "rgba(255,248,236,0.12)" })}>
-            <View style={{ width: 92, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: mine.data?.[d.id] || i === 0 ? "rgba(245,184,189,0.9)" : "rgba(255,248,236,0.9)" }}><T size={12.5} weight="bold" color={fx.ink}>{dayPill(d.starts_at)}</T></View>
-            <T size={15} weight="bold" asis lines={1} color={cream} style={{ flex: 1 }}>{d.title}</T>
-            {d.note ? <T size={12.5} weight="bold" color="rgba(255,248,236,0.78)" asis lines={1} style={{ maxWidth: 110 }}>{d.note}</T> : null}
-            <Icon name="chevron" size={13} color="rgba(255,248,236,0.7)" />
+          <Pressable key={d.id} onPress={open} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 10, borderTopWidth: i ? 1 : 0, borderColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+            <View style={{ width: 92, height: 26, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: mine.data?.[d.id] || i === 0 ? c.pink : c.soft }}><T size={12.5} weight="bold">{dayPill(d.starts_at)}</T></View>
+            <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{d.title}</T>
+            {d.note ? <T size={12.5} weight="bold" color={c.roseInk} asis lines={1} style={{ maxWidth: 110 }}>{d.note}</T> : null}
+            <Icon name="chevron" size={13} color={c.muted2} />
           </Pressable>
         ))}
-        {dates.length > 3 ? <Pressable onPress={open} style={{ paddingHorizontal: 4, paddingVertical: 4 }}><T size={13} weight="bold" color={cream}>+{dates.length - 3} more dates</T></Pressable> : null}
+        {dates.length > 3 ? <Pressable onPress={open} style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderColor: c.div }}><T size={12.5} weight="bold" color={c.roseInk}>+{dates.length - 3} more</T></Pressable> : null}
       </View>
     </View>
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
@@ -352,7 +345,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   const glass = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   return (
     <>
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: PHOTO_BG }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
       {/* with a photo it's a tall poster; without one it's a short card on the host's colors, sized to what's on it.
           who saved it, the caption and the first comment sit on the picture too, under the buttons: no white strip */}
       <View style={{ minHeight: uri ? (compact ? 300 : 470) : undefined, backgroundColor: PHOTO_BG }}>
@@ -395,10 +388,8 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
           </View>
         </View>
       </View>
-      {/* under the picture, as before: who saved it, going together, the caption, the first comment. in the new
-          style it's a warm wash fading down into the card, not a flat white strip */}
+      {/* under the picture, as before: who saved it, going together, the caption, the first comment */}
       {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, backgroundColor: c.card }}>
-        <LinearGradient pointerEvents="none" colors={[FOOT_WASH, c.card]} start={{ x: 0, y: 0 }} end={{ x: 0.2, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <SpottedBy event={e} />
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {pod && pod.people > 0 ? (

@@ -1,5 +1,6 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
+import { usePlanForm } from "@/components/Plans";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
@@ -43,7 +44,7 @@ import { registerForPush } from "@/lib/push";
 import { friendlyError, publicUrl, supabase, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
-type Kind = "task" | "event" | "pin" | "post";
+type Kind = "task" | "event" | "pin" | "post" | "plan";
 type Draft = { id: string; kind: Kind; title: string; body: string; at: number };
 const DRAFTS = "rally.drafts";
 const loadDrafts = async (): Promise<Draft[]> => { try { const v = await AsyncStorage.getItem(DRAFTS); return v ? JSON.parse(v) : []; } catch { return []; } };
@@ -92,7 +93,8 @@ export default function Compose() {
   useEffect(() => { if (H > 200) setSized(true); }, [H]);
   const drag = useDragDown(leave);
   // three tabs: a pin is a post that sits on the map for a few hours ("right now"), so it lives inside post
-  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["post", "post", "chat"]];
+  // a plan is a small private event (your friends or a chat, not campus), so it's a tab here too (home keeps its shortcut)
+  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["plan", "plan", "people"], ["post", "post", "chat"]];
   const tabOf = (k: Kind): Kind => (k === "pin" ? "post" : k);
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);
@@ -156,7 +158,7 @@ export default function Compose() {
                   const on = tabOf(kind) === k;
                   return (
                     <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setKind(k); setShowDrafts(false); }} style={{ flex: 1, minHeight: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4 }}>
-                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
+                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : k === "plan" ? c.butter : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
                       <T size={12} weight={on ? "semi" : "body"} style={{ opacity: on ? 1 : 0.7 }}>{label}</T>
                     </Pressable>
                   );
@@ -166,7 +168,7 @@ export default function Compose() {
             <CloseX onPress={leave} />
           </View>
         </View>
-        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
+        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : kind === "plan" ? <PlanTab {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
       </Animated.View>
     </View>
   );
@@ -1057,7 +1059,6 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
   const body_ = (
     <>
       <HostMenu fixed />
-      <PostOrPin value="post" setKind={setKind} />
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {TAGS.map((t) => {
@@ -1072,6 +1073,15 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
           })}
         </View>
         <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 2 }}>{hint}</T>
+        {/* a heads up about something happening right now (free food, a pickup game, lost and found) goes on the map
+            for a few hours: that's what a pin is, so it lives here instead of being its own choice */}
+        {tag === "headsup" ? (
+          <Pressable accessibilityRole="button" onPress={() => setKind?.("pin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.butter })}>
+            <Icon name="pin" size={16} color={c.butterInk} />
+            <View style={{ flex: 1 }}><T size={14} weight="black" color={c.butterInk}>happening right now?</T><T size={12.5} color={c.butterInk}>put it on the map for a few hours instead</T></View>
+            <Icon name="chevron" size={12} color={c.butterInk} />
+          </Pressable>
+        ) : null}
       </View>
       <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Headline" value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={PH[tag]} placeholderTextColor={c.ph}
@@ -1124,6 +1134,16 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
 }
 
 /** Top of the post tab: a post to campus, or a pin on the map for right now (free food, a hangout, lost & found…). */
+/** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */
+function PlanTab({ frame }: FormProps) {
+  const toast = useToast();
+  const f = usePlanForm({ open: true, onDone: close });
+  return <>{frame(<>
+    <T size={13} color={useColors().muted2}>for your friends or a group chat, not all of campus: the people you pick each get asked, and there's a chat for whoever's in.</T>
+    {f.body}
+  </>, { label: f.label, ready: f.ready, busy: f.busy, onPost: f.send, scheduled: false, onSchedule: () => toast("plans go out right away") })}</>;
+}
+
 function PostOrPin({ value, setKind }: { value: "post" | "pin"; setKind?: (k: Kind) => void }) {
   const c = useColors();
   return (
@@ -1180,7 +1200,9 @@ function PinForm({ frame, report, restore, setKind }: FormProps) {
     <>
       {/* a pin is always from you */}
       <HostMenu fixed />
-      <PostOrPin value="pin" setKind={setKind} />
+      <Pressable accessibilityRole="button" onPress={() => setKind?.("post")} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
+        <Icon name="back" size={13} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>heads up · on the map, right now</T>
+      </Pressable>
       {start ? <PlaceMap start={start} onMove={setSpot} color={COL[stop]} label={place.trim() || (guess ? "drag the map to the spot" : "where you are now")} />
         : <View style={{ height: 150, borderRadius: rad.lg, backgroundColor: c.map, alignItems: "center", justifyContent: "center" }}><T size={13} color={fx.cream}>finding you…</T></View>}
       <PinSelector value={stop} onChange={setStop} />
