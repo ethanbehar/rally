@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useDeals, useIsAdmin, useMe } from "@/hooks/data";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
-import { CatTitle, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -36,7 +36,6 @@ export default function Deals() {
   const top = [...all].sort((a, b) => (b.uses ?? 0) - (a.uses ?? 0)).slice(0, 3);
   const list = all.filter((d) => cat === "all" || (d.category ?? "food") === cat);
   const cats = ["all", ...api.DEAL_CATS.filter((k) => all.some((d) => (d.category ?? "food") === k))] as ("all" | api.DealCat)[];
-  const washes = [c.pinkTint, c.blueTint, c.tanTint];
   const cardW = Math.min(width, 520) - 28 - 32;
   const add = async () => {
     setBusy(true);
@@ -52,26 +51,23 @@ export default function Deals() {
   const usedLine = (d: api.Deal) => (d.uses ? `used by ${d.uses} this month` : "new this month");
 
   return (
-    <Screen titleNode={<CatTitle current="deals" />} next={() => goCat(nextCat(campusCats, "deals"), true)} onLeave={exitCats} right={
-      <Row gap={6} style={{ paddingRight: 4 }}>
-        {/* students add a deal and it goes up once a moderator approves it. the team's adds skip the wait, and the
-            button says so */}
-        <Pressable accessibilityLabel="Add a deal" onPress={() => (admin.data ? setOpen(true) : router.push("/compose?kind=list&what=deal" as never))} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <Icon name="plus" size={12} color={c.ink} /><T size={13} weight="bold">add one</T>
-          {admin.data ? <View style={{ height: 17, paddingHorizontal: 5, borderRadius: 4, backgroundColor: c.ink, justifyContent: "center" }}><T size={9.5} weight="black" color={c.bg}>team</T></View> : null}
-        </Pressable>
-        <Pressable accessibilityLabel="Share deals" onPress={() => share()} style={{ width: 32, height: 32, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={14} color={c.ink} /></Pressable>
-      </Row>}>
+    <Screen next={() => goCat(nextCat(campusCats, "deals"), true)} onLeave={exitCats}>
+      <CatBanner current="deals" sub="student discounts near campus" onBack={exitCats}
+        stats={[`${all.length} deals`, ...(all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length ? [`${all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length} new this month`] : [])]}
+        action={{ label: admin.data ? "add one · team" : "add one", onPress: () => (admin.data ? setOpen(true) : router.push("/compose?kind=list&what=deal" as never)) }} />
+      <Row gap={6} style={{ justifyContent: "flex-end", marginTop: -4 }}>
+        <Pressable accessibilityLabel="Share deals" onPress={() => share()} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}><Icon name="share" size={13} color={c.ink} /><T size={12.5} weight="bold">share deals</T></Pressable>
+      </Row>
       {q.isLoading ? <Loading /> : !all.length ? <Empty title="no deals yet" sub="student discounts from local spots will show up here" /> : (
         <>
           <Row gap={6}><Icon name="star" size={15} color={c.ink} /><T size={15} weight="black">trending this week</T></Row>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + 8} decelerationRate="fast" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 10, gap: 8 }}>
             {top.map((d, i) => (
-              <Pressable key={d.id} onPress={() => setSel(d)} style={{ width: cardW, height: 380, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-                <View style={{ flex: 1, backgroundColor: washes[i % 3], justifyContent: "center", gap: 7, padding: 22 }}>
-                  <View style={{ position: "absolute", top: 10, left: 10, right: 10, bottom: 10, borderRadius: rad.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.22)" }} />
-                  <T size={11.5} weight="black" color={c.muted2} style={{ letterSpacing: 0.3 }}>#{i + 1} · {d.category ?? "food"}</T>
-                  <T size={32} weight="display" asis style={{ lineHeight: 34, letterSpacing: -0.5 }}>{d.title}</T>
+              <Pressable key={d.id} onPress={() => setSel(d)} style={{ width: cardW, height: 300, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+                {/* plain, like the other cards: the deal big in rose, no ticket drawn on a coloured background */}
+                <View style={{ flex: 1, justifyContent: "center", gap: 7, paddingHorizontal: 18, paddingTop: 14, borderBottomWidth: 1, borderBottomColor: c.div }}>
+                  <View style={{ alignSelf: "flex-start", height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>#{i + 1} · {d.category ?? "food"}</T></View>
+                  <T size={32} weight="display" color={c.roseInk} asis style={{ lineHeight: 34, letterSpacing: -0.5 }}>{d.title}</T>
                   <T size={15} weight="bold" asis>at {d.business}</T>
                 </View>
                 <View style={{ gap: 9, padding: 14 }}>

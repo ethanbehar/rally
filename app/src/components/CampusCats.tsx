@@ -2,10 +2,12 @@
 // a sideways swipe walks through (finger left: the next one, wrapping from the last back to the first; finger right:
 // out to the campus page). Some live inside the campus tab (seg), others are their own pages (path).
 import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { T } from "./ui";
 import * as api from "@/lib/api";
 import { rad, shadow, useColors } from "@/lib/theme";
@@ -80,5 +82,58 @@ export function AddBtn({ onPress, label = "add one" }: { onPress: () => void; la
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
       <Icon name="plus" size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{label}</T>
     </Pressable>
+  );
+}
+
+// each category's own colour, behind its banner when there's no photo to show
+const WASHES: Record<string, [string, string]> = {
+  events: ["#D98C93", "#F2BCC3"], places: ["#7E9A73", "#B9CFAE"], orgs: ["#6F8E9A", "#B9CFD7"], people: ["#A88AA0", "#D9C3D3"],
+  deals: ["#C99A4E", "#EFCF9F"], services: ["#8E7A6A", "#DCC0A4"], housing: ["#6F7F5E", "#C9D6B4"],
+};
+
+/** The top of every category page: a picture (the top thing there, or the category's colour), the title you tap to
+ *  switch category, one line about it, a few live numbers, back, and its add button. */
+export function CatBanner({ current, sub, photo, stats, action, onBack, onPick, places }: { current: string; sub: string; photo?: string | null; stats: string[];
+  action?: { label: string; icon?: IconName; onPress: () => void }; onBack: () => void; onPick?: (c: CampusCat) => void; /** the places category's title (it has the town in it) */ places?: string }) {
+  const c = useColors();
+  const cats = useCampusCats(places);
+  const [open, setOpen] = useState(false);
+  const cur = cats.find((x) => x.key === current);
+  const w = WASHES[current] ?? WASHES.events;
+  const glass = "rgba(255,253,246,0.9)";
+  return (
+    <View style={{ zIndex: 10 }}>
+      <View style={{ height: 150, borderRadius: rad.lg, overflow: "hidden", backgroundColor: w[0] }}>
+        {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+          : <LinearGradient colors={w} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+        <LinearGradient colors={["rgba(30,20,15,0.28)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.66)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Pressable accessibilityLabel="Back to campus" onPress={onBack} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: glass, opacity: pressed ? 0.8 : 1 })}>
+              <Icon name="back" size={16} color={c.ink} />
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            {action ? (
+              <Pressable accessibilityRole="button" onPress={action.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: glass, opacity: pressed ? 0.85 : 1 })}>
+                <Icon name={action.icon ?? "plus"} size={13} color={c.ink} stroke={2.4} /><T size={13} weight="bold" color={c.ink}>{action.label}</T>
+              </Pressable>
+            ) : null}
+          </View>
+          <View style={{ gap: 4 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${cur?.title ?? current}, switch category`} onPress={() => setOpen((o) => !o)} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
+              <T size={30} weight="display" color="#FFFDF6" style={{ textShadowColor: "rgba(20,14,10,0.35)", textShadowRadius: 8 }}>{cur?.title ?? current}</T>
+              <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.25)", transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color="#FFFDF6" stroke={2.8} /></View>
+            </Pressable>
+            <T size={13} weight="semi" color="rgba(255,253,246,0.92)" lines={1}>{sub}</T>
+            {stats.length ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 2 }}>
+                {stats.map((s) => <View key={s} style={{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><T size={11.5} weight="black" color="#FFFDF6">{s}</T></View>)}
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </View>
+      {open ? <CatMenu cats={cats} current={current} style={{ top: 118, left: 12 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}
+    </View>
   );
 }

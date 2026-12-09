@@ -490,3 +490,6 @@ built-in drawn scenes; RPI's traditions written up.
 - List tab preview (Dec 9): `ListPreview` in compose shows where a listing goes ("campus › deals · after a mod approves it") and a mock of its card, filled in as you type.
 
 - Campus tiles (Dec 9): 206 tall instead of 246 (pictures inside shortened to match), a round open arrow (`OpenDot`) on each top strip instead of a faint ›, a soft lift, and a press that shrinks the tile a little.
+- Category banners (Dec 9): `CatBanner` (CampusCats.tsx) tops every category: the top trending thing's photo or the category's own colour wash, back, the add action, the title (tap to switch category), one line, live number pills. Used in the campus tab's categories and on deals, services and housing (those pages' old header rows are gone).
+- Org catalog: its own search box (name, tagline, type, about), the type chips, and an order (for you / biggest / a–z / newest), all in the sticky row; "no org matches" when empty.
+- Campus tiles: the services tile opens the catalog (not the one service), the orgs tile is the same height as the rest, the deals tile is a plain card (deal big in rose, the business, a code or where) instead of a ticket on butter, and the deals page's trending cards lost the dashed ticket and the colour washes. Tiles no longer shrink while held (that was the twitch on long press).

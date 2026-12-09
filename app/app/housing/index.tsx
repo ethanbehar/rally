@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { AddPlaceSheet, Again, Score, Tags } from "@/components/Housing";
-import { CatTitle, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { Empty, Loading, Row, Screen, Segmented, T } from "@/components/ui";
@@ -30,12 +30,10 @@ export default function Housing() {
   const pinned = (places.data ?? []).filter((p) => p.lat != null && p.lng != null);
 
   return (
-    <Screen titleNode={<CatTitle current="housing" />} next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats}
-      right={tab !== "sublets" ? (
-        <Pressable accessibilityRole="button" onPress={() => setAdding(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
-          <Icon name="plus" size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">add a place</T>
-        </Pressable>
-      ) : null}>
+    <Screen next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats}>
+      <CatBanner current="housing" sub="places rated by students, landlords, sublets" onBack={exitCats}
+        stats={[`${(places.data ?? []).length} places`, `${(places.data ?? []).reduce((a, p) => a + p.stats.n, 0)} reviews`, ...(sublets.data?.length ? [`${sublets.data.length} sublets`] : [])]}
+        action={{ label: "add a place", onPress: () => setAdding(true) }} />
       <Segmented look="tabs" options={[["places", "places"], ["landlords", "landlords"], ["sublets", `sublets${sublets.data?.length ? ` · ${sublets.data.length}` : ""}`]]} value={tab} onChange={setTab} />
 
       {tab === "places" ? (

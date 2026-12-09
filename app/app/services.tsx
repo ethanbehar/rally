@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
 import { useMe, useServices } from "@/hooks/data";
-import { AddBtn, CatTitle, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -24,7 +24,10 @@ export default function Services() {
   const list = (q.data ?? []).filter((s) => cat === "all" || s.category === cat);
 
   return (
-    <Screen titleNode={<CatTitle current="services" />} next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} right={<AddBtn onPress={() => router.push("/compose?kind=list&what=service" as never)} />}>
+    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats}>
+      <CatBanner current="services" sub="tutoring, hair, photos and more, from students" onBack={exitCats}
+        stats={[`${(q.data ?? []).length} offered`, ...(new Set((q.data ?? []).map((x) => x.category)).size > 1 ? [`${new Set((q.data ?? []).map((x) => x.category)).size} kinds`] : [])]}
+        action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }} />
       <Segmented look="tabs" options={[["all", "all"], ["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["other", "other"]]} value={["all", "tutoring", "hair", "photo"].includes(cat) ? (cat as "all") : ("other" as "all")} onChange={(v) => setCat(v as api.ServiceCategory | "all")} />
       {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : list.map((s) => {
         const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;

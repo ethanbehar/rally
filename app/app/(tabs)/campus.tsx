@@ -34,7 +34,7 @@ import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset 
 import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { SearchPanel, type SearchFrom, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
-import { CatMenu, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { CatBanner, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { MapPane } from "../map";
 import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
 
@@ -87,6 +87,9 @@ export default function Campus() {
   const [hotStart, setHotStart] = useState(0);
   const hotRef = useRef<ScrollView>(null);
   const [orgCat, setOrgCat] = useState("all");
+  // the org catalog: its own search box, and an order
+  const [orgQ, setOrgQ] = useState("");
+  const [orgSort, setOrgSort] = useState<"active" | "big" | "az" | "new">("active");
   // what you do in rally (opens, saves, follows, who you interact with) and what's trending: orders search and lists here
   const sig = useQuery({ queryKey: ["signals"], queryFn: () => signals(), staleTime: 10 * 60_000 });
   const sc = scorer(sig.data ?? undefined);
@@ -352,8 +355,28 @@ export default function Campus() {
   );
   const hasCats = orgCats.length > 1 || hasGroups || !!greekIds.size;
   const myOrgIds = new Set(((mineOrgs.data ?? []) as any[]).map((m) => m.org?.id));
+  /** the org catalog's list: the type picked, what's typed in its search, in the order picked */
+  const orgList = (all: any[]) => {
+    const t = orgQ.trim().toLowerCase();
+    let l = orgCat === "all" ? all : all.filter((o) => (orgCat === "groups" ? o.student_group : orgCat === "greek" ? o.kind === "greek" || o.category === "greek" : o.category === orgCat));
+    if (t) l = l.filter((o) => `${o.name} ${o.tagline ?? ""} ${o.category ?? ""} ${o.about ?? ""}`.toLowerCase().includes(t));
+    const members = (o: any) => Number(o.members?.[0]?.count ?? 0);
+    if (orgSort === "big") l = [...l].sort((a, b) => members(b) - members(a));
+    else if (orgSort === "az") l = [...l].sort((a, b) => a.name.localeCompare(b.name));
+    else if (orgSort === "new") l = [...l].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    return l;
+  };
   const catRow = (
-    <View style={{ backgroundColor: c.bg, marginHorizontal: -12, paddingVertical: 8 }}>
+    <View style={{ backgroundColor: c.bg, marginHorizontal: -12, paddingVertical: 8, gap: 8 }}>
+      <View style={{ marginHorizontal: 12, height: 44, borderRadius: rad.md, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
+        <Icon name="search" size={16} color={c.muted2} />
+        <TextInput value={orgQ} onChangeText={setOrgQ} placeholder={`search ${(orgs.data ?? []).length} orgs: a name, a sport, a culture`} placeholderTextColor={c.ph} accessibilityLabel="Search orgs" style={{ flex: 1, minWidth: 0, height: 44, fontSize: 15, color: c.ink }} />
+        {orgQ ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => setOrgQ("")}><Icon name="close" size={14} color={c.muted2} /></Pressable> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel="Change the order" onPress={() => setOrgSort((o) => (o === "active" ? "big" : o === "big" ? "az" : o === "az" ? "new" : "active"))}
+          style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 30, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.card }}>
+          <Icon name="list" size={12} color={c.ink} /><T size={12} weight="bold">{orgSort === "active" ? "for you" : orgSort === "big" ? "biggest" : orgSort === "az" ? "a–z" : "newest"}</T>
+        </Pressable>
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
         {/* this month's board, once a school has enough orgs for one */}
         {boardOn.data ? <Pressable accessibilityRole="button" accessibilityLabel="Most active orgs this month" onPress={() => router.push("/org-board" as never)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butter }}><Icon name="star" size={13} color={c.butterInk} /><T size={13} weight="bold" color={c.butterInk}>most active</T></Pressable> : null}
@@ -434,32 +457,29 @@ export default function Campus() {
                   </View>
                 </View>
               ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg={c.butter} label="Deals" onOpen={() => router.push("/deals")}
+            <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Deals" onOpen={() => router.push("/deals")}
               head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
-              page={(i) => { const d = (deals.data ?? [])[i]; return (
-                <View style={{ flex: 1, margin: 5, marginTop: 34, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.28)", paddingHorizontal: 9, paddingVertical: 10 }}>
+              page={(i) => { const d = (deals.data ?? [])[i]; const code = d?.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : null; return (
+                // a plain card like the tiles beside it: the deal big, where it is, and a code if there is one
+                <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 38, paddingBottom: 12 }}>
                   {d ? (
                     <>
-                      <View style={{ flex: 1, justifyContent: "center", gap: 3 }}>
-                        <T size={10.5} weight="black" color={c.ink} style={{ letterSpacing: 1, opacity: 0.6 }}>student deal</T>
-                        <T size={27} weight="display" color={c.ink} asis lines={2} style={{ letterSpacing: -0.4 }}>{d.title}</T>
-                        <T size={13} weight="bold" color={c.ink} asis lines={1}>at {d.business}</T>
+                      <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
+                        <T size={26} weight="display" color={c.roseInk} asis lines={2} style={{ letterSpacing: -0.4, lineHeight: 28 }}>{d.title}</T>
+                        <T size={14} weight="black" color={c.ink} asis lines={1}>{d.business}</T>
                       </View>
-                      <View style={{ borderTopWidth: 2, borderStyle: "dashed", borderColor: "rgba(78,68,64,0.3)", paddingTop: 10, gap: 1 }}>
-                        {/* the ticket's two bites where it tears */}
-                        <View style={{ position: "absolute", top: -9, left: -23, width: 16, height: 16, borderRadius: 8, backgroundColor: c.bg }} />
-                        <View style={{ position: "absolute", top: -9, right: -23, width: 16, height: 16, borderRadius: 8, backgroundColor: c.bg }} />
-                        {/* a student id is a given; the stub says something else worth knowing: a code if there is one, else where */}
-                        <T size={10.5} weight="black" color={c.ink} style={{ letterSpacing: 0.8, opacity: 0.55 }}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? "to redeem" : "where"}</T>
-                        <T size={12.5} weight="bold" color={c.ink} asis lines={1}>{d.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : d.location_name ?? "in store"}</T>
-                      </View>
+                      {code ? (
+                        <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={12} weight="black" color={c.roseInk} asis lines={1}>code {code}</T></View>
+                      ) : (
+                        <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{d.location_name ?? "near campus"}</T></Row>
+                      )}
                     </>
                   ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
                 </View>
               ); }} /></View>
           </Row></Appear>
           <Appear delay={90}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length} height={214} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
+            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => openAt("orgs", i)}
               head={(i) => headN("orgs", (orgs.data ?? []).length, true, i, hotFor("orgs").length, newer(orgs.data))}
               page={(i) => { const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
                 <>
@@ -514,7 +534,7 @@ export default function Campus() {
                   <T size={12.5} color={c.muted2}>landlords scored, rent people paid, and sublets</T>
                 </View>
               ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={(i) => router.push(((services.data ?? [])[i] ? `/service/${(services.data ?? [])[i].id}` : "/services") as never)}
+            <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={() => router.push("/services" as never)}
               head={(i) => headN("services", (services.data ?? []).length, false, i, undefined, newer(services.data as any))}
               page={(i) => { const sv = (services.data ?? [])[i]; const rv = sv?.reviews ?? []; const avg = rv.length ? rv.reduce((t, x) => t + x.stars, 0) / rv.length : null;
                 const booked = (sv?.slots ?? []).filter((x) => x.booked_by).length; const open = (sv?.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > Date.now()).sort((x, y) => x.starts_at.localeCompare(y.starts_at))[0]; return (
@@ -568,20 +588,21 @@ export default function Campus() {
       {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
       <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg }}>
       <View style={{ paddingHorizontal: 12, paddingTop: 6, zIndex: 5 }}>
-        <Row gap={8}>
-          <Pressable accessibilityLabel="Back to campus" onPress={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }} style={{ width: 36, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
-          {/* the title is the switcher: tap it to jump to another category */}
-          <Pressable accessibilityRole="button" accessibilityLabel={`${CAT[listSeg].title}, switch category`} onPress={() => setMenu((m) => !m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40 }}>
-            <T size={26} weight="display">{CAT[listSeg].title}</T>
-            <View style={{ transform: [{ rotate: menu ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
-          </Pressable>
-          <View style={{ flex: 1 }} />
-          <Pressable onPress={CAT[listSeg].act} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
-            <Icon name={CAT[listSeg].icon} size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{CAT[listSeg].action}</T>
-          </Pressable>
-        </Row>
+        {(() => {
+          // the banner: the top thing in this category as its picture, and a few live numbers
+          const now = Date.now(), wk = now + 7 * 864e5, today = new Date().toDateString();
+          const stats = listSeg === "events" ? [`${events.filter((e: any) => new Date(e.starts_at).getTime() < wk && new Date(e.starts_at).getTime() > now - 3 * 3600e3).length} this week`, `${events.filter((e: any) => new Date(e.starts_at).toDateString() === today).length} today`]
+            : listSeg === "places" || listSeg === "activities" ? [`${(local.data ?? []).length} places`, `${(acts.data ?? []).length} things to do`]
+            : listSeg === "orgs" ? [`${(orgs.data ?? []).length} orgs`, ...(hasGroups ? [`${(orgs.data ?? []).filter((o: any) => o.student_group).length} open groups`] : [])]
+            : listSeg === "people" ? [`${(people.data ?? []).length} people you might know`] : [];
+          return (
+            <CatBanner current={listSeg === "activities" ? "places" : listSeg} places={CAT_PLACES(school.data?.city)} sub={CAT[listSeg].sub} photo={hotFor(listSeg)[0]?.photo ?? null} stats={stats}
+              action={{ label: CAT[listSeg].action, icon: CAT[listSeg].icon, onPress: CAT[listSeg].act }}
+              onBack={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }}
+              onPick={(k) => { setHotStart(0); goCat(k, false); }} />
+          );
+        })()}
         {q.trim() ? <View style={{ marginTop: 10 }}>{searchBar}</View> : null}
-        {menu ? <CatMenu cats={cats} current={listSeg} style={{ top: 58, left: 56 }} onPick={(k) => { setMenu(false); setHotStart(0); goCat(k, false); }} /> : null}
       </View>
       {listSeg === "places" || listSeg === "activities" ? (
         // around town: the places, or the things to do at them (what used to be its own activities page)
@@ -602,8 +623,8 @@ export default function Campus() {
       ) : (
       <FlatList
         data={(listSeg === "events" && evDay !== null ? (data as any[]).filter((e) => sameDay(e.starts_at, evDay))
-          : listSeg === "orgs" ? [...(hasCats && !q.trim() ? [{ id: "__cats" }] : []), ...(orgCat === "all" ? (data as any[]) : (data as any[]).filter((o) => (orgCat === "groups" ? o.student_group : orgCat === "greek" ? o.kind === "greek" || o.category === "greek" : o.category === orgCat)))] : data) as any[]}
-        stickyHeaderIndices={listSeg === "orgs" && hasCats && !q.trim() ? [hot.length ? 1 : 0] : undefined}
+          : listSeg === "orgs" ? [...(!q.trim() ? [{ id: "__cats" }] : []), ...(orgList(data as any[]).length ? orgList(data as any[]) : [{ id: "__none" }])] : data) as any[]}
+        stickyHeaderIndices={listSeg === "orgs" && !q.trim() ? [hot.length ? 1 : 0] : undefined}
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 120 }}
         onScrollBeginDrag={() => setMenu(false)}
@@ -645,7 +666,7 @@ export default function Campus() {
               <Icon name="chevron" size={14} color={c.muted} />
             </Pressable>
           ) : listSeg === "orgs" ? (
-            item.id === "__cats" ? catRow : <OrgListCard org={item} friends={friendsIn.data?.[item.id]} mine={myOrgIds.has(item.id)} />
+            item.id === "__cats" ? catRow : item.id === "__none" ? <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>{orgQ ? `no org matches "${orgQ}"` : "nothing in this one yet"}</T> : <OrgListCard org={item} friends={friendsIn.data?.[item.id]} mine={myOrgIds.has(item.id)} />
           ) : (
             <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
               <Avatar name={item.full_name} path={item.avatar_path} id={item.id} size={44} />
@@ -733,7 +754,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
           {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
             <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
-              style={({ pressed }) => [{ width: w, height, borderRadius: rad.sm, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.94 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
+              style={({ pressed }) => [{ width: w, height, borderRadius: rad.sm, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.9 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
               {page(k)}
             </Pressable>
           ))}
