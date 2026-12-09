@@ -7,6 +7,11 @@ import { Platform } from "react-native";
 
 let installed = false;
 const padded = new Map<HTMLElement, string>();
+// how tall the keyboard was last time (it's the same from one time to the next), so a box can be moved clear of it
+// before it opens instead of after
+const KB_KEY = "rally.kbHeight";
+let kbGuess = 0;
+const guessKb = () => kbGuess || Number((() => { try { return localStorage.getItem(KB_KEY); } catch { return null; } })()) || Math.round(window.innerHeight * 0.42);
 
 function isField(el: Element | null): el is HTMLElement {
   if (!el) return false;
@@ -31,6 +36,21 @@ function settle() {
 }
 function release() { padded.forEach((was, el) => { el.style.paddingBottom = was; }); padded.clear(); }
 
+/** Move a box up into the space the keyboard will leave, in one step, before the keyboard is there. */
+function clear(el: HTMLElement, kb: number, smooth: boolean) {
+  const r = el.getBoundingClientRect();
+  const bottom = window.innerHeight - kb - 18, top = 8;
+  const over = r.bottom - bottom;
+  if (over <= 0 && r.top >= top) return;
+  const s = scrollerOf(el);
+  if (!s) return;
+  if (over > 0) {
+    const room = s.scrollHeight - s.clientHeight - s.scrollTop;
+    if (room < over + 24) { if (!padded.has(s)) padded.set(s, s.style.paddingBottom); s.style.paddingBottom = `${Math.round(kb + 40)}px`; }
+    s.scrollBy({ top: over + 24, behavior: smooth ? "smooth" : "auto" });
+  } else s.scrollBy({ top: r.top - top - 24, behavior: smooth ? "smooth" : "auto" });
+}
+
 function reveal() {
   const v = window.visualViewport; if (!v) return;
   const el = document.activeElement;
@@ -38,6 +58,10 @@ function reveal() {
   if (!isField(el) || kb < 120) { if (kb < 120) { release(); settle(); } return; }
   // a page that fits itself to the keyboard (a chat) says so and is left alone
   if (el.closest("[data-keyboard='own']")) return;
+  if (Math.abs(kb - kbGuess) > 20) { kbGuess = kb; try { localStorage.setItem(KB_KEY, String(kb)); } catch {} }
+  // iOS slid the whole page up to show the box: put the page back and move the box within its own scrolling area
+  // instead, in one step. that slide, and then us sliding it back in a few smooth steps, was the jumpy open
+  if (window.scrollY > 0 && !document.documentElement.classList.contains("site")) { window.scrollTo(0, 0); clear(el, kb, false); return; }
   const r = el.getBoundingClientRect();
   const top = v.offsetTop + 8, bottom = v.offsetTop + v.height - 18;
   const over = r.bottom - bottom;
@@ -61,6 +85,27 @@ export function installKeyboardGuard() {
   // the keyboard takes a moment to finish opening, and iOS nudges the page itself along the way: look a few times
   const soon = () => { if (t) clearTimeout(t); t = setTimeout(reveal, 60); for (const ms of [220, 420, 700]) setTimeout(reveal, ms); };
   window.addEventListener("focusin", soon);
+  // tapping a box: move it to where it'll sit above the keyboard first, then focus it without letting iOS scroll the
+  // page, so the keyboard simply comes up under a box that's already in the right place
+  // only a tap counts: a finger that moved was scrolling the page, and lifting it shouldn't open the keyboard
+  let down: { x: number; y: number } | null = null;
+  document.addEventListener("touchstart", (e) => { const p = e.touches[0]; down = p ? { x: p.clientX, y: p.clientY } : null; }, { capture: true, passive: true });
+  document.addEventListener("touchend", (e) => {
+    const p = e.changedTouches[0];
+    if (!down || !p || Math.abs(p.clientX - down.x) > 10 || Math.abs(p.clientY - down.y) > 10 || e.touches.length) return;
+    const el = e.target as HTMLElement | null;
+    if (!el || !isField(el) || el.isContentEditable || document.activeElement === el) return;
+    if ((el as HTMLInputElement).disabled || (el as HTMLInputElement).readOnly) return;
+    if (el.closest("[data-keyboard='own']") || document.documentElement.classList.contains("site")) return;
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= window.innerHeight - guessKb() - 18 && r.top >= 8) return;   // already clear: let the tap be a tap
+    e.preventDefault();
+    clear(el, guessKb(), false);
+    el.focus({ preventScroll: true });
+    // the tap would have put the caret where the finger was; at the end is the next best thing
+    const t = el as HTMLInputElement;
+    try { const n = t.value?.length ?? 0; t.setSelectionRange?.(n, n); } catch {}
+  }, { capture: true, passive: false });
   // the app never scrolls the page itself (every screen scrolls inside), but the page is a little taller than the
   // screen so it fills behind the status bar, and a swipe can nudge it. iOS then blurs the top of the screen under the
   // status bar until something scrolls it back. so any time it moves with no keyboard up, put it straight back

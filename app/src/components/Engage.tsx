@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import * as api from "@/lib/api";
+import { shortCount } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
@@ -26,9 +27,9 @@ export function Upvote({ postId }: { postId: string }) {
   const c = useColors();
   const v = useFlip(["postVotes", postId], () => api.postVotes(postId), (on) => api.votePost(postId, on));
   return (
-    <Pressable accessibilityLabel="Upvote" accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1, borderColor: v.mine ? c.pink : c.line, backgroundColor: v.mine ? c.pink : pressed ? c.press : "transparent", transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+    <Pressable accessibilityLabel={v.count ? `Upvote, ${v.count}` : "Upvote"} accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1, borderColor: v.mine ? c.pink : c.line, backgroundColor: v.mine ? c.pink : pressed ? c.press : "transparent", transform: [{ scale: pressed ? 0.93 : 1 }] })}>
       <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={v.mine ? c.pinkInk : c.ink} stroke={2.8} /></View>
-      <T size={13.5} weight="black" color={v.mine ? c.pinkInk : c.ink}>{v.count || "upvote"}</T>
+      <T size={13.5} weight="black" color={v.mine ? c.pinkInk : c.ink}>{v.count ? shortCount(v.count) : "upvote"}</T>
     </Pressable>
   );
 }

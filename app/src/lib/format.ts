@@ -74,3 +74,7 @@ export function swapSoon(now = new Date()): boolean {
   const wins: [number, number][] = [[new Date(y, 3, 20).getTime(), new Date(y, 4, 15, 23, 59).getTime()], [new Date(y, 7, 15).getTime(), new Date(y, 8, 10, 23, 59).getTime()]];
   return wins.some(([a, b]) => t >= a - 42 * D && t <= b);
 }
+
+/** A count that fits a small button: 999, 1.2k, 12k, 1.2m. */
+export const shortCount = (n: number) =>
+  n < 1000 ? String(n) : n < 10_000 ? `${(Math.floor(n / 100) / 10).toString()}k` : n < 1_000_000 ? `${Math.floor(n / 1000)}k` : `${Math.floor(n / 100_000) / 10}m`;

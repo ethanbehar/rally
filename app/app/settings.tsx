@@ -26,6 +26,7 @@ const NOTIFY: [string, string, string][] = [
   ["events", "events", "reminders, changes and comments on events you saved or host"],
   ["orgs", "your orgs", "invites, announcements, elections, dues and rush"],
   ["tasks", "tasks & money", "claims, reviews, payments and bookings"],
+  ["posts", "your posts", "upvotes as a running count: the first, then 5, 10, 25 and up, never one at a time"],
   ["fun", "daily drop & photo of the week", "the day's question, photo results, your drawings and quests"],
 ];
 const DELETE_WORDS = "delete my account";
