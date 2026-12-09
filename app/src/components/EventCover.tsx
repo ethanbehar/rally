@@ -27,7 +27,19 @@ function NameWash({ name }: { name: string }) {
   );
 }
 
-export function EventCover({ e }: { e: Ev }) {
+/** `shade`: the same darkening the feed card lays over it, for a small copy that has to look like the card (the
+ *  press-and-hold preview). The feed card and the event page add their own. */
+export function EventCover({ e, shade }: { e: Ev; shade?: boolean }) {
+  if (!shade) return <Cover e={e} />;
+  return (
+    <View style={FILL}>
+      <Cover e={e} />
+      {e.cover_path ? null : <LinearGradient colors={["rgba(30,20,15,0.16)", "rgba(30,20,15,0.2)", "rgba(30,20,15,0.32)", "rgba(30,20,15,0.46)"]} locations={[0, 0.22, 0.5, 1]} style={FILL} />}
+    </View>
+  );
+}
+
+function Cover({ e }: { e: Ev }) {
   if (e.cover_path) return <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={FILL} contentFit="cover" transition={200} />;
   if (e.org) return e.org.logo_path ? <View style={FILL}><OrgBanner org={e.org} /></View> : <NameWash name={e.org.name ?? "org"} />;
   const pic = e.host?.avatar_path ? publicUrl("avatars", e.host.avatar_path) : null;

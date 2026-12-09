@@ -668,7 +668,7 @@ export default function Home() {
         ] : undefined}>
         {menu?.event ? (
           <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 84, height: 84, borderRadius: rad.md, overflow: "hidden" }}><EventCover e={menu.event as any} /></View>
+            <View style={{ width: 84, height: 84, borderRadius: rad.md, overflow: "hidden" }}><EventCover e={menu.event as any} shade /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <T size={16} weight="black" asis lines={2}>{menu.event.title}</T>
               <T size={13} color={c.muted2} asis lines={1}>{when(menu.event.starts_at)}</T>
