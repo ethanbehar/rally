@@ -298,12 +298,12 @@ export function GlassTag({ label }: { label: string }) {
 }
 
 /** The wash behind an event with no photo: one of five in rally's colours, always the same one for the same event. */
+// the soft washes behind a post with no picture: only the app's own colours (pink, the faded blue, butter, tan)
 const WASHES: [string, string, string][] = [
-  ["#6F9DB5", "#8DBBCB", "#A9D3DB"],   // blue
-  ["#C48A93", "#D9A3A8", "#E8BDBC"],   // pink
-  ["#7FA08C", "#9AB7A0", "#B7CBB0"],   // sage
-  ["#B58F6E", "#C9A888", "#DCC3A4"],   // tan
-  ["#8E8BB5", "#A7A3C6", "#C2BCD6"],   // lavender
+  ["#9FBAC4", "#B9CFD7", "#D5E3E8"],   // faded blue
+  ["#DDA0A9", "#F2BCC3", "#FFD9DE"],   // pink
+  ["#E0B87E", "#EFCF9F", "#F8E3C2"],   // butter
+  ["#C9A684", "#DCC0A4", "#EBD7C3"],   // tan
 ];
 export function washFor(id: string): [string, string, string] {
   let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0;

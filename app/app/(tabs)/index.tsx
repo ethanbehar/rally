@@ -24,6 +24,7 @@ import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
 import { useBellCount } from "@/components/YouPanel";
 import { EventCover } from "@/components/EventCover";
+import { GradTile, HUES, hueFor } from "@/components/GradTile";
 import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
@@ -493,7 +494,7 @@ export default function Home() {
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {town ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: c.pink, ink: c.blueInk, grad: null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               {b.wave ? (
@@ -502,7 +503,7 @@ export default function Home() {
                   <Svg width={34} height={34} viewBox="0 0 34 34"><Path d="M12 34 C15 28 18 30 21 26 C24 22 27 25 30 20 C32 17 34 18 34 18 L34 34 Z" fill={c.blue} /></Svg>
                 </View>
               ) : null}
-              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg }} /> : null}
+              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
               {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
               <View><Icon name={b.icon} size={b.ring ? 15 : 17} color={b.ink} /></View>
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
@@ -540,7 +541,7 @@ export default function Home() {
         })()}
           {(town ? [] : hosting).map((h) => (
           <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
-            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <LinearGradient colors={washFor(h.id)} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={20} color={fx.cream} /></LinearGradient>}
+            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
             kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
           {(town ? [] : checkins).map((i) => (
@@ -674,7 +675,7 @@ export default function Home() {
         ] : undefined}>
         {menu?.event ? (
           <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 84, height: 84, borderRadius: rad.md, overflow: "hidden" }}><EventCover e={menu.event as any} shade /></View>
+            <View style={{ width: 84, height: 84, borderRadius: rad.md, overflow: "hidden" }}>{(menu.event as any).cover_path ? <EventCover e={menu.event as any} /> : (menu.event as any).org || (menu.event as any).host ? <Avatar square size={84} name={(menu.event as any).org?.name ?? (menu.event as any).host?.full_name ?? "?"} path={(menu.event as any).org?.logo_path ?? (menu.event as any).host?.avatar_path ?? null} id={(menu.event as any).org?.id ?? (menu.event as any).host?.id} /> : <GradTile hue={hueFor(menu.event.id)} size={84} radius={rad.md} icon="cal" />}</View>
             <View style={{ flex: 1, gap: 2 }}>
               <T size={16} weight="black" asis lines={2}>{menu.event.title}</T>
               <T size={13} color={c.muted2} asis lines={1}>{when(menu.event.starts_at)}</T>
