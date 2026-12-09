@@ -146,7 +146,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                     <DuckSays pose="shrug" spot="noResults" />
                     <T size={15} weight="bold" center asis style={{ marginTop: 8 }}>nothing matches “{term}”</T>
                     <T size={13} color={c.muted2} center>try a shorter word, or a name</T>
-                    <SuggestRow label="should it be here? suggest it" prefill={term} />
+                    <SuggestRow label="should it be here? add it" prefill={term} />
                   </View>
                 )
               ) : (

@@ -56,10 +56,10 @@ export default function Deals() {
   return (
     <Screen title="deals" right={
       <Row gap={6} style={{ paddingRight: 4 }}>
-        {/* students suggest a deal and rally's team checks it before it goes up. the team adds one directly, and the
+        {/* students add a deal and it goes up once a moderator approves it. the team's adds skip the wait, and the
             button says so */}
-        <Pressable accessibilityLabel={admin.data ? "Add a deal" : "Suggest a deal"} onPress={() => (admin.data ? setOpen(true) : setSuggest(true))} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <Icon name="plus" size={12} color={c.ink} /><T size={13} weight="bold">{admin.data ? "add one" : "suggest one"}</T>
+        <Pressable accessibilityLabel="Add a deal" onPress={() => (admin.data ? setOpen(true) : setSuggest(true))} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Icon name="plus" size={12} color={c.ink} /><T size={13} weight="bold">add one</T>
           {admin.data ? <View style={{ height: 17, paddingHorizontal: 5, borderRadius: 4, backgroundColor: c.ink, justifyContent: "center" }}><T size={9.5} weight="black" color={c.bg}>team</T></View> : null}
         </Pressable>
         <Pressable accessibilityLabel="Share deals" onPress={() => share()} style={{ width: 32, height: 32, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={14} color={c.ink} /></Pressable>
@@ -116,7 +116,7 @@ export default function Deals() {
           </View>
         </>
       )}
-      <SuggestRow label="know a student discount we're missing? suggest it" start="deal" />
+      <SuggestRow label="know a student discount we're missing? add it" start="deal" />
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel?.title} sub={sel ? `at ${sel.business}` : undefined}>
         {sel ? (
           <>

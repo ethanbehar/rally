@@ -1,7 +1,6 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import { usePlanForm } from "@/components/Plans";
-import { CampusAsks } from "@/components/CampusAsks";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
@@ -1156,7 +1155,7 @@ function ListTab({ frame }: FormProps) {
         close(); setTimeout(() => router.push(`/service/${id}` as never), 250);
       } else {
         await api.suggestCampus(what, `${p.name.trim()}${p.where.trim() ? ` · ${p.where.trim()}` : ""}\n${p.about.trim()}`);
-        toast("thanks · once it's checked it goes on the campus page, with your name on it"); close();
+        toast("added · a moderator approves it, usually within a day or two. we'll let you know when it's up"); close();
       }
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -1164,7 +1163,7 @@ function ListTab({ frame }: FormProps) {
     <Row gap={6} style={{ flexWrap: "wrap" }}>
       {([["service", "a service you offer"], ["place", "a place"], ["deal", "a deal"]] as const).map(([k, l]) => <Chip key={k} label={l} on={what === k} onPress={() => setWhat(k)} />)}
     </Row>
-    <T size={12.5} color={c.muted2}>{what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing from the campus page. rally's team checks it first." : "a student discount near campus. rally's team checks it with the place first."}</T>
+    <T size={12.5} color={c.muted2}>{what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing from the campus page. it goes up once a moderator approves it, usually within a day or two." : "a student discount near campus. it goes up once a moderator checks it with the place, usually within a day or two."}</T>
     {what === "service" ? (<>
       <Field label="what is it" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. calc 2 tutoring" maxLength={60} />
       <Segmented options={[["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["tech", "tech"], ["other", "other"]]} value={f.category as "tutoring"} onChange={(v) => setF({ ...f, category: v })} />
@@ -1175,12 +1174,11 @@ function ListTab({ frame }: FormProps) {
       <Field label="where" value={f.place} onChangeText={(v) => setF({ ...f, place: v })} placeholder="e.g. Folsom Library" maxLength={60} />
       <Field label="details" value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline maxLength={500} placeholder="what people should know" />
     </>) : (<>
-      <CampusAsks kind={what} />
       <Field label={what === "place" ? "the place" : "the business"} value={p.name} onChangeText={(v) => setP({ ...p, name: v })} placeholder={what === "place" ? "e.g. the 4th floor of the library" : "e.g. Muddaddy Flats"} maxLength={80} />
       <Field label="where" value={p.where} onChangeText={(v) => setP({ ...p, where: v })} placeholder="an address or a building" maxLength={100} />
       <Field label={what === "place" ? "what it is, and when it's open" : "the deal, and how to get it"} value={p.about} onChangeText={(v) => setP({ ...p, about: v })} multiline maxLength={500} placeholder={what === "place" ? "quiet, outlets at every table, open till 2am" : "15% off with a student id, weekdays"} />
     </>)}
-  </>, { label: what === "service" ? "list it" : "send it in", ready, busy, onPost: post, scheduled: false, onSchedule: () => toast(what === "service" ? "services go up right away" : "it goes to rally's team right away") })}</>;
+  </>, { label: what === "service" ? "list it" : "add it", ready, busy, onPost: post, scheduled: false, onSchedule: () => toast(what === "service" ? "services go up right away" : "it goes to a moderator right away") })}</>;
 }
 
 /** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */

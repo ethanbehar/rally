@@ -2,7 +2,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { quotes as builtIn, setQuotes } from "@/lib/quotes";
-import { View } from "react-native";
+import { Image } from "expo-image";
+import { Linking, Pressable, View } from "react-native";
+import { signedUrl } from "@/lib/supabase";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -24,6 +26,15 @@ export function SuggestionsPanel() {
         <Card key={s.id} style={{ gap: 8 }}>
           <T size={11.5} weight="black" color={s.kind === "deal_ended" ? c.roseInk : c.muted2}>{LABEL[s.kind] ?? s.kind} · {s.by ?? "someone"} · {ago(s.created_at)}</T>
           <T size={14.5} asis>{s.body}</T>
+          {s.photo_path ? <Shot path={s.photo_path} /> : null}
+          {s.context ? (
+            // filled in by the app, not typed: where they were and what led there, and errors it hit just before
+            <View style={{ gap: 2, padding: 8, borderRadius: 8, backgroundColor: c.soft }}>
+              <T size={12} color={c.muted2} asis>on {s.context.screen || "?"}{s.context.trail?.length ? ` · before: ${s.context.trail.filter(Boolean).join(" → ")}` : ""}</T>
+              <T size={12} color={c.muted2} asis lines={2}>v{s.context.version} · {s.context.device}</T>
+              {(s.context.errors ?? []).map((e, i) => <T key={i} size={12} color={c.roseInk} asis lines={2}>error: {e}</T>)}
+            </View>
+          ) : null}
           <Row gap={8}>
             <Button small kind="outline" label="dismiss" style={{ flex: 1 }} onPress={() => close(s.id, false)} />
             <Button small kind="soft" icon="check" label="done" style={{ flex: 1 }} onPress={() => close(s.id, true)} />
@@ -31,6 +42,18 @@ export function SuggestionsPanel() {
         </Card>
       ))}
     </View>
+  );
+}
+
+/** A bug report's screenshot, from the private bucket (admins can read it; moderators see that there is one). */
+function Shot({ path }: { path: string }) {
+  const c = useColors();
+  const u = useQuery({ queryKey: ["bugShot", path], queryFn: () => signedUrl(path, "verify"), staleTime: 50 * 60e3 });
+  if (!u.data) return <T size={12} color={c.muted2}>screenshot attached{u.isLoading ? "" : " · admins can open it"}</T>;
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel="Open the screenshot" onPress={() => Linking.openURL(u.data!)}>
+      <Image source={{ uri: u.data }} style={{ width: 120, height: 200, borderRadius: 8, backgroundColor: c.soft }} contentFit="cover" />
+    </Pressable>
   );
 }
 

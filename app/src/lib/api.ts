@@ -1,6 +1,6 @@
 // Data access. Screens call these through React Query hooks (src/hooks/data.ts).
 import { matchInterests } from "@/lib/interests";
-import { track } from "./track";
+import { bugContext, track } from "./track";
 import { scorer, signals } from "./signals";
 import { supabase } from "./supabase";
 import type { PinKind } from "./pins";
@@ -62,7 +62,14 @@ async function uid(): Promise<string> {
 }
 
 function check<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) {
+    // our own "you can't do that" messages (raised on purpose, code P0001) and an expired sign-in are expected;
+    // anything else from the server (a missing function, a permission or type error) is a bug, so it goes to the
+    // error log next to crashes
+    const code = (r.error as { code?: string }).code;
+    if (code && code !== "P0001" && code !== "PGRST301") track("error", { message: `server ${code}: ${String((r.error as { message?: string }).message ?? "").slice(0, 160)}`, server: true });
+    throw r.error;
+  }
   return r.data;
 }
 
@@ -1919,14 +1926,12 @@ export async function postToCampus(tag: PostTag, title: string, body: string, im
 export const taggedPosts = async (tag: PostTag) => (check(await supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card})`).eq("tag", tag).is("deleted_at", null).order("created_at", { ascending: false }).limit(40)) ?? []) as any[];
 export type PageCounts = { study: number; opportunities: number; services: number; sublets: number; items: number; deals: number; greek: number; alumni: number };
 export const pageCounts = async () => ((await supabase.rpc("page_counts")).data ?? null) as PageCounts | null;
-export type CampusAsk = { id: string; kind: "place" | "deal"; title: string; n: number; mine: boolean; at: string };
-export const campusAsks = async (kind: "place" | "deal") => (check(await supabase.rpc("campus_asks", { kind_: kind })) ?? []) as CampusAsk[];
-export const campusAskPlus = async (id: string, on: boolean) => check(await supabase.rpc("campus_ask_plus", { s: id, on_: on }));
 export type NewPlace = { id: string; name: string; category: string; area: string | null; blurb: string | null; likes: number; liked: boolean; by: string | null };
 export const newPlaceForMe = async () => check(await supabase.rpc("new_place_for_me")) as NewPlace | null;
 export const placeCardSeen = async (id: string) => check(await supabase.rpc("place_card_seen", { p: id }));
-export const suggestCampus = async (kind: "place" | "deal" | "deal_ended" | "idea" | "app" | "bug" | "other", body: string, ref?: string | null) => check(await supabase.rpc("suggest_campus", { kind_: kind, body_: body, ref_: ref ?? null }));
-export type CampusSuggestion = { id: string; kind: string; body: string; ref: string | null; by: string | null; created_at: string };
+export const suggestCampus = async (kind: "place" | "deal" | "deal_ended" | "idea" | "app" | "bug" | "other", body: string, ref?: string | null, photo?: string | null, context?: BugContext | null) => check(await supabase.rpc("suggest_campus", { kind_: kind, body_: body, ref_: ref ?? null, photo_: photo ?? null, ctx: context ?? null }));
+export type BugContext = ReturnType<typeof bugContext>;
+export type CampusSuggestion = { id: string; kind: string; body: string; ref: string | null; by: string | null; created_at: string; photo_path: string | null; context: BugContext | null };
 export const campusSuggestions = async () => (check(await supabase.rpc("campus_suggestions_list")) ?? []) as CampusSuggestion[];
 export const closeCampusSuggestion = async (s: string, done: boolean) => check(await supabase.rpc("campus_suggestion_close", { s, done }));
 export const dealTap = async (d: string) => { await supabase.rpc("deal_tap", { d }); };

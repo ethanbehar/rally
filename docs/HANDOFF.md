@@ -442,9 +442,12 @@ built-in drawn scenes; RPI's traditions written up.
   "a place" / "a deal" send a structured note (name · where, then details) to rally's team through suggest_campus.
   The add buttons inside campus categories and "tell us" stay.
 
-### Place/deal asks and the new-place card (migration 247)
-- **Asks:** in compose → list → a place / a deal, `CampusAsks` shows up to 5 open place or deal suggestions at your school (last 120 days, text-filtered) with "n people want this" and a "me too" toggle (`campus_ask_plus`, table `campus_suggestion_plus`). No names shown. Ideas and bug reports are never listed: they stay private to the team.
-- **Closing the loop:** `campus_suggestion_close(s, done=true)` on a place or deal notifies the suggester and everyone who pressed "me too" ("you asked for X · it's on the campus page now").
-- **New-place card:** `NewPlaceCard` at the top of the home feed, from `new_place_for_me()`: a place added in the last 10 days, shown only to people who like a place of the same category or are friends with whoever added it, at most one card a week, never twice (`place_cards_seen`). Rendering it marks it seen.
-- Decided against: a public suggestion board, feed posts for suggestions, and crowd "is this real?" checks (gameable; mods still review).
-- Fixtures: `rpc/campus_asks`, and `rpc/new_place_for_me` when `global.NEWPLACE` is set.
+### Places and deals are added, not asked for (migrations 247, 248)
+- Places and deals go straight to a moderator, who approves within a day or two, so the wording is "add it" with a "pending approval" toast, and duplicates aren't a real problem. Migration 248 dropped 247's "me too" asks list (`campus_asks`, `campus_ask_plus`, `campus_suggestion_plus`); `CampusAsks` is gone.
+- Approving a place or deal (`campus_suggestion_close(s, true)`) tells the person who added it ("X is up · your place was approved").
+- **New-place card:** `NewPlaceCard` at the top of the home feed, from `new_place_for_me()` (247): a place added in the last 10 days, shown only to people who like a place of the same category or are friends with whoever added it, at most one card a week, never twice (`place_cards_seen`). Rendering it marks it seen. Fixture: `rpc/new_place_for_me` when `global.NEWPLACE` is set.
+- Decided against: a public suggestion board, feed posts for suggestions, and crowd "is this real?" checks.
+
+### Bugs during launch (migration 249)
+- Three sources, all in admin: (1) crashes and unhandled errors (already tracked, grouped in the errors panel with spike alerts); (2) **server errors that aren't our own messages**: `check()` in api.ts now logs any error with a Postgres/PostgREST code other than P0001 (our raised messages) and PGRST301 (expired sign-in) as `server <code>: …`; (3) **bug reports** from settings → "report a bug" → "something broke", with an optional uncropped screenshot (private `verify` bucket, `<uid>/bugs/…`; admins can read it) and context the app fills in from `bugContext()` in track.ts: current screen, the last 5 screens, version, device, and the last 3 errors this session.
+- The suggestions panel shows the screenshot (signed URL) and the context box; recent errors are in rose so a report lines up with the errors panel. Marking a bug "done" notifies the reporter ("fixed: …").

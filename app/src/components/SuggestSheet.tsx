@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "./Icon";
 import { pickPhoto } from "@/lib/pickPhoto";
+import { bugContext } from "@/lib/track";
 import { uploadImage } from "@/lib/supabase";
 import { rad } from "@/lib/theme";
 import * as api from "@/lib/api";
@@ -32,7 +33,14 @@ export function SuggestSheet({ open, onClose, start = "place", prefill }: { open
         const path = photo ? await uploadImage("media", photo, "tips") : null;
         await api.tipSend(body.trim().length >= 3 ? body.trim() : "a flyer", path, body.match(/https?:\/\/\S+/)?.[0] ?? null);
         toast("thanks · if it goes up, it'll say you spotted it");
-      } else { await api.suggestCampus(kind, body); toast("thanks · we'll take a look"); }
+      } else if (kind === "bug") {
+        // a screenshot if they have one, plus where they were, the device, the version and any recent errors, so
+        // the report can be matched to the error log without asking them anything else. the screenshot goes in the
+        // private bucket, since it can show chats
+        const path = photo ? await uploadImage("verify", photo, "bugs") : null;
+        await api.suggestCampus("bug", body.trim().length >= 4 ? body.trim() : "see the screenshot", null, path, bugContext());
+        toast("thanks · we'll let you know when it's fixed");
+      } else { await api.suggestCampus(kind, body); toast(kind === "place" || kind === "deal" ? "added · a moderator approves it, usually within a day or two. we'll let you know when it's up" : "thanks · we'll take a look"); }
       onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -41,15 +49,15 @@ export function SuggestSheet({ open, onClose, start = "place", prefill }: { open
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{KINDS.map(([k, l]) => <Chip key={k} label={l} on={kind === k} onPress={() => setKind(k)} />)}</View>
         <Field value={body} onChangeText={setBody} multiline maxLength={300} placeholder={KINDS.find((k) => k[0] === kind)![2]} />
-        {kind === "event" ? (
+        {kind === "event" || kind === "bug" ? (
           photo ? (
             <View style={{ alignSelf: "flex-start" }}>
               <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" />
               <Pressable accessibilityLabel="Remove the photo" hitSlop={8} onPress={() => setPhoto(null)} style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.bg} stroke={3} /></Pressable>
             </View>
-          ) : <Button small kind="soft" icon="camera" label="add a photo of the flyer" onPress={async () => { try { const u = await pickPhoto([4, 5]); if (u) setPhoto(u); } catch (e) { toast(friendlyError(e)); } }} />
+          ) : <Button small kind="soft" icon="camera" label={kind === "bug" ? "add a screenshot" : "add a photo of the flyer"} onPress={async () => { try { const u = await pickPhoto(kind === "bug" ? null : [4, 5]); if (u) setPhoto(u); } catch (e) { toast(friendlyError(e)); } }} />
         ) : null}
-        <Button label="send it in" loading={busy} disabled={body.trim().length < 4 && !(kind === "event" && photo)} onPress={send} />
+        <Button label={kind === "place" || kind === "deal" ? "add it" : "send it in"} loading={busy} disabled={body.trim().length < 4 && !((kind === "event" || kind === "bug") && photo)} onPress={send} />
         <T size={12.5} color={c.muted2} center>the people who run rally at your school read every one</T>
       </View>
     </Sheet>

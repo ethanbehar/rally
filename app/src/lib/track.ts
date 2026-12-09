@@ -21,7 +21,20 @@ let busy = false;
 /** "/event/3f2a…" → "/event/:id", so screens group together and no ids are kept. */
 export const tidyPath = (p: string) => p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").replace(/\/\d+(?=\/|$)/g, "/:n").slice(0, 80) || "/";
 
+// the last few screens and errors, kept on the phone only, so a bug report can say what led up to it
+let trail: string[] = [];
+let lastErrors: string[] = [];
+
+/** What a bug report carries without the person typing it: where they were, how they got there, the app version,
+ *  the device, and any errors the app hit in the last few minutes (so the report lines up with the error log). */
+export function bugContext() {
+  const ua = Platform.OS === "web" && typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 200) : Platform.OS;
+  return { screen, trail, version, device: ua, session, errors: lastErrors };
+}
+
 export function track(name: string, props?: Record<string, unknown>) {
+  if (name === "screen") trail = [...trail, screen].slice(-5);
+  if (name === "error") lastErrors = [...lastErrors, String(props?.message ?? "").slice(0, 120)].slice(-3);
   if (paused && (name === "tap" || name === "field")) return;
   queue.push({ name, screen, props, session, platform: Platform.OS, version, at: new Date().toISOString() });
   if (queue.length > 200) queue = queue.slice(-200);
