@@ -137,3 +137,12 @@ export const playerFor = (u?: string | null) => {
 /** For the website's inline player (no autoplay); anything else just opens. */
 export const videoEmbed = (u?: string | null) => { const p = playerFor(u); return p ? p.replace(/[?&]autoplay=1/, "").replace("?&", "?") : linkFor(u); };
 export const youtubeThumb = (u?: string | null) => { const y = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(u ?? ""); return y ? `https://img.youtube.com/vi/${y[1]}/hqdefault.jpg` : null; };
+
+/** What people opening a club page look for first, most first: can I join and how, the links they came for, what's
+ *  coming up and when you meet, then what the club is about, what it costs, where they'd fit; photos and the team
+ *  after that, and the history, partners and official stuff last. */
+const FIRST: BlockKind[] = ["apply", "join", "buttons", "events", "countdown", "meetings", "hours", "text", "plans", "subteams", "faq",
+  "photos", "video", "team", "past", "trips", "pages", "stats", "quotes", "timeline", "goal", "sponsors", "socials", "contact", "spaces", "list", "note", "official"];
+const rank = (k: BlockKind) => { const i = FIRST.indexOf(k); return i < 0 ? FIRST.length : i; };
+/** The blocks in that order (ties keep the club's own order). */
+export const suggestedOrder = <T extends { kind: BlockKind }>(list: T[]) => list.map((b, i) => [b, i] as const).sort((x, y) => rank(x[0].kind) - rank(y[0].kind) || x[1] - y[1]).map((x) => x[0]);

@@ -15,7 +15,7 @@ import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick, orgAlbums, orgCycle } from "@/lib/api";
 import { RoundSteps, dueLine } from "./Rounds";
 import { useQuery } from "@tanstack/react-query";
-import { accentOf, playerFor, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
+import { accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost } from "@/lib/frost";
 import { when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
@@ -68,6 +68,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   useEffect(() => setDraft(page), [page]);
   const tabs = navTabs(draft), allTabs = tabsOf(draft);
   const [ownTab, setOwnTab] = useState(tabs[0].id);
+  const [undoOrder, setUndoOrder] = useState<PageSection[] | null>(null);
   const tab = tabIn ?? ownTab;
   const setTab = (id: string) => (onTab ? onTab(id) : setOwnTab(id));
   useEffect(() => { if (!allTabs.some((t) => t.id === tab)) setTab(tabs[0].id); }, [allTabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -170,6 +171,34 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       ) : null}
       {/* sub-pages: only when there's more than one */}
       {tabs.length > 1 && !inner ? <View style={{ borderBottomWidth: 1, borderBottomColor: c.div, marginTop: -6 }}><PageTabs tabs={tabs} tab={tab} onTab={setTab} accent={accent} /></View> : null}
+
+      {/* editing the landing page: a suggested order (what visitors look for first), one tap to use, X to never see it */}
+      {editing && !inner && tab === tabs[0].id && !draft.order_tip_off && (undoOrder || here.some((b, i) => suggestedOrder(here)[i]?.id !== b.id)) ? (
+        <View style={{ borderRadius: rad.lg, padding: 14, gap: 10, backgroundColor: c.butter }}>
+          <Row gap={10} style={{ alignItems: "flex-start" }}>
+            <Icon name="star" size={17} color={c.butterInk} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <T size={15} weight="black" color={c.butterInk}>{undoOrder ? "reordered" : "a suggested order"}</T>
+              <T size={13} color={c.butterInk} style={{ lineHeight: 18 }}>{undoOrder ? "what visitors look for first is at the top now." : "people opening a club page look for how to join and your links first, then what's coming up and when you meet, then what you're about. photos and the team after."}</T>
+              {!undoOrder ? <T size={13} weight="bold" color={c.butterInk} asis lines={2}>{suggestedOrder(here).slice(0, 5).map((b) => b.title || BLOCKS[b.kind].add).join(" → ")}{here.length > 5 ? " → …" : ""}</T> : null}
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Don't suggest an order" hitSlop={10} onPress={() => { setUndoOrder(null); save({ ...draft, order_tip_off: true }); }}><Icon name="close" size={16} color={c.butterInk} /></Pressable>
+          </Row>
+          {undoOrder ? (
+            <Pressable accessibilityRole="button" onPress={() => { save({ ...draft, sections: undoOrder }); setUndoOrder(null); }} style={({ pressed }) => ({ height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "rgba(126,82,16,0.16)" : "rgba(126,82,16,0.1)" })}>
+              <T size={14.5} weight="bold" color={c.butterInk}>undo</T>
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={() => {
+              const order = suggestedOrder(here); const slots = all.map((x, k) => (here.some((h) => h.id === x.id) ? k : -1)).filter((k) => k >= 0);
+              const next = [...all]; slots.forEach((k, n) => { next[k] = order[n]; });
+              setUndoOrder(all); save({ ...draft, sections: next });
+            }} style={({ pressed }) => ({ height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+              <T size={14.5} weight="bold" color={c.bg}>use this order</T>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
 
       {plus(0)}
       {shown.map((b, i) => (

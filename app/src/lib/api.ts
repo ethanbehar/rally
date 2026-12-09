@@ -1417,6 +1417,7 @@ export type OrgPage = { instagram?: string; cta_label?: string; cta_url?: string
   /** sub-pages, in order (the first is the page people land on). `inner` pages aren't in the top bar: each is one
    *  card of a "pages" block (an activity, a project, a team) and opens from it */ tabs?: { id: string; title: string; inner?: boolean }[];
   /** more banner pictures: the top of the page slowly cycles through them */ banners?: string[];
+  /** officers closed the "suggested order" card for this club */ order_tip_off?: boolean;
   /** behind the blocks: the plain page, a soft wash of the accent, or a photo */ bg?: { kind: "plain" | "wash" | "photo"; path?: string } };
 /** Link-in-bio things for a club page: where it lives on the web, views and taps for officers, and logging taps. */
 export const orgHome = async (o: string) => ((await supabase.rpc("public_org_home", { o })).data ?? null) as { school: string; slug: string } | null;

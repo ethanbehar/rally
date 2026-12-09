@@ -379,3 +379,9 @@ built-in drawn scenes; RPI's traditions written up.
   still counted without custom invite links.
 - The club popup's "invite" card opens the same send-to-friends sheet as the small invite button.
 - Public pages (/e, /o, /v) show a plain page while loading, not the app's loading screen.
+
+## Suggested order (Dec 9)
+- Editing a club's landing page shows a butter card when the blocks aren't in the order visitors look for things
+  (`suggestedOrder` in orgBlocks.ts: applications/join, links, coming up, countdown, when & where, hours, about,
+  dues, teams, faq, then photos, video, the team, past events… official stuff last). "use this order" reorders that
+  page's blocks (undo right there); the X sets `page.order_tip_off` so it never shows again for that club.
