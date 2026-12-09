@@ -76,3 +76,30 @@ export function roughWhen(t: { when_hint?: string | null; created_at?: string })
   if (h === "anytime") return "anytime";
   return "asap";
 }
+
+/** When a task gets the big card (the map takes the card, "now · nearby"):
+ *  - it has a real place (not from anywhere), it's still open, and it isn't yours;
+ *  - it's happening soon: posted for "now" (in its first 3 hours), or due in the next 2 hours (or up to half an
+ *    hour late);
+ *  - it's close: a 15 minute walk or less from where you are, when we know where you are.
+ *  The feed shows at most two at a time (the soonest), so it never turns into a wall of maps.
+ *  Hands back the label for the tag ("in 40 min · 6 min walk"), or null for a normal card. */
+export function bigTask(t: { status?: string; due_at: string | null; when_hint?: string | null; created_at: string; lat: number | null; lng: number | null; location_name: string | null; from_name: string | null; poster_id: string },
+  me: string | null | undefined, here: { lat: number; lng: number } | null | undefined, now = Date.now()): { soon: number; label: string } | null {
+  if (t.status && t.status !== "open") return null;
+  if (me && t.poster_id === me) return null;
+  if (!t.location_name && !t.from_name && t.lat == null) return null;
+  let soon: number;
+  if (t.due_at) soon = Math.round((new Date(t.due_at).getTime() - now) / 60000);
+  else if (!t.when_hint && now - new Date(t.created_at).getTime() < 3 * 3600e3) soon = 0;
+  else return null;
+  if (soon < -30 || soon > 120) return null;
+  let walk: number | null = null;
+  if (here && t.lat != null && t.lng != null) {
+    const m = Math.hypot((t.lat - here.lat) * 111000, (t.lng - here.lng) * 111000 * Math.cos((here.lat * Math.PI) / 180));
+    walk = Math.max(1, Math.round(m / 80));
+    if (walk > 15) return null;
+  }
+  const when = soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`;
+  return { soon, label: walk == null ? when : `${when} · ${walk <= 3 ? "nearby" : `${walk} min walk`}` };
+}

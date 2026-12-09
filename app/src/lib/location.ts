@@ -69,3 +69,16 @@ export async function hereNow(): Promise<{ lat: number; lng: number } | null> {
     return null;
   }
 }
+
+/** Roughly where you are, only if you've already allowed location: never asks, never shares it with anyone.
+ *  Used to tell whether a task is a short walk away. */
+export async function quietSpot(): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const perm = await Location.getForegroundPermissionsAsync();
+    if (perm.status !== "granted") return null;
+    const p = (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
+    return p ? { lat: p.coords.latitude, lng: p.coords.longitude } : null;
+  } catch {
+    return null;
+  }
+}

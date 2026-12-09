@@ -239,3 +239,5 @@ built-in drawn scenes; RPI's traditions written up.
   toast carries an "open" link (`useToast()(msg, { label, onPress })`). The layers icon beside the bell
   (`YourStuffButton`, `api.myOut`) lists what you have out: unfinished tasks, upcoming events you made, live pins,
   this week's posts. Each post kind has a colour (`tintFor` in compose/kit: task sage, event pink, pin butter, post blue).
+- Big task card (map takes the card): `bigTask` in app/src/lib/taskFlow.ts. Open, has a real place, not yours; "now" (first 3 hours) or due within 2 hours (up to 30 min late); a 15 minute walk or less when we know where you are (`useHere`, never asks or shares). The feed shows at most two, the soonest. The prototype (Rally Prototype artifact, project/rv.js) uses the same rules.
+

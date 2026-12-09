@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { CAMPUS_AT, setCampus } from "@/lib/places";
 import * as api from "@/lib/api";
+import { quietSpot } from "@/lib/location";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "./session";
 
@@ -172,3 +173,7 @@ export function useOrgLive() {
   const ids = ((orgs.data ?? []) as any[]).map((m) => m.org?.id).filter(Boolean).sort() as string[];
   return useQuery({ queryKey: ["orgLive", ids.join()], queryFn: () => api.orgLive(ids), enabled: ids.length > 0, refetchInterval: 60_000, staleTime: 50_000 });
 }
+
+/** Roughly where you are, if you've allowed location (never asks, never shared). */
+export const useHere = () => useQuery({ queryKey: ["here"], queryFn: quietSpot, staleTime: 2 * 60_000 });
+
