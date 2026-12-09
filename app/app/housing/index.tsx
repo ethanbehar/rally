@@ -9,6 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { publicUrl } from "@/lib/supabase";
 import { AddPlaceSheet, Again, Score, Tags } from "@/components/Housing";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { RoommatesTab } from "@/components/Roommates";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import { Empty, Loading, Row, Screen, Segmented, T } from "@/components/ui";
@@ -16,12 +17,12 @@ import { useListings } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { fx, rad, useColors } from "@/lib/theme";
 
-type Tab = "places" | "landlords" | "sublets";
+type Tab = "places" | "landlords" | "roommates" | "sublets";
 
 export default function Housing() {
   const c = useColors();
   const params = useLocalSearchParams<{ tab?: Tab }>();
-  const [tab, setTab] = useState<Tab>(params.tab === "landlords" || params.tab === "sublets" ? params.tab : "places");
+  const [tab, setTab] = useState<Tab>(params.tab === "landlords" || params.tab === "sublets" || params.tab === "roommates" ? params.tab : "places");
   const [sort, setSort] = useState<"top" | "cheap" | "reviewed">("top");
   const [q, setQ] = useState("");
   const [map, setMap] = useState(false);
@@ -33,10 +34,10 @@ export default function Housing() {
   const pinned = (places.data ?? []).filter((p) => p.lat != null && p.lng != null);
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats} hero={<CatBanner current="housing" sub="places rated by students, landlords, sublets" onBack={exitCats}
+    <Screen next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats} hero={<CatBanner current="housing" sub="places rated by students, landlords, roommates, sublets" onBack={exitCats}
         stats={[`${(places.data ?? []).length} places`, `${(places.data ?? []).reduce((a, p) => a + p.stats.n, 0)} reviews`, ...(sublets.data?.length ? [`${sublets.data.length} sublets`] : [])]}
         action={{ label: "add a place", onPress: () => setAdding(true) }}
-        tabs={{ options: [["places", "places"], ["landlords", "landlords"], ["sublets", `sublets${sublets.data?.length ? ` · ${sublets.data.length}` : ""}`]] as [Tab, string][], value: tab, onChange: setTab }} />}>
+        tabs={{ options: [["places", "places"], ["landlords", "landlords"], ["roommates", "roommates"], ["sublets", `sublets${sublets.data?.length ? ` · ${sublets.data.length}` : ""}`]] as [Tab, string][], value: tab, onChange: setTab }} />}>
       
       {tab === "places" ? (
         <>
@@ -78,6 +79,8 @@ export default function Housing() {
             <Empty title={q ? `nothing matches "${q}"` : "no places yet"} sub="lived somewhere near campus? add it and rate it. it helps the next person." action="add a place" onAction={() => setAdding(true)} />
           ) : (places.data ?? []).map((p) => <PlaceRow key={p.id} p={p} />)}
         </>
+      ) : tab === "roommates" ? (
+        <RoommatesTab />
       ) : tab === "landlords" ? (
         lords.isLoading ? <Loading /> : !(lords.data ?? []).length ? <Empty title="no landlords yet" sub="they show up as people add places" /> : (
           <>

@@ -514,3 +514,5 @@ built-in drawn scenes; RPI's traditions written up.
 - Orgs category: search, sort (now a dropdown) and type chips live inside the banner via `CatBanner tools/toolsH`.
 - Campus orgs tile: first page is `OrgFolder`, a 3x3 of org logos like a phone folder; slide for trending orgs.
 - Deals are no longer their own category: they're a tab of around town (`TOWN_TABS` in CampusCats). /deals shows the around-town banner with deals selected; campus accepts `town=` to land on a tab. The deals tile on campus stays.
+- Roommates (migration 262): `roommate_posts`, `roommates_list`, `roommate_post`, `roommate_close`, `mod_remove('roommate', …)`. Housing has a roommates tab (src/components/Roommates.tsx): need one more / forming a group / looking for a group, term, rent, place, how-you-live tags, DM to reply.
+- Campus hours removed (the clock on the campus search bar, the "hours on campus" page entry, HoursSheet). It's in the expansion ideas tab of the audit page as a school-partner item.

@@ -11,10 +11,9 @@ import { LocalExplore } from "@/components/Local";
 import { ActivitiesPage, WentHost, WentNudge, coverOf } from "@/components/Activities";
 import { QuestBanner } from "@/components/Quests";
 import { openCheckIn, useScope } from "@/lib/scope";
-import { hoursAlert } from "@/lib/holidays";
 import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { FreshSheet, HoursSheet } from "@/components/CampusSheets";
+import { FreshSheet } from "@/components/CampusSheets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, FlatList, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -90,7 +89,6 @@ export default function Campus() {
   const [q, setQ] = useState("");
   const [finding, setFinding] = useState(false);
   const [freshAt, setFreshAt] = useState<number | null>(null);
-  const [hoursOpen, setHoursOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [hotStart, setHotStart] = useState(0);
   const hotRef = useRef<ScrollView>(null);
@@ -125,7 +123,7 @@ export default function Campus() {
   const searchRef = useRef<TextInput>(null);
   useFocusEffect(useCallback(() => { onStatusTap(() => pageRef.current?.scrollTo({ y: 0, animated: true })); return () => onStatusTap(null); }, []));
   useFocusEffect(useCallback(() => {
-    onTabReset(() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); setFreshAt(null); setHoursOpen(false); searchRef.current?.blur(); requestAnimationFrame(() => pageRef.current?.scrollTo({ y: 0, animated: true })); });
+    onTabReset(() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); setFreshAt(null); searchRef.current?.blur(); requestAnimationFrame(() => pageRef.current?.scrollTo({ y: 0, animated: true })); });
     return () => onTabReset(null);
   }, []));
   const toast = useToast();
@@ -294,7 +292,6 @@ export default function Campus() {
       <Pressable accessibilityRole="search" accessibilityLabel="Search campus" onPress={openSearch} style={{ flex: 1, height: 48, justifyContent: "center" }}>
         <T size={16} color={c.ph} lines={1}>search events, orgs, places</T>
       </Pressable>
-      <Pressable accessibilityLabel={hoursAlert() ? "Hours on campus, hours may change soon" : "Hours on campus"} onPress={() => setHoursOpen(true)} hitSlop={6}><Icon name="clock" size={18} color={c.ink} />{hoursAlert() ? <View style={{ position: "absolute", top: -2, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: fx.gold, borderWidth: 1.5, borderColor: cream }} /> : null}</Pressable>
       <Pressable accessibilityLabel="Open the map" onPress={() => (MAP_ON_CAMPUS ? drop.lower() : router.push("/map"))} hitSlop={6} style={{ marginLeft: 6 }}><Icon name="map" size={19} color={c.ink} /></Pressable>
     </View>
     </View>
@@ -315,10 +312,10 @@ export default function Campus() {
   const evFit = (e: any) => 1.5 * sc.org(e.org_id) + sc.person(e.host_user_id) + sc.trending(`event:${e.id}`) + 0.5 * Math.min(2, sc.friends(`event:${e.id}`)) + 0.5 * sc.cat(e.org?.category);
   const results = (t: string): SearchSection[] => [
     // the smaller pages: found by searching for them rather than a row of links nobody taps
-    { title: "pages", items: (([["study spots", "/study", "cap"], ["hours on campus", "#hours", "clock"], ["opportunities", "/opportunities", "star"], ["find people", "#people", "people"], ["move-out swap", "/market?kind=item", "box"], ["start an org", "/org/new", "plus"], ["campus guide", "/guide", "map"]] as const)
+    { title: "pages", items: (([["study spots", "/study", "cap"], ["opportunities", "/opportunities", "star"], ["find people", "#people", "people"], ["move-out swap", "/market?kind=item", "box"], ["start an org", "/org/new", "plus"], ["campus guide", "/guide", "map"]] as const)
       .filter(([l]) => !pages.data || !({ "study spots": !pages.data.study, opportunities: !pages.data.opportunities, "move-out swap": !pages.data.items && !swapSoon() } as Record<string, boolean>)[l])
       .filter(([l]) => l.includes(t.trim().toLowerCase()) || t.trim().length > 2 && l.split(" ").some((w) => w.startsWith(t.trim().toLowerCase())))
-      .map(([l, to, icon]) => ({ key: "p" + l, title: l, sub: "", icon: icon as IconName, onPress: () => (to === "#hours" ? setHoursOpen(true) : to === "#people" ? setSeg("people") : router.push(to as never)) }))) },
+      .map(([l, to, icon]) => ({ key: "p" + l, title: l, sub: "", icon: icon as IconName, onPress: () => (to === "#people" ? setSeg("people") : router.push(to as never)) }))) },
     { title: "interests", items: searchInterests(t).slice(0, 3).map((x) => ({ key: "i" + x, title: x, sub: "people into it, and its board", icon: "star" as const, onPress: () => router.push(`/interest/${encodeURIComponent(x)}` as never) })) },
     { title: "events", items: rankBy(upcoming.filter((e: any) => has(t, e.title, e.location_name, e.org?.name)), evFit).slice(0, 6).map(evRow) },
     { title: "orgs", items: rankBy((orgs.data ?? []).filter((o: any) => has(t, o.name, o.category, o.tagline)), (o: any) => sc.orgFit(o)).slice(0, 6).map(orgRow) },
@@ -712,7 +709,6 @@ export default function Campus() {
       </Animated.View>
       )}
       <FreshSheet items={fresh} at={freshAt} onClose={() => setFreshAt(null)} />
-      <HoursSheet open={hoursOpen} onClose={() => setHoursOpen(false)} />
     </TabIn>
     </>
     </WentHost>

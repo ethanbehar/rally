@@ -989,7 +989,7 @@ export async function isAdmin() {
 export type ModReport = { id: string; created_at: string; reason: ReportReason; details: string | null; target_type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo"; target_id: string; reporter: string | null; summary: string | null; report_count: number; /** an album photo */ image_path?: string | null; /** where it is in the app */ link?: string | null; /** whose it is */ owner_name?: string | null };
 export const modQueue = async () => check(await supabase.rpc("mod_queue")) as ModReport[];
 /** A moderator removes something straight away (mods only, at their own school), instead of reporting it to themselves. */
-export const modRemove = async (kind: "post" | "comment" | "message" | "drawing" | "shoutout" | "album_photo" | "profile" | "event" | "pin" | "task" | "listing" | "drop" | "deal", id: string) =>
+export const modRemove = async (kind: "post" | "comment" | "message" | "drawing" | "shoutout" | "album_photo" | "profile" | "event" | "pin" | "task" | "listing" | "drop" | "deal" | "roommate", id: string) =>
   check(await supabase.rpc("mod_remove", { kind, target: id }));
 export const modResolve = async (reportId: string, action: "dismiss" | "hide" | "suspend", note?: string) => check(await supabase.rpc("mod_resolve", { report_id: reportId, action, note: note ?? null }));
 export const modPendingOrgs = async () => check(await supabase.rpc("mod_pending_orgs")) as Org[];
@@ -1486,6 +1486,15 @@ export const HOUSING_TAGS = ["fast repairs", "slow repairs", "got my deposit bac
 export const GOOD_TAGS = new Set(["fast repairs", "got my deposit back", "easy to reach", "quiet", "close to campus", "good value", "heat works", "parking", "laundry inside", "great landlord"]);
 /** Albums people at your school have on their profiles, newest profiles first. */
 export const schoolAlbums = async () => ((check(await supabase.from("profile_cards").select("id, full_name, avatar_path, album_url, album_mine, class_year").not("album_url", "is", null).order("album_mine", { ascending: false }).limit(60)) ?? []) as { id: string; full_name: string; avatar_path: string | null; album_url: string; album_mine: boolean; class_year: number | null }[]);
+export type RoommateKind = "need" | "forming" | "looking";
+export const ROOMMATE_TAGS = ["quiet", "social", "early riser", "night owl", "very clean", "relaxed about mess", "pets ok", "no smoking", "cooks a lot", "gone weekends"];
+export type RoommatePost = { id: string; kind: RoommateKind; body: string; spots: number; term: string | null; budget_cents: number | null; tags: string[]; at: string; mine: boolean;
+  place: { id: string; name: string; area: string | null; photo: string | null; stars: number | null } | null;
+  by: { id: string; full_name: string; avatar_path: string | null; class_year: number | null; major: string | null } };
+export const roommates = async () => (check(await supabase.rpc("roommates_list")) ?? []) as RoommatePost[];
+export const postRoommate = async (f: { kind: RoommateKind; body: string; spots: number; term: string | null; budget_cents: number | null; place: string | null; tags: string[] }) =>
+  check(await supabase.rpc("roommate_post", { kind_: f.kind, body_: f.body, spots_: f.spots, term_: f.term, budget_: f.budget_cents, place_: f.place, tags_: f.tags })) as string;
+export const closeRoommate = async (id: string) => check(await supabase.rpc("roommate_close", { p: id }));
 export const housingPlaces = async (sort: "top" | "cheap" | "reviewed", q: string) => (check(await supabase.rpc("housing_places_list", { sort, q: q.trim() || null })) ?? []) as HousingPlace[];
 export const housingLandlords = async () => (check(await supabase.rpc("housing_landlords_list")) ?? []) as HousingLandlord[];
 export const housingPlace = async (id: string) => check(await supabase.rpc("housing_place", { p: id })) as HousingPlaceFull | null;
