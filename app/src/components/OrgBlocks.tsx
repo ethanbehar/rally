@@ -8,6 +8,7 @@ import { Linking, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "./Icon";
 import { openPhoto, openVideo } from "./PhotoViewer";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
+import { OrgHoursSection } from "./OrgHours";
 import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost } from "@/lib/frost";
@@ -145,7 +146,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {shown.map((b, i) => (
         <View key={b.id} style={{ gap: 14 }}>
           <View>
-            <BlockView b={b} accent={accent} events={events} orgName={org.name} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
+            <BlockView b={b} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
             {editing ? (
               <Row gap={4} style={{ position: "absolute", top: -8, right: -6 }}>
                 {[["edit", () => setEdit({ ...b, items: b.items ? [...b.items] : b.items })], ["arrow", () => move(b, -1), -90, i === 0], ["arrow", () => move(b, 1), 90, i === shown.length - 1]].map(([icon, fn, rot, off]: any, n) => (
@@ -173,7 +174,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 }
 
 /** One block, as everyone sees it. */
-function BlockView({ b, accent, events, orgName, onJoin, empty, onOpenPage }: { b: PageSection; accent: string; events: Ev[]; orgName: string; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
+function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, onOpenPage }: { b: PageSection; accent: string; events: Ev[]; orgName: string; orgId: string; canEdit: boolean; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
   const c = useColors();
   const look = b.look ?? "plain";
   const onColor = look === "color" || (look === "photo" && !!b.img);
@@ -186,7 +187,7 @@ function BlockView({ b, accent, events, orgName, onJoin, empty, onOpenPage }: { 
       {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
       {empty ? <T size={13} color={sub}>{BLOCKS[b.kind].hint} · tap the pencil to fill it in</T> : null}
       {b.body?.trim() && b.kind !== "note" ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
-      <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />
+      {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
   if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card) as any]}>{inner}</View>;

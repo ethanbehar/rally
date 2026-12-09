@@ -2,7 +2,8 @@
 // HTML so search engines read them, with the sub-pages as tabs (each has its own #link), photo carousels that scroll
 // and snap, and the club's colour and background.
 import { useEffect, useState } from "react";
-import type { OrgPage, PageSection } from "@/lib/api";
+import type { OrgHours, OrgPage, PageSection } from "@/lib/api";
+import { lineFor, openNow } from "@/components/OrgHours";
 import { ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 
@@ -78,6 +79,7 @@ export const BLOCK_CSS = `
 .rs .blk .plans > div { padding: 18px; border-radius: 16px; background: #efe5d8; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
 .rs .blk .plans > div.first { background: var(--acc); color: #fffdf6; }
 .rs .blk .plans b { font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 32px; }
+.rs .opennow { margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: #dce5d2; color: #40583a; font-size: 12px; font-family: Figtree_700Bold, Figtree, sans-serif; }
 .rs .blk .note { font-size: 20px; line-height: 1.55; white-space: pre-wrap; }
 .rs .blk .note::before { content: "“"; display: block; font-size: 54px; line-height: 0.6; color: var(--acc); font-family: Figtree_800ExtraBold, Figtree, sans-serif; }
 .rs .blk.color .note::before, .rs .blk.photo .note::before { color: #fffdf6; }
@@ -96,7 +98,12 @@ function Carousel({ b }: { b: PageSection }) {
   );
 }
 
-function Block({ b, name, eventsCount, joinHref }: { b: PageSection; name: string; eventsCount: number; joinHref: string }) {
+/** The club's weekly hours, with "open now". */
+export function HoursList({ hours }: { hours: OrgHours[] }) {
+  return <>{hours.map((h) => <div key={h.id} className="meet"><i aria-hidden>🕒</i><div><b>{h.title}</b>{openNow(h) ? <span className="opennow">open now</span> : null}<div className="sub">{lineFor(h)}{h.place ? " · " + h.place : ""}</div>{h.note ? <div className="sub">{h.note}</div> : null}</div></div>)}</>;
+}
+
+function Block({ b, name, eventsCount, joinHref, hours }: { b: PageSection; name: string; eventsCount: number; joinHref: string; hours: OrgHours[] }) {
   const items = (b.items ?? []).filter((i) => i.a.trim() || i.img);
   const look = b.look ?? "plain";
   const cls = `blk ${look === "photo" && !b.img ? "plain" : look}`;
@@ -120,6 +127,7 @@ function Block({ b, name, eventsCount, joinHref }: { b: PageSection; name: strin
       case "pages": return <div className="cards">{items.map((i, n) => { const id = pageOfItem(i); return <a key={n} href={id ? `#${id}` : undefined} className="pcard" style={{ textDecoration: "none" }}><div>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span style={{ display: "block", height: 6, background: "var(--acc)" }} />}<div className="t"><b>{i.a} ›</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div></a>; })}</div>;
       case "trips": return <div className="trips">{items.map((i, n) => { const h = safeHref(i.url); return <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t">{i.b ? <span className="when">{i.b}</span> : null}<b>{i.a}</b>{i.c ? <div className="sub">{i.c}</div> : null}{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" style={{ height: 40, display: "inline-flex", padding: "0 18px" }}>sign up</a> : null}</div></div>; })}</div>;
       case "plans": return <div className="plans">{items.map((i, n) => <div key={n} className={n === 0 ? "first" : ""}><span className="sub">{i.a}</span><b>{i.b}</b>{i.c ? <span className="sub">{i.c}</span> : null}</div>)}</div>;
+      case "hours": return hours.length ? <HoursList hours={hours} /> : null;
       case "events": return <p className="bd">{eventsCount ? `${eventsCount} event${eventsCount === 1 ? "" : "s"} on the calendar. students can see them and sign up in rally.` : "nothing on the calendar right now."} <a href="/sign-in">open rally</a></p>;
       default: return null;
     }
@@ -134,13 +142,13 @@ function Block({ b, name, eventsCount, joinHref }: { b: PageSection; name: strin
 }
 
 /** The blocks (and the sub-page tabs) for a club's public page. */
-export function ClubBlocks({ page, name, eventsCount, joinHref }: { page: OrgPage; name: string; eventsCount: number; joinHref: string }) {
+export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [] }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[] }) {
   const tabs = navTabs(page), all = tabsOf(page);
   const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return all.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
   const [tab, setTab] = useState(tabs[0].id);
   const inner = all.find((t) => t.id === tab && t.inner) ?? null;
   useEffect(() => { setTab(fromHash()); const on = () => setTab(fromHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const blocks = blocksOn(page, tab).filter(hasContent);
+  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && (b.kind !== "hours" || hours.length));
   const bg = page.bg?.kind ?? "plain";
   const acc = page.accent || ACCENTS[0];
   return (
@@ -150,7 +158,7 @@ export function ClubBlocks({ page, name, eventsCount, joinHref }: { page: OrgPag
       {inner ? <h2 style={{ fontFamily: "Figtree_800ExtraBold, Figtree, sans-serif", fontSize: 34, margin: "0 0 22px" }}>{inner.title}</h2> : null}
       {tabs.length > 1 && !inner ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
       <div className={`blocks bg-${bg}`} style={bg === "photo" && page.bg?.path ? { backgroundImage: `linear-gradient(rgba(250,244,236,0.82), rgba(250,244,236,0.82)), url("${media(page.bg.path)}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} />)}
+        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} />)}
       </div>
     </div>
   );

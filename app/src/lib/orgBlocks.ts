@@ -26,6 +26,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   faq:      { group: "basics", add: "questions people ask", hint: "do i need experience? what does it cost?", title: "questions people ask", icon: "shrug", fields: ["the question", "the answer"] },
   note:     { group: "basics", add: "a note from an officer", hint: "a message in someone's own words", title: "a note from the president", icon: "chat", body: "what do you want people to know?" },
   events:   { group: "happening", add: "upcoming events", hint: "fills itself from your events in rally", title: "coming up", icon: "cal", auto: true },
+  hours:    { group: "happening", add: "weekly hours", hint: "tuning hours, the gear room, open studio · with \"open now\"", title: "every week", icon: "clock", auto: true },
   meetings: { group: "happening", add: "when we meet", hint: "weekly meetings, practices, regular trips", title: "when we meet", icon: "clock", fields: ["what", "when (e.g. tuesdays 7 pm)", "where"] },
   list:     { group: "happening", add: "parts of the club", hint: "each team, committee, program or trip", title: "what's in the club", icon: "layers", fields: ["its name", "a line or two about it"], itemImg: "photo" },
   stats:    { group: "happening", add: "a few facts", hint: "120 members · since 1998 · 14 trophies", title: "", icon: "chart", fields: ["the number (e.g. 120)", "what it counts (e.g. members)"], max: 6 },

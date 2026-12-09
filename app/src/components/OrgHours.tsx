@@ -41,7 +41,7 @@ export function openNow(h: api.OrgHours, at = new Date()): boolean {
   return inside(h.starts, h.ends, h.days.includes(d), h.days.includes((d + 6) % 7));
 }
 /** The line under the name: the pattern, or this week's times. */
-function lineFor(h: api.OrgHours): string {
+export function lineFor(h: api.OrgHours): string {
   if (h.kind === "weekly") return `${h.days ? daysText(h.days) : ""} · ${h.starts && h.ends ? span(h.starts, h.ends) : ""}${weekFor(h, 0)?.none ? " · not this week" : ""}`;
   const w = weekFor(h, 0);
   return !w ? "this week isn't set yet" : w.none ? "none this week" : `this week: ${timesText(w)}`;
@@ -61,7 +61,7 @@ const readTime = (raw: string): string | null => {
 type Form = { id?: string; title: string; kind: "weekly" | "varies"; days: number[]; starts: string; ends: string; place: string; note: string };
 type WeekForm = { h: api.OrgHours; plus: 0 | 1; rows: { day: number; starts: string; ends: string }[] };
 
-export function OrgHoursSection({ orgId, canEdit }: { orgId: string; canEdit: boolean }) {
+export function OrgHoursSection({ orgId, canEdit, label = "every week", onColor }: { orgId: string; canEdit: boolean; /** "" when a page block gives it its own heading */ label?: string; onColor?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -99,7 +99,7 @@ export function OrgHoursSection({ orgId, canEdit }: { orgId: string; canEdit: bo
   const setWeek = (h: api.OrgHours, plus: 0 | 1) => { const cur = weekFor(h, plus); setWk({ h, plus, rows: cur && !cur.none ? cur.times.map((t) => ({ day: new Date(t.date + "T12:00:00").getDay(), starts: hm12(t.starts), ends: hm12(t.ends) })) : [{ day: 2, starts: "", ends: "" }] }); };
   return (
     <View style={{ gap: 8 }}>
-      <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>every week</T>{canEdit ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setForm({ title: "", kind: "weekly", days: [], starts: "", ends: "", place: "", note: "" })}>add hours</T> : null}</Row>
+      <Row><T size={13} weight="black" color={onColor ? "rgba(255,253,246,0.8)" : c.muted2} style={{ flex: 1 }}>{label}</T>{canEdit ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setForm({ title: "", kind: "weekly", days: [], starts: "", ends: "", place: "", note: "" })}>add hours</T> : null}</Row>
       {list.map((h) => { const open = openNow(h); const next = h.kind === "varies" ? weekFor(h, 1) : null; return (
         <Pressable key={h.id} disabled={!canEdit} onPress={() => setMenu(h)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>

@@ -157,7 +157,8 @@ export default function OrgScreen() {
         </Pressable>
       ))}
       {!events.length ? <T size={14} color={c.muted2}>nothing scheduled yet</T> : null}
-      <OrgHoursSection orgId={o.id} canEdit={!!mine && mine.role !== "member"} />
+      {/* weekly hours sit wherever the page puts its "weekly hours" block; without one, here */}
+      {(pg.sections ?? []).some((x) => x.kind === "hours") ? null : <OrgHoursSection orgId={o.id} canEdit={!!mine && mine.role !== "member"} />}
       {o.kind === "greek" && !mine ? (
         <Card>
           <T size={13} weight="black" color={c.muted2}>rush</T>

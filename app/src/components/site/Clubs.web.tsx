@@ -7,7 +7,8 @@ import { publicUrl, supabase } from "@/lib/supabase";
 import { when } from "@/lib/format";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
-import { ClubBlocks, HeroBanners } from "./ClubBlocks.web";
+import { ClubBlocks, HeroBanners, HoursList, BLOCK_CSS } from "./ClubBlocks.web";
+import type { OrgHours } from "@/lib/api";
 import type { OrgPage } from "@/lib/api";
 
 import { colorKey, fx, inkOn, lightPalette, pastelFor } from "@/lib/theme";
@@ -257,6 +258,8 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const [gone, setGone] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => { supabase.rpc("public_club", { short: school, club: slug }).then(({ data }) => { if (data) setC(data as Club); else setGone(true); }, () => {}); }, [school, slug]);
+  const [hours, setHours] = useState<OrgHours[]>([]);
+  useEffect(() => { if (c?.id) supabase.rpc("public_org_hours", { o: c.id }).then(({ data }) => setHours((data ?? []) as OrgHours[]), () => {}); }, [c?.id]);
   const k = school.toLowerCase();
   const name = c?.name ?? b?.name ?? slug.replace(/-/g, " ");
   const short = c?.school ?? built?.short ?? school.toUpperCase();
@@ -300,7 +303,9 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
               {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
-              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref="/join" /></div> : null}
+              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref="/join" hours={hours} /></div> : null}
+              {/* weekly hours, when the page has no block for them */}
+              {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: (c?.page as OrgPage)?.accent || "#4E4440" }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
               {(c as any)?.events_count && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
                 <div className="club-sec"><h2>coming up</h2><p style={{ fontSize: 17 }}>{(c as any).events_count} event{(c as any).events_count === 1 ? "" : "s"} on the calendar. students at {short} can see them and sign up in the app. <Go to="/sign-in">open rally</Go></p></div>
               ) : null}
