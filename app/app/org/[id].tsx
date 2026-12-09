@@ -178,7 +178,7 @@ export default function OrgScreen() {
       {/* the club's page has its own "coming up" block; a page without one still shows what's next, in the same card */}
       {(pg.sections ?? []).some((x) => x.kind === "events") ? null : (
         <View style={{ gap: 8 }}>
-          <T size={13} weight="black" color={c.muted2}>coming up</T>
+          <T size={19} weight="display">coming up</T>
           {events.length ? (
             <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
               {events.slice(0, 6).map((e, n) => (
@@ -234,7 +234,7 @@ export default function OrgScreen() {
           <Row gap={8}><View style={{ flex: 1 }}><Field value={claim} onChangeText={setClaim} placeholder="claim code" autoCapitalize="none" maxLength={20} /></View><Button label="claim" disabled={claim.trim().length < 4} onPress={async () => { try { await api.claimOrg(o.id, claim); setClaim(""); toast("it's yours · set up the page next"); router.push(`/org/tools/${o.id}`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
         </View>
       ) : null}
-      <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>board</T>{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
+      <Row style={{ marginTop: 10 }}><T size={19} weight="display" style={{ flex: 1 }}>board</T>{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
       {(board.data ?? []).map((bp: any) => (
         <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
           {bp.title ? <T size={15} weight="black" asis>{bp.title}</T> : null}

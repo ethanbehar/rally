@@ -138,7 +138,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   ) : null;
 
   return (
-    <View style={{ gap: 14, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: bg === "plain" ? 0 : 16, overflow: "hidden" }}>
+    <View style={{ gap: editing ? 14 : 24, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: bg === "plain" ? 0 : 16, overflow: "hidden" }}>
       {/* the page's background: a soft wash of the club's colour, or a photo seen faintly through the cream */}
       {bg === "wash" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.1 }} /> : null}
       {bg === "photo" && draft.bg?.path ? (
@@ -212,6 +212,8 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 }
 
 /** One block, as everyone sees it. */
+const BARE = new Set(["photos", "video", "team", "pages", "past", "sponsors", "buttons", "socials", "contact", "meetings", "spaces", "events", "subteams", "list", "trips", "plans", "official"]);
+
 function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, onOpenPage }: { b: PageSection; accent: string; events: Ev[]; orgName: string; orgId: string; canEdit: boolean; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
   const c = useColors();
   const look = b.look ?? "plain";
@@ -228,6 +230,9 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
       {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
+  // plain blocks that are mostly words (text, questions, steps, facts, quotes…) sit on their own card so each reads as
+  // its own section; blocks that are already cards or pictures (links, events, photos, the team) stand on their own
+  if (look === "plain" && !BARE.has(b.kind)) return <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}>{inner}</View>;
   if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card) as any]}>{inner}</View>;
   if (look === "color") return <View style={{ borderRadius: rad.lg, padding: pad, backgroundColor: accent }}>{inner}</View>;
   if (look === "photo" && b.img) return (

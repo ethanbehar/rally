@@ -118,13 +118,13 @@ export function OrgChart({ orgId, members, meId }: { orgId: string; members: Mem
     <View style={{ gap: 8 }}>
       {leaders.length ? (
         <>
-          <T size={13} weight="black" color={c.muted2}>who runs it</T>
+          <T size={19} weight="display" style={{ marginTop: 10 }}>who runs it</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }}>{leaders.slice(0, 12).map((m) => person(m.user, m.title ?? m.role))}</View>
         </>
       ) : null}
       {list.length ? (
         <>
-          <T size={13} weight="black" color={c.muted2} style={{ marginTop: leaders.length ? 6 : 0 }}>teams</T>
+          <T size={19} weight="display" style={{ marginTop: leaders.length ? 14 : 10 }}>teams</T>
           {list.map((t) => (
             <Pressable key={t.id} onPress={() => setTeam(t)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
               <View style={{ flex: 1, minWidth: 0 }}>

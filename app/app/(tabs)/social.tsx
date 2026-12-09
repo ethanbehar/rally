@@ -121,6 +121,7 @@ export default function Social() {
   const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
   const [runOpen, setRunOpen] = useState(false);
   const [railAdd, setRailAdd] = useState(false);
+  const myApps = useQuery({ queryKey: ["myApplications"], queryFn: () => api.myApplications(), staleTime: 60000 });
   const [spacesOpen, setSpacesOpen] = useState(false);
   const [waved, setWaved] = useState<Record<string, boolean>>({});
   const folders = useChatFolders();
@@ -507,6 +508,14 @@ export default function Social() {
               <>
           <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data as any)?.ref_code}
             onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
+          {/* clubs you've applied to sit under your clubs until you hear back: faded, with where you are on them */}
+          {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never),
+            <View style={{ width: 50, height: 50 }}>
+              <View style={{ opacity: 0.55 }}><Avatar name={x.org_name} path={x.logo_path} id={x.org_id} size={50} square bg={x.color} /></View>
+              <View style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: x.round_kind === "interview" ? c.pinkLight : c.butter, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
+                <Icon name={x.round_kind === "interview" ? "cal" : "clock"} size={10} color={x.round_kind === "interview" ? c.pinkLightInk : c.butterInk} stroke={2.6} />
+              </View>
+            </View>, `Applied to ${x.org_name} · ${x.round_title}`))}
           {tuck ? (
             <Pressable accessibilityLabel={moreOpen ? "Show fewer orgs" : `${stale.length} more orgs`} onPress={() => setMoreOpen(!moreOpen)} style={({ pressed }) => ({ alignItems: "center", gap: 1, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
               <View style={{ transform: [{ rotate: moreOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>

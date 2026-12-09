@@ -23,6 +23,7 @@ export default function Apply() {
   const [roles, setRoles] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<string | null>(null);
   const cy = q.data;
   const mine = cy?.mine ?? null;
   useEffect(() => { if (mine) { setAnswers(mine.answers ?? {}); setRoles(mine.roles ?? []); } }, [mine?.id]);
@@ -131,6 +132,17 @@ export default function Apply() {
         </View>
       ) : !mine && !open ? <Card><T size={14.5} color={c.muted2}>{cy.state === "draft" ? "this isn't open yet." : "applications are closed. follow the club to hear when the next round opens."}</T></Card> : null}
 
+      {/* questions go to the officers' inbox, not a dm: their reply comes back as a notification */}
+      {ask === null ? <Button small kind="soft" icon="dm" label="ask the officers a question" onPress={() => setAsk("")} /> : (
+        <Card style={{ gap: 8 }}>
+          <T size={13} color={c.muted2}>goes to {o.name}'s officers · their reply comes back as a notification</T>
+          <Field value={ask} onChangeText={setAsk} maxLength={600} multiline placeholder="about the interview, the time it takes, anything" />
+          <Row gap={8}>
+            <Button small kind="soft" label="cancel" style={{ flex: 1 }} onPress={() => setAsk(null)} />
+            <Button small label="send" style={{ flex: 1 }} disabled={(ask ?? "").trim().length < 2} onPress={async () => { try { await api.writeToOrg(o.id, ask!); setAsk(null); toast("sent to the officers"); } catch (e) { toast(friendlyError(e)); } }} />
+          </Row>
+        </Card>
+      )}
       {mine && mine.status === "active" && !showForm ? <Pressable onPress={withdraw} style={{ alignSelf: "center", padding: 10 }}><T size={13} weight="bold" color={c.muted2}>withdraw my application</T></Pressable> : null}
     </Screen>
   );

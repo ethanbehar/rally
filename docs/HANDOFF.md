@@ -344,3 +344,15 @@ built-in drawn scenes; RPI's traditions written up.
   Wrapped still shares its summary on purpose.
 - Videos: on club pages, YouTube, Vimeo and Loom play in place (tap the thumbnail); TikTok, reels and shorts are tall,
   so they still open full screen.
+
+## Where applicants find their application (Dec 9, migration 242)
+- Notifications for every update (through to a round, interview times posted or cancelled, reminder, decision).
+- A faded club square in the social rail under your clubs, with a small badge (calendar for an interview round, clock
+  otherwise), until you hear back; accepted becomes the real club. Taps open /apply/<cycle>.
+- No DMs from a bot or an officer: questions go through "ask the officers a question" on the apply page (the officers'
+  inbox), replies come back as notifications.
+- 242 gives Ethan the notifications the samples would have sent (through to the Student Senate interview; three
+  ESoc interview bookings).
+- Share buttons open the share panel with just the link (`navigator.share` on the web app); "copy link" copies.
+- Club page sections: word-heavy plain blocks sit on their own card (`BARE` lists the ones that don't), 24px between
+  blocks, and the headers below the blocks (coming up, who runs it, teams, board) match block titles.
