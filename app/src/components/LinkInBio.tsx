@@ -12,6 +12,7 @@ import { Button, Field, Row, Sheet, T, useToast } from "./ui";
 import { Icon } from "./Icon";
 import { friendlyError } from "@/lib/supabase";
 import * as api from "@/lib/api";
+import { useMe } from "@/hooks/data";
 import { rad, useColors } from "@/lib/theme";
 
 function QR({ text, size }: { text: string; size: number }) {
@@ -26,6 +27,10 @@ export function LinkInBio({ orgId, name }: { orgId: string; name: string }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
+  const me = useMe();
+  // every copy carries who shared it (?s=), so joins and sign-ups from it count toward them, and where it went (from=)
+  const ref = (me.data as any)?.ref_code as string | undefined;
+  const withRef = (u: string, from: string) => `${u}?${ref ? `s=${ref}&` : ""}from=${from}`;
   const link = useQuery({ queryKey: ["orgLink", orgId], queryFn: () => api.orgLink(orgId) });
   const [edit, setEdit] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,19 +56,19 @@ export function LinkInBio({ orgId, name }: { orgId: string; name: string }) {
       {url ? (
         <>
           <Row gap={12} style={{ alignItems: "center" }}>
-            <View style={{ borderRadius: rad.sm, overflow: "hidden" }}><QR text={`${url}?from=qr`} size={92} /></View>
+            <View style={{ borderRadius: rad.sm, overflow: "hidden" }}><QR text={withRef(url, "qr")} size={92} /></View>
             <View style={{ flex: 1, gap: 8 }}>
               <Pressable accessibilityRole="button" accessibilityLabel="Change your link" disabled={locked} onPress={() => setEdit(link.data?.handle ?? "")} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <T size={14.5} weight="bold" asis lines={2} style={{ flexShrink: 1 }}>{url.replace("https://", "")}</T>
                 {!locked ? <Icon name="edit" size={13} color={c.muted2} /> : null}
               </Pressable>
               <Row gap={6}>
-                <Button small kind="soft" icon="copy" label="copy" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(`${url}?from=ig`); toast("copied · paste it in your bio"); }} />
-                <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${name} · ${url}` }).catch(() => {})} />
+                <Button small kind="soft" icon="copy" label="copy" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(withRef(url, "ig")); toast("copied · paste it in your bio"); }} />
+                <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${name} · ${withRef(url, "share")}` }).catch(() => {})} />
               </Row>
             </View>
           </Row>
-          <T size={11.5} color={c.muted2}>{locked ? `you can change the last part again on ${next!.toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} · ` : "tap the link to change its last part · "}the copied link ends in ?from=ig so taps from your bio count separately · screenshot the code to print it</T>
+          <T size={11.5} color={c.muted2}>{locked ? `you can change the last part again on ${next!.toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} · ` : "tap the link to change its last part · "}copying adds your code to the end, so people who join from it count as yours · screenshot the code to print it</T>
         </>
       ) : <T size={13} color={c.muted2}>your page goes on the web once your club is approved</T>}
       <Sheet open={edit !== null} onClose={() => setEdit(null)} title="your link" sub={`rallyu.app/${link.data?.school ?? ""}/… · letters, numbers and dashes. you can change it once a semester, and the old one keeps working for 60 days.`}>

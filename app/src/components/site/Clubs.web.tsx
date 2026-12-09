@@ -9,7 +9,7 @@ import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
 import { ClubBlocks, HeroBanners, HoursList, BLOCK_CSS } from "./ClubBlocks.web";
 import type { OrgHours } from "@/lib/api";
-import { logOrgClick, logOrgWebView } from "@/lib/api";
+import { logOrgClick, logOrgWebView, logShareOpen } from "@/lib/api";
 import type { OrgPage } from "@/lib/api";
 
 import { colorKey, fx, inkOn, lightPalette, pastelFor } from "@/lib/theme";
@@ -262,6 +262,9 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const [hours, setHours] = useState<OrgHours[]>([]);
   // a view of the page, for the club's officers; where it came from if the link says (?from=ig in an instagram bio)
   useEffect(() => { if (c?.id) logOrgWebView(c.id, new URLSearchParams(location.search).get("from") ?? (document.referrer ? new URL(document.referrer).hostname : null)); }, [c?.id]);
+  // ?s=<code>: who shared it. Their share is counted, and if this visitor signs up, it's credited to them
+  const sharer = typeof location !== "undefined" ? (new URLSearchParams(location.search).get("s") ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
+  useEffect(() => { if (c?.id && sharer) { logShareOpen(c.id, "org", sharer); try { localStorage.setItem("rally.ref", sharer); } catch { /* private mode */ } } }, [c?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (c?.id) supabase.rpc("public_org_hours", { o: c.id }).then(({ data }) => setHours((data ?? []) as OrgHours[]), () => {}); }, [c?.id]);
   const k = school.toLowerCase();
   const name = c?.name ?? b?.name ?? slug.replace(/-/g, " ");
@@ -306,7 +309,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
               {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
-              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref="/join" hours={hours} orgId={c.id} /></div> : null}
+              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref={sharer ? `/join?r=${sharer}` : "/join"} hours={hours} orgId={c.id} /></div> : null}
               {/* weekly hours, when the page has no block for them */}
               {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: (c?.page as OrgPage)?.accent || "#4E4440" }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
               {(c as any)?.events_count && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "events") ? (
@@ -321,7 +324,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
             </div>
             <aside>
               {c?.page?.cta_label && safe(c.page.cta_url) ? <a className="btn" href={safe(c.page.cta_url)!} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, c.page.cta_label!, "web")}>{c.page.cta_label}</a> : null}
-              <Go to={`/join`} className={c?.page?.cta_label ? "btn paper" : "btn"}>join on rally</Go>
+              <Go to={sharer ? `/join?r=${sharer}` : "/join"} className={c?.page?.cta_label ? "btn paper" : "btn"}>join on rally</Go>
               <button type="button" className="btn paper" onClick={share}>{copied ? "link copied" : "share this club"}</button>
               {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
               {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, "instagram", "web")}>instagram · @{c.page.instagram}</a> : null}
