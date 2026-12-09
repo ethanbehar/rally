@@ -261,3 +261,7 @@ built-in drawn scenes; RPI's traditions written up.
 - `RulesCheck` (mounted in _layout) + `await rulesOk()`: the first time someone posts a task / event / pin / post or sends a wall or week drawing, a popup says a student mod checks things, what's not ok (drawn nudity counts, even as a joke), and that repeat breaks cost the account. "go back" or "got it, post it". Remembered per device (`rally.rules.ok.v1`), logged as `rules_check`.
 - Wall "pick one" is now you (your picture) or the duck in one of the six rides: sticker `ride:<ride>:<me|duck>`, no review. Old icon marks were converted to `ride:<steady pick>:me`. `DrawView` takes `who` to show the picture.
 - Drawings that need review: three a day per person (`drawing_sends`), wall and weeks together.
+
+## Not interested (migration 228)
+- Hiding a feed card folds it (320ms) into a dashed "hidden · you'll see fewer like this · undo" row in its place (`HideSwap`); undo unfolds it. The row lasts for the session; next launch the card is just gone (`rally.hidden`).
+- Hides are recorded as `item` act `hide` (undo = `unhide`). feed_signals counts a hide as −4 toward that org and person unless undone; hides never count toward trending or categories.

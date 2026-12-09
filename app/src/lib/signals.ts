@@ -33,7 +33,7 @@ export const signalsNow = () => cache ?? EMPTY;
 /** Something you did with one thing: opened it, enlarged its picture, shared it. Feeds your order and what's trending.
  *  key is 'event:<id>', 'post:<id>', 'task:<id>', 'org:<id>' or 'person:<id>'. An open counts once a minute per thing. */
 const lastOpen = new Map<string, number>();
-export function trackItem(key: string | null | undefined, act: "open" | "enlarge" | "share" = "open", from?: string) {
+export function trackItem(key: string | null | undefined, act: "open" | "enlarge" | "share" | "hide" | "unhide" = "open", from?: string) {
   if (!key || !/^(event|post|task|org|person):[0-9a-f-]{36}$/.test(key)) return;
   if (act === "open") { const t = lastOpen.get(key) ?? 0; if (Date.now() - t < 60_000) return; lastOpen.set(key, Date.now()); }
   track("item", from ? { item: key, act, from } : { item: key, act });

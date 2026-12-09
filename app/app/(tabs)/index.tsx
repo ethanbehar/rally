@@ -1,5 +1,6 @@
 import { TipBox } from "@/components/TipBox";
-import { signalsNow } from "@/lib/signals";
+import { signalsNow, trackItem } from "@/lib/signals";
+import { HideSwap } from "@/components/HideSwap";
 import { LINES, POSES, lineFor } from "@/lib/duck";
 import { DuckSays } from "@/components/DuckSays";
 import { tap } from "@/lib/haptics";
@@ -108,7 +109,11 @@ export default function Home() {
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   // things you hid stay hidden the next time you open the app
   useEffect(() => { AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {}); }, []);
-  const hide = (key: string) => { const next = { ...hidden, [key]: true }; setHidden(next); AsyncStorage.setItem("rally.hidden", JSON.stringify(next)).catch(() => {}); };
+  // hid this session: the card folds into a "hidden · undo" row where it was, instead of vanishing
+  const [justHid, setJustHid] = useState<Record<string, boolean>>({});
+  const hidKey = (k: string) => k.replace(/^(event|task|post)/, "$1:");
+  const hide = (key: string) => { const next = { ...hidden, [key]: true }; setHidden(next); setJustHid((j) => ({ ...j, [key]: true })); AsyncStorage.setItem("rally.hidden", JSON.stringify(next)).catch(() => {}); trackItem(hidKey(key), "hide"); };
+  const unhide = (key: string) => { const next = { ...hidden }; delete next[key]; setHidden(next); AsyncStorage.setItem("rally.hidden", JSON.stringify(next)).catch(() => {}); trackItem(hidKey(key), "unhide"); };
   // people and orgs you muted: their posts stay out of your feed on this phone
   const [muted, setMuted] = useState<Record<string, string>>({});
   useEffect(() => { AsyncStorage.getItem("rally.muted").then((v) => v && setMuted(JSON.parse(v))).catch(() => {}); }, []);
@@ -146,7 +151,7 @@ export default function Home() {
   const picked = useRef(false);
   const setSort = (v: "you" | "clubs" | "tasks") => { picked.current = true; setSortRaw(v); };
   useEffect(() => { if (!picked.current && (school.data as any)?.focus === "clubs" && ((myOrgs.data ?? []) as unknown[]).length >= 2) setSortRaw("clubs"); }, [school.data, myOrgs.data]);   // everything picked for you, or only what your own clubs are putting on
-  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => !hidden[i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "")] && !(i.type === "update" && hidden["event" + (i as any).update.event_id]));
+  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => { const k = i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : ""); return !hidden[k] || justHid[k]; }).filter((i) => !(i.type === "update" && hidden["event" + (i as any).update.event_id]));
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
     i.type === "event" && i.mine === "saved" && !answered[i.event.id] &&
@@ -624,7 +629,9 @@ export default function Home() {
         ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty duck="flat" says={LINES.emptyFeed} title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty duck="flat" says={LINES.emptyFeed} title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
-          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>
+          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>{(() => {
+            const hk = item.type + ("event" in item ? item.event.id : "task" in item ? item.task.id : "post" in item ? item.post.id : "");
+            return <HideSwap hidden={!!hidden[hk]} onUndo={() => unhide(hk)}>
             {item.type === "tasksQuiet" ? (
               <View style={{ paddingVertical: 18, gap: 12, alignItems: "center" }}>
                 <T size={16} weight="black" center>no open tasks right now</T>
@@ -667,7 +674,7 @@ export default function Home() {
              item.type === "post" ? <PostCard post={item.post} talk={item.talk} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
              // an update is about an event, so holding it gives that event's menu
              <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
-          </Appear></View>
+          </HideSwap>; })()}</Appear></View>
         )}
       />
       </Animated.View>
@@ -717,7 +724,7 @@ export default function Home() {
           ...(menu.mine ? [{ label: "edit", icon: "edit" as const, onPress: () => { const m = menu; setMenu(null); router.push({ pathname: "/edit", params: { kind: m.kind, id: m.id } } as never); } }] : []),
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
-          { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); toast("hidden · we'll show you fewer like this"); } },
+          { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); } },
         ]} /> : null}
       </Sheet>
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />
