@@ -38,9 +38,11 @@ export const BLOCK_CSS = `
 .rs .blk .cards > div { border-radius: 16px; background: var(--card); overflow: hidden; color: var(--ink); }
 .rs .blk .cards img { width: 100%; height: 150px; object-fit: cover; display: block; }
 .rs .blk .cards .t { padding: 14px; }
-.rs .blk .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 18px; }
-.rs .blk .stats b { display: block; font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 44px; line-height: 1.05; color: var(--acc); }
-.rs .blk.color .stats b, .rs .blk.photo .stats b { color: #fffdf6; }
+.rs .blk .stats { display: flex; flex-wrap: wrap; gap: 10px 0; }
+.rs .blk .stats > div { padding-right: 20px; margin-right: 20px; border-right: 1px solid rgba(78,68,64,0.15); }
+.rs .blk .stats > div:last-child { border-right: 0; }
+.rs .blk .stats b { display: block; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 24px; line-height: 1.2; }
+
 .rs .blk .tl { border-left: 2px solid rgba(78,68,64,0.18); margin-left: 6px; padding-left: 20px; }
 .rs .blk .tl > div { position: relative; padding-bottom: 18px; }
 .rs .blk .tl > div::before { content: ""; position: absolute; left: -27px; top: 4px; width: 12px; height: 12px; border-radius: 6px; background: var(--acc); }

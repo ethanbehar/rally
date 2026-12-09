@@ -28,7 +28,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   events:   { group: "happening", add: "upcoming events", hint: "fills itself from your events in rally", title: "coming up", icon: "cal", auto: true },
   meetings: { group: "happening", add: "when we meet", hint: "weekly meetings, practices, regular trips", title: "when we meet", icon: "clock", fields: ["what", "when (e.g. tuesdays 7 pm)", "where"] },
   list:     { group: "happening", add: "parts of the club", hint: "each team, committee, program or trip", title: "what's in the club", icon: "layers", fields: ["its name", "a line or two about it"], itemImg: "photo" },
-  stats:    { group: "happening", add: "numbers", hint: "120 members · founded 1998 · 14 trophies", title: "by the numbers", icon: "chart", fields: ["the number (e.g. 120)", "what it counts (e.g. members)"], max: 6 },
+  stats:    { group: "happening", add: "a few facts", hint: "120 members · since 1998 · 14 trophies", title: "", icon: "chart", fields: ["the number (e.g. 120)", "what it counts (e.g. members)"], max: 6 },
   trips:    { group: "happening", add: "trips", hint: "where you go, when, what it costs, a sign-up link", title: "trips", icon: "map", fields: ["where (e.g. Killington)", "when (e.g. sat, dec 18)", "cost and details (e.g. $35, bus + lift)"], itemImg: "photo", max: 30 },
   plans:    { group: "basics", add: "membership & prices", hint: "dues, tiers, what each includes", title: "membership", icon: "idcard", fields: ["the plan (e.g. full year)", "the price (e.g. $30)", "what it includes"], max: 6 },
   timeline: { group: "happening", add: "a timeline", hint: "your history, wins, what's planned this year", title: "our story", icon: "flag", fields: ["when (e.g. 2019)", "what happened"] },
@@ -67,7 +67,7 @@ export const hasContent = (s: PageSection) =>
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 export const newBlock = (kind: BlockKind, tab?: string, title?: string): PageSection => ({
-  id: newId(), kind, tab, title: title ?? BLOCKS[kind].title, body: "", look: kind === "quotes" || kind === "stats" ? "color" : kind === "note" || kind === "plans" ? "card" : "plain",
+  id: newId(), kind, tab, title: title ?? BLOCKS[kind].title, body: "", look: kind === "quotes" ? "color" : kind === "note" || kind === "plans" ? "card" : "plain",
   layout: kind === "photos" ? "carousel" : undefined, items: BLOCKS[kind].fields || BLOCKS[kind].itemImg ? [] : undefined,
 });
 export const cleanBlock = (s: PageSection): PageSection => ({

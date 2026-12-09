@@ -251,12 +251,13 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, onJoin, w,
         <T size={13} weight="bold" asis color={sub}>{i.a}</T><T size={14.5} weight="bold" asis lines={1} color={ink} style={{ flex: 1, textAlign: "right" }}>{i.b}</T><Icon name="external" size={13} color={sub} />
       </Pressable>
     ))}</View>;
+    // a few facts in a quiet line, not a dashboard: the number, what it counts, thin rules between
     case "stats": return (
-      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 10 }}>
         {items.map((i, n) => (
-          <View key={n} style={{ width: items.length === 1 ? "100%" : items.length === 2 || items.length === 4 ? "50%" : "33.3%", gap: 0 }}>
-            <T size={30} weight="display" asis color={strong} lines={1}>{i.a}</T>
-            <T size={13} weight="bold" asis color={sub}>{i.b}</T>
+          <View key={n} style={{ paddingRight: 14, marginRight: 14, borderRightWidth: n < items.length - 1 ? 1 : 0, borderRightColor: onColor ? "rgba(255,253,246,0.3)" : c.div }}>
+            <T size={20} weight="bold" asis color={ink} lines={1}>{i.a}</T>
+            <T size={12.5} asis color={sub}>{i.b}</T>
           </View>
         ))}
       </View>
