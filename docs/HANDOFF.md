@@ -441,3 +441,10 @@ built-in drawn scenes; RPI's traditions written up.
 - Fifth tab: list. "a service you offer" creates the service right away (same fields as /services; opens it after),
   "a place" / "a deal" send a structured note (name · where, then details) to rally's team through suggest_campus.
   The add buttons inside campus categories and "tell us" stay.
+
+### Place/deal asks and the new-place card (migration 247)
+- **Asks:** in compose → list → a place / a deal, `CampusAsks` shows up to 5 open place or deal suggestions at your school (last 120 days, text-filtered) with "n people want this" and a "me too" toggle (`campus_ask_plus`, table `campus_suggestion_plus`). No names shown. Ideas and bug reports are never listed: they stay private to the team.
+- **Closing the loop:** `campus_suggestion_close(s, done=true)` on a place or deal notifies the suggester and everyone who pressed "me too" ("you asked for X · it's on the campus page now").
+- **New-place card:** `NewPlaceCard` at the top of the home feed, from `new_place_for_me()`: a place added in the last 10 days, shown only to people who like a place of the same category or are friends with whoever added it, at most one card a week, never twice (`place_cards_seen`). Rendering it marks it seen.
+- Decided against: a public suggestion board, feed posts for suggestions, and crowd "is this real?" checks (gameable; mods still review).
+- Fixtures: `rpc/campus_asks`, and `rpc/new_place_for_me` when `global.NEWPLACE` is set.

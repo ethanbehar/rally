@@ -1919,6 +1919,12 @@ export async function postToCampus(tag: PostTag, title: string, body: string, im
 export const taggedPosts = async (tag: PostTag) => (check(await supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card})`).eq("tag", tag).is("deleted_at", null).order("created_at", { ascending: false }).limit(40)) ?? []) as any[];
 export type PageCounts = { study: number; opportunities: number; services: number; sublets: number; items: number; deals: number; greek: number; alumni: number };
 export const pageCounts = async () => ((await supabase.rpc("page_counts")).data ?? null) as PageCounts | null;
+export type CampusAsk = { id: string; kind: "place" | "deal"; title: string; n: number; mine: boolean; at: string };
+export const campusAsks = async (kind: "place" | "deal") => (check(await supabase.rpc("campus_asks", { kind_: kind })) ?? []) as CampusAsk[];
+export const campusAskPlus = async (id: string, on: boolean) => check(await supabase.rpc("campus_ask_plus", { s: id, on_: on }));
+export type NewPlace = { id: string; name: string; category: string; area: string | null; blurb: string | null; likes: number; liked: boolean; by: string | null };
+export const newPlaceForMe = async () => check(await supabase.rpc("new_place_for_me")) as NewPlace | null;
+export const placeCardSeen = async (id: string) => check(await supabase.rpc("place_card_seen", { p: id }));
 export const suggestCampus = async (kind: "place" | "deal" | "deal_ended" | "idea" | "app" | "bug" | "other", body: string, ref?: string | null) => check(await supabase.rpc("suggest_campus", { kind_: kind, body_: body, ref_: ref ?? null }));
 export type CampusSuggestion = { id: string; kind: string; body: string; ref: string | null; by: string | null; created_at: string };
 export const campusSuggestions = async () => (check(await supabase.rpc("campus_suggestions_list")) ?? []) as CampusSuggestion[];

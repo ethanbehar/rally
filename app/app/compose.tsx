@@ -1,6 +1,7 @@
 // The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import { usePlanForm } from "@/components/Plans";
+import { CampusAsks } from "@/components/CampusAsks";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
@@ -1174,6 +1175,7 @@ function ListTab({ frame }: FormProps) {
       <Field label="where" value={f.place} onChangeText={(v) => setF({ ...f, place: v })} placeholder="e.g. Folsom Library" maxLength={60} />
       <Field label="details" value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline maxLength={500} placeholder="what people should know" />
     </>) : (<>
+      <CampusAsks kind={what} />
       <Field label={what === "place" ? "the place" : "the business"} value={p.name} onChangeText={(v) => setP({ ...p, name: v })} placeholder={what === "place" ? "e.g. the 4th floor of the library" : "e.g. Muddaddy Flats"} maxLength={80} />
       <Field label="where" value={p.where} onChangeText={(v) => setP({ ...p, where: v })} placeholder="an address or a building" maxLength={100} />
       <Field label={what === "place" ? "what it is, and when it's open" : "the deal, and how to get it"} value={p.about} onChangeText={(v) => setP({ ...p, about: v })} multiline maxLength={500} placeholder={what === "place" ? "quiet, outlets at every table, open till 2am" : "15% off with a student id, weekdays"} />

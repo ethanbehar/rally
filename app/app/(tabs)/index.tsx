@@ -23,6 +23,7 @@ import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, From
 import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
+import { NewPlaceCard } from "@/components/NewPlaceCard";
 import { useBellCount } from "@/components/YouPanel";
 import { EventCover } from "@/components/EventCover";
 import { GradTile, HUES, hueFor } from "@/components/GradTile";
@@ -554,6 +555,8 @@ export default function Home() {
             <Pressable accessibilityLabel="Dismiss" hitSlop={10} onPress={async () => { const id = alert.data!.id; qc.setQueryData(["adminAlert"], null); try { await api.clearAdminAlert(id); } catch { /* shows again */ } }}><Icon name="close" size={13} color={c.roseInk} /></Pressable>
           </Pressable>
         ) : null}
+        {/* a place just added that you'd likely care about: at most once a week, picked by the server */}
+        <NewPlaceCard />
         <PlanSheet open={planning} onClose={() => setPlanning(false)} />
         <TodayStrip>
           {homeCards}
