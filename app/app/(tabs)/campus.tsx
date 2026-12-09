@@ -109,6 +109,26 @@ export default function Campus() {
   const orgs = useOrgs();
   const people = useSuggestions();
   const topPlace = useQuery({ queryKey: ["housing", "places", "top", ""], queryFn: () => api.housingPlaces("top", ""), staleTime: 10 * 60_000, select: (l) => l.find((p) => p.stats.n > 0) ?? null });
+  const dealPage = (i: number) => { const d = (deals.data ?? [])[i]; const code = d?.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : null; return (
+                // a plain card like the tiles beside it: the deal big, where it is, and a code if there is one
+                <View style={{ flex: 1, paddingHorizontal: 12, paddingTop: d?.image_path ? 100 : 42, paddingBottom: 12 }}>
+                  {publicUrl("media", d?.image_path) ? <Image source={{ uri: publicUrl("media", d!.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 92 }} contentFit="cover" transition={200} /> : null}
+                  {d ? (
+                    <>
+                      <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
+                        <T size={26} weight="display" color={c.roseInk} asis lines={2} style={{ letterSpacing: -0.4, lineHeight: 28 }}>{d.title}</T>
+                        <T size={14} weight="black" color={c.ink} asis lines={1}>{d.business}</T>
+                      </View>
+                      {code ? (
+                        <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={12} weight="black" color={c.roseInk} asis lines={1}>code {code}</T></View>
+                      ) : (
+                        <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{d.location_name ?? "near campus"}</T></Row>
+                      )}
+                    </>
+                  ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
+                </View>
+              );
+  };
   const opps = useQuery({ queryKey: ["opportunities"], queryFn: api.opportunities, staleTime: 5 * 60_000 });
   const school = useSchool();
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
@@ -511,9 +531,10 @@ export default function Campus() {
           </Row></Appear>
           <Appear delay={60}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
-            <View style={{ flex: 1 }}><Pager n={hotFor("places").length} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={() => setSeg("places")}
-              head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length)}
-              page={(i) => { const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
+            <View style={{ flex: 1 }}><Pager n={hotFor("places").length + Math.min(3, (deals.data ?? []).length)} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={(i) => (i >= hotFor("places").length ? router.push("/deals" as never) : setSeg("places"))}
+              head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length, newer(deals.data))}
+              // the town's places, then its student deals (deals are a page of around town now)
+              page={(i) => { if (i >= hotFor("places").length) return dealPage(i - hotFor("places").length); const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
                 <View style={{ flex: 1, paddingTop: 36, paddingHorizontal: 9, paddingBottom: 10 }}>
                   <View style={{ height: 84, backgroundColor: c.map, overflow: "visible" }}>
                     {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[i % 4]} style={FILL} />}
@@ -629,30 +650,8 @@ export default function Campus() {
                   {!(people.data ?? []).length ? <T size={13} weight="bold" color={c.muted2}>find classmates and people in your orgs</T> : null}
                 </View>
               )} /></View>
-            <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Deals" onOpen={() => router.push("/deals")}
-              head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
-              page={(i) => { const d = (deals.data ?? [])[i]; const code = d?.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : null; return (
-                // a plain card like the tiles beside it: the deal big, where it is, and a code if there is one
-                <View style={{ flex: 1, paddingHorizontal: 12, paddingTop: d?.image_path ? 100 : 42, paddingBottom: 12 }}>
-                  {publicUrl("media", d?.image_path) ? <Image source={{ uri: publicUrl("media", d!.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 92 }} contentFit="cover" transition={200} /> : null}
-                  {d ? (
-                    <>
-                      <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
-                        <T size={26} weight="display" color={c.roseInk} asis lines={2} style={{ letterSpacing: -0.4, lineHeight: 28 }}>{d.title}</T>
-                        <T size={14} weight="black" color={c.ink} asis lines={1}>{d.business}</T>
-                      </View>
-                      {code ? (
-                        <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={12} weight="black" color={c.roseInk} asis lines={1}>code {code}</T></View>
-                      ) : (
-                        <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{d.location_name ?? "near campus"}</T></Row>
-                      )}
-                    </>
-                  ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
-                </View>
-              ); }} /></View>
+                      <View style={{ flex: 1 }}><WallTile height={TILE.height} /></View>
           </Row></Appear>
-          {/* the wall: not a category, just something to look at, so it's a slim strip at the end */}
-          <Appear delay={240}><WallTile height={150} /></Appear>
           {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
           {rush.length ? (
             <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
