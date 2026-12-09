@@ -244,11 +244,13 @@ export default function Home() {
     return (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>
-        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, padding: 14, gap: 10 }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden", padding: 14, gap: 10 }}>
+          {/* the new style: a warm butter wash at the top fading into the card */}
+          <LinearGradient pointerEvents="none" colors={[c.butter, c.card]} start={{ x: 0, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
-            <Row gap={6}>
-              <T size={13} weight="display" color={c.muted2}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T>
-              <T size={12} weight="bold" color={c.muted2} style={{ opacity: 0.6 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
+            <Row gap={8}>
+              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.butterInk }}><T size={12} weight="black" color={c.butter}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T></View>
+              <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.8 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
             {photoDay ? <T size={13} color={c.muted2}>send by friday. winner is the home banner.</T> : null}

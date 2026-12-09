@@ -13,6 +13,8 @@ import { publicUrl } from "@/lib/supabase";
 import { colorKey, fx, inkOn, pastelFor, useColors } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+/** a warm beige laid over generated backgrounds (blurred logos, colour washes), so they read beige, not grey */
+const WARM = "#B58D68";
 
 type Ev = { id: string; cover_path?: string | null; video_path?: string | null; org?: { id?: string | null; name?: string | null; logo_path?: string | null; color?: string | null } | null; host?: { full_name?: string | null; avatar_path?: string | null } | null };
 
@@ -23,7 +25,8 @@ function NameWash({ name }: { name: string }) {
   const bg = pastelFor(colorKey(name), c), ink = inkOn(bg, c);
   return (
     <View style={[FILL, { overflow: "hidden", backgroundColor: bg }]}>
-      <LinearGradient colors={[bg, ink]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[FILL, { opacity: 0.7 }]} />
+      <LinearGradient colors={[bg, ink]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[FILL, { opacity: 0.42 }]} />
+      <View style={[FILL, { backgroundColor: WARM, opacity: 0.26 }]} />
       <LinearGradient colors={["rgba(255,253,246,0.35)", "rgba(255,253,246,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0.6 }} style={FILL} />
     </View>
   );
@@ -36,7 +39,7 @@ export function EventCover({ e, shade }: { e: Ev; shade?: boolean }) {
   return (
     <View style={FILL}>
       <Cover e={e} />
-      {e.cover_path || e.video_path ? null : <LinearGradient colors={["rgba(30,20,15,0.16)", "rgba(30,20,15,0.2)", "rgba(30,20,15,0.32)", "rgba(30,20,15,0.46)"]} locations={[0, 0.22, 0.5, 1]} style={FILL} />}
+      {e.cover_path || e.video_path ? null : <LinearGradient colors={["rgba(84,56,34,0.1)", "rgba(84,56,34,0.14)", "rgba(84,56,34,0.3)", "rgba(84,56,34,0.5)"]} locations={[0, 0.22, 0.5, 1]} style={FILL} />}
     </View>
   );
 }
@@ -62,7 +65,7 @@ function Cover({ e }: { e: Ev }) {
   if (pic) return (
     <View style={[FILL, { overflow: "hidden", backgroundColor: fx.black }]}>
       <Image source={{ uri: pic }} style={[FILL, { transform: [{ scale: 1.5 }] }]} contentFit="cover" blurRadius={22} />
-      <View style={[FILL, { backgroundColor: fx.black, opacity: 0.18 }]} />
+      <View style={[FILL, { backgroundColor: WARM, opacity: 0.34 }]} />
     </View>
   );
   // no picture: the colour their default picture has (the same rule as an org with no logo), so the two match

@@ -385,3 +385,14 @@ built-in drawn scenes; RPI's traditions written up.
   (`suggestedOrder` in orgBlocks.ts: applications/join, links, coming up, countdown, when & where, hours, about,
   dues, teams, faq, then photos, video, the team, past events… official stuff last). "use this order" reorders that
   page's blocks (undo right there); the X sets `page.order_tip_off` so it never shows again for that club.
+
+## Feed cards in the new style (Dec 9)
+- Event cards: the whole card is the picture. Who saved it, the caption, going-together and the first comment sit on
+  the picture under the buttons (light `Caption`/`TalkLine`), with a deeper shade at the bottom when they're there.
+- Series cards (a season of dates): blurred flyer fading into a deep tone, cream words, glass buttons, dates as
+  see-through rows. Recap cards: the words on the photos over a shade with a glass "follow" (no frosted white card).
+- Generated backgrounds are warm, not grey: a beige layer (`WARM` in OrgBanner/EventCover) over blurred logos and
+  colour washes, a brown (not near-black) shade on photoless cards, and beige (`PHOTO_BG`) behind loading pictures.
+- Buttons on posts aren't faded: ink words and icons on a beige chip, pink when on (upvote, comment, shoutout heart).
+- Shoutouts get a pink wash, the daily drop a butter wash with its label as a chip. Daily drop answers you haven't
+  earned are sealed tiles ("answered", with a lock), not blurred text.

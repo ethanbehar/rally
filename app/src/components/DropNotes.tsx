@@ -6,6 +6,7 @@ import { FlagSheet, type FlagTarget } from "./FlagSheet";
 import { Image } from "expo-image";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { publicUrl } from "@/lib/supabase";
+import { Icon } from "@/components/Icon";
 import { Avatar, T } from "./ui";
 import { useColors, rad } from "@/lib/theme";
 
@@ -27,9 +28,13 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold }: { f
           <Image source={{ uri: publicUrl("media", f.body)! }} style={[{ width: "100%", height: "100%" }, hidden ? (Platform.OS === "web" ? ({ filter: "blur(9px)" } as object) : null) : null]} contentFit="cover" blurRadius={hidden && Platform.OS !== "web" ? 24 : 0} />
         </View>
       ) : (
-        <View style={hidden ? (Platform.OS === "web" ? ({ filter: "blur(5px)", userSelect: "none" } as object) : { opacity: 0.12 }) : undefined}>
-          <T size={14} asis lines={hidden ? 2 : 4} style={{ lineHeight: 18 }}>{f.body}</T>
-        </View>
+        // not answered yet: who answered, and their answer sealed (no blurred words to squint at); yours opens theirs
+        hidden ? (
+          <View style={{ flex: 1, minHeight: 36, borderRadius: rad.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
+            <Icon name="lock" size={13} color={c.muted2} />
+            <T size={12.5} weight="bold" color={c.muted2}>answered</T>
+          </View>
+        ) : <T size={14} asis lines={4} style={{ lineHeight: 18 }}>{f.body}</T>
       )}
     </Pressable>
   );
