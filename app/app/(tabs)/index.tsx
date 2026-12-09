@@ -410,7 +410,7 @@ export default function Home() {
       </Hero>
       {pocket.card}
       {/* on a photo, the duck rides in along the bottom once (the drawn scenes already have their duck) */}
-      {!town && !showField && heroCover && ride !== "none" ? <View pointerEvents="none" style={{ position: "absolute", left: 16, top: insets.top + 92 }}><GooseRide ride={ride} height={52} play={!rodeOnce} /></View> : null}
+      {/* the duck rides on the + button now (and flies off when you post), not on the banner */}
       {!town && showField ? (
         <Pressable accessibilityLabel={`${dweek!.prompt}: see every drawing`} onPress={() => router.push(`/draw?week=${dweek!.id}` as never)} style={{ position: "absolute", right: 12, top: insets.top + 54, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,253,246,0.85)" }}>
           <Icon name="edit" size={11} color={c.ink} /><T size={11.5} weight="bold" asis lines={1}>{dweek!.prompt}</T>

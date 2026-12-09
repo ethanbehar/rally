@@ -2,11 +2,14 @@
 // trail, and is gone. A second and a half, once per post.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Modal, Platform, View, useWindowDimensions } from "react-native";
-import { GooseRide } from "@/components/GooseRide";
+import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
+import { useHomeLook } from "@/components/HomeExtras";
 import { onPosted } from "@/lib/posted";
 
 const N = 44;   // points along the path
 export function Takeoff() {
+  const lookQ = useHomeLook();
+  const ride = (lookQ.data?.ride ?? seasonRide()) as Ride | "none";
   const { width: W, height: H } = useWindowDimensions();
   const [on, setOn] = useState(false);
   const t = useRef(new Animated.Value(0)).current;
@@ -31,7 +34,7 @@ export function Takeoff() {
         ); })}
         {/* the plane is drawn facing right, so it's flipped to fly left */}
         <Animated.View style={{ position: "absolute", left: 0, top: 0, transform: [{ translateX: t.interpolate({ inputRange: ks, outputRange: path.map((p) => p.x) }) }, { translateY: t.interpolate({ inputRange: ks, outputRange: path.map((p) => p.y) }) }, { rotate: t.interpolate({ inputRange: ks, outputRange: angle }) }, { scaleX: -1 }] }}>
-          <GooseRide ride="plane" height={64} play={false} />
+          {ride === "none" ? null : <GooseRide ride={ride} height={64} play={false} />}
         </Animated.View>
       </View>
     </Modal>

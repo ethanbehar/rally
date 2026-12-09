@@ -1,5 +1,6 @@
 import { Takeoff } from "@/components/Takeoff";
-import { GooseRide } from "@/components/GooseRide";
+import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
+import { useHomeLook } from "@/components/HomeExtras";
 import { onPosted } from "@/lib/posted";
 import { tap } from "@/lib/haptics";
 import SiteHome from "@/components/site/Home";
@@ -125,6 +126,9 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   const dark = useIsDark();
   const [open, setOpen] = useState(false);
   // while the plane is off flying (Takeoff), the + has no duck on it; it lands back after
+  // the duck on the + is the ride picked in the look settings (by the season unless set)
+  const lookQ = useHomeLook();
+  const ride = (lookQ.data?.ride ?? seasonRide()) as Ride | "none";
   const [flying, setFlying] = useState(false);
   useEffect(() => onPosted(() => { setFlying(true); setTimeout(() => setFlying(false), 2600); }), []);
   const turn = useRef(new Animated.Value(0)).current;
@@ -172,7 +176,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
         {/* the duck waits on top of the + in its plane (drawn after it, so it sits in front), facing the screen; posting is what sends it off (Takeoff) */}
         {flying ? null : (
           <Animated.View pointerEvents="none" style={{ position: "absolute", left: 6, top: -21, zIndex: 2, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "8deg" }, { scaleX: -1 }] }}>
-            <GooseRide ride="plane" height={36} play={false} />
+            {ride === "none" ? null : <GooseRide ride={ride} height={36} play={false} />}
           </Animated.View>
         )}
       </Animated.View>
