@@ -21,7 +21,7 @@ export function useCampusCats(placesTitle = "around town"): CampusCat[] {
     { key: "orgs", title: "orgs", sub: "clubs, chapters and groups on rally", seg: "orgs" },
     { key: "deals", title: "deals", sub: "student discounts near campus", path: "/deals" },
     ...(p && !p.services ? [] : [{ key: "services", title: "services", sub: "tutors, rides and more", path: "/services" }]),
-    ...(p && !p.sublets ? [] : [{ key: "housing", title: "housing", sub: "sublets and landlords", path: "/market?kind=sublet" }]),
+    { key: "housing", title: "housing", sub: "places rated, landlords, sublets", path: "/housing" },   // always: rating places doesn't need a sublet
     { key: "people", title: "people", sub: "find classmates", seg: "people" },
   ];
 }

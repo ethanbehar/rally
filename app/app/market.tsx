@@ -2,7 +2,6 @@ import { Image } from "expo-image";
 import { openVideo } from "@/components/PhotoViewer";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { CatTitle, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
@@ -64,11 +63,10 @@ export default function Market() {
   };
   const mine = (l: api.Listing) => l.seller_id === me.data?.id;
   const asCat = params.kind === "sublet";
-  const campusCats = useCampusCats();
 
   return (
     // opened as campus's housing category: the title is the category switcher and a swipe walks the loop
-    <Screen {...(asCat ? { titleNode: <CatTitle current="housing" />, next: () => goCat(nextCat(campusCats, "housing"), true), onLeave: exitCats } : { title: "marketplace" })}>
+    <Screen title={asCat ? "sublets" : "marketplace"}>
       <Segmented look="tabs" options={[["item", "things"], ["sublet", "housing"], ["borrow", "borrow"]]} value={tab} onChange={setTab} />
       {tab === "borrow" ? <><BorrowList open={lend} setOpen={setLend} /><Button kind="soft" icon="plus" label="ask or offer something" onPress={() => setLend(true)} /></> : <>
       {kind === "sublet" ? (
@@ -77,7 +75,7 @@ export default function Market() {
             <Pressable accessibilityLabel="Housing alerts" accessibilityState={{ selected: !!alert.data }} onPress={async () => { try { await api.setHousingAlert(!alert.data, null); await alert.refetch(); toast(alert.data ? "alerts off" : "we'll tell you when a place is listed"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: alert.data ? c.blue : c.soft }}><T size={13} weight="bold">{alert.data ? "alerts on" : "alert me to new places"}</T></Pressable>
             <Pressable accessibilityLabel="Saved places" accessibilityState={{ selected: savedOnly }} onPress={() => setSavedOnly(!savedOnly)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: savedOnly ? c.ink : c.soft }}><T size={13} weight="bold" color={savedOnly ? c.bg : c.ink}>saved</T></Pressable>
             <Pressable accessibilityLabel="Housing view" accessibilityState={{ selected: mapOn }} onPress={() => setMapOn(!mapOn)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: mapOn ? c.ink : c.soft }}><T size={13} weight="bold" color={mapOn ? c.bg : c.ink}>map</T></Pressable>
-            <Pressable accessibilityLabel="Landlord reviews" onPress={() => router.push("/landlords")} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="bold">landlords</T></Pressable>
+            <Pressable accessibilityLabel="Landlord reviews" onPress={() => router.push("/housing?tab=landlords" as never)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="bold">landlords</T></Pressable>
           </Row>
         </>
       ) : null}
@@ -124,7 +122,7 @@ export default function Market() {
             {open.photo_paths[0] ? <Image source={{ uri: publicUrl("media", open.photo_paths[0])! }} style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: rad.md }} contentFit="cover" /> : null}
             {open.description ? <T size={15} asis>{open.description}</T> : null}
             {open.video_url ? <Button kind="soft" label="watch the video tour" onPress={() => openVideo(open.video_url)} /> : null}
-            {open.landlord_id ? <Pressable onPress={() => { setOpen(null); router.push("/landlords"); }}><T size={13.5} weight="bold" color={c.muted2} asis>landlord · {(lords.data ?? []).find((l) => l.id === open.landlord_id)?.name ?? "see reviews"}  ›</T></Pressable> : null}
+            {open.landlord_id ? <Pressable onPress={() => { setOpen(null); router.push(`/housing/landlord/${open.landlord_id}` as never); }}><T size={13.5} weight="bold" color={c.muted2} asis>landlord · {(lords.data ?? []).find((l) => l.id === open.landlord_id)?.name ?? "see reviews"}  ›</T></Pressable> : null}
             {kind === "sublet" && !mine(open) ? <Button kind="outline" icon="save" label={saved[open.id] ? "saved · tap to remove" : "save this place"} onPress={() => toggleSave(open.id)} /> : null}
             {open.available_from ? <T size={13.5} weight="bold">available {day(open.available_from)}{open.available_to ? " – " + day(open.available_to) : ""}</T> : null}
             {open.location_name ? <Row gap={6}><Icon name="pin" size={15} color={c.muted2} /><T size={13.5} asis>{open.location_name}</T></Row> : null}

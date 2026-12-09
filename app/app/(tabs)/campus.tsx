@@ -487,7 +487,7 @@ export default function Campus() {
           {/* housing and services only once someone at this school has listed one */}
           {true ? (
           <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/market?kind=sublet")}
+            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/housing" as never)}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
                 <>
