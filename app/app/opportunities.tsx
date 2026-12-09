@@ -14,6 +14,7 @@ type Filter = "all" | "saved" | api.Opportunity["kind"];
 
 /** Campus jobs, research spots, internships and volunteering. Orgs' officers and admins post;
  *  students save and apply through the link or email on the posting. */
+import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 export default function Opportunities() {
   const c = useColors();
@@ -25,6 +26,7 @@ export default function Opportunities() {
   const orgs = useMyOrgs();
   const q = useQuery({ queryKey: ["opportunities"], queryFn: api.opportunities });
   const [filter, setFilter] = useState<Filter>("all");
+  const cats = useCampusCats();
   const [open, setOpen] = useState<string | null>(null);
   const [add, setAdd] = useState(false);
   const officerOrgs = ((orgs.data ?? []) as any[]).filter((m) => m.role !== "member").map((m) => m.org);
@@ -48,15 +50,15 @@ export default function Opportunities() {
   };
 
   return (
-    <Screen title="opportunities">
-      <Segmented look="tabs" options={[["all", "all"], ["job", "jobs"], ["research", "research"], ["volunteer", "volunteer"], ["saved", "saved"]]} value={(["all", "job", "research", "volunteer", "saved"] as Filter[]).includes(filter) ? filter : "all"} onChange={setFilter} />
+    <Screen next={() => goCat(nextCat(cats, "opportunities"), true)} onLeave={exitCats} hero={<CatBanner current="opportunities" sub="campus jobs, research, internships" onBack={exitCats}
+        stats={[`${(q.data ?? []).length} open`, ...((q.data ?? []).filter((o) => o.saved).length ? [`${(q.data ?? []).filter((o) => o.saved).length} saved`] : [])]}
+        action={canPost ? { label: "post one", onPress: () => { setF({ ...f, who: officerOrgs[0]?.name ?? "", org: admin.data ? null : officerOrgs[0]?.id ?? null }); setAdd(true); } } : { label: "suggest one", onPress: () => setSuggest(true) }}
+        tabs={{ options: [["all", "all"], ["job", "jobs"], ["research", "research"], ["volunteer", "volunteer"], ["saved", "saved"]] as [Filter, string][], value: (["all", "job", "research", "volunteer", "saved"] as Filter[]).includes(filter) ? filter : "all", onChange: setFilter }} />}>
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />
-      {!canPost ? <Button kind="soft" icon="plus" label="suggest an opportunity" onPress={() => setSuggest(true)} /> : null}
       <Sheet open={suggest} onClose={() => setSuggest(false)} title="suggest an opportunity" sub="know a job, lab or volunteer spot students should see? tell us and we'll add it.">
         <Field value={idea} onChangeText={setIdea} placeholder="what is it and who's offering it?" maxLength={70} />
         <Button label="send it in" disabled={idea.trim().length < 4} onPress={async () => { try { await api.requestCommunity("opportunity: " + idea.trim()); setIdea(""); setSuggest(false); toast("thanks · we'll take a look"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
-      {canPost ? <Button kind="soft" icon="plus" label="post an opportunity" onPress={() => { setF({ ...f, who: officerOrgs[0]?.name ?? "", org: admin.data ? null : officerOrgs[0]?.id ?? null }); setAdd(true); }} /> : null}
       {/* posts students tagged "opportunity" from the + button */}
       {filter === "all" && (tagged.data ?? []).length ? (tagged.data ?? []).map((p) => (
         <Card key={p.id} onPress={() => router.push(`/post/${p.id}`)}>

@@ -64,7 +64,8 @@ export default function Wall() {
   useRoughFilter();
   const marks = wall.data ?? [];
   const mine = marks.find((m) => m.mine) ?? null;
-  const up = marks.filter((m) => m.status === "approved" || m.mine);
+  // the wall is drawings only: stickers (the planes, the rides) belong to other boards
+  const up = marks.filter((m) => m.kind !== "sticker" && (m.status === "approved" || m.mine));
   const friendCount = up.filter((m) => m.friend).length;
   const done = () => { setMaking(false); wall.refetch(); look.refetch(); };
 

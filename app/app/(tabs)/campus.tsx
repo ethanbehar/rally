@@ -108,6 +108,7 @@ export default function Campus() {
   const feed = useFeed();
   const orgs = useOrgs();
   const people = useSuggestions();
+  const opps = useQuery({ queryKey: ["opportunities"], queryFn: api.opportunities, staleTime: 5 * 60_000 });
   const school = useSchool();
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
   const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
@@ -261,7 +262,7 @@ export default function Campus() {
   /** A tile's top strip with which one of the trending few you're on. */
   // a tile's top line, like a feed card's "from" line: the category's icon in a small chip, its name, how many, what's
   // new, and the way in. on a photo it's cream; on paper it's ink
-  const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "services" ? "tool" : "compass");
+  const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "services" ? "tool" : t === "events" ? "cal" : t === "opportunities" ? "cap" : t === "people" ? "smile" : "compass");
   const headN = (title: string, count: number, light: boolean, _i?: number, _n?: number, fresh = 0) => (
     <Row gap={7} style={{ height: 40, paddingHorizontal: 11 }}>
       <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.9)" : c.soft }}><Icon name={iconFor(title)} size={12} color={c.ink} /></View>
@@ -461,7 +462,24 @@ export default function Campus() {
           <WentNudge style={{ marginBottom: 2 }} />
           <QuestBanner />
           {/* most used first: the org directory and what's around town; deals (checked when you're heading out) last */}
-          <Appear><Row gap={12} style={{ alignItems: "stretch" }}>
+          {/* every category gets a card, most used first */}
+          <Appear delay={0}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+            {/* events: what's coming up, one card per event, its cover big */}
+            <View style={{ flex: 1 }}><Pager n={Math.min(6, upcoming.length)} height={TILE.height} bg={c.card} border={c.div} label="Events" onOpen={(i) => (upcoming[i] ? router.push(`/event/${upcoming[i].id}` as never) : setSeg("events"))}
+              head={(i) => headN("events", upcoming.length, !!upcoming[i]?.cover_path, i)}
+              page={(i) => { const e: any = upcoming[i]; const cov = publicUrl("media", e?.cover_path); return (
+                <View style={{ flex: 1 }}>
+                  {cov ? <Image source={{ uri: cov }} style={{ position: "absolute", top: 0, left: 0, right: 0, height: "60%" }} contentFit="cover" transition={250} /> : null}
+                  {cov ? <LinearGradient colors={["rgba(20,14,10,0.45)", "rgba(20,14,10,0)"]} locations={[0, 0.5]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: "60%" }} /> : null}
+                  <View style={{ flex: 1, justifyContent: "flex-end", padding: 11, gap: 3 }}>
+                    {e ? <>
+                      <View style={{ alignSelf: "flex-start", height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={11.5} weight="black" color={c.roseInk}>{when(e.starts_at)}</T></View>
+                      <T size={14.5} weight="black" asis lines={2}>{e.title}</T>
+                      {e.org?.name ? <T size={12} color={c.muted2} asis lines={1}>{e.org.name}</T> : null}
+                    </> : <T size={13} weight="bold" color={c.muted2}>nothing on yet. post the first one</T>}
+                  </View>
+                </View>
+              ); }} /></View>
             {/* the directory as a folder of every org's logo, like a folder on a phone's home screen; slide it for what's trending */}
             <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length + 1} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => (i === 0 ? setSeg("orgs") : openAt("orgs", i - 1))}
               head={(i) => headN("orgs", (orgs.data ?? []).length, i > 0, i, hotFor("orgs").length + 1, newer(orgs.data))}
@@ -487,6 +505,8 @@ export default function Campus() {
                   ); })() : null}
                 </>
               ); }} /></View>
+          </Row></Appear>
+          <Appear delay={60}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
             <View style={{ flex: 1 }}><Pager n={hotFor("places").length} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={() => setSeg("places")}
               head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length)}
@@ -504,8 +524,6 @@ export default function Campus() {
                   </View>
                 </View>
               ); }} /></View>
-          </Row></Appear>
-          <Appear delay={90}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/housing" as never)}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
@@ -533,6 +551,8 @@ export default function Campus() {
                   <T size={12.5} color={c.muted2}>landlords scored, rent people paid, and sublets</T>
                 </View>
               ); }} /></View>
+          </Row></Appear>
+          <Appear delay={120}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={() => router.push("/services" as never)}
               head={(i) => headN("services", (services.data ?? []).length, false, i, undefined, newer(services.data as any))}
               page={(i) => { const sv = (services.data ?? [])[i]; const rv = sv?.reviews ?? []; const avg = rv.length ? rv.reduce((t, x) => t + x.stars, 0) / rv.length : null;
@@ -560,8 +580,37 @@ export default function Campus() {
                   ) : <T size={13} weight="bold" color={c.muted2}>tutoring, photos, haircuts from students</T>}
                 </View>
               ); }} /></View>
+            {/* opportunities: campus jobs, research spots, internships */}
+            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Opportunities" onOpen={() => router.push("/opportunities" as never)}
+              head={(i) => headN("opportunities", (opps.data ?? []).length, false, i)}
+              page={() => (
+                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
+                  {(opps.data ?? []).slice(0, 3).map((o) => (
+                    <View key={o.id} style={{ gap: 1 }}>
+                      <T size={10.5} weight="black" color={c.blueInk}>{o.kind}</T>
+                      <T size={13.5} weight="black" asis lines={1}>{o.title}</T>
+                      <T size={11.5} color={c.muted2} asis lines={1}>{o.who}{o.pay ? ` · ${o.pay}` : ""}</T>
+                    </View>
+                  ))}
+                  {!(opps.data ?? []).length ? <T size={13} weight="bold" color={c.muted2}>campus jobs, research spots and internships</T> : null}
+                </View>
+              )} /></View>
           </Row></Appear>
           <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+            {/* people you might know: four faces, like a little yearbook page */}
+            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="People" onOpen={() => setSeg("people")}
+              head={(i) => headN("people", (people.data ?? []).length, false, i)}
+              page={() => (
+                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, flexDirection: "row", flexWrap: "wrap", alignContent: "space-between", justifyContent: "space-between" }}>
+                  {(people.data ?? []).slice(0, 4).map((pp: any) => (
+                    <View key={pp.id} style={{ width: "47%", alignItems: "center", gap: 3 }}>
+                      <Avatar name={pp.full_name} path={pp.avatar_path} id={pp.id} size={Math.round(TILE.height * 0.24)} />
+                      <T size={12} weight="bold" asis lines={1}>{short(pp.full_name)}</T>
+                    </View>
+                  ))}
+                  {!(people.data ?? []).length ? <T size={13} weight="bold" color={c.muted2}>find classmates and people in your orgs</T> : null}
+                </View>
+              )} /></View>
             <View style={{ flex: 1 }}><Pager n={(deals.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Deals" onOpen={() => router.push("/deals")}
               head={(i) => headN("deals", (deals.data ?? []).length, false, i, undefined, newer(deals.data))}
               page={(i) => { const d = (deals.data ?? [])[i]; const code = d?.redeem && !/student id|^\s*(show )?id\s*$/i.test(d.redeem) ? d.redeem : null; return (
@@ -583,8 +632,9 @@ export default function Campus() {
                   ) : <T size={13} weight="bold" color={c.muted2}>student deals from local spots show up here</T>}
                 </View>
               ); }} /></View>
-            <View style={{ flex: 1 }}><WallTile height={TILE.height} /></View>
           </Row></Appear>
+          {/* the wall: not a category, just something to look at, so it's a slim strip at the end */}
+          <Appear delay={240}><WallTile height={150} /></Appear>
           {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
           {rush.length ? (
             <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
@@ -751,20 +801,20 @@ function OpenDot({ light }: { light?: boolean }) {
   );
 }
 
-/** The org directory's tile: nine logos in a frosted square, the way a folder of apps looks, trending ones first. */
+/** The org directory's tile: four logos in a frosted square, the way a folder of apps looks, trending ones first. */
 function OrgFolder({ orgs, first }: { orgs: any[]; first: string[] }) {
   const c = useColors();
   const [cell, setCell] = useState(0);
   const listed = orgs.filter((o) => o.listed !== false);
   const pick = [...first.map((id) => listed.find((o) => o.id === id)).filter(Boolean), ...[...listed].sort((a, b) => Number(b.members?.[0]?.count ?? 0) - Number(a.members?.[0]?.count ?? 0))]
-    .filter((o, k, a) => a.findIndex((x) => x.id === o.id) === k).slice(0, 9);
+    .filter((o, k, a) => a.findIndex((x) => x.id === o.id) === k).slice(0, 4);
   return (
     <View style={{ flex: 1, paddingTop: 40, paddingHorizontal: 11, paddingBottom: 11 }}>
-      <View onLayout={(e) => setCell(Math.floor((Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height) - 16) * 0.3))} style={{ flex: 1, borderRadius: rad.md + 4, padding: 8, backgroundColor: c.soft, flexDirection: "row", flexWrap: "wrap", alignContent: "space-between", justifyContent: "space-between" }}>
-        {Array.from({ length: 9 }, (_, k) => {
+      <View onLayout={(e) => setCell(Math.floor((Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height) - 16) * 0.46))} style={{ flex: 1, borderRadius: rad.md + 4, padding: 8, backgroundColor: c.soft, flexDirection: "row", flexWrap: "wrap", alignContent: "space-between", justifyContent: "space-between" }}>
+        {Array.from({ length: 4 }, (_, k) => {
           const o = pick[k];
           return (
-            <View key={k} style={{ width: "30%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: o ? "transparent" : "rgba(78,68,64,0.06)" }}>
+            <View key={k} style={{ width: "46%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: o ? "transparent" : "rgba(78,68,64,0.06)" }}>
               {o && cell ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={cell} square bg={o.color} /> : null}
             </View>
           );
