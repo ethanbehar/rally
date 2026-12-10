@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "./Icon";
 import { Avatar, Row, T, useToast } from "./ui";
-import { useSuggestions } from "@/hooks/data";
+import { useFriends, useSuggestions } from "@/hooks/data";
 import { shortName } from "@/lib/names";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -17,6 +17,7 @@ export function MaybeKnow({ pad = 16 }: { pad?: number }) {
   const c = useColors();
   const toast = useToast();
   const sugg = useSuggestions();
+  const friends = useFriends();
   const [asked, setAsked] = useState<Record<string, boolean>>({});
   // what you've already been shown (a person and the reason): someone, or a reason, you haven't seen is "new" and goes
   // first. closing the strip hides it until there's someone new, not for good
@@ -33,26 +34,29 @@ export function MaybeKnow({ pad = 16 }: { pad?: number }) {
     for (const u of maybe) if (!next[keyOf(u)]) { next[keyOf(u)] = Date.now(); changed = true; }
     if (changed) save("rally.maybeSeen", next);
   }, [maybe.map(keyOf).join(",")]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!maybe.length || maybe.every((u) => closed[keyOf(u)])) return null;
+  // it only takes room above your chats when there's someone new (or you've barely any friends yet): the rest live on
+  // the friends screen. and it's one slim row, like stories, so the chats still start near the top
+  const few = (friends.data ?? []).length < 5;
+  if (!maybe.length || maybe.every((u) => closed[keyOf(u)]) || (!few && !maybe.some(isNew))) return null;
   return (
-    <View style={{ gap: 8, paddingVertical: 6 }}>
+    <View style={{ gap: 4, paddingTop: 2, paddingBottom: 6 }}>
       <Row style={{ paddingHorizontal: 2 }}>
-        <T size={13} weight="black" style={{ flex: 1 }}>people you may know</T>
-        <Pressable hitSlop={8} onPress={() => router.push("/friends")}><T size={12.5} weight="bold" color={c.muted2}>see all  </T></Pressable>
-        <Pressable accessibilityLabel="Hide suggestions" hitSlop={10} onPress={() => { const n = { ...closed }; maybe.forEach((u) => { n[keyOf(u)] = Date.now(); }); setClosed(n); save("rally.maybeClosed", n); }}><Icon name="close" size={13} color={c.muted2} /></Pressable>
+        <T size={12} weight="black" color={c.muted2} style={{ flex: 1 }}>people you may know</T>
+        <Pressable hitSlop={8} onPress={() => router.push("/friends")}><T size={12} weight="bold" color={c.muted2}>see all   </T></Pressable>
+        <Pressable accessibilityLabel="Hide suggestions" hitSlop={10} onPress={() => { const n = { ...closed }; maybe.forEach((u) => { n[keyOf(u)] = Date.now(); }); setClosed(n); save("rally.maybeClosed", n); }}><Icon name="close" size={12} color={c.muted2} /></Pressable>
       </Row>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -pad }} contentContainerStyle={{ paddingHorizontal: pad, gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -pad }} contentContainerStyle={{ paddingHorizontal: pad, gap: 12 }}>
         {maybe.map((u: any) => (
-          <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ width: 120, padding: 10, gap: 5, alignItems: "center", borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={48} />
-            {isNew(u) ? <View style={{ position: "absolute", top: 6, right: 6, paddingHorizontal: 6, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: c.pink }}><T size={10} weight="black" color={c.pinkInk}>new</T></View> : null}
-            <T size={13.5} weight="bold" asis lines={1}>{shortName(u.full_name)}</T>
-            <T size={11} color={c.muted2} asis lines={2} center style={{ minHeight: 28 }}>{u.why ?? u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : "at your school")}</T>
-            <Pressable accessibilityLabel={`Add ${u.full_name}`} disabled={!!asked[u.id]} onPress={async () => { setAsked((a) => ({ ...a, [u.id]: true })); try { await api.requestFriend(u.id); toast("request sent"); } catch (e) { setAsked((a) => ({ ...a, [u.id]: false })); toast(friendlyError(e)); } }}
-              style={{ alignSelf: "stretch", height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: asked[u.id] ? c.soft : c.ink }}>
-              <T size={12.5} weight="bold" color={asked[u.id] ? c.muted : c.bg}>{asked[u.id] ? "requested" : "add"}</T>
+          <View key={u.id} style={{ width: 58, alignItems: "center", gap: 3 }}>
+            <Pressable accessibilityLabel={`${u.full_name}${u.why ? `, ${u.why}` : ""}`} onPress={() => router.push(`/u/${u.id}`)} style={{ borderRadius: 26, borderWidth: 2, borderColor: isNew(u) ? c.rose : "transparent", padding: 1.5 }}>
+              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={44} />
             </Pressable>
-          </Pressable>
+            <Pressable accessibilityLabel={asked[u.id] ? `Requested ${u.full_name}` : `Add ${u.full_name}`} disabled={!!asked[u.id]} hitSlop={6} onPress={async () => { setAsked((a) => ({ ...a, [u.id]: true })); try { await api.requestFriend(u.id); toast(`asked ${shortName(u.full_name)}`); } catch (e) { setAsked((a) => ({ ...a, [u.id]: false })); toast(friendlyError(e)); } }}
+              style={{ position: "absolute", top: 32, right: 2, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: asked[u.id] ? c.sageInk : c.ink, borderWidth: 2, borderColor: c.bg }}>
+              <Icon name={asked[u.id] ? "check" : "plus"} size={10} color={c.bg} stroke={3} />
+            </Pressable>
+            <T size={11.5} weight="bold" asis lines={1}>{u.full_name.split(" ")[0]}</T>
+          </View>
         ))}
       </ScrollView>
     </View>
