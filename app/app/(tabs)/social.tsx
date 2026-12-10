@@ -211,7 +211,7 @@ export default function Social() {
   const folderNames = [...new Set(Object.values(folders.data ?? {}))].sort();
   const projects = all.filter((t) => t.project);
   // like iMessage, a conversation shows up once something has been said in it (channels always do)
-  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const rows = all.filter((t) => t.id !== clsId && !t.home_id && t.category !== "interest" && !isRequest(t) && (!!t.last || !!t.org_id) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return found(label, q);
@@ -219,7 +219,8 @@ export default function Social() {
   // a space you haven't been into yet points at its main channel, the way an org points at its first
   const spaceDefault = (k: string | null) => k === "@class" ? clsId
     : k === "@inc" ? inc.data?.channels?.[0]?.id ?? null
-    : k === "@home" ? (all.filter((t) => t.home_id).sort((a, b) => Number(b.name === "general") - Number(a.name === "general"))[0]?.id ?? null) : null;
+    : k === "@home" ? (all.filter((t) => t.home_id).sort((a, b) => Number(b.name === "general") - Number(a.name === "general"))[0]?.id ?? null)
+    : k === "@int" ? (all.filter((t) => t.category === "interest").sort((a, b) => +new Date(b.last_message_at) - +new Date(a.last_message_at))[0]?.id ?? null) : null;
   const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space); if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? (space ? "board" : null); };   // an org with no chats yet opens on its board
   const lastOpen = space ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
   const peekId = (() => { const d = here(); return d && d !== "board" ? d : null; })();
@@ -286,7 +287,7 @@ export default function Social() {
     const [onHold, child, label] = rest.length === 3 ? rest : [undefined, rest[0], rest[1]];
     return <RailItem key={key} on={on} n={n} onPress={onPress} onHold={onHold ? () => { swallowRelease(); onHold(); } : undefined} label={label}>{child}</RailItem>;
   };
-  const [spaceHold, setSpaceHold] = useState<null | "@class" | "@inc" | "@home">(null);
+  const [spaceHold, setSpaceHold] = useState<null | "@class" | "@inc" | "@home" | "@int">(null);
   const glassBox = { backgroundColor: "rgba(255,253,246,0.6)", borderRadius: 12, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" } as object) : {}) } as const;
   const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}.` : a; };
 
@@ -322,15 +323,15 @@ export default function Social() {
     {(() => {
       // holding a space on the strip: read it all, open its full page, and its own one-off (move, step out)
       const k = spaceHold;
-      const inK = all.filter((t) => (k === "@class" ? t.id === clsId : k === "@home" ? !!t.home_id : k === "@inc" ? (inc.data?.channels ?? []).some((x) => x.id === t.id) : false));
+      const inK = all.filter((t) => (k === "@class" ? t.id === clsId : k === "@home" ? !!t.home_id : k === "@int" ? t.category === "interest" : k === "@inc" ? (inc.data?.channels ?? []).some((x) => x.id === t.id) : false));
       const unreadK = inK.filter((t) => t.unread);
       const yr = me.data?.class_year;
-      const title = k === "@class" ? (yr ? `class of ${yr}` : "your class") : k === "@inc" ? `class of ${inc.data?.year ?? ""}` : "where you live";
-      const pic = k === "@home" ? <SpaceAvatar icon="home" size={44} /> : <SpaceAvatar label={k === "@class" ? (yr ? "'" + String(yr).slice(2) : "yr") : incYY} size={44} />;
+      const title = k === "@class" ? (yr ? `class of ${yr}` : "your class") : k === "@inc" ? `class of ${inc.data?.year ?? ""}` : k === "@int" ? "interests" : "where you live";
+      const pic = k === "@int" ? <SpaceAvatar icon="star" size={44} /> : k === "@home" ? <SpaceAvatar icon="home" size={44} /> : <SpaceAvatar label={k === "@class" ? (yr ? "'" + String(yr).slice(2) : "yr") : incYY} size={44} />;
       const markAll = async () => { try { await Promise.all(unreadK.map((t) => api.markRead(t.id))); threads.refetch(); toast("all caught up"); } catch (e) { toast(friendlyError(e)); } };
       return (
         <HoldSheet open={!!k} onClose={() => setSpaceHold(null)} title={title} pic={pic} sub={`${inK.length} channel${inK.length === 1 ? "" : "s"}`} groups={[
-          [{ label: "open it here", icon: "chat", onPress: () => setSpace(k) }, { label: "full page", icon: "open", onPress: () => router.push((k === "@class" ? "/class" : k === "@inc" ? "/class?incoming=1" : "/home-space") as never) }],
+          [{ label: "open it here", icon: "chat", onPress: () => setSpace(k) }, { label: k === "@int" ? "edit your interests" : "full page", icon: "open", onPress: () => router.push((k === "@class" ? "/class" : k === "@inc" ? "/class?incoming=1" : k === "@int" ? "/account" : "/home-space") as never) }],
           unreadK.length ? [{ label: "mark all as read", icon: "eye", onPress: markAll }] : [],
           k === "@home" ? [{ label: "moved? change where you live", icon: "home", onPress: () => router.push("/home-space") }]
             : k === "@inc" ? [{ label: "step out as a guide", icon: "close", danger: true, onPress: async () => { try { await api.leaveGuide(); inc.refetch(); if (space === "@inc") setSpace(null); toast("you've stepped out · thanks for helping"); } catch (e) { toast(friendlyError(e)); } } }]
@@ -498,6 +499,9 @@ export default function Social() {
                 </View>
               ) : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
+          {/* your interests: one tile, and inside it a chat for each (everyone at school into it) */}
+          {((me.data as any)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
+            <SpaceAvatar bg={c.butter} icon="star" />, "Your interests") : null}
           {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
             <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
           {(() => {

@@ -83,7 +83,7 @@ export default function Account() {
   const school = useSchool();
   if (!me.data) return <SheetLoading />;
   const p = me.data;
-  const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["threads"] })]);   // interests come with their chats
   const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
   const mine = homes.data?.mine ?? null;
   const all = homes.data?.homes ?? [];

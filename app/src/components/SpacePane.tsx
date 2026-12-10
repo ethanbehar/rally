@@ -7,7 +7,7 @@ import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, View } from "react-native";
-import { useClassSpace, useMe } from "@/hooks/data";
+import { useClassSpace, useMe, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { pastelFor, useColors, rad } from "@/lib/theme";
 import { useState } from "react";
@@ -16,8 +16,8 @@ import { Row, Sheet, SpaceAvatar, T } from "./ui";
 import { MembersList } from "./MembersList";
 import { swallowRelease } from "./gestures";
 
-export type SpaceKey = "@class" | "@inc" | "@home";
-export const isSpaceKey = (k: string | null): k is SpaceKey => k === "@class" || k === "@inc" || k === "@home";
+export type SpaceKey = "@class" | "@inc" | "@home" | "@int";
+export const isSpaceKey = (k: string | null): k is SpaceKey => k === "@class" || k === "@inc" || k === "@home" || k === "@int";
 
 type Chan = { id: string; name: string; icon: IconName; unread?: boolean; note?: string; go?: () => void };
 
@@ -34,6 +34,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
   const threadsId = useQuery({ queryKey: ["classThreads"], queryFn: api.myClassThreads, enabled: space === "@class" });
   const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes, enabled: space === "@home" });
   const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace, enabled: space === "@inc" });
+  const threads = useThreads();
   const [about, setAbout] = useState(false);
   const [people, setPeople] = useState(false);
 
@@ -61,6 +62,13 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     sub = d ? `${d.admitted} admitted${d.guides ? ` · ${d.guides} guides` : ""}` : "";
     chans = (d?.channels ?? []).map((ch) => ({ id: ch.id, name: ch.name, icon: (ch.name === "roommates" ? "home" : ch.name === "majors" ? "cap" : ch.name === "ask-upperclassmen" ? "star" : "chat") as IconName, unread: ch.unread }));
     if (d && !d.guide) empty = { text: "current students help the incoming class as guides: answer questions, say hi", action: "help as a guide", go: () => onGuide?.() };
+  } else if (space === "@int") {
+    // your interests, each its own chat with everyone at school who's into it; the pages are a tap away below
+    const ints = (threads.data ?? []).filter((t) => t.category === "interest").sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+    icon = "star"; page = "/account"; title = "interests";
+    sub = ints.length ? `${ints.length} ${ints.length === 1 ? "chat" : "chats"}` : "";
+    chans = ints.map((t) => ({ id: t.id, name: t.name ?? "interest", icon: "chat" as IconName, unread: t.unread }));
+    if (threads.isSuccess && !ints.length) empty = { text: "add interests to your profile and you're in a chat with everyone at school who's into each one", action: "add interests", go: () => router.push("/account") };
   } else {
     const mine = homes.data?.mine ?? null;
     bg = mine ? c.blueTile : c.soft; icon = mine?.kind === "off" ? "pin" : "home"; page = "/home-space";
@@ -120,6 +128,19 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
           </Pressable>
         );
       })}
+      {space === "@int" && chans.length ? (
+        <View style={{ paddingHorizontal: 8, paddingTop: 16, gap: 8 }}>
+          <T size={13.5} weight="bold" color={c.muted2}>their pages · who's into it, where it happens, the board</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {chans.map((ch) => (
+              <Pressable key={ch.id} onPress={() => router.push(`/interest/${encodeURIComponent(ch.name)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+                <T size={13} weight="bold">{ch.name}</T>
+              </Pressable>
+            ))}
+            <Pressable onPress={() => router.push("/account")} style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderStyle: "dashed", borderColor: c.line }}><T size={13} weight="bold" color={c.muted2}>+ add</T></Pressable>
+          </View>
+        </View>
+      ) : null}
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: bg }}><LinearGradient colors={["rgba(255,255,255,0.45)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /></View>}>
         <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><SpaceAvatar label={label} icon={icon} size={64} /></View>
         <View style={{ gap: 3, marginTop: -4 }}>
