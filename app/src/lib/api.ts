@@ -602,14 +602,15 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 }
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; /** a plan's own chat: leaves your messages after this, unless kept */ fades_at?: string | null; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean; last_read_at?: string;
+export type ThreadRow = { id: string; kind: string; /** a plan's own chat: leaves your messages after this, unless kept */ fades_at?: string | null; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path">; share_location?: boolean }[]; last?: Message | null; unread: boolean; last_read_at?: string;
   /** a message request to me that i haven't answered */ request?: boolean;
   /** i messaged them and they haven't accepted yet */ pending?: boolean;
   /** the chat began as a question about this task */ about_task?: string | null; about?: { status: string; claimer_id: string | null; poster_id: string } | null };
+export const setChatLocation = async (t: string, on: boolean) => check(await supabase.rpc("set_chat_location", { t, on_: on }));
 export const chatKeep = async (t: string) => check(await supabase.rpc("chat_keep", { t }));
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, fades_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, fades_at, members:thread_members(request, share_location, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const sch = await keepTo();
   const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch) && !(r.thread.fades_at && new Date(r.thread.fades_at) < new Date())).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), last_read_at: r.last_read_at, pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
@@ -619,7 +620,7 @@ export async function threads(): Promise<ThreadRow[]> {
 }
 export async function thread(id: string) {
   const me_ = await uid();
-  const t = check(await supabase.from("threads").select(`*, members:thread_members(request, user_id, user:profiles(${card}))`).eq("id", id).single()) as ThreadRow;
+  const t = check(await supabase.from("threads").select(`*, members:thread_members(request, user_id, share_location, user:profiles(${card}))`).eq("id", id).single()) as ThreadRow;
   const ms = (t.members ?? []) as any[];
   return { ...t, members: ms.filter((m) => m.user), request: ms.some((m) => m.user_id === me_ && m.request), pending: t.kind === "dm" && ms.some((m) => m.user_id !== me_ && m.request) };
 }

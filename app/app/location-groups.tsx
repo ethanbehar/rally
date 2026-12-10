@@ -33,14 +33,14 @@ export default function LocationGroups() {
   };
 
   return (
-    <Screen title="location & groups">
+    <Screen title="close friends">
       {/* who sees where you are, and the groups it can be narrowed to, in one place */}
       <T size={13} weight="black" color={c.muted2}>who sees where you are</T>
       {me.data ? <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={me.data.location_mode} onChange={async (v) => { try { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); await qc.invalidateQueries({ queryKey: ["me"] }); toast(v === "off" ? "you're hidden" : "saved"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
       <T size={13} color={c.muted2}>{mode === "off" ? "nobody sees you, and you won't see friends on the map." : mode === "groups" ? "only the groups switched on below see you." : "all your friends see you. switch to groups only to narrow it to the groups below."}</T>
       <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>your groups</T>
       <T size={12.5} color={c.muted2} style={{ marginTop: -8 }}>a group named "close friends" is also the row of people at the top of your page. nobody is told which groups they're in.</T>
-      {groups.isLoading ? <Loading /> : !(groups.data ?? []).length ? <Empty title="no groups yet" sub="make one for roommates, your team, close friends" /> : (groups.data ?? []).map((g) => (
+      {groups.isLoading ? <Loading /> : !(groups.data ?? []).length ? <Empty title="no lists yet" sub="private lists of who can see you on close friends mode. for a group, turn on location in its group chat" /> : (groups.data ?? []).map((g) => (
         <Card key={g.id} onPress={() => start(g)}>
           <Row>
             <View style={{ flex: 1, gap: 5 }}>
@@ -59,7 +59,7 @@ export default function LocationGroups() {
       ))}
       <Button kind="soft" icon="plus" label="new group" onPress={() => start("new")} />
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open === "new" ? "new group" : name} sub="nobody is told which groups they're in">
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open === "new" ? "new list" : name} sub="private: nobody is told which lists they're on">
         {open === "new" ? <Field value={name} onChangeText={setName} placeholder="group name · e.g. close friends, roommates" maxLength={30} /> : null}
         {(friends.data ?? []).length > 8 ? <Field value={find} onChangeText={setFind} placeholder="search your friends" autoCapitalize="none" autoCorrect={false} /> : null}
         <T size={12.5} weight="bold" color={c.muted2}>{picked.size} in this group</T>

@@ -248,6 +248,22 @@ export default function Chat() {
           <Pressable onPress={async () => { try { await api.setChatMuted(id, !muted.data); await muted.refetch(); toast(muted.data ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="bell" size={19} color={c.ink} /><T size={12.5} weight="bold">{muted.data ? "muted" : "notifications"}</T></Pressable>
           <Pressable onPress={() => { setMenu(false); setShared(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="camera" size={19} color={c.ink} /><T size={12.5} weight="bold">shared</T></Pressable>
         </Row>
+        {/* your location in this chat: off until you turn it on; leaving the chat ends it */}
+        {group ? (() => {
+          const on = !!((t as any).members ?? []).find((m: any) => m.user_id === me.data!.id)?.share_location;
+          const all = me.data!.location_mode === "friends", off = me.data!.location_mode === "off";
+          return (
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: on || all }} disabled={all} onPress={() => run(async () => { await api.setChatLocation(t.id, !on); await th.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); }, on ? "your location is off for this chat" : off ? "on · you're on ghost right now, so nobody sees you yet" : "friends in this chat can see you on the map")}
+              style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+              <Icon name="pin" size={18} color={c.ink} />
+              <View style={{ flex: 1 }}>
+                <T size={14.5} weight="bold">share my location here</T>
+                <T size={12} color={c.muted2} asis>{all ? "you share with all your friends, so friends here already see you. switch to close friends on the map to choose chats" : "only friends in this chat see you. leave the chat and it stops"}</T>
+              </View>
+              <View style={{ width: 42, height: 26, borderRadius: 13, padding: 3, backgroundColor: on || all ? c.sageInk : c.soft, alignItems: on || all ? "flex-end" : "flex-start", opacity: all ? 0.5 : 1 }}><View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" }} /></View>
+            </Pressable>
+          );
+        })() : null}
         {/* a real little map of where everyone here is (who shares it with you), then what's been shared */}
         <Pressable onPress={() => { setMenu(false); router.push("/map"); }} style={{ height: 170, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.map }}>
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>

@@ -18,7 +18,7 @@ import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners, useCan
 import { nearName, placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
-import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useCloseness, useCampus, useSchool } from "@/hooks/data";
+import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useThreads, useCloseness, useCampus, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useRecents } from "@/lib/recents";
 import { ago, firstName, when } from "@/lib/format";
@@ -90,7 +90,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const pins = usePins();
   const locs = useFriendLocations();
   const feed = useFeed();
-  const groups = useShareGroups();
+  const groups = useShareGroups();   // close friends lists: who can see you, private to you
+  const threadsQ = useThreads();
   const places = useQuery({ queryKey: ["savedPlaces"], queryFn: api.savedPlaces });
   const map = useRef<any>(null);
   const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
@@ -275,7 +276,11 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const nearEv = near?.startsWith("e:") && idle ? near.slice(2) : null;
   const nearTask = near?.startsWith("t:") && idle ? near.slice(2) : null;
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
-  const inGroup = (l: any) => !group || ((groups.data ?? []) as any[]).find((g) => g.id === group)?.members?.some((m: any) => m.user_id === l.user_id);
+  // the map's groups are your group chats: any one with a friend out on the map in it (not clubs, halls or classes)
+  const outIds = new Set(out.map((l: any) => l.user_id));
+  const chatGroups = ((threadsQ.data ?? []) as api.ThreadRow[]).filter((t) => t.kind === "group" && !t.org_id && !t.home_id && !(t as any).class_year && t.name && t.members.some((m) => m.user && outIds.has(m.user.id)))
+    .map((t) => ({ id: t.id, name: t.name as string, ids: new Set(t.members.map((m) => m.user?.id)) }));
+  const inGroup = (l: any) => !group || !!chatGroups.find((g) => g.id === group)?.ids.has(l.user_id);
   const closeTo = useCloseness();
   const isAway = (l: any) => farFrom(l);
   // the people you're closest to come first; anyone off campus goes to the end of the row, faded
@@ -345,7 +350,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       await api.updateMe({ location_mode: mode, privacy: { ...priv, loc_until: hours ? Date.now() + hours * 3600e3 : 0 } } as never);
       if (mode === "off") await stopSharing(); else await askForLocation();
       me.refetch();
-      toast(mode === "off" ? "ghost · nobody sees you" : hours ? `friends can see you for ${hours === 1 ? "an hour" : hours + " hours"}` : mode === "groups" ? "only your groups can see you" : "friends can see you");
+      toast(mode === "off" ? "ghost · nobody sees you" : hours ? `friends can see you for ${hours === 1 ? "an hour" : hours + " hours"}` : mode === "groups" ? "only close friends and the chats you picked can see you" : "friends can see you");
     } catch (e) { toast(friendlyError(e)); }
   };
   const glass = { backgroundColor: "rgba(210,220,224,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) };
@@ -700,21 +705,21 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             <>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Pressable accessibilityLabel="Choose a group" onPress={() => setGroupMenu(!groupMenu)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
-                  <T size={19} weight="display" asis>{group ? ((groups.data ?? []) as any[]).find((g) => g.id === group)?.name ?? "group" : "all friends"}</T>
+                  <T size={19} weight="display" asis>{group ? chatGroups.find((g) => g.id === group)?.name ?? "group" : "all friends"}</T>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View>
                 </Pressable>
                 {allOut && !group ? <Pressable hitSlop={10} onPress={() => setAllOut(false)}><T size={13} weight="bold" color={c.muted2}>show fewer</T></Pressable> : <T size={13} weight="bold" color={c.muted2}>{shown.length} out</T>}
               </View>
               {groupMenu ? (
                 <View style={{ borderRadius: 18, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
-                  {[{ id: null as string | null, name: "all friends" }, ...((groups.data ?? []) as any[])].map((g) => (
+                  {[{ id: null as string | null, name: "all friends" }, ...chatGroups].map((g) => (
                     <Pressable key={g.id ?? "all"} onPress={() => { setGroup(g.id); setGroupMenu(false); }} style={{ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16 }}>
                       <T size={15.5} weight={group === g.id ? "bold" : "regular"} asis style={{ flex: 1 }}>{g.name}</T>
-                      {group === g.id ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : g.id ? <Pressable hitSlop={10} onPress={() => router.push("/location-groups")}><Icon name="edit" size={14} color={c.muted2} /></Pressable> : null}
+                      {group === g.id ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : g.id ? <Pressable accessibilityLabel="Open the chat" hitSlop={10} onPress={() => router.push(`/chat/${g.id}`)}><Icon name="chat" size={14} color={c.muted2} /></Pressable> : null}
                     </Pressable>
                   ))}
                   <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 14 }} />
-                  <Pressable onPress={() => { setGroupMenu(false); router.push("/location-groups"); }} style={{ height: 44, paddingHorizontal: 16, justifyContent: "center" }}><T size={14} weight="bold" color={c.muted2}>+ new group</T></Pressable>
+                  <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 16, paddingVertical: 10 }}>your group chats show up here. a new group chat is a new group.</T>
                 </View>
               ) : null}
               {shown.length ? (
@@ -831,7 +836,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         </View>
         {/* who can see you right now, and which of them share back: so you decide if you mind one-way */}
         {!hidden ? (() => {
-          const inGroups = new Set((groups.data ?? []).filter((g) => g.active).flatMap((g) => (g.members ?? []).map((m) => m.user_id)));
+          const inGroups = new Set([...(groups.data ?? []).filter((g) => g.active).flatMap((g) => (g.members ?? []).map((m) => m.user_id)),
+            ...((threadsQ.data ?? []) as api.ThreadRow[]).filter((t) => t.kind === "group" && t.members.some((m) => m.user?.id === me.data?.id && m.share_location)).flatMap((t) => t.members.map((m) => m.user?.id))]);
           const viewers = (friendList.data ?? []).filter((f) => me.data?.location_mode !== "groups" || inGroups.has(f.id));
           const back = new Set(((locs.data ?? []) as any[]).map((l) => l.user_id));
           return viewers.length ? (
