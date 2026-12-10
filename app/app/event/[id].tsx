@@ -53,6 +53,7 @@ export default function EventScreen() {
   const ev = useEvent(id);
   const closeTo = useCloseness();
   const [seeIn, setSeeIn] = useState(false);
+  const [changing, setChanging] = useState(false);   // "you're going · change": drop to saved, or can't go
   const people = useEventPeople(id);
   const tixOn = !!(ev.data as any)?.org_id && ((ev.data as any)?.ticket_cents ?? 0) > 0;
   const tix = useQuery({ queryKey: ["payOptions", "ticket", (ev.data as any)?.id], queryFn: () => api.payOptions("ticket", (ev.data as any).id), enabled: tixOn });
@@ -277,13 +278,31 @@ export default function EventScreen() {
             <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: c.grey3, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">still going</T></Pressable>
           </Row>
         </View>
+      ) : mine === "going" ? (
+        // going: one row with your own picture on it. going already keeps it on your calendar, so "saved" steps aside
+        changing ? (
+          <Row gap={8}>
+            <Pressable accessibilityRole="button" onPress={async () => { setChanging(false); try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center" })}><T size={14} weight="bold">can't go now</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { setChanging(false); set("saved"); }} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : c.card, alignItems: "center", justifyContent: "center" })}><T size={14} weight="bold">just keep it saved</T></Pressable>
+            <Pressable accessibilityLabel="Keep going" hitSlop={8} onPress={() => setChanging(false)} style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} color={c.ink} stroke={2.6} /></Pressable>
+          </Row>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="You're going. Change" onPress={() => setChanging(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 8, paddingRight: 16, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.pink })}>
+            <View>
+              <Avatar name={(me.data as any)?.full_name ?? "you"} path={(me.data as any)?.avatar_path} id={(me.data as any)?.id} size={38} />
+              <View style={{ position: "absolute", right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={9} color={c.bg} stroke={3.2} /></View>
+            </View>
+            <View style={{ flex: 1 }}><T size={15} weight="black">you're going</T><T size={12} color={c.muted2}>it's on your calendar{going.length > 1 ? ` · with ${going.length - 1} other${going.length === 2 ? "" : "s"}` : ""}</T></View>
+            <T size={13.5} weight="bold" color={c.roseInk}>change</T>
+          </Pressable>
+        )
       ) : (
       <Row gap={8}>
-        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1.45, height: 40, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="save" size={15} color={c.ink} solid={!!mine} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => set(mine === "going" ? "saved" : "going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine === "going" ? c.ink : "transparent", borderWidth: 1, borderColor: mine === "going" ? c.ink : c.line, opacity: pressed ? 0.9 : 1 })}>
-          <Icon name="check" size={15} color={mine === "going" ? c.bg : c.ink} stroke={2.4} /><T size={14} weight="bold" color={mine === "going" ? c.bg : c.ink}>i'm going</T>
+        <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1.45, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.ink, opacity: pressed ? 0.9 : 1 })}>
+          <Icon name="check" size={15} color={c.bg} stroke={2.4} /><T size={14} weight="bold" color={c.bg}>i'm going</T>
         </Pressable>
       </Row>
       )}
