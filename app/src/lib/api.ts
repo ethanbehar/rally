@@ -2171,6 +2171,9 @@ export function programLine(p: Program, withSchool: boolean): string {
 export type Tip = { id: string; body: string; image_path: string | null; link: string | null; created_at: string; user_id: string | null; by: string | null; avatar_path: string | null };
 export type FlyerRead = { ok: boolean; title?: string | null; date?: string | null; time?: string | null; place?: string | null; host?: string | null; details?: string | null };
 /** Reads a flyer photo already uploaded to media. { ok: false } when it couldn't (or it isn't a flyer). */
+export type AlbumHit = { title: string; artist: string; art: string | null; url: string; year: string | null };
+/** Albums by name, for the album on a profile: Spotify's catalog when the app has keys, otherwise Apple's. */
+export const musicSearch = async (q: string) => { const { data } = await supabase.functions.invoke("music-search", { body: { q } }); return ((data as { albums?: AlbumHit[] } | null)?.albums ?? []) as AlbumHit[]; };
 export const readFlyer = async (path: string): Promise<FlyerRead> => { try { const { data } = await supabase.functions.invoke("read-flyer", { body: { path, today: new Date().toISOString() } }); return (data as FlyerRead) ?? { ok: false }; } catch { return { ok: false }; } };
 export const eventsLikeFlyer = async (title: string, day: string | null) => (check(await supabase.rpc("events_like_flyer", { title_: title, day_: day })) ?? []) as { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[];
 export const tipSend = async (body: string, image?: string | null, link?: string | null) => check(await supabase.rpc("tip_send", { body_: body, image_: image ?? null, link_: link ?? null })) as string;

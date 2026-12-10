@@ -50,6 +50,7 @@ export default function Account() {
   const me = useMe();
   const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes });
   const likes = useQuery({ queryKey: ["myInterests"], queryFn: () => api.myInterests(true) });
+  const [extra, setExtra] = useState<"album" | "instagram" | "linkedin" | null>(null);
   const [d, setD] = useState<Record<string, string>>({});
   const [pro, setPro] = useState<string[]>([]);
   const [ints, setInts] = useState<string[]>([]);
@@ -232,24 +233,43 @@ export default function Account() {
           {proText(pro) ? <T size={12} color={c.muted2}>shows as {proText(pro)}</T> : null}
         </View>
         <HometownField value={d.hometown ?? ""} onChange={(v) => setD({ ...d, hometown: v })} />
-        <View style={{ gap: 4 }}>
-          <Field label="instagram" saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40}  style={{ minHeight: 42 }} />
-          <Field label="linkedin" saved={ok("linkedin", liSlug(d.linkedin) ?? "", (p as any).linkedin ?? "") && !liBad} value={d.linkedin ?? ""} onChangeText={(v) => { touch("linkedin"); setD({ ...d, linkedin: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="paste your profile link" maxLength={140} style={{ minHeight: 42 }} />
-          {liBad ? <T size={12} color={c.roseInk}>paste the link from your LinkedIn profile (linkedin.com/in/…)</T> : null}
-          {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
-        </View>
-        {/* an album on your profile, playing in place: not a song, like every other app */}
-        <View style={{ gap: 4 }}>
-          <Field label="the album on repeat" value={d.song ?? ""} onChangeText={(v) => setD({ ...d, song: v })} autoCapitalize="none" autoCorrect={false} placeholder="paste a spotify or apple music album link" maxLength={300} style={{ minHeight: 42 }} />
-          {/* the nudge: yours if you make music, otherwise the one you really do play the most */}
-          <T size={12} color={c.muted2}>make music? put your own album here. if not, the one you actually play the most, not the one that sounds cool.</T>
-          {(d.song ?? "").trim() && !songBad ? (
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!d.mine }} onPress={() => setD({ ...d, mine: d.mine ? "" : "1" })} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
-              <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: d.mine ? 0 : 1.8, borderColor: c.line, backgroundColor: d.mine ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{d.mine ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
-              <T size={13.5} weight="bold">i made this</T>
-            </Pressable>
-          ) : null}
-          {songBad ? <T size={12} color={c.danger}>that's not an album link. paste an album from spotify, apple music, youtube music or soundcloud</T> : (d.song ?? "").trim() ? <Song url={(d.song ?? "").trim()} /> : null}
+        {/* the extras on your profile (an album, instagram, linkedin), each one a card you add, not a row of empty boxes */}
+        <View style={{ gap: 8 }}>
+          <T size={13} weight="bold" color={c.muted2}>on your profile</T>
+          {(["album", "instagram", "linkedin"] as const).filter((k) => (k === "album" ? (d.song ?? "").trim() : (d[k] ?? "").trim()) || extra === k).map((k) => (
+            <View key={k} style={{ gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+              <Row gap={8}>
+                <Icon name={k === "album" ? "star" : k === "instagram" ? "camera" : "idcard"} size={15} color={c.ink} />
+                <T size={14.5} weight="black" style={{ flex: 1 }}>{k === "album" ? "the album on repeat" : k}</T>
+                <Pressable hitSlop={8} onPress={() => { if (k === "album") setD({ ...d, song: "", mine: "" }); else { touch(k); setD({ ...d, [k]: "" }); } setExtra(null); }}><T size={12.5} weight="bold" color={c.roseInk}>remove</T></Pressable>
+              </Row>
+              {k === "instagram" ? (
+                <>
+                  <Field saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} autoFocus={extra === "instagram"} style={{ minHeight: 42 }} />
+                  {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
+                </>
+              ) : k === "linkedin" ? (
+                <>
+                  <Field saved={ok("linkedin", liSlug(d.linkedin) ?? "", (p as any).linkedin ?? "") && !liBad} value={d.linkedin ?? ""} onChangeText={(v) => { touch("linkedin"); setD({ ...d, linkedin: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="paste your profile link" maxLength={140} autoFocus={extra === "linkedin"} style={{ minHeight: 42 }} />
+                  {liBad ? <T size={12} color={c.roseInk}>paste the link from your LinkedIn profile (linkedin.com/in/…)</T> : null}
+                </>
+              ) : (
+                <AlbumPick value={d.song ?? ""} mine={!!d.mine} bad={songBad} onPick={(url) => setD({ ...d, song: url })} onMine={(m) => setD({ ...d, mine: m ? "1" : "" })} />
+              )}
+            </View>
+          ))}
+          {(() => {
+            const left = (["album", "instagram", "linkedin"] as const).filter((k) => !(k === "album" ? (d.song ?? "").trim() : (d[k] ?? "").trim()) && extra !== k);
+            return left.length ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {left.map((k) => (
+                  <Pressable key={k} onPress={() => setExtra(k)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, backgroundColor: pressed ? c.press : "transparent" })}>
+                    <Icon name="plus" size={13} color={c.ink} /><T size={13} weight="bold">{k === "album" ? "an album" : k}</T>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null;
+          })()}
         </View>
         <View style={{ gap: 8 }}>
           <RidePicker />
@@ -382,6 +402,42 @@ function YearStrip({ year, onPick, chip }: { year: number | null | undefined; on
         {years.map((y) => <Pressable key={y} accessibilityState={{ selected: year === y }} onPress={() => { onPick(y); centre(y, true); }} style={[chip(year === y), { width: W, alignItems: "center", paddingHorizontal: 0 }]}><T size={14} weight="bold" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T></Pressable>)}
       </ScrollView>
       {arrow("l")}{arrow("r")}
+    </View>
+  );
+}
+
+/** The album on repeat: search it by name (Spotify's catalog, or Apple's), tap it. Pasting a link still works. */
+function AlbumPick({ value, mine, bad, onPick, onMine }: { value: string; mine: boolean; bad: boolean; onPick: (url: string) => void; onMine: (m: boolean) => void }) {
+  const c = useColors();
+  const [q, setQ] = useState("");
+  const [paste, setPaste] = useState(false);
+  const term = q.trim();
+  const res = useQuery({ queryKey: ["musicSearch", term], queryFn: () => api.musicSearch(term), enabled: term.length >= 2 && !/^https?:/i.test(term), staleTime: 10 * 60_000 });
+  if (value.trim() && !bad) return (
+    <View style={{ gap: 8 }}>
+      <Song url={value.trim()} />
+      <Row gap={14}>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: mine }} onPress={() => onMine(!mine)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4, flex: 1 }}>
+          <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: mine ? 0 : 1.8, borderColor: c.line, backgroundColor: mine ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{mine ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
+          <T size={13.5} weight="bold">i made this</T>
+        </Pressable>
+        <Pressable hitSlop={8} onPress={() => onPick("")}><T size={12.5} weight="bold" color={c.muted2}>pick another</T></Pressable>
+      </Row>
+    </View>
+  );
+  return (
+    <View style={{ gap: 8 }}>
+      {paste ? <Field value={value} onChangeText={onPick} autoCapitalize="none" autoCorrect={false} placeholder="paste a spotify or apple music album link" maxLength={300} autoFocus style={{ minHeight: 42 }} />
+        : <Field value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} placeholder="search an album or artist" maxLength={80} autoFocus style={{ minHeight: 42 }} />}
+      {bad ? <T size={12} color={c.danger}>that's not an album link. paste an album from spotify, apple music, youtube music or soundcloud</T> : null}
+      {!paste ? (res.data ?? []).slice(0, 6).map((a) => (
+        <Pressable key={a.url} onPress={() => onPick(a.url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
+          {a.art ? <Image source={{ uri: a.art }} style={{ width: 44, height: 44, borderRadius: 6 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 6, backgroundColor: c.soft }} />}
+          <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{a.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{a.artist}{a.year ? ` · ${a.year}` : ""}</T></View>
+        </Pressable>
+      )) : null}
+      {!paste && term.length >= 2 && res.isFetched && !(res.data ?? []).length ? <T size={12.5} color={c.muted2}>nothing found for that</T> : null}
+      <Row><T size={12} color={c.muted2} style={{ flex: 1 }}>yours if you make music. if not, the one you actually play the most.</T><Pressable hitSlop={8} onPress={() => setPaste(!paste)}><T size={12.5} weight="bold" color={c.muted2}>{paste ? "search instead" : "paste a link"}</T></Pressable></Row>
     </View>
   );
 }
