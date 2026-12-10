@@ -53,10 +53,8 @@ export default function ThingScreen() {
       {t.blurb ? <T size={15} asis style={{ lineHeight: 21 }}>{t.blurb}</T> : null}
       <Row gap={8}>
         <View style={{ flex: 1.3 }}><Button icon="camera" label={t.done ? "did it again" : "i did this"} onPress={() => setDoing(true)} /></View>
-        <View style={{ flex: 1 }}><Button kind={t.saved ? "soft" : "outline"} icon="save" label={t.saved ? "saved" : "save it"} onPress={() => run(() => api.thingSave(t.id, !t.saved), t.saved ? undefined : "on your list")} /></View>
-        <Pressable accessibilityLabel={t.voted ? "Remove your upvote" : "Upvote"} onPress={() => run(() => api.thingVote(t.id, !t.voted))} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: t.voted ? c.pink : c.soft }}>
-          <Icon name="heart" size={15} color={t.voted ? c.pinkInk : c.ink} solid={t.voted} /><T size={14} weight="black" color={t.voted ? c.pinkInk : c.ink}>{t.up}</T>
-        </Pressable>
+        {/* one button: saving it is the vote. the count is how many people saved it */}
+        <View style={{ flex: 1 }}><Button kind={t.saved ? "soft" : "outline"} icon="save" label={`${t.saved ? "saved" : "save"} · ${t.up}`} onPress={() => run(() => api.thingSave(t.id, !t.saved), t.saved ? undefined : "on your list · we'll ask if you went")} /></View>
       </Row>
 
       {t.challenges.length ? t.challenges.map((ch) => (

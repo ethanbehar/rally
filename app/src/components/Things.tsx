@@ -45,7 +45,7 @@ export function ChallengeCard({ ch, w }: { ch: api.Challenge; w: number }) {
 function ThingCard({ t, w }: { t: api.Thing; w: number }) {
   const c = useColors();
   const pic = publicUrl("media", t.photo) ?? publicUrl("media", t.place_photo);
-  const meta = [t.fresh ? `${t.fresh} ${t.fresh === 1 ? "photo" : "photos"} lately` : null, t.places ? `${t.places} ${t.places === 1 ? "place" : "places"}` : t.anywhere ? "anywhere" : null].filter(Boolean).join(" · ");
+  const meta = [t.up ? `${t.up} saved` : null, t.fresh ? `${t.fresh} ${t.fresh === 1 ? "photo" : "photos"}` : null, t.places ? `${t.places} ${t.places === 1 ? "place" : "places"}` : t.anywhere ? "anywhere" : null].filter(Boolean).join(" · ");
   return (
     <Pressable onPress={() => router.push(`/thing/${t.id}` as never)} style={({ pressed }) => ({ width: w, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
       <View style={{ height: w * 0.82 }}>
@@ -90,6 +90,22 @@ export function ThingsCatalog() {
         {[...mine, ...rest].slice(0, 10).map((ch) => <ChallengeCard key={ch.id} ch={ch} w={168} />)}
       </ScrollView>
 
+      {/* the moment to post a photo: something you saved a few days ago. "did you go?" */}
+      {(() => {
+        const ask = all.find((t) => t.saved && !t.done && t.saved_at && Date.now() - new Date(t.saved_at).getTime() > 2 * 864e5);
+        if (!ask) return null;
+        const counts = (chs.data ?? []).find((x) => x.joined && !x.done_at && x.kind === "count" && (!x.thing_name || x.thing_name === ask.name));
+        return (
+          <Pressable onPress={() => router.push(`/thing/${ask.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.butter })}>
+            <Icon name="camera" size={18} color={c.butterInk} />
+            <View style={{ flex: 1 }}>
+              <T size={15} weight="black" color={c.butterInk} asis>did you do {ask.name} yet?</T>
+              <T size={12.5} color={c.butterInk} asis>{counts ? `post a photo · it counts for ${counts.title}` : "post a photo and it might be the cover"}</T>
+            </View>
+            <Icon name="chevron" size={12} color={c.butterInk} />
+          </Pressable>
+        );
+      })()}
       <Row><T size={18} weight="display" style={{ flex: 1 }}>things to do</T><T size={12.5} color={c.muted2}>ranked by what people post</T></Row>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
         <Icon name="search" size={15} color={c.muted2} />

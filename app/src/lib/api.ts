@@ -1104,7 +1104,7 @@ export async function rushList(orgId: string) {
 // ---------- things to do (the catalog) and challenges ----------
 export type ThingCat = "outdoors" | "active" | "food" | "night" | "culture" | "chill" | "seasonal";
 export type Thing = { id: string; name: string; category: ThingCat; blurb: string | null; anywhere: boolean; in_season: boolean; seasonal: boolean; fresh: number; people: number; places: number; up: number;
-  photo: string | null; place_photo: string | null; voted: boolean; saved: boolean; done: boolean; friends: { id: string; full_name: string; avatar_path: string | null }[] };
+  photo: string | null; place_photo: string | null; voted: boolean; saved: boolean; saved_at?: string | null; done: boolean; friends: { id: string; full_name: string; avatar_path: string | null }[] };
 export const thingsCatalog = async () => (check(await supabase.rpc("things_catalog")) ?? []) as Thing[];
 export type ThingPage = { id: string; name: string; category: ThingCat; blurb: string | null; anywhere: boolean; months: number[] | null; up: number; voted: boolean; saved: boolean; done: boolean; people: number;
   photos: { id: string; image_path: string; caption: string | null; at: string; place: string | null; place_id: string | null; by: { id: string; full_name: string; avatar_path: string | null } }[];
