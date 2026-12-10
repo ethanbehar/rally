@@ -333,7 +333,9 @@ export function EventCard(props: { /** people going together to it, if any */ po
 }
 function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: { groups: number; people: number }; compact?: boolean; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   const c = useColors();
+  const trendingEv = useTrending();
   const e = item.event;
+  const hotEv = trendingEv.data?.events.find((x) => x.id === e.id);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
   const savedPaths = useSavedPaths(item.savedIds);
   const proof = proofLine(item.saved, item.total, "saved");
@@ -381,6 +383,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
                 {[e.free_note, ...(((e as any).highlights ?? []) as string[])].filter(Boolean).slice(0, 3).map((h) => <GlassTag key={h as string} label={h as string} />)}
               </View>
             ) : null}
+            {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
             <T size={21} weight="display" color={cream} asis lines={3} style={{ lineHeight: 26 }}>{e.title}</T>
             <Row gap={16} style={{ flexWrap: "wrap" }}>
               <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
@@ -516,8 +519,26 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
 }
 
 /** `here` is the post on its own page: tapping it must not open the same page again on top of itself. */
+/** What's trending at school right now (a few posts and events with far more attention than usual). */
+export function useTrending() {
+  return useQuery({ queryKey: ["trending"], queryFn: api.trendingNow, staleTime: 5 * 60_000 });
+}
+const big = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+/** The ribbon a trending post or event wears: warm, small, with the numbers that made it trend. */
+function TrendTag({ line, onPhoto }: { line: string; onPhoto?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: onPhoto ? "rgba(255,226,140,0.95)" : c.butter }}>
+      <Icon name="chart" size={12} color={c.butterInk} stroke={2.4} />
+      <T size={12} weight="black" color={c.butterInk}>{line}</T>
+    </View>
+  );
+}
+
 export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onMenu?: () => void; here?: boolean; talk?: api.Talk; onShare?: () => void }) {
   const c = useColors();
+  const trending = useTrending();
+  const hot = trending.data?.posts.find((x) => x.id === post.id);
   const isOrg = !!post.org;
   const name = post.org?.name ?? post.author?.full_name ?? "rally";
   const img = post.image_paths?.[0];
@@ -559,7 +580,8 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
     </Card>
   );
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }))}>
+    <Card style={hot ? [ART, { borderWidth: 2, borderColor: c.butterInk }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
+      {hot ? <TrendTag line={`trending · ${[hot.votes ? `${big(hot.votes)} upvotes` : null, hot.comments ? `${big(hot.comments)} comments` : null].filter(Boolean).join(" · ")}`} /> : null}
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: rad.md, borderTopRightRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
           <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />

@@ -1119,6 +1119,9 @@ export const passToken = async () => check(await supabase.rpc("pass_token")) as 
 export const myOpenCheckins = async () => (check(await supabase.rpc("my_open_checkins")) ?? []) as { id: string; title: string }[];
 export const hostCheckIn = async (eventId: string, userId: string, token: string) => check(await supabase.rpc("host_check_in", { e: eventId, u: userId, token })) as string;
 
+export type Trending = { posts: { id: string; votes: number; comments: number }[]; events: { id: string; going: number }[] };
+export const trendingNow = async () => check(await supabase.rpc("trending_now")) as Trending;
+
 // ---------- fundraisers ----------
 export type FundPage = {
   id: string; title: string; cause: string | null; about: string | null; goal_cents: number; raised_cents: number; ends_at: string | null; closed: boolean;
