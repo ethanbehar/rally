@@ -172,7 +172,13 @@ export default function Chat() {
             ) : null}
           </View>
         }
-        top={<>{aboutCard}{dm && (t as api.ThreadRow).request ? (
+        top={<>{aboutCard}{(t as any).fades_at ? (
+          <Pressable accessibilityRole="button" onPress={async () => { try { await api.chatKeep(t.id); th.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("kept · it's a regular group chat now"); } catch (e) { toast(friendlyError(e)); } }} style={{ marginHorizontal: 12, marginTop: 6, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
+            <Icon name="clock" size={13} color={c.muted2} />
+            <T size={12.5} color={c.muted2} style={{ flex: 1 }} asis>this plan's chat leaves your messages {new Date((t as any).fades_at) < new Date() ? "now" : new Date((t as any).fades_at).toLocaleDateString("en-US", { weekday: "long" }).toLowerCase()}, unless you keep talking</T>
+            <T size={12.5} weight="bold" color={c.roseInk}>keep it</T>
+          </Pressable>
+        ) : null}{dm && (t as api.ThreadRow).request ? (
           // a request to you: nothing is shared back until you answer. replying accepts it too.
           <View style={{ margin: 12, padding: 12, gap: 9, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             <T size={14} weight="bold" asis>{dm.full_name.split(" ")[0]} isn't someone you know yet</T>

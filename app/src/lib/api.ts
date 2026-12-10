@@ -304,7 +304,7 @@ export async function myWeek() {
   for (const t of (tasks.data ?? []) as any[]) if (t.due_at) out.set(t.id, { key: "t" + t.id, kind: "task", id: t.id, title: t.title, at: t.due_at, where: t.location_name, cover: null, pay: t.pay_cents });
   // plans you made or said yes to are on your calendar like anything else you're going to
   try {
-    for (const p of ((await supabase.rpc("plans_mine")).data ?? []) as any[]) if (p && !p.cancelled && (p.mine || p.me === "in")) out.set("plan" + p.id, { key: "pl" + p.id, kind: "plan", id: p.id, title: p.what, at: p.at, where: p.place, cover: null });
+    for (const p of ((await supabase.rpc("plans_mine")).data ?? []) as any[]) if (p && !p.cancelled && p.at && (p.mine || p.me === "in")) out.set("plan" + p.id, { key: "pl" + p.id, kind: "plan", id: p.id, title: p.what, at: p.at, where: p.place, cover: null });
   } catch { /* no plans on this server yet */ }
   // the weekly hours of orgs you're in: each day they're on (id is the org, so a tap opens its page)
   try {
@@ -602,16 +602,17 @@ export async function createOrg(a: { name: string; tagline?: string; category?: 
 }
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean; last_read_at?: string;
+export type ThreadRow = { id: string; kind: string; /** a plan's own chat: leaves your messages after this, unless kept */ fades_at?: string | null; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path"> }[]; last?: Message | null; unread: boolean; last_read_at?: string;
   /** a message request to me that i haven't answered */ request?: boolean;
   /** i messaged them and they haven't accepted yet */ pending?: boolean;
   /** the chat began as a question about this task */ about_task?: string | null; about?: { status: string; claimer_id: string | null; poster_id: string } | null };
+export const chatKeep = async (t: string) => check(await supabase.rpc("chat_keep", { t }));
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, fades_at, members:thread_members(request, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const sch = await keepTo();
-  const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch)).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), last_read_at: r.last_read_at, pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
+  const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch) && !(r.thread.fades_at && new Date(r.thread.fades_at) < new Date())).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), last_read_at: r.last_read_at, pinned: r.pinned, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
   const lasts = await Promise.all(ts.map((t) => supabase.from("messages").select("*").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(1).maybeSingle()));
   ts.forEach((t, i) => (t.last = lasts[i].data as Message | null));
   return ts.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
@@ -2223,11 +2224,11 @@ export const artSet = async (key: string, path: string | null) => check(await su
 export const podMeetSet = async (eventId: string, spot: string, at?: string | null) => check(await supabase.rpc("pod_meet_set", { e: eventId, spot_: spot, at_: at ?? null }));
 export const podCounts = async (ids: string[]) => (ids.length ? (((await supabase.rpc("pod_counts", { ids })).data ?? {}) as Record<string, { groups: number; people: number }>) : {});
 export type PlanPerson = { id: string; full_name: string; avatar_path: string | null; status: "asked" | "in" | "out" };
-export type Plan = { /** stops after the first */ stops?: { what: string; place: string | null; at: string | null }[]; id: string; what: string; place: string | null; at: string; seats: number | null; everyone: boolean; thread_id: string | null; cancelled: boolean; mine: boolean; host: { id: string; full_name: string; avatar_path: string | null }; me: PlanPerson["status"] | null; people: PlanPerson[] };
+export type Plan = { /** stops after the first */ stops?: { what: string; place: string | null; at: string | null }[]; id: string; what: string; place: string | null; /** null: no set time */ at: string | null; timeless?: boolean; seats: number | null; everyone: boolean; thread_id: string | null; cancelled: boolean; mine: boolean; host: { id: string; full_name: string; avatar_path: string | null }; me: PlanPerson["status"] | null; people: PlanPerson[] };
 export const plansMine = async () => (((await supabase.rpc("plans_mine")).data ?? []) as Plan[]).filter(Boolean);
 export const planSetStops = async (id: string, stops: { what: string; place: string | null; at: string | null }[]) => check(await supabase.rpc("plan_set_stops", { p: id, stops_: stops }));
 export const planGet = async (id: string) => (check(await supabase.rpc("plan_get", { p: id })) as Plan | null);
-export const planMake = async (v: { what: string; place?: string | null; at: string; seats: number | null; ask: string[]; everyone: boolean; fromChat?: string | null }) =>
+export const planMake = async (v: { what: string; place?: string | null; at: string | null; seats: number | null; ask: string[]; everyone: boolean; fromChat?: string | null }) =>
   check(await supabase.rpc("plan_make", { what_: v.what, place_: v.place ?? null, at_: v.at, seats_: v.seats, ask: v.ask, everyone_: v.everyone, from_chat: v.fromChat ?? null })) as string;
 export const planAnswer = async (id: string, yes: boolean) => check(await supabase.rpc("plan_answer", { p: id, in_: yes })) as "in" | "out";
 export const planCancel = async (id: string) => check(await supabase.rpc("plan_cancel", { p: id }));

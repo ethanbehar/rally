@@ -28,7 +28,7 @@ export function InvitePrompt() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { AsyncStorage.getItem(KEY).then((v) => setSeen(v ? JSON.parse(v) : []), () => setSeen([])); }, []);
   // waiting on you, someone else's, not cancelled, still ahead, not already shown
-  const next = seen ? (plans.data ?? []).find((p) => !p.mine && !p.cancelled && p.me === "asked" && new Date(p.at).getTime() > Date.now() - 3600e3 && !seen.includes(p.id)) : null;
+  const next = seen ? (plans.data ?? []).find((p) => !p.mine && !p.cancelled && p.me === "asked" && (!p.at || new Date(p.at).getTime() > Date.now() - 3600e3) && !seen.includes(p.id)) : null;
   const done = (id: string) => { const s = [...(seen ?? []), id].slice(-200); setSeen(s); AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {}); };
   const answer = async (yes: boolean) => {
     if (!next) return;

@@ -267,7 +267,7 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   for (const a of asks.data ?? []) out.push(<AskCard key={"ask" + a.id} a={a} />);
   // then plans waiting on your answer, then ones you're in that happen today
   const soon = Date.now() + 18 * 3_600_000;
-  for (const p of plans.data ?? []) if (p.me === "asked" || (!p.me && !p.mine) || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
+  for (const p of plans.data ?? []) if (p.me === "asked" || (!p.me && !p.mine) || !p.at || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
   if (hunt.data && !hunt.data.done) out.push(<EggHuntCard key="hunt" />);
   const made = (me.data as any)?.created_at as string | undefined;
   const w = look.data?.week, party = look.data?.party;

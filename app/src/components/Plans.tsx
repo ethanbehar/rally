@@ -13,7 +13,8 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
-export const planWhen = (iso: string) => {
+export const planWhen = (iso: string | null) => {
+  if (!iso) return "no set time";
   const d = new Date(iso), now = new Date(), mins = Math.round((d.getTime() - now.getTime()) / 60000);
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "");
   if (mins < -5) return "now";
@@ -35,7 +36,10 @@ function times(): { label: string; at: Date }[] {
 /** Reads a typed time: "7", "7pm", "7:30", "19:15", with "tomorrow" or a weekday in front if it isn't today. */
 export function readWhen(text: string): Date | null {
   const t = text.trim().toLowerCase(); if (!t) return null;
-  const m = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?\s*$/); if (!m) return null;
+  // "in 20", "in 20 min", "in an hour", "in 2 hours"
+  const rel = t.match(/\bin (an|\d{1,3})\s*(m|min|mins|minutes|h|hr|hrs|hour|hours)?$/);
+  if (rel) { const n = rel[1] === "an" ? 1 : Number(rel[1]); const hrs = rel[1] === "an" || (rel[2] ?? "").startsWith("h"); return new Date(Date.now() + n * (hrs ? 3600e3 : 60e3)); }
+  const m = t.match(/(?:^|\s|@)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?\s*$/); if (!m) return null;
   let h = parseInt(m[1], 10); const min = m[2] ? parseInt(m[2], 10) : 0; if (h > 23 || min > 59) return null;
   const ap = m[3]?.[0];
   if (ap === "p" && h < 12) h += 12; else if (ap === "a" && h === 12) h = 0; else if (!ap && h >= 1 && h <= 7) h += 12;   // "6" means this evening
@@ -83,7 +87,8 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
   const [what, setWhat] = useState("");
   const [place, setPlace] = useState("");
   const opts = useMemo(times, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [ti, setTi] = useState(1);
+  const [ti, setTi] = useState(-1);   // -1: no time (it can live in the title: "tacos friday 7")
+  const [extra, setExtra] = useState<{ place?: boolean; time?: boolean }>({});
   const [own, setOwn] = useState<string | null>(null);   // a time typed in, when none of the quick ones fit
   const [limit, setLimit] = useState<number | null>(null);
   const [ask, setAsk] = useState<Record<string, boolean>>({});
@@ -93,58 +98,51 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
   const [busy, setBusy] = useState(false);
   // more stops after the first (dinner, then the show, then dessert): what, where, and a time typed like the plan's
   const [stops, setStops] = useState<{ what: string; place: string; at: string }[]>([]);
-  useEffect(() => { if (open) { setStops([]); setWhat(start?.what ?? ""); setPlace(start?.place ?? ""); setTi(1); setOwn(null); setLimit(null); setAsk({}); setChat(null); setFind(""); setEveryone(false); } }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setStops([]); setWhat(start?.what ?? ""); setPlace(start?.place ?? ""); setTi(-1); setExtra({}); setOwn(null); setLimit(null); setAsk({}); setChat(null); setFind(""); setEveryone(false); } }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const all = useMemo(() => ((friends.data ?? []) as any[]).slice().sort((a, b) => (close.get(b.id) ?? 0) - (close.get(a.id) ?? 0)), [friends.data, close]);
   const groups = useMemo(() => ((threads.data ?? []) as any[]).filter((t) => t.kind === "group" && !t.event_id && t.name).slice(0, 3), [threads.data]);
   const picked = Object.keys(ask).filter((k) => ask[k]);
   // what's on show: the five you're closest to and anyone already picked; typing looks through everyone
   const shown = find.trim() ? all.filter((f) => found(f.full_name, find)).slice(0, 8) : [...all.slice(0, 5), ...all.slice(5).filter((f) => ask[f.id])];
   const ownAt = own !== null ? readWhen(own) : null;
-  const at = own !== null ? ownAt : opts[ti].at;
+  // a time at the end of the title ("tacos friday 7") is the plan's time unless they picked one
+  const titleAt = own === null && ti < 0 && /\d/.test(what) ? readWhen(what) : null;
+  const at = own !== null ? ownAt : ti >= 0 ? opts[ti].at : titleAt;
   const send = async () => {
     if (what.trim().length < 2) { toast("say what the plan is"); return; }
-    if (!at) { toast("that time didn't read. try 7:30 pm, or tomorrow 6"); return; }
+    if (own !== null && !at) { toast("that time didn't read. try 7:30 pm, or tomorrow 6"); return; }
     const target = fromChat ?? chat;
     if (!target && !everyone && !picked.length) { toast("pick who to ask"); return; }
     setBusy(true);
     try {
       const more = stops.filter((x) => x.what.trim().length >= 2);
-      const moreAt = more.map((x) => (x.at.trim() ? readWhenAfter(x.at, at) : null));
+      const moreAt = more.map((x) => (x.at.trim() ? readWhenAfter(x.at, at ?? new Date()) : null));
       if (moreAt.some((t, i) => more[i].at.trim() && !t)) { toast("a stop's time didn't read. try 9 pm"); setBusy(false); return; }
-      const id = await api.planMake({ what: what.trim(), place: place.trim() || null, at: at.toISOString(), seats: limit, ask: target ? [] : picked, everyone: target ? false : everyone, fromChat: target?.id ?? null });
+      const id = await api.planMake({ what: what.trim(), place: place.trim() || null, at: at ? at.toISOString() : null, seats: limit, ask: target ? [] : picked, everyone: target ? false : everyone, fromChat: target?.id ?? null });
       if (more.length) await api.planSetStops(id, more.map((x, i) => ({ what: x.what.trim(), place: x.place.trim() || null, at: moreAt[i] ? moreAt[i]!.toISOString() : null })));
       qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] });
       toast(target ? `it's a plan · everyone in ${target.name} can say they're in` : `asked ${everyone && !picked.length ? "your friends" : picked.length === 1 ? "them" : picked.length + " people"}`);
-      onDone(); router.push(`/plan/${id}` as never);
+      onDone();   // straight back to what they were doing; the plan's on home and in the chat
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
   const body = (
     <>
-      <Field value={what} onChangeText={setWhat} placeholder="dinner at commons" maxLength={80} />
-      <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet (optional)" maxLength={80} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
-        {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
-        <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own ?? "")} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.bg : c.ink}>another time</T></Pressable>
-      </ScrollView>
+      <Field value={what} onChangeText={setWhat} placeholder="tacos friday 7, gym in 20, dinner?" maxLength={80} autoFocus={open} />
+      {titleAt ? <T size={12.5} weight="bold" color={c.muted2} asis>{planWhen(titleAt.toISOString())}{titleAt.toDateString() !== new Date().toDateString() ? ` · ${titleAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""} · from what you typed</T> : null}
+      {extra.place ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}
+      {extra.time ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
+          {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(ti === i ? -1 : i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
+          <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own === null ? "" : null)} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.bg : c.ink}>another time</T></Pressable>
+        </ScrollView>
+      ) : null}
       {own !== null ? (
         <View style={{ gap: 4 }}>
           <Field value={own} onChangeText={setOwn} placeholder="7:30 pm, tomorrow 6, sat 2" autoCapitalize="none" autoFocus />
           <T size={12.5} weight="bold" color={ownAt ? c.muted2 : c.ph} asis>{ownAt ? planWhen(ownAt.toISOString()) + (ownAt.toDateString() !== new Date().toDateString() ? ` · ${ownAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : "") : own.trim() ? "can't read that yet" : "type a time"}</T>
         </View>
       ) : null}
-      {/* more stops: one plan for the whole night, not a separate itinerary */}
-      {stops.map((st, n) => (
-        <View key={n} style={{ gap: 6, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
-          <Row gap={8}><T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>then · stop {n + 2}</T><Pressable accessibilityLabel="Remove this stop" hitSlop={8} onPress={() => setStops(stops.filter((_, k) => k !== n))}><Icon name="close" size={14} color={c.muted2} /></Pressable></Row>
-          <Field value={st.what} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, what: v } : x)))} placeholder={n === 0 ? "the show" : "dessert"} maxLength={60} />
-          <Row gap={6}>
-            <View style={{ flex: 1.3 }}><Field value={st.place} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, place: v } : x)))} placeholder="where (optional)" maxLength={80} /></View>
-            <View style={{ flex: 1 }}><Field value={st.at} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, at: v } : x)))} placeholder="9 pm" autoCapitalize="none" maxLength={20} /></View>
-          </Row>
-        </View>
-      ))}
-      {stops.length < 5 ? <T size={13} weight="bold" color={c.muted2} onPress={() => setStops([...stops, { what: "", place: "", at: "" }])}>+ add a stop (then the show, then dessert)</T> : null}
       {fromChat ? null : (
         <>
           <Row gap={8}>
@@ -170,7 +168,27 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
           )}
         </>
       )}
-      {limit === null ? <T size={13} weight="bold" color={c.muted2} onPress={() => setLimit(4)}>+ add a limit (seats in a car, a table for four)</T> : (
+      <>
+      {/* more stops: one plan for the whole night, not a separate itinerary */}
+      {stops.map((st, n) => (
+        <View key={n} style={{ gap: 6, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
+          <Row gap={8}><T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>then · stop {n + 2}</T><Pressable accessibilityLabel="Remove this stop" hitSlop={8} onPress={() => setStops(stops.filter((_, k) => k !== n))}><Icon name="close" size={14} color={c.muted2} /></Pressable></Row>
+          <Field value={st.what} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, what: v } : x)))} placeholder={n === 0 ? "the show" : "dessert"} maxLength={60} />
+          <Row gap={6}>
+            <View style={{ flex: 1.3 }}><Field value={st.place} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, place: v } : x)))} placeholder="where (optional)" maxLength={80} /></View>
+            <View style={{ flex: 1 }}><Field value={st.at} onChangeText={(v) => setStops(stops.map((x, k) => (k === n ? { ...x, at: v } : x)))} placeholder="9 pm" autoCapitalize="none" maxLength={20} /></View>
+          </Row>
+        </View>
+      ))}
+      </>
+      {/* everything else is optional and one tap away */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {!extra.place ? <Pressable onPress={() => setExtra({ ...extra, place: true })} style={chip(false)}><T size={13} weight="bold">+ where</T></Pressable> : null}
+        {!extra.time ? <Pressable onPress={() => setExtra({ ...extra, time: true })} style={chip(false)}><T size={13} weight="bold">+ time</T></Pressable> : null}
+        {stops.length < 5 ? <Pressable onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} style={chip(false)}><T size={13} weight="bold">+ then…</T></Pressable> : null}
+        {limit === null ? <Pressable onPress={() => setLimit(4)} style={chip(false)}><T size={13} weight="bold">+ limit</T></Pressable> : null}
+      </View>
+      {limit === null ? null : (
         <Row gap={10}>
           <View style={{ flex: 1 }}><T size={13} weight="bold" color={c.muted2}>room for, counting you</T></View>
           <Pressable accessibilityLabel="Fewer" hitSlop={6} onPress={() => setLimit(limit <= 2 ? null : limit - 1)} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">−</T></Pressable>
