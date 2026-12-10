@@ -2071,6 +2071,29 @@ export async function upcomingLite() {
 export const setGraduation = async (j: Record<string, unknown>) => { check(await supabase.rpc("set_graduation", { j })); };
 export const myCalendarToken = async () => check(await supabase.rpc("my_calendar_token")) as string;
 
+// ---------- free right now ----------
+export type FreeNow = { kind: "pin" | "event" | "deal"; id: string; what: string; where: string | null; until: string | null; link: string };
+/** Free stuff you can still get: food pins that haven't run out, events with free food, drinks or swag that are on now or
+ *  start within two hours, and deals with "free" in them that end today. Soonest to go first. */
+export async function freeNow(): Promise<FreeNow[]> {
+  const now = new Date(), soon = new Date(now.getTime() + 2 * 3600e3), dayEnd = new Date(now); dayEnd.setHours(23, 59, 59, 999);
+  const [p, e, d] = await Promise.all([
+    supabase.from("pins").select("id, body, location_name, expires_at").eq("kind", "food").gt("expires_at", now.toISOString()).order("expires_at").limit(10),
+    supabase.from("events").select("id, title, starts_at, ends_at, location_name, free_note, status").not("free_note", "is", null).lte("starts_at", soon.toISOString()).gte("starts_at", new Date(now.getTime() - 6 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(20),
+    supabase.from("deals").select("id, business, title, location_name, ends_at").ilike("title", "%free%").gt("ends_at", now.toISOString()).lte("ends_at", dayEnd.toISOString()).limit(10),
+  ]);
+  const out: FreeNow[] = [];
+  for (const x of (p.data ?? []) as any[]) out.push({ kind: "pin", id: x.id, what: x.body, where: x.location_name, until: x.expires_at, link: `/map?pin=${x.id}` });
+  for (const x of (e.data ?? []) as any[]) {
+    // on now, or not started yet; an event with no end counts as two hours long
+    const end = x.ends_at ? new Date(x.ends_at) : new Date(new Date(x.starts_at).getTime() + 2 * 3600e3);
+    if (end <= now) continue;
+    out.push({ kind: "event", id: x.id, what: `${x.free_note} · ${x.title}`, where: x.location_name, until: end.toISOString(), link: `/event/${x.id}` });
+  }
+  for (const x of (d.data ?? []) as any[]) out.push({ kind: "deal", id: x.id, what: `${x.title} · ${x.business}`, where: x.location_name, until: x.ends_at, link: "/deals" });
+  return out.sort((a, b) => (a.until ?? "9").localeCompare(b.until ?? "9"));
+}
+
 // ---------- an org's event starting soon or happening now ----------
 export type OrgLive = { org_id: string; now: boolean; event: { id: string; title: string; starts_at: string; ends_at: string | null; location_name: string | null }; going: number; update: { body: string; created_at: string } | null };
 /** For each of these orgs: its event starting within the hour or on right now (the soonest one), with its newest update. */

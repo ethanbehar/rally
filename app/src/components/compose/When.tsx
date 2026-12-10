@@ -53,7 +53,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   const grid = rough ? (() => {
     const key = at ? "at" : value.hint ?? "now";
     const opts: [string, string][] = [["now", "asap"], ...HINTS.filter(([k]) => k === "tonight" || k === "week" || value.hint === k).map(([k, label]) => [k, k === "tonight" ? "by tonight" : label] as [string, string]),
-      ["at", "schedule"]];
+      ["at", "pick"]];
     const pick = (k: string) => { tick(); if (k === "at") pickAt(); else if (k === "now") { onChange({ at: null, end: null }); setOpen(false); } else { onChange({ at: null, end: null, hint: k as Hint }); setOpen(false); } };
     const up = at ? `done at ${timeLabel(at)}, ${dayLabel(at)}` : value.hint === "tonight" ? "done anytime before midnight" : value.hint === "tomorrow" ? "done anytime before midnight tomorrow"
       : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "as soon as someone can · comes down after 3 hours";

@@ -561,3 +561,20 @@ built-in drawn scenes; RPI's traditions written up.
 - "Meet the team" block: two to a row with big square photos, each tappable to the profile when linked (`BlockItem.uid`). Empty → shows the officers live; the editor has "start with your N officers" (profile photos as `avatar:<path>`, title as the role), any photo can be swapped, anyone else added by hand. With a team block on the page, OrgChart drops "who runs it" (teams stay).
 - Wishlist renamed "campus wishlist", with a line that app ideas go in settings. The post menu's list tab "an idea for campus" is now "a wish for campus" and posts to the wishlist. Settings' "suggest something" is for the app.
 - Launch screens (native splash.png and the web boot screen in +html, `WINTER` svg): a winter scene. Pale blue sky with snow up top, snowy hills with blue pines and a rose cabin at the bottom, snow falling (web), cream middle with the wordmark. Native splash ships with the next app build; swap the scene by season later.
+
+## Post menu redesign + free right now (Dec 10)
+- Four tabs: event, task, plan, post (list tab gone). Rose wavy band behind a frosted glass tab row: the open tab is a
+  brighter pane with icon and name, the others an icon with a tiny name, all in roseInk. Bottom bar: cream drafts and
+  schedule squares, the post button is clear rose glass (radial gradient on web, plain rose on native).
+- Post tab (`PostForm`): where it goes first (everyone at school, or one of your interest pages, in a sheet), then one
+  box, then "it's a [type] · change". Nine types (`src/lib/postType.ts`): ask, PSA, shoutout (feed) and sell, service,
+  wish, place, deal, opening (stay on campus too). `guessType` picks the type from the words until you pick one by hand;
+  "$15" fills the price. sell → createListing (market), service → createService, wish → wishPost, place/deal →
+  suggestCampus (mod approves), ask/PSA/opening → postToCampus (tags ask/headsup/opportunity; "looking for" folded into
+  ask). A PSA offers "happening right now? / free right now?" which opens the pin form. /compose?kind=list&what=… opens
+  the post tab on that type.
+- Task "when": asap · by tonight · this week · pick (calendar icon).
+- Home "free right now" (`FreeNow.tsx`, `api.freeNow`): food pins not expired, events with a free_note on now or
+  starting within 2 hours, deals with "free" in the title ending today. One today-strip card, "see all" opens the list.
+- Still to do from the mockups: event photo square in the title card, "another event in this post", plan's even grid of
+  chats and friends, PSA posts fading on their own. No referral codes for now (Ethan).

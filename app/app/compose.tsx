@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
+import Svg, { Path } from "react-native-svg";
 import { lazy, Suspense, useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -40,6 +41,7 @@ import { currentSpot } from "@/lib/location";
 import { paymentsAvailable, useStripe } from "@/lib/pay";
 import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
 import { CAMPUS_AT, spotFor } from "@/lib/places";
+import { LISTING, guessType, type PType } from "@/lib/postType";
 import { registerForPush } from "@/lib/push";
 import { friendlyError, publicUrl, supabase, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
@@ -95,8 +97,9 @@ export default function Compose() {
   // three tabs: a pin is a post that sits on the map for a few hours ("right now"), so it lives inside post
   // a plan is a small private event (your friends or a chat, not campus), so it's a tab here too (home keeps its shortcut)
   // "list" puts something on the campus page: a service people book from you, or a place or deal that's missing
-  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people" | "map"][] = [["task", "task", "dollar"], ["event", "event", "star"], ["plan", "plan", "people"], ["post", "post", "chat"], ["list", "list", "map"]];
-  const tabOf = (k: Kind): Kind => (k === "pin" ? "post" : k);
+  // four tabs (Dec 10): event, task, plan, post. "list" became types inside post (a service, a place, a deal, a wish…)
+  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people" | "map"][] = [["event", "event", "star"], ["task", "task", "dollar"], ["plan", "plan", "people"], ["post", "post", "chat"]];
+  const tabOf = (k: Kind): Kind => (k === "pin" || k === "list" ? "post" : k);
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);
   const inTabs = useRef(false);
@@ -119,19 +122,23 @@ export default function Compose() {
       {bar.note ? <T size={12} weight="body" color={c.muted2} asis center style={{ marginBottom: -4 }}>{bar.note}</T> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable accessibilityLabel={`Drafts${drafts.length ? `, ${drafts.length}` : ""}`} onPress={() => setShowDrafts(!showDrafts)}
-          style={{ width: 52, minHeight: 48, borderRadius: rad.md, backgroundColor: showDrafts ? c.grey1 : c.soft, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="folder" size={19} color={c.ink} />
+          style={{ width: 52, height: 52, borderRadius: rad.lg, backgroundColor: showDrafts ? c.soft : c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="folder" size={19} color={c.muted2} />
           {drafts.length ? <View style={{ position: "absolute", top: 5, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10} weight="semi" color={fx.white} style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
         </Pressable>
-        <View style={{ flex: 1, flexDirection: "row", borderRadius: rad.md, overflow: "hidden" }}>
-          <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: bar.ready ? c.ink : c.soft, paddingHorizontal: 8 }}>
-            <T size={14} weight="semi" color={bar.ready ? c.bg : c.faint} lines={1}>{bar.busy ? "posting…" : bar.label}</T>
-          </Pressable>
-          <Pressable accessibilityLabel="Schedule post" accessibilityState={{ selected: bar.scheduled }} onPress={bar.onSchedule}
-            style={{ width: 48, minHeight: 48, borderLeftWidth: 1, borderLeftColor: "rgba(78,68,64,0.12)", alignItems: "center", justifyContent: "center", backgroundColor: bar.ready ? c.ink : c.soft }}>
-            <Icon name="clock" size={18} color={bar.ready ? (bar.scheduled ? c.pink : c.bg) : c.faint} />
-          </Pressable>
-        </View>
+        {/* the post button: clear rose glass, lit from the top-left corner, with a thin bright rim */}
+        <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
+          style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: rad.lg, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 10, flexDirection: "row", gap: 8,
+            borderWidth: 1, borderColor: "rgba(255,255,255,0.38)", opacity: bar.ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.98 : 1 }],
+            shadowColor: c.rose, shadowOpacity: bar.ready ? 0.3 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
+            ...(Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(120% 140% at 20% 0%, rgba(222,156,163,0.92), rgba(186,104,114,0.94) 60%)" } as object) : { backgroundColor: c.rose }) })}>
+          <Icon name="send" size={17} color="#FFF8EC" />
+          <T size={15.5} weight="black" color="#FFF8EC" lines={1}>{bar.busy ? "posting…" : bar.label}</T>
+        </Pressable>
+        <Pressable accessibilityLabel="Schedule post" accessibilityState={{ selected: bar.scheduled }} onPress={bar.onSchedule}
+          style={{ width: 52, height: 52, borderRadius: rad.lg, backgroundColor: bar.scheduled ? c.pink : c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="clock" size={19} color={bar.scheduled ? c.roseInk : c.muted2} />
+        </Pressable>
       </View>
     </>
   );
@@ -151,25 +158,34 @@ export default function Compose() {
           opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>
           <View style={{ marginTop: -10, marginHorizontal: -14, marginBottom: -8, height: 22, alignItems: "center", justifyContent: "center" }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>
+          {/* the rose band behind the tabs, with a soft wave at its bottom edge */}
+          <View pointerEvents="none" style={{ position: "absolute", top: -10, left: -14, right: -14, height: 96 }}>
+            <Svg width="100%" height={96} viewBox="0 0 390 96" preserveAspectRatio="none">
+              <Path d="M0 0H390V80C355 90 325 70 290 78C255 86 225 72 195 79C165 86 135 71 100 78C65 85 35 72 0 80Z" fill={c.pink} />
+            </Svg>
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
-            <View style={{ flex: 1, padding: 4, borderRadius: rad.lg, backgroundColor: c.soft }}>
-              <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row" }}>
-                {rowW ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: rowW / TABS.length, borderRadius: 12, backgroundColor: c.card, shadowColor: fx.ink, shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: Animated.multiply(slide.pos, rowW / TABS.length) }] }} /> : null}
+            {/* frosted glass row: the open tab is a brighter pane with its icon and name; the others are an icon with a tiny name */}
+            <View style={{ flex: 1, padding: 4, borderRadius: rad.lg, backgroundColor: "rgba(255,255,255,0.32)", borderWidth: 1, borderColor: "rgba(255,255,255,0.75)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px) saturate(1.5)", WebkitBackdropFilter: "blur(16px) saturate(1.5)" } as object) : null) }}>
+              <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row", gap: 4 }}>
                 {TABS.map(([k, label, icon]) => {
                   const on = tabOf(kind) === k;
                   return (
-                    <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setKind(k); setShowDrafts(false); }} style={{ flex: 1, minHeight: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4 }}>
-                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? (k === "pin" ? c.butter : k === "post" ? c.blue : k === "plan" ? c.butter : k === "list" ? c.blue : c.pink) : "transparent" }}><Icon name={icon} size={14} color={c.ink} /></View>
-                      <T size={12} weight={on ? "semi" : "body"} style={{ opacity: on ? 1 : 0.7 }}>{label}</T>
+                    <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
+                      style={({ pressed }) => ({ flex: on ? 2.2 : 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: on ? "row" : "column", gap: on ? 6 : 1,
+                        backgroundColor: on ? "rgba(255,255,255,0.6)" : pressed ? "rgba(255,255,255,0.3)" : "transparent", borderWidth: on ? 1 : 0, borderColor: "rgba(255,255,255,0.9)",
+                        shadowColor: c.rose, shadowOpacity: on ? 0.16 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+                      <Icon name={icon} size={on ? 16 : 15} color={c.roseInk} />
+                      <T size={on ? 14.5 : 10} weight="bold" color={c.roseInk} style={on ? undefined : { lineHeight: 11 }}>{label}</T>
                     </Pressable>
                   );
                 })}
               </View>
             </View>
-            <CloseX onPress={leave} />
+            <CloseX onPress={leave} size={32} />
           </View>
         </View>
-        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : kind === "plan" ? <PlanTab {...props} /> : kind === "list" ? <ListTab {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
+        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : kind === "plan" ? <PlanTab {...props} /> : kind === "list" ? <PostForm key="list" {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
       </Animated.View>
     </View>
   );
@@ -1026,211 +1042,212 @@ function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]; onPic
 // ---------- pin ----------
 /** A plain post to campus, with a type that says what it's for. The type also decides where else it shows:
  *  an opportunity is listed on the opportunities page too. */
+// ---------- post: one box, and a type the app picks as you type ----------
+// The post tab (Dec 10): you write first; the type ("it's a …") is guessed from what you write and only opened to change
+// it. Posts (ask, PSA, shoutout) move through the feed; listings (sell, service, wish, place, deal, opening) stay up on
+// campus too. Place and deal still go to a mod first.
+const PTYPES: { key: PType; label: string; icon: "ask" | "megaphone" | "heart" | "box" | "tool" | "star" | "pin" | "dollar" | "cap"; ph: string; details: string }[] = [
+  { key: "ask", label: "ask", icon: "ask", ph: "what do you want to know?", details: "add details (optional)" },
+  { key: "psa", label: "PSA", icon: "megaphone", ph: "what should people know?", details: "where, when, anything else (optional)" },
+  { key: "shoutout", label: "shoutout", icon: "heart", ph: "who are you thanking? a first name is plenty", details: "what they did" },
+  { key: "sell", label: "sell", icon: "box", ph: "what are you selling?", details: "condition, pickup, anything else (optional)" },
+  { key: "service", label: "service", icon: "tool", ph: "what do you offer? e.g. calc 2 tutoring", details: "what people should know (optional)" },
+  { key: "wish", label: "wish", icon: "star", ph: "what should change on campus?", details: "why it matters (optional) · it goes up without your name" },
+  { key: "place", label: "place", icon: "pin", ph: "what's the place?", details: "what it is, and when it's open" },
+  { key: "deal", label: "deal", icon: "dollar", ph: "what's the deal? e.g. 15% off with a student id", details: "how to get it, and until when" },
+  { key: "opening", label: "opening", icon: "cap", ph: "what's the opening?", details: "who it's for, how to apply, the deadline" },
+];
+const SERVICE_GUESS: [RegExp, api.ServiceCategory][] = [[/tutor|calc|chem|physics|essay|class/i, "tutoring"], [/hair|braid|nail|lash|barber/i, "hair"], [/photo|headshot|video/i, "photo"], [/fix|laptop|phone|computer|tech/i, "tech"], [/mov(e|ing)|haul/i, "moving"], [/music|guitar|piano|dj/i, "music"]];
+
 function PostForm({ frame, report, restore, setKind }: FormProps) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  // "shoutout" is a public thank-you (its own list, and in the feed); the rest are posts to campus
-  const [tag, setTag] = useState<api.PostTag | "shoutout">("ask");
-  const [where, setWhere] = useState("");
-  const shout = tag === "shoutout";
-  const [title, setTitle] = useState(restore?.kind === "post" ? restore.title : "");
+  const school = useSchool();
+  const me = useMe();
+  const lp = useLocalSearchParams<{ what?: string; name?: string }>();
+  const start: PType | null = lp.what === "service" || lp.what === "place" || lp.what === "deal" || lp.what === "sell" ? lp.what : lp.what === "idea" ? "wish" : null;
+  const [type, setType] = useState<PType>(start ?? "ask");
+  const [chosen, setChosen] = useState(!!start);   // picked by hand: stop guessing
+  const [picking, setPicking] = useState(false);
+  const [title, setTitle] = useState(restore?.kind === "post" ? restore.title : lp.name ? String(lp.name).slice(0, 80) : "");
   const [body, setBody] = useState(restore?.kind === "post" ? restore.body : "");
+  const [where, setWhere] = useState("");
+  const [price, setPrice] = useState("");
+  const [minutes, setMinutes] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const me = useMe();
-  const [interest, setInterest] = useState<string | null>(null);   // also put it on one interest's page
+  const [interest, setInterest] = useState<string | null>(null);
+  const [whereOpen, setWhereOpen] = useState(false);
   const mineInt = ((me.data as any)?.interests ?? []) as string[];
   useEffect(() => { report({ title, body }); }, [title, body, report]);
-  const TAGS: { key: api.PostTag | "shoutout"; label: string; hint: string }[] = [...api.POST_TAGS, { key: "shoutout", label: "shoutout", hint: "thank someone out loud: a TA, a dining hall worker, whoever helped you move" }];
-  const hint = TAGS.find((t) => t.key === tag)!.hint;
+  // as you type, the type follows your words until you pick one yourself
+  useEffect(() => { if (chosen) return; const g = guessType(`${title} ${body}`); if (g) setType(g); }, [title, body, chosen]);
+  // "$15" in the words fills the price, until you type one yourself
+  const priceTyped = useRef(false);
+  useEffect(() => { if (priceTyped.current) return; const m = /\$\s?(\d+(?:\.\d{1,2})?)/.exec(`${title} ${body}`); if (m) setPrice(m[1]); }, [title, body]);
+  const T_ = PTYPES.find((x) => x.key === type)!;
+  const listing = LISTING.includes(type);
+  const schoolName = (school.data as any)?.short_name ?? "your school";
+  const shout = type === "shoutout";
+  const free = /\bfree\b/i.test(`${title} ${body}`);
+  const ready = shout ? title.trim().length >= 2 && body.trim().length >= 4 : type === "place" || type === "deal" ? title.trim().length >= 2 && body.trim().length >= 3 : type === "sell" ? title.trim().length >= 3 && price.trim() !== "" : title.trim().length >= 3;
+  const done = (msg: string, link?: string) => { report({ title: "", body: "" }); toast(msg, link ? { label: "open", onPress: () => router.push(link as never) } : undefined); afterPost(); };
   const post = async () => {
     if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
-    if (shout) {
-      if (body.trim().length < 4) { toast("say what they did"); return; }
-      setBusy(true);
-      try {
+    setBusy(true);
+    try {
+      if (shout) {
         await api.shoutoutPost(title.trim(), where.trim() || null, body.trim());
         qc.invalidateQueries({ queryKey: ["shoutouts"] });
-        report({ title: "", body: "" }); toast("posted · it's on home", { label: "open", onPress: () => router.push("/shoutouts" as never) }); afterPost();
-      } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
-      return;
-    }
-    setBusy(true);
-    try {
-      const path = photo ? await uploadImage("media", photo, "posts") : null;
-      const made = await api.postToCampus(tag as api.PostTag, title, body, path, interest);
-      qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
-      report({ title: "", body: "" });
-      toast(tag === "opportunity" ? "posted · it's on opportunities too" : "posted", { label: "open", onPress: () => router.push(`/post/${made.id}` as never) });
-      afterPost();
-    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
-  };
-  const PH: Record<api.PostTag | "shoutout", string> = { shoutout: "who are you thanking? a first name is plenty", ask: "what do you want to know?", looking: "who or what are you looking for?", headsup: "what should people know?", opportunity: "what's the opportunity?" };
-  const body_ = (
-    <>
-      <HostMenu fixed />
-      <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {TAGS.map((t) => {
-            const on = tag === t.key;
-            return (
-              <Pressable key={t.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setTag(t.key)}
-                style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
-                <Tick on={on} />
-                <T size={13} weight="semi" color={on ? c.ink : c.muted2}>{t.label}</T>
-              </Pressable>
-            );
-          })}
-        </View>
-        <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 2 }}>{hint}</T>
-        {/* a heads up about something happening right now (free food, a pickup game, lost and found) goes on the map
-            for a few hours: that's what a pin is, so it lives here instead of being its own choice */}
-        {tag === "headsup" ? (
-          <Pressable accessibilityRole="button" onPress={() => setKind?.("pin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.butter })}>
-            <Icon name="pin" size={16} color={c.butterInk} />
-            <View style={{ flex: 1 }}><T size={14} weight="black" color={c.butterInk}>happening right now?</T><T size={12.5} color={c.butterInk}>put it on the map for a few hours instead</T></View>
-            <Icon name="chevron" size={12} color={c.butterInk} />
-          </Pressable>
-        ) : null}
-      </View>
-      <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Headline" value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={PH[tag]} placeholderTextColor={c.ph}
-          style={[{ minHeight: 50, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
-        {shout ? (
-          <>
-            <Hair />
-            <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where they work or how you know them" value={where} onChangeText={(v) => setWhere(v.slice(0, 60))} placeholder="where they work or how you know them (optional)" placeholderTextColor={c.ph}
-              style={[{ minHeight: 46, paddingHorizontal: 16, fontSize: 15.5, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
-          </>
-        ) : null}
-        <Hair />
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={shout ? "what they did" : "add details (optional)"} placeholderTextColor={c.ph} multiline
-          style={[{ minHeight: 96, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
-        {photo ? (
-          <View style={{ alignSelf: "flex-start", marginLeft: 16, marginTop: 2, marginBottom: 10 }}>
-            <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md }} />
-            <Pressable accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
-          </View>
-        ) : null}
-        {shout ? null : (<>
-        <Hair />
-        <Pressable accessibilityRole="button" onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 16 }}>
-          <Icon name="camera" size={16} color={c.muted2} />
-          <T size={14} weight="body" color={c.muted2}>{photo ? "change the photo" : "add a photo"}</T>
-        </Pressable>
-        </>)}
-      </View>
-      {mineInt.length && !shout ? (
-        <View style={{ gap: 6 }}>
-          <T size={12.5} weight="semi" color={c.muted2} style={{ paddingHorizontal: 2 }}>also put it on an interest page (optional)</T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-            {mineInt.map((n) => {
-              const on = interest === n;
-              return (
-                <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setInterest(on ? null : n)}
-                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
-                  <Tick on={on} />
-                  <T size={13} weight="semi" color={on ? c.ink : c.muted2} asis>{n.toLowerCase()}</T>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
-      <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>{shout ? "everyone at your school can read it. for staff, use a first name and where they work. thank-yous only." : "everyone at your school can see it and reply. to find people for something at a time and place, post an event instead."}</T>
-    </>
-  );
-  return <>{frame(body_, { onBlocked: () => nudge("title"), label: "post", ready: shout ? title.trim().length >= 2 && body.trim().length >= 4 : title.trim().length >= 3, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
-}
-
-/** Top of the post tab: a post to campus, or a pin on the map for right now (free food, a hangout, lost & found…). */
-/** The list tab: put something on the campus page. A service goes up right away (people book times with you); a
- *  missing place or deal goes to rally's team, who check it and add it (and say you added it). */
-function ListTab({ frame }: FormProps) {
-  const c = useColors();
-  const toast = useToast();
-  const qc = useQueryClient();
-  const lp = useLocalSearchParams<{ what?: "service" | "place" | "deal" | "idea"; name?: string }>();
-  const [what, setWhat] = useState<"service" | "place" | "deal" | "idea">(lp.what === "place" || lp.what === "deal" || lp.what === "idea" ? lp.what : "service");
-  const [idea, setIdea] = useState("");
-  const [f, setF] = useState({ title: "", description: "", category: "tutoring" as api.ServiceCategory, price: "", minutes: "30", place: "" });
-  const [p, setP] = useState({ name: lp.name ? String(lp.name).slice(0, 80) : "", where: "", about: "" });
-  const [busy, setBusy] = useState(false);
-  const ready = what === "service" ? f.title.trim().length >= 3 : what === "idea" ? idea.trim().length >= 4 : p.name.trim().length >= 2 && p.about.trim().length >= 3;
-  const post = async () => {
-    setBusy(true);
-    try {
-      if (what === "service") {
-        const id = await api.createService({ title: f.title.trim(), description: f.description.trim() || undefined, category: f.category, price_cents: Math.round(Number(f.price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(f.minutes || 30))), place: f.place.trim() || undefined } as any);
+        done("posted · it's on home", "/shoutouts");
+      } else if (type === "sell") {
+        const photo_paths = photo ? [await uploadImage("media", photo, "listings")] : [];
+        await api.createListing({ kind: "item", title: title.trim(), price_cents: Math.round(Number(price || 0) * 100), category: "other", description: body.trim() || undefined, location_name: where.trim() || undefined, photo_paths });
+        qc.invalidateQueries({ queryKey: ["listings"] });
+        done("listed · it's on the market", "/market");
+      } else if (type === "service") {
+        const cat = SERVICE_GUESS.find(([re]) => re.test(`${title} ${body}`))?.[1] ?? "other";
+        const id = await api.createService({ title: title.trim(), description: body.trim() || undefined, category: cat, price_cents: Math.round(Number(price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(minutes || 30))), location_name: where.trim() || undefined });
         qc.invalidateQueries({ queryKey: ["services"] });
-        close(); setTimeout(() => router.push(`/service/${id}` as never), 250);
-      } else if (what === "idea") {
-        // a wish for campus goes on the campus wishlist, where everyone can upvote it (ideas for rally itself are in settings)
-        const id = await api.wishPost(idea.trim().slice(0, 100), idea.trim().length > 100 ? idea.trim() : "", "other", true);
+        done("listed · people can book you from campus", `/service/${id}`);
+      } else if (type === "wish") {
+        const id = await api.wishPost(title.trim().slice(0, 100), body.trim(), "other", true);
         qc.invalidateQueries({ queryKey: ["wishes"] });
-        toast("it's on the campus wishlist · people can upvote it now"); close(); setTimeout(() => router.push(`/wish/${id}` as never), 250);
+        done("it's on the campus wishlist · people can upvote it now", `/wish/${id}`);
+      } else if (type === "place" || type === "deal") {
+        await api.suggestCampus(type, `${title.trim()}${where.trim() ? ` · ${where.trim()}` : ""}\n${body.trim()}`);
+        done("added · a moderator approves it, usually within a day or two. we'll let you know when it's up");
       } else {
-        await api.suggestCampus(what, `${p.name.trim()}${p.where.trim() ? ` · ${p.where.trim()}` : ""}\n${p.about.trim()}`);
-        toast("added · a moderator approves it, usually within a day or two. we'll let you know when it's up"); close();
+        const tag: api.PostTag = type === "psa" ? "headsup" : type === "opening" ? "opportunity" : "ask";
+        const path = photo ? await uploadImage("media", photo, "posts") : null;
+        const made = await api.postToCampus(tag, title, body, path, interest);
+        qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
+        done(type === "opening" ? "posted · it's on opportunities too" : "posted", `/post/${made.id}`);
       }
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  return <>{frame(<>
-    <Row gap={6} style={{ flexWrap: "wrap" }}>
-      {([["service", "a service you offer"], ["place", "a place"], ["deal", "a deal"], ["idea", "a wish for campus"]] as const).map(([k, l]) => <Chip key={k} label={l} on={what === k} onPress={() => setWhat(k)} />)}
-      {/* a club or group has its own setup (name, logo, who can join), so this one opens it rather than a form here */}
-      <Chip label="+ an org" dashed on={false} onPress={() => { close(); setTimeout(() => router.push("/org/new"), 250); }} />
-    </Row>
-    <T size={12.5} color={c.muted2}>{what === "idea" ? "something you want changed or added at school. it goes on the campus wishlist, without your name, for everyone to upvote. ideas for the app itself go in settings." : what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing. approved within a day or two." : "a student discount near campus. checked with the place within a day or two."}</T>
-    {/* where it goes and what it'll look like there, filling in as you type */}
-    <ListPreview what={what} title={what === "service" ? f.title : what === "idea" ? idea : p.name} sub={what === "service" ? [f.price ? `$${f.price}` : "free", f.minutes ? `${f.minutes} min` : null, f.place || null].filter(Boolean).join(" · ") : what === "idea" ? "" : [p.where, p.about.split("\n")[0]].filter(Boolean).join(" · ")} />
-    {what === "idea" ? (
-      // a campus wish: on the wishlist for everyone to upvote (not the app itself: that's in settings)
-      <Field label="what should change on campus?" value={idea} onChangeText={setIdea} multiline maxLength={600} placeholder="e.g. keep the library open 24 hours during finals" />
-    ) : what === "service" ? (<>
-      <Field label="what is it" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. calc 2 tutoring" maxLength={60} />
-      <Segmented options={[["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["tech", "tech"], ["other", "other"]]} value={f.category as "tutoring"} onChange={(v) => setF({ ...f, category: v })} />
-      <Row>
-        <View style={{ flex: 1 }}><Field label="price ($)" value={f.price} onChangeText={(v) => setF({ ...f, price: v.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="20" /></View>
-        <View style={{ flex: 1 }}><Field label="minutes" value={f.minutes} onChangeText={(v) => setF({ ...f, minutes: v.replace(/\D/g, "") })} keyboardType="number-pad" placeholder="30" /></View>
-      </Row>
-      <Field label="where" value={f.place} onChangeText={(v) => setF({ ...f, place: v })} placeholder="e.g. Folsom Library" maxLength={60} />
-      <Field label="details" value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline maxLength={500} placeholder="what people should know" />
-    </>) : (<>
-      <Field label={what === "place" ? "the place" : "the business"} value={p.name} onChangeText={(v) => setP({ ...p, name: v })} placeholder={what === "place" ? "e.g. the 4th floor of the library" : "e.g. Muddaddy Flats"} maxLength={80} />
-      <Field label="where" value={p.where} onChangeText={(v) => setP({ ...p, where: v })} placeholder="an address or a building" maxLength={100} />
-      <Field label={what === "place" ? "what it is, and when it's open" : "the deal, and how to get it"} value={p.about} onChangeText={(v) => setP({ ...p, about: v })} multiline maxLength={500} placeholder={what === "place" ? "quiet, outlets at every table, open till 2am" : "15% off with a student id, weekdays"} />
-    </>)}
-  </>, { label: what === "service" ? "list it" : what === "idea" ? "send it" : "add it", ready, busy, onPost: post, scheduled: false, onSchedule: () => toast(what === "service" ? "services go up right away" : "it goes to a moderator right away") })}</>;
-}
-
-/** A small picture of where a listing goes ("campus → deals") and a mock of its card there, filled in as you type. */
-function ListPreview({ what, title, sub }: { what: "service" | "place" | "deal" | "idea"; title: string; sub: string }) {
-  const c = useColors();
-  const where = what === "service" ? ["campus", "services"] : what === "place" ? ["campus", "around town"] : what === "deal" ? ["campus", "around town", "deals"] : ["your school's mods"];
-  const icon = what === "service" ? "tool" : what === "place" ? "pin" : what === "deal" ? "star" : "flag";
-  return (
-    <View style={{ gap: 6, padding: 10, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.edge }}>
-      <Row gap={5}>
-        <T size={11.5} weight="black" color={c.muted2}>{what === "idea" ? "goes to" : "shows up in"}</T>
-        {where.map((w, i) => <Row key={w} gap={5}>{i ? <Icon name="chevron" size={9} color={c.muted2} stroke={2.6} /> : null}<T size={11.5} weight="black" color={c.ink}>{w}</T></Row>)}
-        {what === "place" || what === "deal" ? <T size={11.5} color={c.muted2}>· after a mod approves it</T> : null}
-      </Row>
-      {what === "idea" ? null : (
-        <Row gap={10} style={{ padding: 10, borderRadius: rad.sm, backgroundColor: c.card }}>
-          <View style={{ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: what === "deal" ? c.butter : what === "place" ? c.sage : c.blue, alignItems: "center", justifyContent: "center" }}>
-            <Icon name={icon as never} size={17} color={what === "deal" ? c.butterInk : what === "place" ? c.sageInk : c.blueInk} />
+  const dest = type === "sell" ? "the market" : type === "service" ? "campus · services" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : `everyone at ${schoolName}`;
+  const label = type === "sell" || type === "service" ? "list it" : type === "wish" ? "add to the wishlist" : type === "place" || type === "deal" ? "add to campus" : "post";
+  const box = { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card } as const;
+  const input = (h: number) => [{ minHeight: h, paddingHorizontal: 16, fontSize: 15.5, fontFamily: fonts.body, color: c.ink }, NO_RING];
+  const body_ = (
+    <>
+      {/* where it goes (and who it's from), first */}
+      <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" disabled={listing || type === "opening" ? false : false} onPress={() => setWhereOpen(true)}
+        style={({ pressed }) => ({ ...box, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, backgroundColor: pressed ? c.press : c.card })}>
+        <Avatar name={(me.data as any)?.full_name ?? "you"} path={(me.data as any)?.avatar_path} id={(me.data as any)?.id} size={34} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={11.5} color={c.muted2} lines={1} asis>{((me.data as any)?.full_name ?? "you").split(" ")[0]} · {listing && type !== "opening" ? "listing on" : "posting to"}</T>
+          <T size={15} weight="bold" lines={1} asis>{dest}{type === "opening" ? <T size={13} weight="semi" color={c.muted2}> + stays on opportunities</T> : null}</T>
+        </View>
+        <Icon name="chevron" size={13} color={c.muted2} />
+      </Pressable>
+      {/* the words */}
+      <View style={{ ...box, overflow: "hidden" }}>
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "what's up?"} placeholderTextColor={c.ph}
+          style={[{ minHeight: 52, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, fontSize: 19, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
+        {shout || type === "place" || type === "deal" || type === "sell" || type === "service" ? (
+          <>
+            <Hair />
+            <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where" value={where} onChangeText={(v) => setWhere(v.slice(0, 80))} placeholderTextColor={c.ph}
+              placeholder={shout ? "where they work or how you know them (optional)" : type === "place" || type === "deal" ? "where · an address or a building" : type === "sell" ? "pickup spot (optional)" : "where · e.g. Folsom Library (optional)"} style={input(46)} />
+          </>
+        ) : null}
+        {type === "sell" || type === "service" ? (
+          <>
+            <Hair />
+            <View style={{ flexDirection: "row" }}>
+              <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Price in dollars" value={price} onChangeText={(v) => { priceTyped.current = true; setPrice(v.replace(/[^0-9.]/g, "").slice(0, 7)); }} keyboardType="decimal-pad" placeholder={type === "sell" ? "price $ (0 if free)" : "price $"} placeholderTextColor={c.ph} style={[...input(46), { flex: 1 }]} />
+              {type === "service" ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Minutes" value={minutes} onChangeText={(v) => setMinutes(v.replace(/\D/g, "").slice(0, 3))} keyboardType="number-pad" placeholder="how long · minutes" placeholderTextColor={c.ph} style={[...input(46), { flex: 1, borderLeftWidth: 1, borderLeftColor: c.div }]} /> : null}
+            </View>
+          </>
+        ) : null}
+        <Hair />
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={chosen || title || body ? T_.details : "a question, news, a thank-you, something you're selling or offering"} placeholderTextColor={c.ph} multiline
+          style={[{ minHeight: 80, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
+      </View>
+      {/* what it is: one line with the type it picked; "change" opens all nine */}
+      {picking ? (
+        <View style={{ gap: 8 }}>
+          <Row gap={8} style={{ paddingHorizontal: 2 }}>
+            <T size={12.5} weight="black" color={c.muted} style={{ flex: 1 }}>what is it?</T>
+            <Pressable hitSlop={8} onPress={() => setPicking(false)}><T size={13} weight="black" color={c.roseInk}>done</T></Pressable>
+          </Row>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {PTYPES.map((x) => {
+              const on = x.key === type;
+              return (
+                <Pressable key={x.key} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => { setType(x.key); setChosen(true); setPicking(false); }}
+                  style={({ pressed }) => ({ width: "32%", flexGrow: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, borderWidth: 1, borderColor: on ? c.ink : c.div, backgroundColor: on ? c.ink : pressed ? c.press : c.card })}>
+                  <Icon name={x.icon} size={17} color={on ? c.bg : c.muted} />
+                  <T size={12.5} weight="semi" color={on ? c.bg : c.ink} asis>{x.label}</T>
+                </Pressable>
+              );
+            })}
           </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={14.5} weight="black" asis lines={1} color={title.trim() ? c.ink : c.muted2}>{title.trim() || (what === "service" ? "your service" : what === "place" ? "the place" : "the business")}</T>
-            <T size={12} color={c.muted2} asis lines={1}>{sub || (what === "service" ? "price · how long · where" : "where · what it is")}</T>
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={`It's a ${T_.label}. Change`} onPress={() => setPicking(true)} style={({ pressed }) => ({ ...box, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: pressed ? c.press : c.card })}>
+          <T size={13} weight="semi" color={c.muted2}>it's a</T>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink }}>
+            <Icon name={T_.icon} size={15} color={c.bg} /><T size={14} weight="bold" color={c.bg} asis>{T_.label}</T>
           </View>
-        </Row>
+          {!chosen && !(title || body) ? <T size={12} color={c.muted2}>picks itself as you type</T> : null}
+          <View style={{ flex: 1 }} />
+          <T size={13.5} weight="bold" color={c.roseInk}>change</T>
+        </Pressable>
       )}
-    </View>
+      {/* a PSA about something happening right now (free food, lost and found) can sit on the map for a few hours, and
+          free stuff on the map shows up in "free right now" on home */}
+      {type === "psa" ? (
+        <Pressable accessibilityRole="button" onPress={() => setKind?.("pin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.butter })}>
+          <Icon name="pin" size={16} color={c.butterInk} />
+          <View style={{ flex: 1 }}><T size={14} weight="black" color={c.butterInk}>{free ? "free right now?" : "happening right now?"}</T><T size={12.5} color={c.butterInk}>{free ? "drop it on the map · it shows in free right now on home, and ends on its own" : "put it on the map for a few hours instead"}</T></View>
+          <Icon name="chevron" size={12} color={c.butterInk} />
+        </Pressable>
+      ) : null}
+      {shout || type === "wish" || type === "place" || type === "deal" ? null : (
+        <View style={{ gap: 6 }}>
+          <T size={12.5} weight="black" color={c.muted} style={{ paddingHorizontal: 2 }}>add if you need it</T>
+          <Row gap={6}>
+            {photo ? (
+              <View>
+                <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: rad.md }} />
+                <Pressable accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
+              </View>
+            ) : <Chip label="a photo" on={false} onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} />}
+          </Row>
+        </View>
+      )}
+      <Sheet open={whereOpen} onClose={() => setWhereOpen(false)} title={listing ? "where it goes" : "where should it go?"} sub={listing ? "listings stay up on the campus page" : undefined}>
+        <View style={{ gap: 8 }}>
+          {listing ? (
+            <T size={14} color={c.muted2}>{type === "sell" ? "it goes on the market, where people message you about it." : type === "service" ? "it goes under services on campus, where people book a time with you." : type === "wish" ? "it goes on the campus wishlist without your name, for everyone to upvote." : type === "opening" ? "it goes in the feed and on opportunities." : "a moderator checks it, usually within a day or two, then it's on the campus page."}</T>
+          ) : (
+            <>
+              {[null, ...mineInt].map((n) => {
+                const on = interest === n;
+                return (
+                  <Pressable key={n ?? "all"} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setInterest(n); setWhereOpen(false); }}
+                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+                    <View style={{ flex: 1 }}>
+                      <T size={15} weight="bold" asis>{n ? n.toLowerCase() : `everyone at ${schoolName}`}</T>
+                      <T size={12.5} color={c.muted2}>{n ? "in the feed, and on its interest page" : "the campus feed"}</T>
+                    </View>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 0 : 1.5, borderColor: c.grey1, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+                  </Pressable>
+                );
+              })}
+              {!mineInt.length ? <T size={12.5} color={c.muted2}>pick interests on your profile to post to their pages too</T> : null}
+            </>
+          )}
+        </View>
+      </Sheet>
+    </>
   );
+  return <>{frame(body_, { onBlocked: () => toast(type === "sell" && title.trim().length >= 3 ? "add a price (0 if it's free)" : shout ? "say who, and what they did" : "say a bit more first"), label, ready, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
 }
 
 /** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */

@@ -38,6 +38,7 @@ import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
+import { useFreeNowCard } from "@/components/FreeNow";
 import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -201,6 +202,7 @@ export default function Home() {
   const hasFund = !!(funds.data ?? []).some((x) => x.boosted && x.org);
   const homeCards = useHomeCards(school.data?.short_name ?? school.data?.name);
   const challengeCards = useChallengeToday();
+  const freeNow = useFreeNowCard();
   const [planning, setPlanning] = useState(false);
   const pocket = usePocket();   // a secret: ten quick taps on the goose in the corner
   // how many are going together to each event on screen, for the line on its card
@@ -569,7 +571,9 @@ export default function Home() {
         {/* a place just added that you'd likely care about: at most once a week, picked by the server */}
         <NewPlaceCard />
         <PlanSheet open={planning} onClose={() => setPlanning(false)} />
+        {freeNow.sheet}
         <TodayStrip>
+          {town ? null : freeNow.card}
           {homeCards}
           {town ? null : challengeCards}
           {(() => {
