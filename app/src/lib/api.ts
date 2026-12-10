@@ -205,18 +205,25 @@ export async function suggestions() {
   try { fof = ((await supabase.rpc("friends_of_friends")).data ?? []) as typeof fof; } catch { /* older server */ }
   const weight = new Map(fof.map((f) => [f.id, f.via.reduce((n, v) => n + 1 + Math.min(3, (score.get(v) ?? 0) / 30), 0)]));
   const viaOf = new Map(fof.map((f) => [f.id, byCloseness(f.via, (v) => v, score)]));
-  const [known, rows] = await Promise.all([
+  // people who just joined a club you're in (the last two weeks): the freshest reason there is to say hi
+  const mineOrgs = (((await supabase.from("org_members").select("org_id").eq("user_id", me_).eq("status", "active")).data ?? []) as { org_id: string }[]).map((m) => m.org_id);
+  const joined = new Map<string, string>();
+  if (mineOrgs.length) {
+    const r = ((await supabase.from("org_members").select("user_id, joined_at, org:orgs(name)").in("org_id", mineOrgs).eq("status", "active").gt("joined_at", new Date(Date.now() - 14 * 864e5).toISOString()).neq("user_id", me_).limit(40)).data ?? []) as any[];
+    r.forEach((x) => { if (x.org?.name && !fr.has(x.user_id) && !joined.has(x.user_id)) joined.set(x.user_id, x.org.name); });
+  }
+  const [known, rows, fresh] = await Promise.all([
     fof.length ? supabase.from("profile_cards").select(card + ", class_year, major").in("id", fof.map((f) => f.id)).eq("role", "student").then((r) => (r.data ?? []) as any[], () => []) : Promise.resolve([] as any[]),
     supabase.from("profile_cards").select(card + ", class_year, major").neq("id", me_).eq("role", "student").limit(40).then((r) => (r.data ?? []) as any[], () => []),   // alumni aren't suggested to students
+    joined.size ? supabase.from("profile_cards").select(card + ", class_year, major").in("id", [...joined.keys()]).eq("role", "student").then((r) => (r.data ?? []) as any[], () => []) : Promise.resolve([] as any[]),
   ]);
   const seen = new Set<string>();
-  const all = [...known, ...rows].filter((r) => r.id !== me_ && !fr.has(r.id) && !seen.has(r.id) && seen.add(r.id));
+  const all = [...known, ...fresh, ...rows].filter((r) => r.id !== me_ && !fr.has(r.id) && !seen.has(r.id) && seen.add(r.id));
   // an org you're both in, for the ones with no friends in common
   const shared = new Map<string, string>();
   try {
-    const mine = ((await supabase.from("org_members").select("org_id").eq("user_id", me_).eq("status", "active")).data ?? []) as { org_id: string }[];
-    if (mine.length && all.length) {
-      const r = ((await supabase.from("org_members").select("user_id, org:orgs(name)").in("user_id", all.map((x) => x.id)).in("org_id", mine.map((m) => m.org_id)).eq("status", "active")).data ?? []) as any[];
+    if (mineOrgs.length && all.length) {
+      const r = ((await supabase.from("org_members").select("user_id, org:orgs(name)").in("user_id", all.map((x) => x.id)).in("org_id", mineOrgs).eq("status", "active")).data ?? []) as any[];
       r.forEach((x) => { if (x.org?.name && !shared.has(x.user_id)) shared.set(x.user_id, x.org.name); });
     }
   } catch { /* no reason then */ }
@@ -225,11 +232,11 @@ export async function suggestions() {
     const via = viaOf.get(r.id) ?? [];
     // one friend in common is named ("friends with Maya"); more is a count. with none: an org you share, then your class or major
     const first = via.length ? (nameOf.get(via[0]) ?? "").split(" ")[0] : "";
-    const why = via.length > 1 ? `${via.length} mutual friends` : first ? `friends with ${first}` : shared.has(r.id) ? `in ${shared.get(r.id)}`
+    const why = via.length > 1 ? `${via.length} mutual friends` : first ? `friends with ${first}` : joined.has(r.id) ? `just joined ${joined.get(r.id)}` : shared.has(r.id) ? `in ${shared.get(r.id)}`
       : me0?.class_year && r.class_year === me0.class_year ? `class of '${String(r.class_year).slice(2)}${r.major && r.major === me0.major ? ` · ${r.major}` : ""}`
       : r.major && me0?.major && r.major === me0.major ? r.major : null;
-    return { ...r, mutual: via.length, why };
-  }).sort((a, b) => (weight.get(b.id) ?? 0) - (weight.get(a.id) ?? 0) || Number(!!b.avatar_path) - Number(!!a.avatar_path)).slice(0, 12);
+    return { ...r, mutual: via.length, joined: joined.get(r.id) ?? null, why };
+  }).sort((a, b) => (weight.get(b.id) ?? 0) + (joined.has(b.id) ? 1.5 : 0) - (weight.get(a.id) ?? 0) - (joined.has(a.id) ? 1.5 : 0) || Number(!!b.avatar_path) - Number(!!a.avatar_path)).slice(0, 20);
 }
 
 /** The school the app is showing: your own, or the one an admin switched to (`home` says which). */
@@ -1454,6 +1461,8 @@ export const postVotes = (id: string) => tally("post_votes", "post_id", id);
 export const votePost = (id: string, on: boolean) => flip("post_votes", "post_id", id, on);
 export const orgFollow = (id: string) => tally("org_follows", "org_id", id);
 export const followOrg = (id: string, on: boolean) => flip("org_follows", "org_id", id, on);
+/** The orgs you follow, as ids: for "follow" buttons that only show when you don't. */
+export const followedOrgIds = async () => ((check(await supabase.from("org_follows").select("org_id").eq("user_id", await uid())) ?? []) as { org_id: string }[]).map((r) => r.org_id);
 export const providerFollow = (id: string) => tally("service_follows", "provider_id", id);
 export const followProvider = (id: string, on: boolean) => flip("service_follows", "provider_id", id, on);
 export async function commentLikes(ids: string[]) {

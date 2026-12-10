@@ -20,7 +20,7 @@ import { friendlyError, publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useWarmProfiles } from "@/hooks/data";
+import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useMyOrgs, useSuggestions, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
@@ -535,6 +535,32 @@ function TrendTag({ line, onPhoto }: { line: string; onPhoto?: boolean }) {
   );
 }
 
+/** Next to the name on a post: "follow" for a club you're not in or following, "add" for someone you'd likely know
+ *  (a mutual friend) and aren't friends with. Nothing for anyone else, so the feed doesn't turn into a wall of
+ *  buttons; tapped, it says so and stays out of the way. */
+function QuickConnect({ orgId, userId }: { orgId?: string | null; userId?: string | null }) {
+  const c = useColors();
+  const qc = useQueryClient();
+  const [done, setDone] = useState(false);
+  const mine = useMyOrgs();
+  const follows = useQuery({ queryKey: ["followedOrgs"], queryFn: api.followedOrgIds, staleTime: 5 * 60_000, enabled: !!orgId });
+  const friends = useFriends();
+  const sugg = useSuggestions();
+  const me = useMe();
+  let kind: "follow" | "add" | null = null;
+  if (orgId) { if (follows.data && mine.data && !follows.data.includes(orgId) && !(mine.data as any[]).some((m: any) => (m.org?.id ?? m.org_id ?? m.id) === orgId)) kind = "follow"; }
+  else if (userId && userId !== me.data?.id && friends.data && !friends.data.some((f) => f.id === userId) && ((sugg.data ?? []) as any[]).some((u) => u.id === userId && u.mutual > 0)) kind = "add";
+  if (!kind && !done) return null;
+  return (
+    <Pressable hitSlop={8} disabled={done} onPress={async () => {
+      setDone(true);
+      try { if (kind === "follow") { await api.followOrg(orgId!, true); qc.invalidateQueries({ queryKey: ["followedOrgs"] }); } else { await api.requestFriend(userId!); qc.invalidateQueries({ queryKey: ["friendLinks"] }); } } catch { setDone(false); }
+    }}>
+      <T size={12.5} weight="black" color={done ? c.muted2 : c.roseInk}>{done ? (orgId ? "following" : "requested") : kind === "follow" ? "· follow" : "· add"}</T>
+    </Pressable>
+  );
+}
+
 export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onMenu?: () => void; here?: boolean; talk?: api.Talk; onShare?: () => void }) {
   const c = useColors();
   const trending = useTrending();
@@ -598,6 +624,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         </View>
       ) : img ? <Cover path={img} h={180}>{hot ? <View style={{ position: "absolute", top: 10, left: 10 }}><TrendTag onPhoto line="trending" /></View> : null}</Cover> : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at} edited={!!post.edited_at}
+        right={<QuickConnect orgId={post.org?.id ?? null} userId={post.org ? null : post.author?.id ?? null} />}
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))}
         under={post.interest ? (
           // which interest's board it's from, tucked under the name like a reply: a little hooked line, then the name
