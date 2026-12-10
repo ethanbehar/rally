@@ -2162,6 +2162,10 @@ export function programLine(p: Program, withSchool: boolean): string {
 
 // ---------- "heard about something?" ----------
 export type Tip = { id: string; body: string; image_path: string | null; link: string | null; created_at: string; user_id: string | null; by: string | null; avatar_path: string | null };
+export type FlyerRead = { ok: boolean; title?: string | null; date?: string | null; time?: string | null; place?: string | null; host?: string | null; details?: string | null };
+/** Reads a flyer photo already uploaded to media. { ok: false } when it couldn't (or it isn't a flyer). */
+export const readFlyer = async (path: string): Promise<FlyerRead> => { try { const { data } = await supabase.functions.invoke("read-flyer", { body: { path, today: new Date().toISOString() } }); return (data as FlyerRead) ?? { ok: false }; } catch { return { ok: false }; } };
+export const eventsLikeFlyer = async (title: string, day: string | null) => (check(await supabase.rpc("events_like_flyer", { title_: title, day_: day })) ?? []) as { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[];
 export const tipSend = async (body: string, image?: string | null, link?: string | null) => check(await supabase.rpc("tip_send", { body_: body, image_: image ?? null, link_: link ?? null })) as string;
 export const tipsList = async () => (check(await supabase.rpc("tips_list")) ?? []) as Tip[];
 export const tipClose = async (t: string, ev?: string | null) => check(await supabase.rpc("tip_close", { t, ev: ev ?? null }));

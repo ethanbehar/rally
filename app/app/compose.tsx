@@ -580,6 +580,8 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [coverIsFlyer, setCoverIsFlyer] = useState(false);
   const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);
   const [flyOpen, setFlyOpen] = useState(false);
+  // the flyer's QR code opens this event: the code is picked now, before the event exists, and saved with it
+  const [flyCode] = useState(() => Array.from({ length: 8 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join(""));
   const [more, setMore] = useState(false);
   const [closeOn, setCloseOn] = useState(false);
   const [closeAt, setCloseAt] = useState(() => new Date(Date.now() + 2 * 86400e3));
@@ -622,7 +624,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
         free_note: [perks.food || perks.drinks ? food.trim() || [perks.food ? "free food" : "", perks.drinks ? "free drinks" : ""].filter(Boolean).join(" & ") : "", perks.swag ? `free swag for the first ${swagN}` : ""].filter(Boolean).join(" · ") || null,
         perks: { ...perks, food_note: food.trim() || undefined, swag_first: perks.swag ? swagN : undefined, prizes: perks.raffle ? prizes.filter((p) => p.n.trim()) : undefined },
-        cohost_org_ids: co, comments_on: comments === "on", ...(rush && (hostOrg as any)?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
+        ...(coverIsFlyer ? { flyer_code: flyCode } : {}), cohost_org_ids: co, comments_on: comments === "on", ...(rush && (hostOrg as any)?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
       } as any);
       const id = (e as any).id as string;
       const more_ = series ? dates.filter((d) => d.t.trim()) : [];
@@ -657,8 +659,8 @@ function EventForm({ frame, report, restore }: FormProps) {
   const body_ = (
     <>
       <Pressable accessibilityRole="button" onPress={() => setTipOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-        <Icon name="megaphone" size={15} color={c.muted2} />
-        <T size={13} color={c.muted2} style={{ flex: 1 }}>not your event? <T size={13} weight="bold" color={c.ink}>just tell us about it</T></T>
+        <Icon name="camera" size={15} color={c.muted2} />
+        <T size={13} color={c.muted2} style={{ flex: 1 }}>got a flyer? <T size={13} weight="bold" color={c.ink}>add a photo, we'll find it or post it</T></T>
         <Icon name="chevron" size={11} color={c.muted} />
       </Pressable>
       <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" only={["event"]} />
@@ -979,7 +981,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         )}
       </FormCard>
       {flyOpen ? <Suspense fallback={null}><FlyerMaker open={flyOpen} onClose={() => setFlyOpen(false)} org={hostOrg ? { name: hostOrg.name, category: hostOrg.category ?? hostOrg.kind, logo: hostOrg.logo_path ? publicUrl("media", hostOrg.logo_path) : null } : null}
-        ctx={{ title: title.trim(), when: (when.at ?? new Date()).toLocaleString("en", { weekday: "short", hour: "numeric", minute: (when.at ?? new Date()).getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(",", ""), place: where.place.trim(), free: food.trim() || hl.join(" · "), host: (me.data?.full_name ?? "").split(" ")[0].toLowerCase(), details: body, dates: [] }}
+        ctx={{ title: title.trim(), when: (when.at ?? new Date()).toLocaleString("en", { weekday: "short", hour: "numeric", minute: (when.at ?? new Date()).getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(",", ""), place: where.place.trim(), free: food.trim() || hl.join(" · "), host: (me.data?.full_name ?? "").split(" ")[0].toLowerCase(), details: body, dates: [], link: `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/f/${flyCode}` }}
         onTitle={(t) => { if (!title.trim()) setTitle(t); }} onUse={(url) => { setCover(url); setCoverIsFlyer(true); }} /></Suspense> : null}
       <MoneySetup org={hostOrg} open={moneyOpen} onClose={() => setMoneyOpen(false)} onDone={() => { setMoneyOpen(false); setMoney(true); setTix(true); qc.invalidateQueries({ queryKey: ["myOrgs"] }); }} />
       <Sheet open={laterOpen} onClose={() => setLaterOpen(false)} title="post it later" sub="only you and your officers see it until then">

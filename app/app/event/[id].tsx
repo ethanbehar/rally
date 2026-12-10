@@ -1,4 +1,5 @@
 import { SpottedBy } from "@/components/TipBox";
+import { saveQR } from "@/lib/qrFile";
 import { openPhoto } from "@/components/PhotoViewer";
 import { EventCover } from "@/components/EventCover";
 import { DuckSays } from "@/components/DuckSays";
@@ -445,6 +446,9 @@ export default function EventScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Copy link" onPress={async () => { trackItem(`event:${e.id}`, "share"); try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
           <T size={12.5} weight="bold">copy</T>
         </Pressable>
+        {canEdit ? <Pressable accessibilityRole="button" accessibilityLabel="Download a QR code for this event" onPress={() => saveQR(link.split("?")[0] + "?s=qr", e.title, link.replace("https://", "").split("?")[0]).catch(() => {})} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="qr" size={12} color={c.ink} /><T size={12.5} weight="bold">qr</T>
+        </Pressable> : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Send to friends" onPress={() => { trackItem(`event:${e.id}`, "share"); setShareOpen(true); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
           <Icon name="send" size={12} color={c.ink} /><T size={12.5} weight="bold">send</T>
         </Pressable>

@@ -13,6 +13,7 @@ import { Icon } from "./Icon";
 import { friendlyError } from "@/lib/supabase";
 import * as api from "@/lib/api";
 import { useMe } from "@/hooks/data";
+import { saveQR } from "@/lib/qrFile";
 import { rad, useColors } from "@/lib/theme";
 
 function QR({ text, size }: { text: string; size: number }) {
@@ -66,9 +67,10 @@ export function LinkInBio({ orgId, name }: { orgId: string; name: string }) {
                 <Button small kind="soft" icon="copy" label="copy" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(withRef(url, "ig")); toast("copied · paste it in your bio"); }} />
                 <Button small kind="soft" icon="share" label="share" style={{ flex: 1 }} onPress={() => Share.share({ message: `${name} · ${withRef(url, "share")}` }).catch(() => {})} />
               </Row>
+              <Button small kind="soft" icon="download" label="download the QR code" onPress={() => saveQR(withRef(url, "qr"), name, url.replace("https://", "")).catch(() => {})} />
             </View>
           </Row>
-          <T size={11.5} color={c.muted2}>{locked ? `you can change the last part again on ${next!.toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} · ` : "tap the link to change its last part · "}copying adds your code to the end, so people who join from it count as yours · screenshot the code to print it</T>
+          <T size={11.5} color={c.muted2}>{locked ? `you can change the last part again on ${next!.toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} · ` : "tap the link to change its last part · "}copying adds your code to the end, so people who join from it count as yours · the QR file prints sharp at any size</T>
         </>
       ) : <T size={13} color={c.muted2}>your page goes on the web once your club is approved</T>}
       <Sheet open={edit !== null} onClose={() => setEdit(null)} title="your link" sub={`rallyu.app/${link.data?.school ?? ""}/… · letters, numbers and dashes. you can change it once a semester, and the old one keeps working for 60 days.`}>
