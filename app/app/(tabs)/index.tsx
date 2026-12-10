@@ -506,10 +506,12 @@ export default function Home() {
       <View style={{ height: 186 + insets.top }}>
       </View>
       <HeroSheet style={{ paddingHorizontal: 8 }}>
-        {/* the little rose and blue bar that sits on the photo just above the card: the two colours of the launch screen's words */}
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -20, alignItems: "center" }}>
-          <View style={{ width: 64, height: 7, borderRadius: 3.5, flexDirection: "row", overflow: "hidden", shadowColor: fx.shadowDeep, shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
-            <View style={{ flex: 1, backgroundColor: fx.rose, borderWidth: 1, borderRightWidth: 0, borderColor: "#E9B9BE", borderTopLeftRadius: 3, borderBottomLeftRadius: 3 }} /><View style={{ flex: 1, backgroundColor: "#6699a4", borderWidth: 1, borderLeftWidth: 0, borderColor: "#B3CDD3", borderTopRightRadius: 3, borderBottomRightRadius: 3 }} />
+        {/* the little rose and blue bar that sits on the photo just above the card: two short pills in a creamy frosted
+            capsule, so they stay clear over any week's photo or drawing */}
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -27, alignItems: "center" }}>
+          <View style={{ flexDirection: "row", gap: 4, paddingHorizontal: 8, paddingVertical: 6, borderRadius: rad.sm + 2, backgroundColor: "rgba(255,250,240,0.86)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)", shadowColor: fx.shadowDeep, shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 1 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(10px) saturate(1.3)", WebkitBackdropFilter: "blur(10px) saturate(1.3)" } as object) : {}) }}>
+            <View style={{ width: 22, height: 6, borderRadius: 3, backgroundColor: fx.rose }} />
+            <View style={{ width: 22, height: 6, borderRadius: 3, backgroundColor: "#6699a4" }} />
           </View>
         </View>
         {me.data?.incoming ? (
