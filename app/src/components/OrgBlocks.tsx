@@ -25,6 +25,9 @@ import { fx, rad, useColors } from "@/lib/theme";
 
 type Ev = { id: string; title: string; starts_at: string; location_name?: string | null; cover_path?: string | null };
 const media = (p?: string | null) => (p ? publicUrl("media", p) : null);
+/** A picture on a block: an uploaded one, or someone's profile photo ("avatar:<path>"). */
+const pic = (p?: string | null) => (!p ? null : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7)) : media(p));
+export type Officer = { id: string; full_name: string; avatar_path: string | null; title: string | null };
 const go = (v?: string | null) => { const u = linkFor(v); if (u) Linking.openURL(u).catch(() => {}); };
 const CREAM = fx.creamWarm, CREAM2 = "rgba(255,253,246,0.82)";
 
@@ -58,10 +61,11 @@ export function PageTabs({ tabs, tab, onTab, accent, inset = 16 }: { tabs: { id:
   );
 }
 
-export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt }: {
+export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt, officers = [] }: {
   org: { id: string; name: string }; page: OrgPage; events: Ev[]; editable: boolean;
   onSave: (next: OrgPage) => Promise<void>; onJoin?: () => void; startEditing?: boolean;
   /** the open sub-page, when the screen keeps it (so the pinned bar can switch it too) */ tab?: string; onTab?: (id: string) => void;
+  /** the people who run the club, for the team block (it starts with them) */ officers?: Officer[];
   /** where the page's own tabs sit (from the top of this block), so the pinned bar only shows them once they've scrolled away */ onTabsAt?: (y: number | null) => void;
 }) {
   const c = useColors();
@@ -217,7 +221,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
                 </Pressable>
               </Row>
             ) : null}
-            <BlockView b={b} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
+            <BlockView b={b} officers={officers} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
           </View>
           {plus(i + 1)}
         </View>
@@ -226,7 +230,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {addEnd}
 
       <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); const b = newBlock(kind, tabs.length > 1 || inner ? tab : undefined); if (BLOCKS[kind].auto) putBlock(b, at ?? undefined); else setEdit({ ...b, _at: at } as any); }} />
-      <BlockSheet block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onClose={() => setEdit(null)}
+      <BlockSheet officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onClose={() => setEdit(null)}
         onSave={(b) => { const at = (b as any)._at; delete (b as any)._at; setEdit(null); putBlock(b, at); }}
         onRemove={(b) => { setEdit(null); save({ ...draft, sections: all.filter((x) => x.id !== b.id) }); }} />
       <TabsSheet open={tabsOpen} onClose={() => setTabsOpen(false)} page={draft} onSave={save} />
@@ -275,18 +279,20 @@ function OrderSheet({ open, now, onClose, onUse }: { open: boolean; now: PageSec
   );
 }
 
-function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, onOpenPage }: { b: PageSection; accent: string; events: Ev[]; orgName: string; orgId: string; canEdit: boolean; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
+function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, onOpenPage, officers = [] }: { officers?: Officer[]; b: PageSection; accent: string; events: Ev[]; orgName: string; orgId: string; canEdit: boolean; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
   const c = useColors();
   const look = b.look ?? "plain";
   const onColor = look === "color" || (look === "photo" && !!b.img);
   const ink = onColor ? CREAM : c.ink, sub = onColor ? CREAM2 : c.muted2;
-  const items = (b.items ?? []).filter((i) => i.a.trim() || i.img);
+  const typed = (b.items ?? []).filter((i) => i.a.trim() || i.img);
+  // a team block nobody has filled in yet shows the officers, with their profile photos
+  const items = b.kind === "team" && !typed.length ? officers.map(officerItem) : typed;
   const [w, setW] = useState(0);
   const pad = look === "plain" ? 0 : 16;
   const inner = (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
       {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
-      {empty ? <T size={13} color={sub}>{BLOCKS[b.kind].hint} · tap the pencil to fill it in</T> : null}
+      {empty && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint} · tap the pencil to fill it in</T> : null}
       {b.body?.trim() && b.kind !== "note" && !(b.kind === "text" && b.by) ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
       {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
@@ -414,16 +420,22 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       ))}</View>
     );
     case "team": return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-        {items.map((i, n) => (
-          <View key={n} style={{ width: 132, padding: 12, gap: 6, borderRadius: rad.md, backgroundColor: onColor ? tile : c.card, alignItems: "center" }}>
-            {i.img?.startsWith("avatar:") ? <Avatar name={i.a} path={i.img.slice(7)} size={76} /> : i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.soft }} contentFit="cover" /> : <Avatar name={i.a} size={76} />}
-            <T size={14.5} weight="bold" asis center lines={2} color={ink}>{i.a}</T>
-            {i.b ? <T size={12.5} weight="bold" asis center lines={2} color={strong}>{i.b}</T> : null}
-            {i.c ? <T size={12.5} asis center lines={4} color={sub}>{i.c}</T> : null}
-          </View>
-        ))}
-      </ScrollView>
+      // two to a row, the photo big and square, so you'd know them walking into the room
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 }}>
+        {items.map((i, n) => {
+          const src = pic(i.img);
+          return (
+            <Pressable key={n} disabled={!i.uid} onPress={() => i.uid && router.push(`/u/${i.uid}` as never)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ aspectRatio: 1, borderRadius: rad.lg, overflow: "hidden", backgroundColor: onColor ? tile : c.soft, alignItems: "center", justifyContent: "center" }}>
+                {src ? <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Avatar name={i.a} size={72} />}
+              </View>
+              <T size={15} weight="black" asis lines={1} color={ink} style={{ marginTop: 4 }}>{i.a}</T>
+              {i.b ? <T size={12.5} weight="bold" asis lines={1} color={strong}>{i.b}</T> : null}
+              {i.c ? <T size={12.5} asis lines={3} color={sub}>{i.c}</T> : null}
+            </Pressable>
+          );
+        })}
+      </View>
     );
     case "quotes": return (
       <View style={{ gap: 8 }}>
@@ -669,7 +681,7 @@ function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () 
   );
 }
 
-function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove }: { block: PageSection | null; tabs: { id: string; title: string }[]; accent: string; onClose: () => void; onSave: (b: PageSection) => void; onRemove: (b: PageSection) => void }) {
+function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers = [] }: { officers?: Officer[]; block: PageSection | null; tabs: { id: string; title: string }[]; accent: string; onClose: () => void; onSave: (b: PageSection) => void; onRemove: (b: PageSection) => void }) {
   const c = useColors();
   const toast = useToast();
   const [b, setB] = useState<PageSection | null>(block);
@@ -709,13 +721,23 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove }: { block:
       {b.kind === "video" ? <Field label="the link" value={b.url ?? ""} onChangeText={(v) => setB({ ...b, url: v.slice(0, 300) })} placeholder="https://youtube.com/…" autoCapitalize="none" autoCorrect={false} /> : null}
       {m.auto ? <T size={13} color={c.muted2}>this fills itself with your upcoming events. nothing to type.</T> : null}
       {b.kind === "pages" ? <T size={12.5} color={c.muted2}>each one gets its own page: tap it on your page to fill it in (photos, who leads it, when it meets, trips…). removing one removes its page.</T> : null}
+      {b.kind === "team" ? (() => {
+        // starts with the officers (their profile photos, their titles); add anyone else by hand, a committee, a lead
+        const missing = officers.filter((o) => !items.some((it) => it.uid === o.id));
+        return (
+          <View style={{ gap: 4 }}>
+            {missing.length ? <Button small kind="soft" icon="people" label={items.length ? `add the ${missing.length} other officer${missing.length === 1 ? "" : "s"}` : `start with your ${missing.length} officer${missing.length === 1 ? "" : "s"}`} onPress={() => setB({ ...b, items: [...items, ...missing.map(officerItem)] })} /> : null}
+            <T size={12} color={c.muted2}>everyone starts with their profile photo. tap a photo to use a different one. add committee members or anyone else below.</T>
+          </View>
+        );
+      })() : null}
       {/* rows */}
       {m.fields || m.itemImg ? items.map((it, i) => (
         <View key={i} style={{ gap: 6, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
           <Row gap={8} style={{ alignItems: "flex-start" }}>
             {m.itemImg ? (
               <Pressable accessibilityLabel={it.img ? "Change the picture" : "Add a picture"} onPress={async () => { const p = await upload(aspect); if (p) setItem(i, { img: p }); }} style={{ width: 56, height: 56, borderRadius: m.itemImg === "face" ? 28 : rad.sm, overflow: "hidden", backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}>
-                {it.img ? <Image source={{ uri: media(it.img)! }} style={{ width: 56, height: 56 }} contentFit={m.itemImg === "logo" ? "contain" : "cover"} /> : <Icon name="camera" size={17} color={c.muted2} />}
+                {it.img ? <Image source={{ uri: pic(it.img)! }} style={{ width: 56, height: 56 }} contentFit={m.itemImg === "logo" ? "contain" : "cover"} /> : <Icon name="camera" size={17} color={c.muted2} />}
               </Pressable>
             ) : null}
             <View style={{ flex: 1, gap: 6 }}>
@@ -806,4 +828,8 @@ function LookSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
       <Button label="done" onPress={onClose} />
     </Sheet>
   );
+}
+
+function officerItem(o: Officer): BlockItem {
+  return { a: o.full_name, b: o.title ?? "officer", img: o.avatar_path ? `avatar:${o.avatar_path}` : undefined, uid: o.id };
 }

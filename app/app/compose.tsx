@@ -1167,8 +1167,10 @@ function ListTab({ frame }: FormProps) {
         qc.invalidateQueries({ queryKey: ["services"] });
         close(); setTimeout(() => router.push(`/service/${id}` as never), 250);
       } else if (what === "idea") {
-        await api.suggestCampus("idea", idea.trim());
-        toast("sent · your school's mods read every one"); close();
+        // a wish for campus goes on the campus wishlist, where everyone can upvote it (ideas for rally itself are in settings)
+        const id = await api.wishPost(idea.trim().slice(0, 100), idea.trim().length > 100 ? idea.trim() : "", "other", true);
+        qc.invalidateQueries({ queryKey: ["wishes"] });
+        toast("it's on the campus wishlist · people can upvote it now"); close(); setTimeout(() => router.push(`/wish/${id}` as never), 250);
       } else {
         await api.suggestCampus(what, `${p.name.trim()}${p.where.trim() ? ` · ${p.where.trim()}` : ""}\n${p.about.trim()}`);
         toast("added · a moderator approves it, usually within a day or two. we'll let you know when it's up"); close();
@@ -1177,16 +1179,16 @@ function ListTab({ frame }: FormProps) {
   };
   return <>{frame(<>
     <Row gap={6} style={{ flexWrap: "wrap" }}>
-      {([["service", "a service you offer"], ["place", "a place"], ["deal", "a deal"], ["idea", "an idea for campus"]] as const).map(([k, l]) => <Chip key={k} label={l} on={what === k} onPress={() => setWhat(k)} />)}
+      {([["service", "a service you offer"], ["place", "a place"], ["deal", "a deal"], ["idea", "a wish for campus"]] as const).map(([k, l]) => <Chip key={k} label={l} on={what === k} onPress={() => setWhat(k)} />)}
       {/* a club or group has its own setup (name, logo, who can join), so this one opens it rather than a form here */}
       <Chip label="+ an org" dashed on={false} onPress={() => { close(); setTimeout(() => router.push("/org/new"), 250); }} />
     </Row>
-    <T size={12.5} color={c.muted2}>{what === "idea" ? "just for your school. the mods here read every one." : what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing. approved within a day or two." : "a student discount near campus. checked with the place within a day or two."}</T>
+    <T size={12.5} color={c.muted2}>{what === "idea" ? "something you want changed or added at school. it goes on the campus wishlist, without your name, for everyone to upvote. ideas for the app itself go in settings." : what === "service" ? "tutoring, haircuts, photos, fixing laptops: people see it on the campus page and book a time with you. you set the price." : what === "place" ? "a study spot, somewhere to eat, a shop that's missing. approved within a day or two." : "a student discount near campus. checked with the place within a day or two."}</T>
     {/* where it goes and what it'll look like there, filling in as you type */}
     <ListPreview what={what} title={what === "service" ? f.title : what === "idea" ? idea : p.name} sub={what === "service" ? [f.price ? `$${f.price}` : "free", f.minutes ? `${f.minutes} min` : null, f.place || null].filter(Boolean).join(" · ") : what === "idea" ? "" : [p.where, p.about.split("\n")[0]].filter(Boolean).join(" · ")} />
     {what === "idea" ? (
-      // something your school should have, for the people running rally here (not the app itself: that's in settings)
-      <Field label="what should your school have on rally?" value={idea} onChangeText={setIdea} multiline maxLength={300} placeholder="e.g. a page for intramural scores" />
+      // a campus wish: on the wishlist for everyone to upvote (not the app itself: that's in settings)
+      <Field label="what should change on campus?" value={idea} onChangeText={setIdea} multiline maxLength={600} placeholder="e.g. keep the library open 24 hours during finals" />
     ) : what === "service" ? (<>
       <Field label="what is it" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} placeholder="e.g. calc 2 tutoring" maxLength={60} />
       <Segmented options={[["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["tech", "tech"], ["other", "other"]]} value={f.category as "tutoring"} onChange={(v) => setF({ ...f, category: v })} />

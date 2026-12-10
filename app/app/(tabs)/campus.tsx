@@ -649,7 +649,7 @@ export default function Campus() {
           </Row></Appear>
           {/* the slower things, browsed now and then: small chips, not big tiles */}
           <Appear delay={180}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => router.push("/friends"), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
+            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => router.push("/friends"), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["campus wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
               <Pressable key={label} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
                 <Icon name={icon} size={14} color={c.ink} />
                 <T size={13.5} weight="bold">{label}</T>

@@ -186,7 +186,7 @@ export default function OrgScreen() {
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
       <View onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>
-      <OrgPageBlocks onTabsAt={setTabsAt} tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
+      <OrgPageBlocks officers={(members as any[]).filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => (a.role === "owner" ? 0 : a.role === "officer" ? 1 : 2) - (b.role === "owner" ? 0 : b.role === "officer" ? 1 : 2)).map((m) => ({ id: m.user.id, full_name: m.user.full_name, avatar_path: m.user.avatar_path, title: m.title ?? (m.role === "owner" ? "president" : m.role === "officer" ? "officer" : null) }))} onTabsAt={setTabsAt} tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
         onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
       </View>
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
@@ -231,7 +231,7 @@ export default function OrgScreen() {
           )}
         </Card>
       ) : null}
-      <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} />
+      <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} noLeaders={(pg.sections ?? []).some((x) => x.kind === "team")} />
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
       {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}

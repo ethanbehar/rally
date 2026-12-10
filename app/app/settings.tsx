@@ -147,7 +147,7 @@ export default function Settings() {
 
       <Group label="rally" rows={[
         { icon: "send", title: "invite friends", sub: "at your school, or bring rally to theirs", onPress: () => setBring(true) },
-        { icon: "flag", title: "report a bug or suggest something", sub: "goes straight to the people building rally", onPress: () => setSuggest(true) },
+        { icon: "flag", title: "report a bug or suggest something", sub: "for the app. wishes for campus go on the campus wishlist", onPress: () => setSuggest(true) },
         { icon: "chat", title: "help & support", onPress: () => outside("/support"), out: true },
         { icon: "list", title: "privacy policy", onPress: () => outside("/privacy"), out: true },
         { icon: "list", title: "terms", onPress: () => outside("/terms"), out: true },

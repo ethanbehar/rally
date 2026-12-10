@@ -33,8 +33,9 @@ export default function Wishlist() {
   const list = (q.data?.wishes ?? []).filter((w) => !cat || w.category === cat);
   const vote = async (w: api.Wish) => { try { await api.wishVote(w.id, !w.voted); qc.invalidateQueries({ queryKey: ["wishes"] }); } catch (e) { toast(friendlyError(e)); } };
   return (
-    <Screen title="student wishlist" right={canMod ? <Pressable hitSlop={8} onPress={() => setOfficials(true)}><T size={13.5} weight="bold" color={c.roseInk}>who can adopt</T></Pressable> : undefined}>
-      <T size={13.5} color={c.muted2}>what students want fixed or added here. upvote what you agree with. officials and candidates can take a wish on, and you'll see what happens with it.</T>
+    <Screen title="campus wishlist" right={canMod ? <Pressable hitSlop={8} onPress={() => setOfficials(true)}><T size={13.5} weight="bold" color={c.roseInk}>who can adopt</T></Pressable> : undefined}>
+      <T size={13.5} color={c.muted2}>what students want changed or added at school: dining, housing, getting around, anything. upvote what you agree with. officials and candidates can take one on, and you'll see what happens.</T>
+      <T size={12} color={c.muted2}>an idea for the rally app itself? <T size={12} weight="bold" color={c.ink} onPress={() => router.push("/settings" as never)}>that's in settings</T></T>
       {/* elections coming up at this school: the race, the day, how many candidates have joined */}
       {(els.data ?? []).map((e) => (
         <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.lg, backgroundColor: c.lav }}>
@@ -92,7 +93,7 @@ function WishForm({ onClose }: { onClose: () => void }) {
   const [anon, setAnon] = useState(true);
   const [busy, setBusy] = useState(false);
   return (
-    <Sheet open onClose={onClose} title="add a wish" sub="one thing you'd change or add on campus">
+    <Sheet open onClose={onClose} title="a wish for campus" sub="one thing you'd change or add at school (not the app)">
       <View style={{ gap: 12 }}>
         <Field label="the wish" value={title} onChangeText={setTitle} maxLength={100} placeholder="keep the library open 24 hours during finals" />
         <Field label="why (optional)" value={body} onChangeText={setBody} multiline maxLength={600} placeholder="what happens now, and what would be better" />

@@ -106,13 +106,13 @@ export function TeamsCard({ orgId, members, officer, meId }: { orgId: string; me
 }
 
 /** On the org's page: who runs it, and its teams. Built from titles and teams, so a new member can see who does what. */
-export function OrgChart({ orgId, members, meId }: { orgId: string; members: Member[]; meId?: string }) {
+export function OrgChart({ orgId, members, meId, noLeaders }: { orgId: string; members: Member[]; meId?: string; /** the page has its own "meet the team": don't list them twice */ noLeaders?: boolean }) {
   const c = useColors();
   const teams = useTeams(orgId);
   const [team, setTeam] = useState<api.OrgTeam | null>(null);
   const [mineTeam, setMineTeam] = useState<api.OrgTeam | null>(null);   // a team i lead, open for changing
   const rank = (m: Member) => (m.role === "owner" ? 0 : m.role === "officer" ? 1 : 2);
-  const leaders = members.filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => rank(a) - rank(b));
+  const leaders = noLeaders ? [] : members.filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => rank(a) - rank(b));
   const list = teams.data ?? [];
   if (!leaders.length && !list.length) return null;
   const person = (p: Person, line: string, onGo?: () => void) => (
