@@ -581,3 +581,8 @@ built-in drawn scenes; RPI's traditions written up.
 - Plan: who is one even grid (group chats, then your closest friends, then "more" to search); picking a chat unpicks
   friends. "any friend can join" moved into the + chips. Hint: put a time in, like "fri 7".
 - PSAs (tag headsup, label "PSA") leave the home feed after 48 hours. No referral codes for now (Ethan).
+- Event form middle (Dec 10): highlights, tickets, spot limit and the media row stay hidden until added from an "add if
+  you need it" chip row (tickets, sign-ups, spot limit, highlights, a video, make a flyer, free food & perks, co-hosts;
+  the last two open "more options"). Sign-ups show as a row only once on.
+- Feed: an open task counts as posted within the last 20 hours (just now once due within 18 hours), and if no task is
+  in the first five of what you haven't seen, the best one moves to third.

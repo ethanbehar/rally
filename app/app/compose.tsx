@@ -593,6 +593,8 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [inv, setInv] = useState<string[]>([]);
   const [invMembers, setInvMembers] = useState(false);
   const [spots, setSpots] = useState<number | null>(null);
+  // "add if you need it": extras stay hidden until you add them (Dec 10)
+  const [adds, setAdds] = useState<{ hl?: boolean; tix?: boolean; spots?: boolean }>({});
   const [cover, setCover] = useState<string | null>(null);
   const [coverIsFlyer, setCoverIsFlyer] = useState(false);
   const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);
@@ -697,6 +699,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               {cover ? <Image source={{ uri: cover }} style={{ width: 64, height: 64 }} contentFit="cover" /> : <><Icon name="camera" size={18} color={c.muted} /><T size={11} weight="bold" color={c.muted}>cover</T></>}
             </Pressable>
           } />
+        {adds.hl || hl.length ? (<>
         {/* highlights: the little coloured tags on the poster. tap the usual ones, or write your own */}
         <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Label icon="star">highlights</Label><T size={12} color={c.muted2}>tags on the post · up to 3</T></View>
@@ -723,6 +726,7 @@ function EventForm({ frame, report, restore }: FormProps) {
             <Pressable accessibilityRole="button" onPress={() => setHlMore(!hlMore)} style={{ height: 30, paddingHorizontal: 8, justifyContent: "center" }}><T size={13} weight="semi" color={c.muted2}>{hlMore ? "fewer" : "more"}</T></Pressable>
           </View>
         </View>
+        </>) : null}
         <Hair />
         <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
         {/* more than one event in one post (a trip, a week of events, a weekly meeting): each gets its own date and name */}
@@ -783,7 +787,7 @@ function EventForm({ frame, report, restore }: FormProps) {
             ) : null}
           </View>
         ) : null}
-        {hostOrg ? (
+        {hostOrg && (adds.tix || tix) ? (
           <>
             <Hair />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
@@ -821,11 +825,26 @@ function EventForm({ frame, report, restore }: FormProps) {
             {tix && moneyReady ? <View style={{ paddingLeft: 16, paddingRight: 12, marginTop: -6 }}><IconInput icon="send" label="Ticket link" value={tixLink} onChangeText={setTixLink} placeholder="selling somewhere else? paste the link" maxLength={200} /></View> : null}
           </>
         ) : null}
-        <Hair />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
-          <Label icon="list" style={{ flex: 1 }}>{su ? "sign-ups" : "take sign-ups"}</Label>
+        {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
+        <View style={{ gap: 8, marginHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.div }}>
+          <T size={12.5} weight="black" color={c.muted}>add if you need it</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {hostOrg && !(adds.tix || tix) ? <Chip label="tickets" on={false} onPress={() => setAdds({ ...adds, tix: true })} /> : null}
+            {!su ? <Chip label="sign-ups" on={false} onPress={() => setSu(true)} /> : null}
+            {!su && !(adds.spots || spots) ? <Chip label="spot limit" on={false} onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
+            {!(adds.hl || hl.length) ? <Chip label="highlights" on={false} onPress={() => setAdds({ ...adds, hl: true })} /> : null}
+            {!clip ? <Chip label="a video" on={false} onPress={pickMedia} /> : null}
+            <Chip label="make a flyer" on={false} onPress={() => setFlyOpen(true)} />
+            <Chip label="free food & perks" on={!!(perks.food || perks.drinks || perks.swag || perks.raffle)} onPress={() => setMore(true)} />
+            <Chip label="co-hosts" on={co.length > 0} onPress={() => setMore(true)} />
+          </View>
+        </View>
+        {su ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12, borderTopWidth: 1, borderTopColor: c.div }}>
+          <Label icon="list" style={{ flex: 1 }}>sign-ups</Label>
           <Toggle on={su} onPress={() => setSu(!su)} label="Take sign-ups" />
         </View>
+        ) : null}
         {su ? (
           <View style={{ gap: 8, paddingLeft: 43, paddingRight: 16, paddingBottom: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -885,12 +904,13 @@ function EventForm({ frame, report, restore }: FormProps) {
         </View>
         {!more ? (
           <View style={{ gap: 12, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
-            {!su ? (
+            {!su && (adds.spots || spots) ? (
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginHorizontal: -4 }}>
                 <Label icon="people">spots</Label>
                 <Stepper label="spots" value={spots ? String(spots) : "any"} onMinus={() => setSpots(spots && spots > 5 ? spots - 5 : null)} onPlus={() => setSpots(Math.min(2000, (spots ?? 0) + 5))} minusOff={!spots} />
               </View>
             ) : null}
+            {cover || clip ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
                 {cover ? (
@@ -904,9 +924,10 @@ function EventForm({ frame, report, restore }: FormProps) {
               <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
               <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="semi">photo/video</T></Pressable>
             </View>
+            ) : null}
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
             <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: c.div, marginHorizontal: -2 }}>
-              <View style={{ flex: 1 }}><Label icon="more">more options</Label><T size={12} color={c.muted} lines={1} style={{ marginLeft: 26 }}>repeats, perks, co-hosts</T></View>
+              <View style={{ flex: 1 }}><Label icon="more">more options</Label><T size={12} color={c.muted} lines={1} style={{ marginLeft: 26 }}>more dates, guests, perks, co-hosts</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
           </View>

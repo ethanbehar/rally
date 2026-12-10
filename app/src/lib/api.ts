@@ -491,7 +491,11 @@ export async function feed(): Promise<FeedItem[]> {
   }
   for (const t of ((tasks.data ?? []) as Task[]).filter((t: any) => t.poster)) {
     if (t.expires_at && new Date(t.expires_at).getTime() < now) continue;   // past its time: it has come down
-    fresh.push({ type: "task", at: t.created_at, task: t });
+    // an open task is still news: it counts as posted within the last day while it's open, and as just now once it's
+    // due within 18 hours (like an event coming back round), so open tasks don't sink under newer events and posts
+    const made = new Date(t.created_at).getTime(), due = (t as any).due_at ? new Date((t as any).due_at).getTime() : null;
+    const at = due != null && due - now <= 18 * H && due > now ? Math.max(made, now - 1 * H) : Math.max(made, now - 20 * H);
+    fresh.push({ type: "task", at: new Date(at).toISOString(), task: t });
   }
   // an ordinary post has a week in the feed; after that it lives on the org or the person's page
   // a PSA is news for now: it leaves the feed after two days (it stays on its page and on the poster's profile)
@@ -544,7 +548,13 @@ export async function feed(): Promise<FeedItem[]> {
   // ---- new to you first, then a line, then what you've already scrolled past
   const isSeen = (i: FeedItem) => { const k = seenKey(i); return !!k && seen.has(k); };
   const unseen = list.filter((i) => !isSeen(i)), old = list.filter(isSeen);
-  return unseen.length && old.length ? [...unseen, { type: "caught", at: "" }, ...old] : list;
+  // there's always a task near the top when any are open: the best one moves up to third if none is in the first five
+  const lift3 = (xs: FeedItem[]) => {
+    const k = xs.findIndex((i) => i.type === "task");
+    if (k > 4) xs.splice(2, 0, xs.splice(k, 1)[0]);
+  };
+  lift3(unseen.length ? unseen : old);
+  return unseen.length && old.length ? [...unseen, { type: "caught", at: "" }, ...old] : unseen.length ? unseen : old;
 }
 
 // ---------- events ----------
