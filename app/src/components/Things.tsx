@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
+import { QuestBanner } from "@/components/Quests";
 import { Button, Faces, Field, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -81,6 +82,8 @@ export function ThingsCatalog() {
   const rest = (chs.data ?? []).filter((x) => !(x.joined && !x.done_at));
   return (
     <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 120, gap: 12 }}>
+      {/* a community crawl, when one's on: the big everyone-at-once challenge, above the everyday ones */}
+      <QuestBanner />
       {/* challenges: the ones you're in first, then the rest to join */}
       <Row><T size={18} weight="display" style={{ flex: 1 }}>challenges</T><Pressable hitSlop={8} onPress={() => router.push("/challenges" as never)}><T size={13} weight="bold" color={c.roseInk}>all ›</T></Pressable></Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
