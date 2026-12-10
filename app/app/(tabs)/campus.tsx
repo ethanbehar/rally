@@ -486,8 +486,7 @@ export default function Campus() {
           <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
           <WentNudge style={{ marginBottom: 2 }} />
           <QuestBanner />
-          {/* most used first: the org directory and what's around town; deals (checked when you're heading out) last */}
-          {/* every category gets a card, most used first */}
+          {/* what people come here for first: what's on (to plan ahead; home has what's on now) and the clubs */}
           <Appear delay={0}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             {/* events: what's coming up, one card per event, its cover big */}
             <View style={{ flex: 1 }}><Pager n={Math.min(6, upcoming.length)} height={TILE.height} bg={c.card} border={c.div} label="Events" onOpen={(i) => (upcoming[i] ? router.push(`/event/${upcoming[i].id}` as never) : setSeg("events"))}
@@ -531,6 +530,18 @@ export default function Campus() {
                 </>
               ); }} /></View>
           </Row></Appear>
+          {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
+          {rush.length ? (
+            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ flexDirection: "row" }}>{greeks.slice(0, 3).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: Math.round(34 * 0.28) + 2, borderWidth: 2, borderColor: c.lav }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={34} square bg={g.color} /></View>)}</View>
+              <View style={{ flex: 1 }}>
+                <T size={16} weight="black">rush is on</T>
+                <T size={12.5} weight="bold" color={c.muted2} asis lines={1}>{rush.length} rush {rush.length === 1 ? "event" : "events"} coming up · the schedule, chapters and the quiz</T>
+              </View>
+              <Icon name="chevron" size={13} color={c.ink} />
+            </Pressable></Appear>
+          ) : null}
+          {/* things to act on this week */}
           <Appear delay={60}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
             <View style={{ flex: 1 }}><Pager n={hotFor("places").length + Math.min(3, (deals.data ?? []).length)} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={(i) => (i >= hotFor("places").length ? router.push("/deals" as never) : setSeg("places"))}
@@ -550,6 +561,22 @@ export default function Campus() {
                   </View>
                 </View>
               ); }} /></View>
+            {/* tasks: the best-paying open ones, so they're findable even when home has scrolled past them */}
+            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Tasks" onOpen={() => setSeg("tasks")}
+              head={(i) => headN("tasks", tasks.length, false, i)}
+              page={() => (
+                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
+                  {[...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 3).map((t: any) => (
+                    <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <View style={{ paddingHorizontal: 6, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.sage }}><T size={11} weight="black" color={c.sageInk}>{taskPay(t)}</T></View>
+                      <T size={13} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T>
+                    </View>
+                  ))}
+                  {!tasks.length ? <T size={13} weight="bold" color={c.muted2}>get paid to help out, or post something you need done</T> : null}
+                </View>
+              )} /></View>
+          </Row></Appear>
+          <Appear delay={120}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/housing" as never)}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length || !!topPlace.data, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
@@ -592,8 +619,6 @@ export default function Campus() {
                   <T size={12.5} color={c.muted2}>landlords scored, rent people paid, and sublets</T>
                 </View>
               ); }} /></View>
-          </Row></Appear>
-          <Appear delay={120}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={() => router.push("/services" as never)}
               head={(i) => headN("services", (services.data ?? []).length, false, i, undefined, newer(services.data as any))}
               page={(i) => { const sv = (services.data ?? [])[i]; const rv = sv?.reviews ?? []; const avg = rv.length ? rv.reduce((t, x) => t + x.stars, 0) / rv.length : null;
@@ -621,80 +646,17 @@ export default function Campus() {
                   ) : <T size={13} weight="bold" color={c.muted2}>tutoring, photos, haircuts from students</T>}
                 </View>
               ); }} /></View>
-            {/* opportunities: campus jobs, research spots, internships */}
-            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Opportunities" onOpen={() => router.push("/opportunities" as never)}
-              head={(i) => headN("opportunities", (opps.data ?? []).length, false, i)}
-              page={() => (
-                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
-                  {(opps.data ?? []).slice(0, 3).map((o) => (
-                    <View key={o.id} style={{ gap: 1 }}>
-                      <T size={10.5} weight="black" color={c.blueInk}>{o.kind}</T>
-                      <T size={13.5} weight="black" asis lines={1}>{o.title}</T>
-                      <T size={11.5} color={c.muted2} asis lines={1}>{o.who}{o.pay ? ` · ${o.pay}` : ""}</T>
-                    </View>
-                  ))}
-                  {!(opps.data ?? []).length ? <T size={13} weight="bold" color={c.muted2}>campus jobs, research spots and internships</T> : null}
-                </View>
-              )} /></View>
           </Row></Appear>
-          <Appear delay={180}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            {/* people you might know: four faces, like a little yearbook page */}
-            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="People" onOpen={() => setSeg("people")}
-              head={(i) => headN("people", (people.data ?? []).length, false, i)}
-              page={() => (
-                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, flexDirection: "row", flexWrap: "wrap", alignContent: "space-between", justifyContent: "space-between" }}>
-                  {(people.data ?? []).slice(0, 4).map((pp: any) => (
-                    <View key={pp.id} style={{ width: "47%", alignItems: "center", gap: 3 }}>
-                      <Avatar name={pp.full_name} path={pp.avatar_path} id={pp.id} size={Math.round(TILE.height * 0.24)} />
-                      <T size={12} weight="bold" asis lines={1}>{short(pp.full_name)}</T>
-                    </View>
-                  ))}
-                  {!(people.data ?? []).length ? <T size={13} weight="bold" color={c.muted2}>find classmates and people in your orgs</T> : null}
-                </View>
-              )} /></View>
-                      <View style={{ flex: 1 }}><WallTile height={TILE.height} /></View>
-          </Row></Appear>
-          <Appear delay={200}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            {/* tasks: the best-paying open ones, so they're findable even when home has scrolled past them */}
-            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Tasks" onOpen={() => setSeg("tasks")}
-              head={(i) => headN("tasks", tasks.length, false, i)}
-              page={() => (
-                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
-                  {[...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 3).map((t: any) => (
-                    <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <View style={{ paddingHorizontal: 6, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.sage }}><T size={11} weight="black" color={c.sageInk}>{taskPay(t)}</T></View>
-                      <T size={13} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T>
-                    </View>
-                  ))}
-                  {!tasks.length ? <T size={13} weight="bold" color={c.muted2}>get paid to help out, or post something you need done</T> : null}
-                </View>
-              )} /></View>
-            {/* the student wishlist: what people want changed here, upvoted */}
-            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Wishlist" onOpen={() => router.push("/wishlist" as never)}
-              head={(i) => headN("wishlist", (wishTop.data?.wishes ?? []).length, false, i)}
-              page={() => (
-                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
-                  {(wishTop.data?.wishes ?? []).slice(0, 3).map((w) => (
-                    <View key={w.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <T size={11.5} weight="black" color={c.butterInk} style={{ minWidth: 24 }}>↑{w.votes}</T>
-                      <T size={13} weight="black" asis lines={1} style={{ flex: 1 }}>{w.title}</T>
-                    </View>
-                  ))}
-                  {!(wishTop.data?.wishes ?? []).length ? <T size={13} weight="bold" color={c.muted2}>what should change here? add it, upvote it</T> : null}
-                </View>
-              )} /></View>
-          </Row></Appear>
-          {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
-          {rush.length ? (
-            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ flexDirection: "row" }}>{greeks.slice(0, 3).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: Math.round(34 * 0.28) + 2, borderWidth: 2, borderColor: c.lav }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={34} square bg={g.color} /></View>)}</View>
-              <View style={{ flex: 1 }}>
-                <T size={16} weight="black">rush is on</T>
-                <T size={12.5} weight="bold" color={c.muted2} asis lines={1}>{rush.length} rush {rush.length === 1 ? "event" : "events"} coming up · the schedule, chapters and the quiz</T>
-              </View>
-              <Icon name="chevron" size={13} color={c.ink} />
-            </Pressable></Appear>
-          ) : null}
+          {/* the slower things, browsed now and then: small chips, not big tiles */}
+          <Appear delay={180}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => router.push("/friends"), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
+              <Pressable key={label} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+                <Icon name={icon} size={14} color={c.ink} />
+                <T size={13.5} weight="bold">{label}</T>
+                {n ? <T size={12.5} weight="bold" color={c.muted2}>{n}</T> : null}
+              </Pressable>
+            ))}
+          </View></Appear>
           {/* a footer, not a button: quiet, at the very bottom */}
           
           </View>

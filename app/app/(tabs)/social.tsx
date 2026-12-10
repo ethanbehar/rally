@@ -1,4 +1,5 @@
 import { found } from "@/lib/fold";
+import { MaybeKnow } from "@/components/MaybeKnow";
 import { NewChat } from "@/components/NewChat";
 import { duckSticker } from "@/lib/duck";
 import ChatPage from "../chat/[id]";
@@ -561,6 +562,8 @@ export default function Social() {
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
               </Pressable>
             ) : null}
+            {/* people you may know: here, with your friends and chats, and only on the main list */}
+            {!space && !q.trim() && !openFolder ? <MaybeKnow pad={12} /> : null}
             {/* folders are one slim line each: a small icon, the name, how many chats, a dot if something's unread.
                 "projects" opens in place, its chats hanging off a thin line, one line each */}
             {!space && !q.trim() && !openFolder && projects.length ? (

@@ -24,8 +24,6 @@ import { BucketCard } from "@/components/Bucket";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { shortName } from "@/lib/names";
-import { useSuggestions } from "@/hooks/data";
 import { dollars } from "@/lib/taskFlow";
 import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -97,9 +95,6 @@ export default function You() {
   const c = useColors();
   const toast = useToast();
   const [pass, setPass] = useState(false);
-  const sugg = useSuggestions();
-  const [asked, setAsked] = useState<Record<string, boolean>>({});
-  const [maybeOff, setMaybeOff] = useState(() => { try { return typeof localStorage !== "undefined" && localStorage.getItem("rally.maybeOff") === "1"; } catch { return false; } });
   const pageTop = useRef<ScrollView>(null);
   useFocusEffect(useCallback(() => { onStatusTap(() => pageTop.current?.scrollTo({ y: 0, animated: true })); return () => onStatusTap(null); }, []));
   const qc = useQueryClient();
@@ -173,7 +168,6 @@ export default function You() {
   };
   const weekLabels = [0, 1, 2, 3, 4].map((k) => range(new Date(weekStart.getTime() + k * 7 * DAY), new Date(weekStart.getTime() + (k * 7 + 13) * DAY)));
   const openProfile = () => router.push(`/u/${p.id}`);
-  const maybe = ((sugg.data ?? []) as any[]).filter((u) => u.mutual > 0).slice(0, 8);
 
   return (
     <TabIn style={{ backgroundColor: c.bg }} prev={() => router.navigate("/campus")} prevTab next={() => router.push("/settings")}
@@ -226,29 +220,7 @@ export default function You() {
           </Row>
         </Pressable>
 
-        {/* people you may know: friends of your friends first, named by the friend you're closest to. it goes away
-            for good once you close it, and isn't there at all when there's nobody to suggest */}
         <RecapOnProfile />
-        {maybe.length && !maybeOff ? (
-          <View style={{ gap: 8 }}>
-            <Row style={{ paddingHorizontal: 2 }}>
-              <T size={13} weight="black" style={{ flex: 1 }}>people you may know</T>
-              <Pressable accessibilityLabel="Hide suggestions" hitSlop={10} onPress={() => { setMaybeOff(true); try { localStorage.setItem("rally.maybeOff", "1"); } catch { /* fine */ } }}><Icon name="close" size={13} color={c.muted2} /></Pressable>
-            </Row>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {maybe.map((u: any) => (
-                <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ width: 132, padding: 12, gap: 6, alignItems: "center", borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-                  <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={56} />
-                  <T size={14} weight="bold" asis lines={1}>{shortName(u.full_name)}</T>
-                  <T size={11.5} color={c.muted2} asis lines={2} center style={{ minHeight: 30 }}>{u.why ?? u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : "at your school")}</T>
-                  <Pressable accessibilityLabel={`Add ${u.full_name}`} disabled={!!asked[u.id]} onPress={async () => { setAsked((a) => ({ ...a, [u.id]: true })); try { await api.requestFriend(u.id); toast("request sent"); } catch (e) { setAsked((a) => ({ ...a, [u.id]: false })); toast(friendlyError(e)); } }} style={{ alignSelf: "stretch", height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: asked[u.id] ? c.soft : c.ink }}>
-                    <T size={13} weight="bold" color={asked[u.id] ? c.muted : c.bg}>{asked[u.id] ? "requested" : "add"}</T>
-                  </Pressable>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
 
         {/* your balance, in the same light raised strip as the campus search bar */}
         <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>

@@ -6,12 +6,12 @@ import { Pressable, TextInput, View } from "react-native";
 import { ContactsFind } from "@/components/ContactsFind";
 import { Icon } from "@/components/Icon";
 import { Avatar, Empty, Loading, Screen, T, useToast, SEARCH_BOX } from "@/components/ui";
-import { useFriends } from "@/hooks/data";
+import { useFriends, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
 
-/** Your friends, who's asking, and people you might know: the prototype's friends screen. */
+/** Who's asking, a few people you may know, then your friends (close friends marked, only for you), then the rest. */
 export default function Friends() {
   const c = useColors();
   const toast = useToast();
@@ -25,6 +25,10 @@ export default function Friends() {
   const [q, setQ] = useState("");
   const meet = useQuery({ queryKey: ["openToMeet"], queryFn: api.openToMeet });
   const [sent, setSent] = useState<Record<string, boolean>>({});
+  const [allMaybe, setAllMaybe] = useState(false);
+  const [allReqs, setAllReqs] = useState(false);
+  const [showSent, setShowSent] = useState(false);
+  const groups = useShareGroups();
   const refresh = () => { reqs.refetch(); out.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); qc.invalidateQueries({ queryKey: ["friendLinks"] }); };
   const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); refresh(); } catch (e) { toast(friendlyError(e)); } };
   const match = (n?: string | null) => found(n, q);
@@ -37,55 +41,82 @@ export default function Friends() {
     </Pressable>
   );
   const list = (friends.data ?? []).filter((f) => match(f.full_name));
-  const maybe = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name) && !sent[u.id]).slice(0, 8);
+  const maybe = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name) && !sent[u.id]);
+  const requests = (reqs.data ?? []) as any[];
+  const sentList = ((out.data ?? []) as any[]).filter((r) => r.addressee);
+  const meetList = (meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]);
+  const closeIds = new Set((groups.data ?? []).flatMap((g) => g.members.map((m) => m.user_id)));
+  const head = (title: string, n?: number, tone?: string, right?: React.ReactNode) => (
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 6, marginBottom: 2 }}>
+      <T size={16} weight="display" color={tone}>{title}</T>{n ? <T size={13} weight="bold" color={c.muted2}>{n}</T> : null}
+      <View style={{ flex: 1 }} />{right}
+    </View>
+  );
+  const more = (open: boolean, set: (v: boolean) => void, left: number) => left > 0 || open ? <Pressable hitSlop={6} onPress={() => set(!open)} style={{ paddingVertical: 6 }}><T size={13} weight="bold" color={c.muted2}>{open ? "show fewer" : `${left} more`}</T></Pressable> : null;
+  const add = async (u: any) => { setSent({ ...sent, [u.id]: true }); try { await api.requestFriend(u.id); toast("request sent"); out.refetch(); qc.invalidateQueries({ queryKey: ["friendLinks"] }); } catch (e) { setSent({ ...sent, [u.id]: false }); toast(friendlyError(e)); } };
+  const iconBtn = (label: string, icon: any, on: () => void) => (
+    <Pressable accessibilityLabel={label} hitSlop={4} onPress={on} style={({ pressed }) => ({ width: 38, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}><Icon name={icon} size={15} color={c.ink} /></Pressable>
+  );
+  const shownMaybe = q.trim() || allMaybe ? maybe.slice(0, 20) : maybe.slice(0, 3);
   return (
     <Screen title="friends">
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
-        <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} placeholder="search friends and people you may know" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
       </View>
-      <ContactsFind />
-      {((reqs.data ?? []) as any[]).length ? (
-        <View style={{ gap: 2 }}>
-          <T size={13} weight="bold" color={c.roseInk}>requests</T>
-          {((reqs.data ?? []) as any[]).map((r) => row({ id: r.requester_id, ...r.requester }, (
+
+      {/* who's asking you: first, since they're waiting */}
+      {requests.length ? (
+        <View>
+          {head("requests", requests.length, c.roseInk)}
+          {(allReqs ? requests : requests.slice(0, 3)).map((r) => row({ id: r.requester_id, ...r.requester }, (
             <View style={{ flexDirection: "row", gap: 6 }}>
               <Pressable accessibilityLabel="Decline" onPress={() => act(() => api.removeFriend(r.requester_id), "request removed")} style={pill(false)}><T size={13} weight="bold" color={c.muted2}>decline</T></Pressable>
               <Pressable accessibilityLabel="Accept" onPress={() => act(() => api.requestFriend(r.requester_id), "you're friends now")} style={pill(true)}><T size={13} weight="bold" color={c.bg}>accept</T></Pressable>
             </View>
           ), "wants to be friends"))}
+          {more(allReqs, setAllReqs, requests.length - 3)}
         </View>
       ) : null}
-      {/* the ones you've sent that haven't been answered: you can take any of them back */}
-      {((out.data ?? []) as any[]).filter((r) => r.addressee).length ? (
-        <View style={{ gap: 2 }}>
-          <T size={13} weight="bold" color={c.muted2}>sent · waiting on them</T>
-          {((out.data ?? []) as any[]).filter((r) => r.addressee).map((r) => row({ id: r.addressee_id, ...r.addressee }, (
-            <Pressable accessibilityLabel="Take the request back" onPress={() => act(() => api.removeFriend(r.addressee_id), "request taken back")} style={pill(false)}><T size={13} weight="bold" color={c.muted2}>take back</T></Pressable>
-          ), "requested"))}
+
+      {/* a few people you may know above your friends, the rest a tap away */}
+      {maybe.length ? (
+        <View>
+          {head("people you may know", undefined, undefined, maybe.length > 3 && !q.trim() ? <Pressable hitSlop={6} onPress={() => setAllMaybe(!allMaybe)}><T size={13} weight="bold" color={c.muted2}>{allMaybe ? "fewer" : `see ${Math.min(20, maybe.length)}`}</T></Pressable> : null)}
+          {shownMaybe.map((u) => row(u, (
+            <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u)} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
+          ), u.why ?? u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
         </View>
       ) : null}
-      <View style={{ gap: 2 }}>
-        <T size={13} weight="bold" color={c.muted2}>your friends{friends.data?.length ? ` · ${friends.data.length}` : ""}</T>
-        {friends.isLoading ? <Loading /> : !list.length ? <Empty title={q ? "nobody by that name" : "no friends yet"} sub={q ? undefined : "add a few people below"} /> : list.map((f) => row(f, (
-          <Pressable accessibilityLabel={`Message ${f.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(f.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={pill(false)}><T size={13} weight="bold">message</T></Pressable>
-        )))}
+      {q.trim() ? null : <ContactsFind />}
+
+      <View>
+        {head("your friends", friends.data?.length)}
+        {friends.isLoading ? <Loading /> : !list.length ? <Empty title={q ? "nobody by that name" : "no friends yet"} sub={q ? undefined : "add a few people from above"} /> : list.map((f) => row(f, (
+          iconBtn(`Message ${f.full_name}`, "dm", async () => { try { router.push(`/chat/${await api.startDm(f.id)}`); } catch (e) { toast(friendlyError(e)); } })
+        ), closeIds.has(f.id) ? "★ close friend" : undefined))}
         {elsewhere.data ? <T size={12.5} color={c.muted2} style={{ marginTop: 6 }}>{elsewhere.data} {elsewhere.data === 1 ? "friend" : "friends"} in other communities</T> : null}
       </View>
-      {(meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]).length ? (
-        <View style={{ gap: 2 }}>
-          <T size={13} weight="bold" color={c.muted2}>open to meeting people</T>
-          {(meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]).slice(0, 10).map((u) => row(u, (
-            <Pressable accessibilityLabel={`Say hi to ${u.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={pill(true)}><T size={13} weight="bold" color={c.bg}>say hi</T></Pressable>
+
+      {meetList.length ? (
+        <View>
+          {head("open to meeting people", meetList.length)}
+          {meetList.slice(0, 10).map((u) => row(u, (
+            <Pressable accessibilityLabel={`Say hi to ${u.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={pill(false)}><T size={13} weight="bold">say hi</T></Pressable>
           ), u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
         </View>
       ) : null}
-      {maybe.length ? (
-        <View style={{ gap: 2 }}>
-          <T size={13} weight="bold" color={c.muted2}>people you may know</T>
-          {maybe.map((u) => row(u, (
-            <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={async () => { setSent({ ...sent, [u.id]: true }); try { await api.requestFriend(u.id); toast("request sent"); out.refetch(); qc.invalidateQueries({ queryKey: ["friendLinks"] }); } catch (e) { toast(friendlyError(e)); } }} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
-          ), u.why ?? u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
+
+      {/* the ones you've sent: folded into one line, since there's nothing to do but wait (or take one back) */}
+      {sentList.length ? (
+        <View>
+          <Pressable onPress={() => setShowSent(!showSent)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 10 }}>
+            <T size={13.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{sentList.length} {sentList.length === 1 ? "request" : "requests"} you sent · waiting on them</T>
+            <View style={{ transform: [{ rotate: showSent ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
+          </Pressable>
+          {showSent ? sentList.map((r) => row({ id: r.addressee_id, ...r.addressee }, (
+            <Pressable accessibilityLabel="Take the request back" onPress={() => act(() => api.removeFriend(r.addressee_id), "request taken back")} style={pill(false)}><T size={13} weight="bold" color={c.muted2}>take back</T></Pressable>
+          ), "requested")) : null}
         </View>
       ) : null}
     </Screen>
