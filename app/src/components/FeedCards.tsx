@@ -164,7 +164,7 @@ function useSavedPaths(ids?: string[]) {
   return ids.map((id) => by.get(id) ?? null);
 }
 /** One line of the conversation under a card, and a way in to the rest. */
-function TalkLine({ talk, onOpen, light }: { talk?: api.Talk; onOpen: () => void; light?: boolean }) {
+function TalkLine({ talk, onOpen, light, bare }: { talk?: api.Talk; onOpen: () => void; light?: boolean; /** the card's own comments button already shows the count */ bare?: boolean }) {
   const c = useColors();
   if (!talk?.top) return null;
   return (
@@ -173,8 +173,8 @@ function TalkLine({ talk, onOpen, light }: { talk?: api.Talk; onOpen: () => void
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 10, marginTop: 2, borderTopWidth: 1, borderTopColor: light ? "rgba(255,248,236,0.2)" : c.div, opacity: pressed ? 0.6 : 1 })}>
       <T size={13.5} weight="regular" asis lines={1} color={light ? cream : undefined} style={{ flex: 1, minWidth: 0 }}><T size={13.5} weight="bold" asis color={light ? cream : undefined}>{talk.top.name.split(" ")[0]}</T>  {talk.top.body}</T>
       {/* a speech bubble, not an arrow: arrows on a card mean "this goes somewhere else" (an interest's board) */}
-      <Icon name="chat" size={13} color={light ? "rgba(255,248,236,0.75)" : c.muted2} />
-      <T size={12.5} weight="bold" color={light ? "rgba(255,248,236,0.75)" : c.muted2}>{talk.count}</T>
+      {bare ? null : <Icon name="chat" size={13} color={light ? "rgba(255,248,236,0.75)" : c.muted2} />}
+      {bare ? null : <T size={12.5} weight="bold" color={light ? "rgba(255,248,236,0.75)" : c.muted2}>{talk.count}</T>}
     </Pressable>
   );
 }
@@ -580,11 +580,13 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
     </Card>
   );
   return (
-    <Card style={hot ? [ART, { borderWidth: 2, borderColor: c.butterInk }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
-      {hot ? <TrendTag line={`trending · ${[hot.votes ? `${big(hot.votes)} upvotes` : null, hot.comments ? `${big(hot.comments)} comments` : null].filter(Boolean).join(" · ")}`} /> : null}
+    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
+      {/* trending: a small tag on the photo's corner (or above the words when there's no photo); the counts are
+          already on the buttons, so it just says so */}
+      {hot && !img && photos.length <= 1 ? <TrendTag line="trending" /> : null}
       {photos.length > 1 ? (
         <View style={{ marginHorizontal: -14, marginTop: -14, height: 220, flexDirection: "row", gap: 2, borderTopLeftRadius: rad.md, borderTopRightRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
-          <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
+          <View style={{ flex: 2 }}><Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 1 }} contentFit="cover" />{hot ? <View style={{ position: "absolute", top: 10, left: 10 }}><TrendTag onPhoto line="trending" /></View> : null}</View>
           <View style={{ flex: 1, gap: 2 }}>
             {photos.slice(1, 3).map((ph, i) => (
               <View key={ph} style={{ flex: 1 }}>
@@ -594,7 +596,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
             ))}
           </View>
         </View>
-      ) : img ? <Cover path={img} h={180} /> : null}
+      ) : img ? <Cover path={img} h={180}>{hot ? <View style={{ position: "absolute", top: 10, left: 10 }}><TrendTag onPhoto line="trending" /></View> : null}</Cover> : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at} edited={!!post.edited_at}
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))}
         under={post.interest ? (
@@ -616,7 +618,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? (isNewOrg ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : <Caption name={name} text={post.body} lines={3} onComments={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />) : null}
-      {isNewOrg ? null : <TalkLine talk={talk} onOpen={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />}
+      {isNewOrg ? null : <TalkLine bare talk={talk} onOpen={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />}
       {/* the new style, the same as an event card's: one pill on the left (upvote), square buttons on the right
           (comments, send to friends), outlined on the white card the way they're frosted on a picture */}
       {isNewOrg ? null : (
