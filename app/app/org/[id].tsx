@@ -13,9 +13,9 @@ import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/track";
-import { Alert, Linking, Platform, Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, Animated, Linking, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { OrgBanner } from "@/components/OrgBanner";
 import { Icon } from "@/components/Icon";
@@ -25,7 +25,7 @@ import { MembersList } from "@/components/MembersList";
 import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
 import { accentOf, navTabs } from "@/lib/orgBlocks";
-import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -36,6 +36,8 @@ import { useColors, rad, fx } from "@/lib/theme";
 const HEAD = 300;   // the banner the name sits on
 
 export default function OrgScreen() {
+  const [blocksAt, setBlocksAt] = useState<number | null>(null);
+  const [tabsAt, setTabsAt] = useState<number | null>(null);
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -132,7 +134,8 @@ export default function OrgScreen() {
           <T size={16} weight="black" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
           {!mine && cy?.state === "open" && !applied ? <Button small label="apply" onPress={() => router.push(`/apply/${cy.id}` as never)} /> : !mine && !cy && o.join_policy === "open" ? <Button small label="join" loading={busy} onPress={join} /> : null}
         </Row>
-        {navs.length > 1 ? <PageTabs tabs={navs} tab={pageTab ?? navs[0].id} onTab={setPageTab} accent={accent} inset={14} /> : null}
+        {/* the page's tabs join the bar only once the ones on the page have scrolled up under it: never two at once */}
+        {navs.length > 1 ? <PinnedTabs at={tabsAt != null && blocksAt != null ? HEAD + blocksAt + tabsAt : null}><PageTabs tabs={navs} tab={pageTab ?? navs[0].id} onTab={setPageTab} accent={accent} inset={14} /></PinnedTabs> : null}
       </View>
     } under={
       // the banner is pinned behind the page: pulled down it stretches, with no gap above it
@@ -182,8 +185,10 @@ export default function OrgScreen() {
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
-      <OrgPageBlocks tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
+      <View onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>
+      <OrgPageBlocks onTabsAt={setTabsAt} tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
         onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
+      </View>
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
       {(pageTab ?? navs[0]?.id) === navs[0]?.id ? <>
       {o.kind === "greek" ? <ChapterCard org={o as any} members={members as any} /> : null}
@@ -361,5 +366,18 @@ function ChapterCard({ org, members }: { org: api.Org & { page?: api.OrgPage | n
         </Pressable>
       )) : null}
     </View>
+  );
+}
+
+/** Tabs in the pinned bar that slide in once the page's own tabs have scrolled up under the bar (`at`: where their
+ *  bottom edge is in the page). Until it's known, they stay hidden, so the page never shows two sets at once. */
+function PinnedTabs({ at, children }: { at: number | null; children: React.ReactNode }) {
+  const sy = useContext(SheetScroll);
+  if (!sy || at == null) return null;
+  const top = at - 64;   // the bar is about this tall: the page's tabs are under it from here
+  return (
+    <Animated.View style={{ overflow: "hidden", maxHeight: sy.interpolate({ inputRange: [top - 1, top + 30], outputRange: [0, 46], extrapolate: "clamp" }), opacity: sy.interpolate({ inputRange: [top, top + 24], outputRange: [0, 1], extrapolate: "clamp" }) }}>
+      {children}
+    </Animated.View>
   );
 }

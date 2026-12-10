@@ -58,10 +58,11 @@ export function PageTabs({ tabs, tab, onTab, accent, inset = 16 }: { tabs: { id:
   );
 }
 
-export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab }: {
+export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt }: {
   org: { id: string; name: string }; page: OrgPage; events: Ev[]; editable: boolean;
   onSave: (next: OrgPage) => Promise<void>; onJoin?: () => void; startEditing?: boolean;
   /** the open sub-page, when the screen keeps it (so the pinned bar can switch it too) */ tab?: string; onTab?: (id: string) => void;
+  /** where the page's own tabs sit (from the top of this block), so the pinned bar only shows them once they've scrolled away */ onTabsAt?: (y: number | null) => void;
 }) {
   const c = useColors();
   const toast = useToast();
@@ -172,7 +173,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         </View>
       ) : null}
       {/* sub-pages: only when there's more than one */}
-      {tabs.length > 1 && !inner ? <View style={{ borderBottomWidth: 1, borderBottomColor: c.div, marginTop: -6 }}><PageTabs tabs={tabs} tab={tab} onTab={setTab} accent={accent} /></View> : null}
+      {tabs.length > 1 && !inner ? <View onLayout={(e) => onTabsAt?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)} style={{ borderBottomWidth: 1, borderBottomColor: c.div, marginTop: -6 }}><PageTabs tabs={tabs} tab={tab} onTab={setTab} accent={accent} /></View> : null}
 
       {/* editing the landing page: a slim note that there's a suggested order (what visitors look for first). "see it"
           shows the whole order with what moves; X hides it for good */}

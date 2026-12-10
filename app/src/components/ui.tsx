@@ -176,6 +176,9 @@ export function Screen({ children, title, titleNode, next, onLeave, hero, back =
 /** With `underHeight` the sheet lays the page out around the pinned picture itself: a clear gap that tall (with `over`
  *  drawn on it: a host row, a tag), then the rest on the card's own colour so it slides up over the picture. */
 let sheetUp: { path: string; token: object } | null = null;
+/** How far a SheetScreen has scrolled, for things in its pinned bar that come in later than the bar itself. */
+export const SheetScroll = createContext<Animated.Value | null>(null);
+
 export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose }: { /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -198,7 +201,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
   }, [up]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     // in its own top layer on the web, like side pages, so opening one from a side page puts it on top
-    <Overlay onClose={close}>
+    <SheetScroll.Provider value={sy}><Overlay onClose={close}>
     <View style={{ flex: 1 }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
@@ -226,7 +229,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
         </View>
       </Animated.View>
     </View>
-    </Overlay>
+    </Overlay></SheetScroll.Provider>
   );
 }
 
