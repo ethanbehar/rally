@@ -103,7 +103,7 @@ export default function Drop() {
           )}
         </View>
       )}
-      {/* today first: what your friends said (blurred until you answer) */}
+      {/* today first: what your friends said (sealed until you answer) */}
       {d ? (
         <View style={{ gap: 6 }}>
           {d.kind === "vote" ? null : <T size={13} weight="bold" color={c.muted2} asis>{friendsToday.length ? `${d.kind === "photo" ? answeredLine(friendsToday).replace("answered", "sent one") : answeredLine(friendsToday)}${(d.kind === "photo" ? st?.entered : d.mine) ? "" : d.kind === "photo" ? " · send yours to see theirs" : " · answer to read theirs"}` : "your friends today"}</T>}

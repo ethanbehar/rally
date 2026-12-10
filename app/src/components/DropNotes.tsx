@@ -1,11 +1,11 @@
 // The daily drop's look: friends' answers as small flat cards you slide through.
-// Until you answer, the cards show who wrote them and keep the words blurred.
+// Until you answer, the cards show who answered and keep what they said sealed (never blurred).
 import { isMusicLink } from "@/lib/music";
 import { router } from "expo-router";
 import { useState } from "react";
 import { FlagSheet, type FlagTarget } from "./FlagSheet";
 import { Image } from "expo-image";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { publicUrl } from "@/lib/supabase";
 import { Icon } from "@/components/Icon";
 import { Avatar, T } from "./ui";
@@ -24,9 +24,15 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLoc
         <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} />
         <T size={12.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{mine ? "you" : f.user.full_name.split(" ")[0]}</T>
       </View>
-      {photo ? (
+      {photo && hidden ? (
+        // a photo you haven't earned yet is sealed like a written answer, not blurred: a blur reads as a paywall
+        <View style={{ height: 96, borderRadius: rad.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <Icon name="camera" size={16} color={c.muted2} />
+          <T size={12.5} weight="bold" color={c.muted2}>add yours to see it</T>
+        </View>
+      ) : photo ? (
         <View style={{ height: 96, borderRadius: 3, overflow: "hidden", backgroundColor: c.soft }}>
-          <Image source={{ uri: publicUrl("media", f.body)! }} style={[{ width: "100%", height: "100%" }, hidden ? (Platform.OS === "web" ? ({ filter: "blur(9px)" } as object) : null) : null]} contentFit="cover" blurRadius={hidden && Platform.OS !== "web" ? 24 : 0} />
+          <Image source={{ uri: publicUrl("media", f.body)! }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
         </View>
       ) : (
         // not answered yet: who answered, and their answer sealed (no blurred words to squint at); yours opens theirs
