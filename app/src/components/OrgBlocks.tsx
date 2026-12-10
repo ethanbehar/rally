@@ -295,10 +295,13 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   // its own section; blocks that are already cards or pictures (links, events, photos, the team) stand on their own
   if (look === "plain" && !BARE.has(b.kind)) return <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}>{inner}</View>;
   if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card) as any]}>{inner}</View>;
-  if (look === "color") return <View style={{ borderRadius: rad.lg, padding: pad, backgroundColor: accent }}>{inner}</View>;
+  // bands run edge to edge, so a long page breaks into parts instead of being one stack of cards
+  const BLEED = { marginHorizontal: -16, paddingHorizontal: 20, paddingVertical: 28 } as const;
+  if (look === "tint") return <View style={[BLEED, { overflow: "hidden" }]}><View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.09 }} />{inner}</View>;
+  if (look === "color") return <View style={[BLEED, { backgroundColor: accent }]}>{inner}</View>;
   if (look === "photo" && b.img) return (
-    <ImageBackground source={{ uri: media(b.img)! }} contentFit="cover" style={{ borderRadius: rad.lg, overflow: "hidden" }}>
-      <View style={{ padding: pad, paddingVertical: 26, backgroundColor: "rgba(24,16,12,0.48)" }}>{inner}</View>
+    <ImageBackground source={{ uri: media(b.img)! }} contentFit="cover" style={{ marginHorizontal: -16, overflow: "hidden" }}>
+      <View style={{ paddingHorizontal: 20, paddingVertical: 44, backgroundColor: "rgba(24,16,12,0.48)" }}>{inner}</View>
     </ImageBackground>
   );
   return inner;

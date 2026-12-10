@@ -1566,7 +1566,7 @@ export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact
 export type BlockItem = { a: string; b?: string; c?: string; img?: string; url?: string };
 export type PageSection = { id: string; kind: BlockKind; title: string; body?: string; by?: string; items?: BlockItem[];
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
-  look?: "plain" | "card" | "color" | "photo"; /** the background picture for look "photo" */ img?: string;
+  look?: "plain" | "card" | "tint" | "color" | "photo"; /** the background picture for look "photo" */ img?: string;
   /** photos: a swipeable carousel or a grid */ layout?: "carousel" | "grid"; /** video: a YouTube / Vimeo / TikTok link */ url?: string };
 export type OrgPage = { /** the built-in parts officers took off the page */ hide?: ("calendar" | "board")[]; greek?: GreekFacts; instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string;
   /** sub-pages, in order (the first is the page people land on). `inner` pages aren't in the top bar: each is one

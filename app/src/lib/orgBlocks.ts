@@ -61,7 +61,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   contact:  { group: "top", legacy: true, add: "how to reach us", hint: "", title: "get in touch", icon: "mail", fields: ["what it is (e.g. email)", "the address or link"] },
   spaces:   { group: "when", legacy: true, add: "our spaces", hint: "", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
 };
-export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "on a card"], ["color", "on your colour"], ["photo", "on a photo"]];
+export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "card"], ["tint", "soft band"], ["color", "colour band"], ["photo", "photo band"]];
 /** A club's page colour: the app's own deep inks (brown, rose, berry, dusty blue, honey, clay), so nothing clashes. */
 export const ACCENTS = ["#4E4440", "#9A565C", "#8E3447", "#3D5C68", "#7E5210", "#80522F"];
 const OLD_ACCENT: Record<string, string> = { "#c4747a": "#9A565C", "#3d7480": "#3D5C68", "#2f6e9b": "#3D5C68", "#6b5b95": "#8E3447", "#5e7a52": "#3D5C68", "#8a6d3b": "#7E5210", "#b8623a": "#80522F" };
