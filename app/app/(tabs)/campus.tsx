@@ -41,7 +41,7 @@ import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
 type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
 const CAT_PLACES = (city?: string | null) => "around " + (city ?? "town").split(",")[0].toLowerCase();
-const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks live on home and the map, not here
+const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks have their own tile further down
 
 /** Is this time on the day that's `d` days from today? */
 const sameDay = (iso: string, d: number) => { const a = new Date(iso), b = new Date(Date.now() + d * 864e5); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
@@ -205,6 +205,7 @@ export default function Campus() {
   const trending = items.filter((i: any) => i.type === "event" && i.total >= 2 && new Date(i.event.starts_at).getTime() > Date.now()).sort((x: any, y: any) => y.total - x.total).slice(0, 3);
   const events = items.filter((i) => i.type === "event").map((i: any) => i.event).sort((x: any, y: any) => x.starts_at.localeCompare(y.starts_at));
   const tasks = items.filter((i) => i.type === "task").map((i: any) => i.task);
+  const wishTop = useQuery({ queryKey: ["wishes", "top"], queryFn: () => api.wishes("top"), staleTime: 5 * 60_000 });
   const weekAgo = Date.now() - 7 * 864e5;
   const fresh = [
     ...(orgs.data ?? []).filter((o) => new Date(o.created_at).getTime() > weekAgo).map((o) => ({ key: "o" + o.id, tag: "org", title: o.name, go: `/org/${o.id}`, photo: publicUrl("media", ((o as any).page as api.OrgPage | null)?.banner_path) })),
@@ -653,6 +654,36 @@ export default function Campus() {
               )} /></View>
                       <View style={{ flex: 1 }}><WallTile height={TILE.height} /></View>
           </Row></Appear>
+          <Appear delay={200}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+            {/* tasks: the best-paying open ones, so they're findable even when home has scrolled past them */}
+            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Tasks" onOpen={() => setSeg("tasks")}
+              head={(i) => headN("tasks", tasks.length, false, i)}
+              page={() => (
+                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
+                  {[...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 3).map((t: any) => (
+                    <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <View style={{ paddingHorizontal: 6, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.sage }}><T size={11} weight="black" color={c.sageInk}>{taskPay(t)}</T></View>
+                      <T size={13} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T>
+                    </View>
+                  ))}
+                  {!tasks.length ? <T size={13} weight="bold" color={c.muted2}>get paid to help out, or post something you need done</T> : null}
+                </View>
+              )} /></View>
+            {/* the student wishlist: what people want changed here, upvoted */}
+            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Wishlist" onOpen={() => router.push("/wishlist" as never)}
+              head={(i) => headN("wishlist", (wishTop.data?.wishes ?? []).length, false, i)}
+              page={() => (
+                <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
+                  {(wishTop.data?.wishes ?? []).slice(0, 3).map((w) => (
+                    <View key={w.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <T size={11.5} weight="black" color={c.butterInk} style={{ minWidth: 24 }}>↑{w.votes}</T>
+                      <T size={13} weight="black" asis lines={1} style={{ flex: 1 }}>{w.title}</T>
+                    </View>
+                  ))}
+                  {!(wishTop.data?.wishes ?? []).length ? <T size={13} weight="bold" color={c.muted2}>what should change here? add it, upvote it</T> : null}
+                </View>
+              )} /></View>
+          </Row></Appear>
           {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
           {rush.length ? (
             <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
@@ -664,15 +695,6 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
-          {/* the student wishlist: what people want changed here, upvoted */}
-          <Appear delay={260}><Pressable accessibilityRole="button" onPress={() => router.push("/wishlist" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.butter, opacity: pressed ? 0.85 : 1 })}>
-            <Icon name="megaphone" size={20} color={c.butterInk} />
-            <View style={{ flex: 1 }}>
-              <T size={16} weight="black" color={c.butterInk}>student wishlist</T>
-              <T size={12.5} weight="bold" color={c.butterInk} asis lines={1}>what should change here? add it, upvote it, see who takes it on</T>
-            </View>
-            <Icon name="chevron" size={13} color={c.butterInk} />
-          </Pressable></Appear>
           {/* a footer, not a button: quiet, at the very bottom */}
           
           </View>

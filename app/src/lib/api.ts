@@ -505,7 +505,14 @@ export async function feed(): Promise<FeedItem[]> {
       const p = i.post, k = `post:${p.id}`;
       return 12 * sc.org(p.org_id) + 10 * sc.person(p.author_id) + 6 * sc.cat(p.org?.category) + 18 * sc.trending(k) + 6 * Math.min(3, sc.friends(k)) + 3 * sc.type("post") - 8 * sc.ignored(p.org_id);
     }
-    if (i.type === "task") return 8 * sc.person(i.task.poster_id) + 3 * sc.type("task");
+    if (i.type === "task") {
+      // tasks don't collect upvotes or friends, so they used to sink under every event and post. what matters for a
+      // task is that it's still open, soon and worth it: it rises as its due time gets close and with the pay
+      const t = i.task as any, due = t.due_at ? new Date(t.due_at).getTime() - now : null;
+      const soon = due == null ? 0 : due < 0 ? 0 : due < 6 * H ? 16 : due < 24 * H ? 10 : due < 72 * H ? 4 : 0;
+      const pay = (t.pay_cents ?? 0) >= 3000 ? 8 : (t.pay_cents ?? 0) >= 1500 ? 5 : (t.pay_cents ?? 0) >= 500 ? 2 : 0;
+      return 8 * sc.person(t.poster_id) + 3 * sc.type("task") + soon + pay + 6;
+    }
     return 0;
   };
   const rankAt = new Map<FeedItem, number>();
