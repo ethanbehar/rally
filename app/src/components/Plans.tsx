@@ -129,6 +129,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
   const body = (
     <>
       <Field value={what} onChangeText={setWhat} placeholder="tacos friday 7, gym in 20, dinner?" maxLength={80} autoFocus={open} />
+      {!titleAt && !what.trim() ? <T size={12.5} color={c.muted2}>put a time in, like “fri 7”, and we’ll set it</T> : null}
       {titleAt ? <T size={12.5} weight="bold" color={c.muted2} asis>{planWhen(titleAt.toISOString())}{titleAt.toDateString() !== new Date().toDateString() ? ` · ${titleAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""} · from what you typed</T> : null}
       {extra.place ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}
       {extra.time ? (
@@ -145,27 +146,39 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       ) : null}
       {fromChat ? null : (
         <>
-          <Row gap={8}>
-            <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>who{chat ? ` · everyone in ${chat.name}` : picked.length ? ` · ${picked.length}` : ""}</T>
-            {chat ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: everyone ? c.ink : c.soft }}><T size={12} weight="bold" color={everyone ? c.bg : c.ink}>{everyone ? "any friend can join" : "let any friend join"}</T></Pressable>}
-          </Row>
-          {groups.length && !find.trim() ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {groups.map((g) => { const on = chat?.id === g.id; return <Pressable key={g.id} accessibilityLabel={`Ask everyone in ${g.name}`} accessibilityState={{ selected: on }} onPress={() => setChat(on ? null : { id: g.id, name: g.name })} style={{ height: 36, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: c.card }}><Icon name="people" size={14} color={c.ink} /><T size={13} weight="bold" asis lines={1} style={{ maxWidth: 150 }}>{g.name}</T></Pressable>; })}
-            </View>
-          ) : null}
-          {chat ? null : (
-            <>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {shown.map((f) => { const on = !!ask[f.id]; return (
-                  <Pressable key={f.id} accessibilityLabel={`Ask ${f.full_name}`} accessibilityState={{ selected: on }} onPress={() => setAsk({ ...ask, [f.id]: !on })} style={{ height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.soft : c.card }}>
-                    <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={26} /><T size={13} weight="bold" asis>{String(f.full_name).split(" ")[0]}</T>
-                  </Pressable>
-                ); })}
-              </View>
-              {all.length > 5 ? <Field value={find} onChangeText={setFind} placeholder={`search your ${all.length} friends`} autoCapitalize="none" /> : !all.length ? <T size={13.5} color={c.muted2}>add some friends first, then you can ask them along.</T> : null}
-            </>
-          )}
+          <T size={13} weight="bold" color={c.muted2}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
+          {/* one even grid: group chats first, then friends, then "more" to search everyone. picking a chat unpicks
+              friends and the other way round */}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12, paddingVertical: 12, paddingHorizontal: 4, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+            {(find.trim() ? [] : groups).map((g) => {
+              const on = chat?.id === g.id;
+              return (
+                <Pressable key={g.id} accessibilityLabel={`Ask everyone in ${g.name}`} accessibilityState={{ selected: on }} onPress={() => { setChat(on ? null : { id: g.id, name: g.name }); setAsk({}); setEveryone(false); }} style={{ width: "25%", alignItems: "center", gap: 4 }}>
+                  <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: c.blue, borderWidth: 2, borderColor: on ? c.ink : "transparent" }}><Icon name="people" size={20} color={c.blueInk} /></View>
+                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
+                  <T size={12} weight="bold" asis lines={1} center style={{ maxWidth: 76 }}>{g.name}</T>
+                </Pressable>
+              );
+            })}
+            {(find.trim() ? shown : [...all.slice(0, Math.max(3, 7 - groups.length)), ...all.slice(Math.max(3, 7 - groups.length)).filter((f) => ask[f.id])]).map((f) => {
+              const on = !!ask[f.id];
+              return (
+                <Pressable key={f.id} accessibilityLabel={`Ask ${f.full_name}`} accessibilityState={{ selected: on }} onPress={() => { setAsk({ ...ask, [f.id]: !on }); setChat(null); }} style={{ width: "25%", alignItems: "center", gap: 4 }}>
+                  <View style={{ borderRadius: 29, borderWidth: 2, borderColor: on ? c.ink : "transparent", padding: 0 }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={54} /></View>
+                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
+                  <T size={12} weight="bold" asis lines={1} center style={{ maxWidth: 76 }}>{String(f.full_name).split(" ")[0]}</T>
+                </Pressable>
+              );
+            })}
+            {all.length > 3 ? (
+              <Pressable accessibilityLabel="Search your friends" onPress={() => setFind(find ? "" : " ")} style={{ width: "25%", alignItems: "center", gap: 4 }}>
+                <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey1 }}><Icon name="search" size={18} color={c.muted2} /></View>
+                <T size={12} weight="bold">{find ? "close" : "more"}</T>
+              </Pressable>
+            ) : null}
+          </View>
+          {find ? <Field value={find.trimStart()} onChangeText={(v) => setFind(v || " ")} placeholder={`search your ${all.length} friends`} autoCapitalize="none" autoFocus /> : null}
+          {!all.length ? <T size={13.5} color={c.muted2}>add some friends first, then you can ask them along.</T> : null}
         </>
       )}
       <>
@@ -187,6 +200,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
         {!extra.time ? <Pressable onPress={() => setExtra({ ...extra, time: true })} style={chip(false)}><T size={13} weight="bold">+ time</T></Pressable> : null}
         {stops.length < 5 ? <Pressable onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} style={chip(false)}><T size={13} weight="bold">+ then…</T></Pressable> : null}
         {limit === null ? <Pressable onPress={() => setLimit(4)} style={chip(false)}><T size={13} weight="bold">+ limit</T></Pressable> : null}
+        {fromChat || chat ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.bg : c.ink}>{everyone ? "any friend can join ✓" : "+ any friend can join"}</T></Pressable>}
       </View>
       {limit === null ? null : (
         <Row gap={10}>

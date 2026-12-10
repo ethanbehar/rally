@@ -576,5 +576,8 @@ built-in drawn scenes; RPI's traditions written up.
 - Task "when": asap · by tonight · this week · pick (calendar icon).
 - Home "free right now" (`FreeNow.tsx`, `api.freeNow`): food pins not expired, events with a free_note on now or
   starting within 2 hours, deals with "free" in the title ending today. One today-strip card, "see all" opens the list.
-- Still to do from the mockups: event photo square in the title card, "another event in this post", plan's even grid of
-  chats and friends, PSA posts fading on their own. No referral codes for now (Ethan).
+- Event: a "cover" photo square left of the title (`TitleBox` `lead`), a "flyer" button beside posting as (opens the
+  tell-us sheet), and "+ another event in this post" under when (turns on the existing more-than-one-date series).
+- Plan: who is one even grid (group chats, then your closest friends, then "more" to search); picking a chat unpicks
+  friends. "any friend can join" moved into the + chips. Hint: put a time in, like "fri 7".
+- PSAs (tag headsup, label "PSA") leave the home feed after 48 hours. No referral codes for now (Ethan).

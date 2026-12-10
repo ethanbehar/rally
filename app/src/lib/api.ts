@@ -494,7 +494,8 @@ export async function feed(): Promise<FeedItem[]> {
     fresh.push({ type: "task", at: t.created_at, task: t });
   }
   // an ordinary post has a week in the feed; after that it lives on the org or the person's page
-  for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
+  // a PSA is news for now: it leaves the feed after two days (it stays on its page and on the poster's profile)
+  for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_) && !(p.tag === "headsup" && now - new Date(p.created_at).getTime() > 48 * H)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
   for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
   // ---- your order. everything starts at its time (when it was posted, or when an event comes back round) and is
   // moved up by hours for what makes it yours: the org and the person behind it, friends on it, it trending, the kind
@@ -2135,7 +2136,7 @@ export type PostTag = "ask" | "looking" | "headsup" | "opportunity";
 export const POST_TAGS: { key: PostTag; label: string; hint: string }[] = [
   { key: "ask", label: "ask", hint: "a question for campus" },
   { key: "looking", label: "looking for", hint: "a teammate, a ride, a sublet, a fourth for trivia" },
-  { key: "headsup", label: "heads up", hint: "something people should know" },
+  { key: "headsup", label: "PSA", hint: "something people should know · leaves the feed after two days" },
   { key: "opportunity", label: "opportunity", hint: "a job, research spot or something to apply to · also shows on opportunities" },
 ];
 export const postTagLabel = (t?: string | null) => POST_TAGS.find((x) => x.key === t)?.label ?? null;

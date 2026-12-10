@@ -258,7 +258,7 @@ function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { host?: str
 }
 
 /** The title line and the rich details under it, with bold and bullets (and highlights on events). */
-function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra }: { title: string; setTitle: (v: string) => void; body: string; setBody: (v: string) => void; ask: string; detailsPh: string; id: string; extra?: ReactNode }) {
+function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra, lead }: { title: string; setTitle: (v: string) => void; body: string; setBody: (v: string) => void; ask: string; detailsPh: string; id: string; extra?: ReactNode; /** left of the title: the event's photo square */ lead?: ReactNode }) {
   const c = useColors();
   const tool = { width: 32, height: 30, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center" as const, justifyContent: "center" as const };
   const glow = useRef(new Animated.Value(0)).current;
@@ -279,7 +279,8 @@ function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra }:
   }, [glow]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <Animated.View ref={box as never} style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
+      <Animated.View ref={box as never} style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, ...(lead ? { paddingLeft: 8, paddingTop: 8, gap: 2 } : null), borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
+        {lead}
         <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next" autoCapitalize="sentences"
           style={{ flex: 1, minHeight: 52, paddingTop: 4, paddingLeft: 12, paddingRight: 36, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }} />
         {!title.trim() ? <T size={18} weight="semi" color={c.roseInk} style={{ position: "absolute", right: 14, top: 18 }}>*</T> : null}
@@ -674,18 +675,28 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [tipOpen, setTipOpen] = useState(false);
   const body_ = (
     <>
-      <Pressable accessibilityRole="button" onPress={() => setTipOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
-        <Icon name="camera" size={15} color={c.muted2} />
-        <T size={13} color={c.muted2} style={{ flex: 1 }}>got a flyer? <T size={13} weight="bold" color={c.ink}>add a photo, we'll find it or post it</T></T>
-        <Icon name="chevron" size={11} color={c.muted} />
-      </Pressable>
       <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" only={["event"]} />
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
-      <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
-        note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
+            note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
+        </View>
+        {/* got a flyer? add a photo of it: we find the event, or post it for you */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Got a flyer? Add a photo of it" onPress={() => setTipOpen(true)}
+          style={({ pressed }) => ({ height: 52, paddingHorizontal: 14, borderRadius: rad.lg, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+          <Icon name="camera" size={16} color={c.roseInk} /><T size={14} weight="bold" color={c.roseInk}>flyer</T>
+        </Pressable>
+      </View>
       <FormCard>
         <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details · what to expect, who it's for"
-          />
+          lead={
+            // the photo comes first on an event: it's what people see in the feed and on the map
+            <Pressable accessibilityRole="button" accessibilityLabel={cover ? "Change the cover photo" : "Add a cover photo"} onPress={pickMedia}
+              style={({ pressed }) => ({ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: pressed ? c.press : c.soft, borderWidth: 1, borderColor: c.div })}>
+              {cover ? <Image source={{ uri: cover }} style={{ width: 64, height: 64 }} contentFit="cover" /> : <><Icon name="camera" size={18} color={c.muted} /><T size={11} weight="bold" color={c.muted}>cover</T></>}
+            </Pressable>
+          } />
         {/* highlights: the little coloured tags on the poster. tap the usual ones, or write your own */}
         <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Label icon="star">highlights</Label><T size={12} color={c.muted2}>tags on the post · up to 3</T></View>
@@ -714,6 +725,12 @@ function EventForm({ frame, report, restore }: FormProps) {
         </View>
         <Hair />
         <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
+        {/* more than one event in one post (a trip, a week of events, a weekly meeting): each gets its own date and name */}
+        <Pressable accessibilityRole="button" onPress={() => { setMore(true); if (!series) { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 86400e3), t: "" }]); } }}
+          style={({ pressed }) => ({ alignSelf: "flex-start", marginLeft: 16, marginBottom: 12, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Icon name="plus" size={13} color={c.roseInk} />
+          <T size={13} weight="bold" color={c.roseInk}>{series && dates.length ? `${dates.length} more in this post · edit` : "another event in this post"}</T>
+        </Pressable>
         <Hair />
         <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null} />
@@ -1255,7 +1272,6 @@ function PlanTab({ frame }: FormProps) {
   const toast = useToast();
   const f = usePlanForm({ open: true, onDone: close });
   return <>{frame(<>
-    <T size={13} color={useColors().muted2}>for your friends or a group chat, not all of campus: the people you pick each get asked, and there's a chat for whoever's in.</T>
     {f.body}
   </>, { label: f.label, ready: f.ready, busy: f.busy, onPost: f.send, scheduled: false, onSchedule: () => toast("plans go out right away") })}</>;
 }
