@@ -506,10 +506,10 @@ export default function Home() {
       <View style={{ height: 186 + insets.top }}>
       </View>
       <HeroSheet style={{ paddingHorizontal: 8 }}>
-        {/* the little pink and blue bar that sits on the photo just above the card */}
+        {/* the little rose and blue bar that sits on the photo just above the card: the two colours of the launch screen's words */}
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -20, alignItems: "center" }}>
           <View style={{ width: 64, height: 6, borderRadius: 3, flexDirection: "row", overflow: "hidden", shadowColor: fx.shadowDeep, shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
-            <View style={{ flex: 1, backgroundColor: c.pinkLight }} /><View style={{ flex: 1, backgroundColor: c.blueTile }} />
+            <View style={{ flex: 1, backgroundColor: fx.rose }} /><View style={{ flex: 1, backgroundColor: "#6699a4" }} />
           </View>
         </View>
         {me.data?.incoming ? (
