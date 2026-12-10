@@ -6,7 +6,7 @@ import { View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { ActionList, ModOnly, Row, Sheet, T, useCanModerate, useToast } from "./ui";
 
-type Target = { type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo"; id: string; name?: string };
+type Target = { type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo" | "wish"; id: string; name?: string };
 
 /** Report reasons. Profile reports include "not their photo" and "not their real name". */
 export function ReportSheet({ target, onClose }: { target: Target | null; onClose: () => void }) {

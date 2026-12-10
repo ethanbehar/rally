@@ -8,7 +8,7 @@ import type { TaskKind, TaskStatus } from "./taskFlow";
 
 export type Profile = {
   id: string; school_id: string; full_name: string; class_year: number | null; major: string | null;
-  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null; /** the album they have on repeat: a spotify or apple music album, a youtube music album, a soundcloud set */ album_url?: string | null; /** they made it */ album_mine?: boolean;
+  pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null; linkedin?: string | null; /** the album they have on repeat: a spotify or apple music album, a youtube music album, a soundcloud set */ album_url?: string | null; /** they made it */ album_mine?: boolean;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean; incoming?: boolean;
   location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
   interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
@@ -101,7 +101,7 @@ export async function profilesMany(ids: string[]) {
   if (!ids.length) return [] as any[];
   return (check(await supabase.from("profile_cards").select("*").in("id", ids.slice(0, 80))) ?? []) as any[];
 }
-export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "album_url" | "album_mine" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
+export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "linkedin" | "album_url" | "album_mine" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());
 }
 export async function setName(name: string) {
@@ -795,7 +795,7 @@ export async function friendLocations() {
 
 // ---------- safety ----------
 export type ReportReason = "photo" | "name" | "not_student" | "harassment" | "spam" | "unsafe" | "other";
-export const report = async (type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo", id: string, reason: ReportReason, details?: string) =>
+export const report = async (type: "profile" | "event" | "post" | "task" | "pin" | "message" | "org" | "comment" | "drop" | "drawing" | "shoutout" | "album_photo" | "wish", id: string, reason: ReportReason, details?: string) =>
   check(await supabase.rpc("report", { tt: type, tid: id, why: reason, more: details ?? null }));
 
 // ---------- notifications ----------
@@ -1109,6 +1109,14 @@ export type WishStatus = "open" | "adopted" | "in progress" | "done" | "not happ
 export type Wish = { id: string; title: string; body: string | null; category: WishCat; status: WishStatus; at: string; votes: number; voted: boolean; mine: boolean;
   by: { id: string; full_name: string; avatar_path: string | null } | null; adopted_by: { id: string; full_name: string; avatar_path: string | null; label: string }[]; updates: number };
 export type WishPage = Omit<Wish, "updates"> & { me_label: string | null; adopted: boolean; updates: { id: string; body: string; status: WishStatus | null; at: string; by: { id: string; full_name: string; avatar_path: string | null; label: string } }[] };
+export type SchoolElection = { id: string; race: string; day: string; candidates: number };
+export const schoolElections = async () => (check(await supabase.rpc("elections_list")) ?? []) as SchoolElection[];
+export const electionSave = async (id: string | null, race: string, day: string) => check(await supabase.rpc("election_save", { id_: id, race_: race, day_: day })) as string;
+export const electionDelete = async (id: string) => check(await supabase.rpc("election_delete", { e: id }));
+export const wishOfficialRequest = async (election: string | null, office: string | null, note: string) => check(await supabase.rpc("wish_official_request", { election_: election, office_: office, note_: note }));
+export const wishOfficialRequests = async () => (check(await supabase.rpc("wish_official_requests_list")) ?? []) as { id: string; full_name: string; avatar_path: string | null; label: string; day: string | null; note: string | null; at: string }[];
+export const wishOfficialDecide = async (u: string, ok: boolean) => check(await supabase.rpc("wish_official_decide", { u, ok }));
+export const myWishRequest = async () => check(await supabase.rpc("my_wish_request")) as { status: "pending" | "approved" | "declined"; label: string } | null;
 export const wishes = async (sort: "top" | "new" | "adopted" | "done") => check(await supabase.rpc("wishes_list", { sort_: sort })) as { me_label: string | null; wishes: Wish[] };
 export const wishPage = async (id: string) => check(await supabase.rpc("wish_page", { wid: id })) as WishPage | null;
 export const wishPost = async (title: string, body: string, cat: WishCat, anon: boolean) => check(await supabase.rpc("wish_post", { title_: title, body_: body, cat, anon_: anon })) as string;

@@ -5,7 +5,7 @@ import { ProfileBanner } from "@/components/ProfileBanner";
 import { lineFor } from "@/lib/duck";
 import { PersonRide } from "@/components/GooseRide";
 import { FoundingBadge } from "@/components/Founding";
-import { IgChip } from "@/components/Instagram";
+import { IgChip, LinkedInChip } from "@/components/Instagram";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { BucketCard } from "@/components/Bucket";
@@ -130,10 +130,11 @@ export default function ProfileScreen() {
         ) : null}
         <ProgramLines userId={u.id} schoolName={school.data?.name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
-        {pills.length || u.instagram ? (
+        {pills.length || u.instagram || (u as any).linkedin ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
             {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: rad.sm, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}
             <IgChip handle={u.instagram} height={30} />
+            <LinkedInChip slug={(u as any).linkedin} height={30} />
           </View>
         ) : null}
         <ChallengeBadges userId={u.id} />

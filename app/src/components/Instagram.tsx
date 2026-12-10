@@ -26,3 +26,23 @@ export function IgChip({ handle, height = 24 }: { handle?: string | null; height
     </Pressable>
   );
 }
+
+/** "linkedin.com/in/sam-okafor-12", "https://www.linkedin.com/in/sam-okafor-12/", or just "sam-okafor-12". */
+export function liSlug(input: string | null | undefined): string | null {
+  const t = (input ?? "").trim(); if (!t) return null;
+  const m = t.match(/linkedin\.com\/in\/([A-Za-z0-9-]{3,100})/i);
+  const s = m ? m[1] : t.replace(/^@/, "");
+  return /^[A-Za-z0-9-]{3,100}$/.test(s) ? s : null;
+}
+export function LinkedInChip({ slug, height = 24 }: { slug?: string | null; height?: number }) {
+  const c = useColors();
+  const s = liSlug(slug);
+  if (!s) return null;
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel="LinkedIn" onPress={() => Linking.openURL(`https://www.linkedin.com/in/${s}`).catch(() => {})}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height, paddingHorizontal: 9, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.soft : "transparent" })}>
+      <Icon name="idcard" size={12} color={c.muted2} />
+      <T size={12.5} weight="bold">linkedin</T>
+    </Pressable>
+  );
+}

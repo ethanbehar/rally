@@ -2,7 +2,7 @@
 // list them, with a label) can adopt a wish and post updates; mods move its status along. Rally takes no side:
 // any listed official or candidate can adopt anything, the same way.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -24,14 +24,33 @@ export default function Wishlist() {
   const [sort, setSort] = useState<"top" | "new" | "adopted" | "done">("top");
   const [cat, setCat] = useState<api.WishCat | null>(null);
   const [posting, setPosting] = useState(false);
-  const [officials, setOfficials] = useState(false);
+  const params = useLocalSearchParams<{ requests?: string }>();
+  const [officials, setOfficials] = useState(params.requests === "1");
+  const [asking, setAsking] = useState(false);
+  const els = useQuery({ queryKey: ["schoolElections"], queryFn: api.schoolElections });
+  const myReq = useQuery({ queryKey: ["myWishRequest"], queryFn: api.myWishRequest });
   const q = useQuery({ queryKey: ["wishes", sort], queryFn: () => api.wishes(sort) });
   const list = (q.data?.wishes ?? []).filter((w) => !cat || w.category === cat);
   const vote = async (w: api.Wish) => { try { await api.wishVote(w.id, !w.voted); qc.invalidateQueries({ queryKey: ["wishes"] }); } catch (e) { toast(friendlyError(e)); } };
   return (
     <Screen title="student wishlist" right={canMod ? <Pressable hitSlop={8} onPress={() => setOfficials(true)}><T size={13.5} weight="bold" color={c.roseInk}>who can adopt</T></Pressable> : undefined}>
       <T size={13.5} color={c.muted2}>what students want fixed or added here. upvote what you agree with. officials and candidates can take a wish on, and you'll see what happens with it.</T>
+      {/* elections coming up at this school: the race, the day, how many candidates have joined */}
+      {(els.data ?? []).map((e) => (
+        <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.lg, backgroundColor: c.lav }}>
+          <Icon name="poll" size={18} color={c.ink} />
+          <View style={{ flex: 1 }}>
+            <T size={15} weight="black" asis>{e.race} election · {new Date(e.day + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}</T>
+            <T size={12.5} color={c.muted2}>{e.candidates ? `${e.candidates} ${e.candidates === 1 ? "candidate is" : "candidates are"} here. see what they took on` : "candidates can join and take wishes on"}</T>
+          </View>
+        </View>
+      ))}
       <Button icon="plus" label="add a wish" onPress={() => setPosting(true)} />
+      {!q.data?.me_label ? (
+        <Pressable hitSlop={6} onPress={() => (myReq.data?.status === "pending" ? toast("a mod has your request") : setAsking(true))} style={{ alignSelf: "center" }}>
+          <T size={13} weight="bold" color={c.muted2}>{myReq.data?.status === "pending" ? `asked to be listed as ${myReq.data.label} · waiting on a mod` : "running, or hold an office? ask to be listed"}</T>
+        </Pressable>
+      ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
         {([["top", "most wanted"], ["new", "new"], ["adopted", "taken on"], ["done", "done"]] as const).map(([k, l]) => <Pressable key={k} onPress={() => setSort(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: sort === k ? c.ink : c.soft }}><T size={13} weight="bold" color={sort === k ? c.bg : c.ink}>{l}</T></Pressable>)}
         <View style={{ width: 1, backgroundColor: c.div, marginHorizontal: 4 }} />
@@ -58,6 +77,7 @@ export default function Wishlist() {
       })}
       {posting ? <WishForm onClose={() => setPosting(false)} /> : null}
       {officials ? <Officials onClose={() => setOfficials(false)} /> : null}
+      {asking ? <AskListed elections={els.data ?? []} onClose={() => setAsking(false)} onDone={() => myReq.refetch()} /> : null}
     </Screen>
   );
 }
@@ -95,10 +115,38 @@ function Officials({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const [label, setLabel] = useState("");
   const found = useQuery({ queryKey: ["findPeople", q], queryFn: () => api.findPeople(q), enabled: q.trim().length > 1 });
+  const reqs = useQuery({ queryKey: ["wishRequests"], queryFn: api.wishOfficialRequests });
+  const els = useQuery({ queryKey: ["schoolElections"], queryFn: api.schoolElections });
+  const [race, setRace] = useState("");
+  const [day, setDay] = useState("");
+  const dayAt = readDay(day);
+  const decide = async (id: string, ok: boolean) => { try { await api.wishOfficialDecide(id, ok); reqs.refetch(); list.refetch(); els.refetch(); toast(ok ? "listed" : "declined · they've been told"); } catch (e) { toast(friendlyError(e)); } };
   const add = async (id: string) => { if (!label.trim()) return toast("add their label first"); try { await api.wishOfficialSet(id, label, null); setQ(""); list.refetch(); toast("they can adopt wishes now"); } catch (e) { toast(friendlyError(e)); } };
   return (
-    <Sheet open onClose={onClose} title="who can adopt wishes" sub="officials and candidates · treat every candidate the same: list all of them, or none">
+    <Sheet open onClose={onClose} title="wishlist · mods only" sub="check each candidate against the elections committee's list, and treat them all the same">
       <View style={{ gap: 10 }}>
+        {(reqs.data ?? []).length ? <T size={15} weight="display">asking to be listed</T> : null}
+        {(reqs.data ?? []).map((r) => (
+          <View key={r.id} style={{ gap: 6, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
+            <Row gap={10}><Avatar name={r.full_name} path={r.avatar_path} id={r.id} size={32} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{r.full_name}</T><T size={12.5} color={c.muted2} asis>{r.label}</T></View></Row>
+            {r.note ? <T size={13} asis>"{r.note}"</T> : null}
+            <Row gap={8}><View style={{ flex: 1 }}><Button kind="outline" label="decline" onPress={() => decide(r.id, false)} /></View><View style={{ flex: 1 }}><Button label="list them" onPress={() => decide(r.id, true)} /></View></Row>
+          </View>
+        ))}
+        <T size={15} weight="display">elections</T>
+        {(els.data ?? []).map((e) => (
+          <Row key={e.id} gap={10}>
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{e.race}</T><T size={12.5} color={c.muted2}>{new Date(e.day + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric" }).toLowerCase()} · {e.candidates} listed</T></View>
+            <Pressable hitSlop={8} onPress={async () => { try { await api.electionDelete(e.id); els.refetch(); list.refetch(); } catch (x) { toast(friendlyError(x)); } }}><T size={13} weight="bold" color={c.roseInk}>remove</T></Pressable>
+          </Row>
+        ))}
+        <Row gap={8}>
+          <View style={{ flex: 1.4 }}><Field value={race} onChangeText={setRace} maxLength={40} placeholder="Grand Marshal" /></View>
+          <View style={{ flex: 1 }}><Field value={day} onChangeText={setDay} maxLength={20} placeholder="march 12" autoCapitalize="none" /></View>
+        </Row>
+        {day.trim() ? <T size={12} color={dayAt ? c.muted2 : c.roseInk}>{dayAt ? `election day: ${dayAt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).toLowerCase()}` : "try march 12 or 3/12"}</T> : null}
+        <Button kind="soft" label="add the election" disabled={race.trim().length < 2 || !dayAt} onPress={async () => { try { await api.electionSave(null, race, ymd(dayAt!)); setRace(""); setDay(""); els.refetch(); toast("added · candidates can ask to be listed now"); } catch (e) { toast(friendlyError(e)); } }} />
+        <T size={15} weight="display">listed now</T>
         {(list.data ?? []).map((o) => (
           <Row key={o.id} gap={10}>
             <Avatar name={o.full_name} path={o.avatar_path} id={o.id} size={32} />
@@ -113,6 +161,43 @@ function Officials({ onClose }: { onClose: () => void }) {
             <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={30} /><T size={14.5} weight="bold" style={{ flex: 1 }} asis>{p.full_name}</T><T size={13} weight="bold" color={c.roseInk}>add</T>
           </Pressable>
         ))}
+      </View>
+    </Sheet>
+  );
+}
+
+/** "march 12", "mar 12", "3/12": the next one coming (this year, or next if it's passed). */
+function readDay(t: string): Date | null {
+  const x = t.trim().toLowerCase(); if (!x) return null;
+  const now = new Date(), y = now.getFullYear();
+  let d: Date | null = null;
+  const m = x.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+  if (m) d = new Date(m[3] ? (Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3])) : y, Number(m[1]) - 1, Number(m[2]), 12);
+  else { const p = new Date(`${x} ${/\d{4}/.test(x) ? "" : y} 12:00`); if (!isNaN(p.getTime())) d = p; }
+  if (!d || isNaN(d.getTime())) return null;
+  if (d.getTime() < now.getTime() - 864e5 && !/\d{4}|\/\d{2,4}$/.test(x)) d.setFullYear(d.getFullYear() + 1);
+  return d;
+}
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Asking to be listed: running in one of the school's elections, or already holding an office. A mod checks. */
+function AskListed({ elections, onClose, onDone }: { elections: api.SchoolElection[]; onClose: () => void; onDone: () => void }) {
+  const c = useColors();
+  const toast = useToast();
+  const [pick, setPick] = useState<string | null>(elections[0]?.id ?? null);
+  const [office, setOffice] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Sheet open onClose={onClose} title="ask to be listed" sub="once a mod checks, you can take wishes on and post updates to everyone who wants them">
+      <View style={{ gap: 10 }}>
+        <Row gap={6} style={{ flexWrap: "wrap" }}>
+          {elections.map((e) => <Pressable key={e.id} onPress={() => setPick(e.id)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: pick === e.id ? c.ink : c.soft }}><T size={13} weight="bold" color={pick === e.id ? c.bg : c.ink}>running for {e.race}</T></Pressable>)}
+          <Pressable onPress={() => setPick(null)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: pick === null ? c.ink : c.soft }}><T size={13} weight="bold" color={pick === null ? c.bg : c.ink}>i hold an office</T></Pressable>
+        </Row>
+        {pick === null ? <Field value={office} onChangeText={setOffice} maxLength={40} placeholder="which one? Union president" /> : null}
+        <Field value={note} onChangeText={setNote} multiline maxLength={300} placeholder="anything that helps a mod check (optional)" />
+        <Button label="send to the mods" loading={busy} onPress={async () => { setBusy(true); try { await api.wishOfficialRequest(pick, pick ? null : office, note); toast("sent · you'll hear back here"); onDone(); onClose(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
       </View>
     </Sheet>
   );

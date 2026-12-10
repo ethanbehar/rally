@@ -10,6 +10,7 @@ import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 import { statusTone } from "../wishlist";
+import { ReportSheet } from "@/components/ReportSheet";
 
 const STATUSES: api.WishStatus[] = ["open", "adopted", "in progress", "done", "not happening"];
 
@@ -22,6 +23,7 @@ export default function WishScreen() {
   const q = useQuery({ queryKey: ["wish", id], queryFn: () => api.wishPage(id) });
   const [adopting, setAdopting] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const w = q.data;
   if (q.isLoading) return <Screen title=""><Loading /></Screen>;
   if (!w) return <Screen title="wishlist"><Empty title="that wish isn't here" /></Screen>;
@@ -63,8 +65,10 @@ export default function WishScreen() {
           <T size={14.5} asis style={{ lineHeight: 20 }}>{u.body}</T>
         </View>
       )) : <T size={14} color={c.muted2}>nothing yet. everyone who wants this hears when there's news.</T>}
+      {!w.mine ? <Pressable hitSlop={6} onPress={() => setReporting(true)}><T size={12.5} weight="bold" color={c.muted2}>report this wish</T></Pressable> : null}
       {canMod || w.mine ? <Pressable hitSlop={6} onPress={() => run(async () => { await api.wishHide(w.id); router.back(); }, "taken down")}><T size={12.5} weight="bold" color={c.roseInk}>{w.mine ? "take it down" : "take it down · mods only"}</T></Pressable> : null}
 
+      <ReportSheet target={reporting ? { type: "wish", id: w.id, name: w.title } : null} onClose={() => setReporting(false)} />
       {adopting ? <AdoptSheet w={w} onClose={() => setAdopting(false)} onDone={refresh} /> : null}
       {updating ? <UpdateSheet w={w} mod={canMod} onClose={() => setUpdating(false)} onDone={refresh} /> : null}
     </Screen>

@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { igHandle } from "@/components/Instagram";
+import { igHandle, liSlug } from "@/components/Instagram";
 import { HomePicker } from "@/components/HomePicker";
 import { HometownField, MAJORS, SuggestField } from "@/components/Suggest";
 import { ProgramsEditor } from "@/components/Programs";
@@ -77,7 +77,7 @@ export default function Account() {
   useEffect(() => {
     const p = me.data; if (!p || filled.current) return;
     filled.current = true;
-    setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p as any).instagram ?? "", song: p.album_url ?? "", mine: p.album_mine ? "1" : "" });
+    setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p as any).instagram ?? "", linkedin: (p as any).linkedin ?? "", song: p.album_url ?? "", mine: p.album_mine ? "1" : "" });
     setPro(proParse(p.pronouns ?? "")); setInts(p.interests ?? []); setYear(p.class_year ?? null); setAlt(p.personal_email ?? ""); setNameDraft(p.full_name);
   }, [me.data]);
   const school = useSchool();
@@ -90,7 +90,7 @@ export default function Account() {
   const off = all.find((h) => h.kind === "off");
   const halls = all.filter((h) => h.kind === "hall" && h.name.toLowerCase().includes(hallQ.trim().toLowerCase()));
   const locked = mine?.can_switch_at && new Date(mine.can_switch_at) > new Date() ? new Date(mine.can_switch_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : null;
-  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || d.instagram !== ((p as any).instagram ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
+  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || d.instagram !== ((p as any).instagram ?? "") || (d.linkedin ?? "") !== ((p as any).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
     || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || year !== (p.class_year ?? null) || alt.trim().toLowerCase() !== (p.personal_email ?? "");
 
   const photo = async (kind: "avatar" | "banner") => {
@@ -106,13 +106,14 @@ export default function Account() {
   // (an instagram handle, a personal email) holds the save and says so under itself
   const mail = alt.trim().toLowerCase();
   const igBad = !!(d.instagram ?? "").trim() && !igHandle(d.instagram);
+  const liBad = !!(d.linkedin ?? "").trim() && !liSlug(d.linkedin);
   const songBad = !!(d.song ?? "").trim() && !isAlbumLink(d.song);
   const mailBad = !!mail && (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail) || /\.edu$/i.test(mail));
   const saveAll = async () => {
-    if (igBad || mailBad || songBad) return;
+    if (igBad || liBad || mailBad || songBad) return;
     setBusy(true);
     try {
-      await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), album_url: (d.song ?? "").trim() || null, album_mine: !!(d.song ?? "").trim() && !!d.mine, interests: ints, ...(year ? { class_year: year } : {}), personal_email: mail || null } as never);
+      await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), linkedin: liSlug(d.linkedin), album_url: (d.song ?? "").trim() || null, album_mine: !!(d.song ?? "").trim() && !!d.mine, interests: ints, ...(year ? { class_year: year } : {}), personal_email: mail || null } as never);
       await refresh(); setSavedAt(Date.now());
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -122,7 +123,7 @@ export default function Account() {
     if (!dirty) return leave();
     Alert.alert("you have unsaved changes", "save them before you go?", [
       { text: "discard", style: "destructive", onPress: leave },
-      { text: "save", onPress: async () => { if (igBad || mailBad) { toast("fix the highlighted field first"); return; } await saveAll(); leave(); } },
+      { text: "save", onPress: async () => { if (igBad || liBad || mailBad) { toast("fix the highlighted field first"); return; } await saveAll(); leave(); } },
     ]);
   };
   // a box you've typed in this time shows a small tick once what's in it is saved
@@ -144,7 +145,7 @@ export default function Account() {
         <Row gap={8}>
           <T size={20} weight="display" style={{ flex: 1 }}>edit profile</T>
           {/* save sits here all the time, in the dots' old spot: beige and greyed out until there's something to save */}
-          {(() => { const can = dirty && !busy && !igBad && !mailBad && !songBad; return (
+          {(() => { const can = dirty && !busy && !igBad && !liBad && !mailBad && !songBad; return (
             <Pressable accessibilityRole="button" accessibilityLabel="Save" accessibilityState={{ disabled: !can }} disabled={!can} onPress={saveAll}
               style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: can ? (pressed ? fx.inkDeep : c.ink) : c.soft })}>
               {!dirty && savedAt ? <Icon name="check" size={12} color={c.muted2} stroke={2.6} /> : null}
@@ -233,6 +234,8 @@ export default function Account() {
         <HometownField value={d.hometown ?? ""} onChange={(v) => setD({ ...d, hometown: v })} />
         <View style={{ gap: 4 }}>
           <Field label="instagram" saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40}  style={{ minHeight: 42 }} />
+          <Field label="linkedin" saved={ok("linkedin", liSlug(d.linkedin) ?? "", (p as any).linkedin ?? "") && !liBad} value={d.linkedin ?? ""} onChangeText={(v) => { touch("linkedin"); setD({ ...d, linkedin: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="paste your profile link" maxLength={140} style={{ minHeight: 42 }} />
+          {liBad ? <T size={12} color={c.roseInk}>paste the link from your LinkedIn profile (linkedin.com/in/…)</T> : null}
           {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
         </View>
         {/* an album on your profile, playing in place: not a song, like every other app */}
