@@ -288,7 +288,7 @@ export default function EventScreen() {
         <Card style={{ borderRadius: rad.md }} onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />
             <T size={14} weight="bold" asis style={{ flex: 1 }}>{proofLine(going.map((r) => r.user.full_name), going.length, ended ? "went" : "going") || `${rows.length} saved`}</T></Row>
-          <T size={12.5} color={c.muted2}>{going.length} {ended ? "went" : "going"} · {rows.length} saved{e.capacity ? ` · ${Math.max(0, e.capacity - going.length)} spots left` : ""}</T>
+          <T size={12.5} color={c.muted2}>{going.length} {ended ? "went" : "going"} · {rows.length} saved{e.capacity ? (e.capacity - going.length > 0 ? ` · ${e.capacity - going.length} spots left` : e.signup_required ? " · full · sign up for the waitlist" : " · full") : ""}</T>
         </Card>
       ) : !ended && !started && !canEdit ? <View style={{ paddingVertical: 4 }}><DuckSays spot="noneGoing" size="sm" center={false} /></View> : null}
       {went.data && went.data.loved + went.data.ok + went.data.no > 0 ? (
@@ -508,6 +508,9 @@ function HostSignups({ eventId }: { eventId: string }) {
   const conf = guests.filter((g) => g.status === "confirmed" || !g.guest_user_id).length;
   return (
     <Card>
+      <Pressable onPress={() => router.push(`/sheet/${eventId}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+        <Icon name="list" size={15} color={c.ink} /><T size={13.5} weight="bold" style={{ flex: 1 }}>open the full sheet · waitlist, waivers, buses, paid</T><Icon name="chevron" size={12} color={c.muted2} />
+      </Pressable>
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>sign-ups · {rows.length}</T>{guests.length ? <T size={12.5} color={c.muted2}>{guests.length} {guests.length === 1 ? "guest" : "guests"} · {guests.length - conf} unconfirmed</T> : null}</Row>
       {!rows.length ? <T size={13.5} color={c.muted2}>nobody yet. share the event to get it moving.</T> : rows.map((r: any) => {
         const gs = guests.filter((g) => g.host_user_id === r.user_id);

@@ -24,7 +24,7 @@ export type EventRow = {
   id: string; org_id: string | null; host_user_id: string | null; title: string; description: string | null;
   starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null; meet_at?: string | null;
   is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; dates?: EventDate[]; capacity: number | null;
-  signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string; rush?: boolean;
+  signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string; rush?: boolean; waiver?: string | null; trip?: { buses: { name: string; seats: number }[]; safety_email: string | null } | null;
   what_to_bring?: string | null; guests_max?: number;
   directions?: string | null; virtual_link?: string | null; rain_location?: string | null; signup_mode?: "first" | "pick"; highlights?: string[];
   perks?: { food?: boolean; drinks?: boolean; swag?: boolean; raffle?: boolean; food_note?: string; swag_first?: number; prizes?: { n: string; c: number }[]; volunteer?: string };
@@ -1904,7 +1904,17 @@ export const sortedDates = (e: { dates?: EventDate[] }) => [...(e.dates ?? [])].
 
 // ---- signing up for an event, and bringing guests ----
 export type Guest = { id: string; event_id: string; host_user_id: string; name: string; guest_user_id: string | null; status: "unconfirmed" | "confirmed" | "declined" };
-export const signUp = async (eventId: string, note: string, firstTime: boolean, canMessage: boolean) => check(await supabase.rpc("sign_up", { e: eventId, note, first_time: firstTime, can_message: canMessage }));
+export const signUp = async (eventId: string, note: string, firstTime: boolean, canMessage: boolean, waiverName?: string | null, emergency?: string | null) =>
+  check(await supabase.rpc("sign_up", { e: eventId, note, first_time: firstTime, can_message: canMessage, waiver_name: waiverName ?? null, emergency: emergency ?? null })) as "going" | "waitlist";
+export type SignupState = { waitlisted: boolean; offered_until: string | null; place: number | null; waiver_at: string | null; bus: string | null } | null;
+export const mySignupState = async (eventId: string) => check(await supabase.rpc("my_signup_state", { e: eventId })) as SignupState;
+export type SignupRow = { user_id: string; full_name: string; avatar_path: string | null; class_year: number | null; email: string | null; note: string | null; first_time: boolean; waitlisted: boolean;
+  offered_until: string | null; waiver_name: string | null; waiver_at: string | null; emergency: string | null; bus: string | null; at: string; paid: PayStatus | null; came: boolean | null };
+export type TripInfo = { buses: { name: string; seats: number }[]; safety_email: string | null };
+export type SignupSheetData = { capacity: number | null; waiver: string | null; trip: TripInfo | null; ticket_cents: number | null; title: string; starts_at: string; rows: SignupRow[] };
+export const signupSheet = async (eventId: string) => check(await supabase.rpc("signup_sheet", { e: eventId })) as SignupSheetData;
+export const signupSetBus = async (eventId: string, userId: string, bus: string | null) => check(await supabase.rpc("signup_set_bus", { e: eventId, u: userId, bus_: bus ?? "" }));
+export const eventTripSave = async (eventId: string, waiver: string, trip: TripInfo | null) => check(await supabase.rpc("event_trip_save", { e: eventId, waiver_: waiver, trip_: trip }));
 export const cancelSignup = async (eventId: string) => check(await supabase.rpc("cancel_signup", { e: eventId }));
 export const addGuest = async (eventId: string, name: string, guestId?: string | null) => check(await supabase.rpc("add_guest", { e: eventId, guest_name: name, guest: guestId ?? null })) as string;
 export const answerGuestInvite = async (guestRowId: string, yes: boolean) => check(await supabase.rpc("answer_guest", { g: guestRowId, yes }));

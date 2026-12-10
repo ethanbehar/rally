@@ -19,6 +19,9 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
   const me = useMe();
   const e = event;
   const mine = useQuery({ queryKey: ["mySignup", e?.id], queryFn: () => api.mySignup(e!.id), enabled: open && !!e });
+  const state = useQuery({ queryKey: ["mySignupState", e?.id], queryFn: () => api.mySignupState(e!.id), enabled: open && !!e });
+  const [sig, setSig] = useState("");        // typed name under the waiver
+  const [sos, setSos] = useState("");        // emergency contact, for trips
   const [note, setNote] = useState("");
   const [first, setFirst] = useState(false);
   const [msg, setMsg] = useState(true);
@@ -35,11 +38,14 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
   const signed = !!mine.data?.signup;
   const guests = mine.data?.guests ?? [];
   const count = signed ? guests.filter((g) => g.status !== "declined").length : pending.length;
-  const refresh = async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["mySignup", e.id] }), qc.invalidateQueries({ queryKey: ["event", e.id] }), qc.invalidateQueries({ queryKey: ["feed"] }), qc.invalidateQueries({ queryKey: ["myWeek"] })]); };
+  const refresh = async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["mySignup", e.id] }), qc.invalidateQueries({ queryKey: ["mySignupState", e.id] }), qc.invalidateQueries({ queryKey: ["event", e.id] }), qc.invalidateQueries({ queryKey: ["feed"] }), qc.invalidateQueries({ queryKey: ["myWeek"] })]); };
   const confirm = async () => {
     setBusy(true);
     try {
-      await api.signUp(e.id, note, first, msg);
+      if (e.waiver && !sig.trim()) { toast("type your name to agree to the waiver"); return; }
+      if (e.trip && !sos.trim()) { toast("add an emergency contact for the trip"); return; }
+      const res = await api.signUp(e.id, note, first, msg, sig.trim() || null, sos.trim() || null);
+      if (res === "waitlist") toast("it's full · you're on the waitlist. if a spot opens, it's offered to you");
       for (const g of pending) await api.addGuest(e.id, g.name, g.id).catch((er) => toast(friendlyError(er)));
       setPending([]);
       await refresh();
@@ -90,8 +96,9 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
         <>
           <View style={{ alignItems: "center", gap: 6, paddingVertical: 22, paddingHorizontal: 16, borderRadius: rad.lg, backgroundColor: "rgba(111,155,170,0.16)" }}>
             <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: c.ink, marginBottom: 4 }}><Icon name="check" size={20} color={c.bg} stroke={2.8} /></View>
-            <T size={18} weight="bold">you're signed up</T>
-            <T size={13.5} color={c.muted2} center asis>it's in your plans{mine.data?.signup?.can_message ? ` · ${host} can message you with updates` : ""}</T>
+            <T size={18} weight="bold">{state.data?.waitlisted ? (state.data.offered_until ? "a spot opened for you" : `you're #${state.data.place ?? "?"} on the waitlist`) : "you're signed up"}</T>
+            <T size={13.5} color={c.muted2} center asis>{state.data?.waitlisted ? (state.data.offered_until ? `take it by ${new Date(state.data.offered_until).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase()}, or it goes to the next person` : "if someone drops, the spot is offered to the next person in line, who has 12 hours to take it") : `it's in your plans${mine.data?.signup?.can_message ? ` · ${host} can message you with updates` : ""}`}{state.data?.bus ? ` · you're on ${state.data.bus}` : ""}</T>
+            {state.data?.waitlisted && state.data.offered_until ? <Button label="take the spot" loading={busy} onPress={async () => { setBusy(true); try { await api.signUp(e.id, mine.data?.signup?.note ?? "", mine.data?.signup?.first_time ?? false, mine.data?.signup?.can_message ?? true); await refresh(); toast("it's yours"); } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); } }} /> : null}
           </View>
           {info}
           {guestBlock}
@@ -110,6 +117,14 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
               <T size={14.5} weight="semi" asis style={{ flex: 1 }}>{label}</T>
             </Pressable>
           ))}
+          {e.trip ? <Field label="emergency contact (only the trip leaders see it)" value={sos} onChangeText={setSos} maxLength={120} placeholder="name and phone" /> : null}
+          {e.waiver ? (
+            <View style={{ gap: 8, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+              <T size={13} weight="black">waiver</T>
+              <T size={13.5} asis style={{ lineHeight: 19 }}>{e.waiver}</T>
+              <Field value={sig} onChangeText={setSig} maxLength={80} placeholder="type your full name to agree" autoCapitalize="words" />
+            </View>
+          ) : null}
           {guestBlock}
           <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: "rgba(111,155,170,0.14)", gap: 6 }}>
             <Row gap={6}><Icon name="eye" size={14} color={c.money} /><T size={13} weight="bold" color={c.money} asis>what {host} will see</T></Row>
