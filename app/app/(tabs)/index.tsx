@@ -505,7 +505,7 @@ export default function Home() {
       {/* a window onto the photo of the week behind, with whose it is */}
       <View style={{ height: 186 + insets.top }}>
       </View>
-      <HeroSheet style={{ paddingHorizontal: 8 }}>
+      <HeroSheet glass style={{ paddingHorizontal: 8 }}>
         {/* the little rose and blue bar that sits on the photo just above the card: two short pills in a creamy frosted
             capsule, so they stay clear over any week's photo or drawing */}
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -27, alignItems: "center" }}>

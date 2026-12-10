@@ -689,9 +689,10 @@ export function HeroTitle({ title, sub, right }: { title: string; sub?: string; 
   );
 }
 /** The cream sheet that rides up over the hero. */
-export function HeroSheet({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function HeroSheet({ children, style, glass }: { children: ReactNode; style?: StyleProp<ViewStyle>; /** the map card's frosted cream: the photo behind shows through, softly blurred */ glass?: boolean }) {
   const c = useColors();
-  return <View style={[{ marginTop: -28, borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg, paddingTop: 12, gap: 8, shadowColor: fx.shadowDeep, shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -8 } }, style]}>{children}</View>;
+  const frosted = glass && Platform.OS === "web";
+  return <View style={[{ marginTop: -28, borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg, paddingTop: 12, gap: 8, shadowColor: fx.shadowDeep, shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -8 } }, frosted ? ({ backgroundColor: c.bg + "c7", borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null, style]}>{children}</View>;
 }
 
 // ---------- inputs ----------
