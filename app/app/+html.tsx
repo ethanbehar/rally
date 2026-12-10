@@ -102,15 +102,18 @@ export default function Root({ children }: PropsWithChildren) {
             the app has put back what they were last looking at (see restoreCache). Public pages are left alone. */}
         {/* the whole opening is drawn by the page itself, in CSS, so it starts the instant the page arrives and runs
             smoothly while the app loads underneath (it used to wait for the app, then stutter as the app started) */}
-        <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: "#C2737B", display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, paddingBottom: 40, boxSizing: "border-box", transition: "opacity .3s ease-out" }}>
+        <div id="rl-boot" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 99999, background: fx.paper, display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, paddingBottom: 40, boxSizing: "border-box", transition: "opacity .3s ease-out" }}>
+          {/* rose at the top and the bottom, ending in a squiggle; the middle stays cream */}
+          <svg aria-hidden="true" viewBox="0 0 400 100" preserveAspectRatio="none" style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "19vh" }}><path d="M0 0H400V70C370 70 360 86 333 86C306 86 296 70 267 70C238 70 228 86 200 86C172 86 162 70 133 70C104 70 94 86 67 86C40 86 30 70 0 70Z" fill="#C2737B" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 400 100" preserveAspectRatio="none" style={{ position: "absolute", bottom: 0, left: 0, width: "100%", height: "19vh" }}><path d="M0 100H400V30C370 30 360 14 333 14C306 14 296 30 267 30C238 30 228 14 200 14C172 14 162 30 133 30C104 30 94 14 67 14C40 14 30 30 0 30Z" fill="#C2737B" /></svg>
           <img src="/goose.png" alt="" width={120} height={116} />
-          <div className="rlb-name" style={{ fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 46, lineHeight: "48px", letterSpacing: -1, color: "#FFF8EC" }}>rally</div>
+          <div className="rlb-name" style={{ fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 46, lineHeight: "48px", letterSpacing: -1, color: fx.ink }}>rally</div>
           <div className="rlb-name" style={{ width: 300, height: 40, overflow: "hidden" }}>
             <div className="rlb-roll">
-              {["events", "clubs", "side tasks", "campus"].map((w, i) => <div key={w} style={{ height: 40, lineHeight: "40px", textAlign: "center", fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 28, color: i % 2 ? "#FFF8EC" : "#F8E3C2" }}>{w}</div>)}
+              {["events", "clubs", "side tasks", "campus"].map((w, i) => <div key={w} style={{ height: 40, lineHeight: "40px", textAlign: "center", fontFamily: "rlBoot, system-ui, sans-serif", fontWeight: 700, fontSize: 28, color: i % 2 ? fx.rose : "#6699a4" }}>{w}</div>)}
             </div>
           </div>
-          <div className="rlb-tag" style={{ marginTop: -6, fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: "20px", color: "rgba(255,248,236,0.85)" }}>all in one place</div>
+          <div className="rlb-tag" style={{ marginTop: -6, fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: "20px", color: "#8A6450" }}>all in one place</div>
         </div>
         <script dangerouslySetInnerHTML={{ __html: RECOVER }} />
         <script dangerouslySetInnerHTML={{ __html: EDGE }} />

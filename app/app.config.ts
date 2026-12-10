@@ -11,7 +11,7 @@ const config: ExpoConfig = {
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
-  splash: { image: "./assets/splash.png", resizeMode: "contain", backgroundColor: "#C2737B" },
+  splash: { image: "./assets/splash.png", resizeMode: "contain", backgroundColor: "#faf6ee" },
   ios: {
     bundleIdentifier: bundleId,
     supportsTablet: false,
