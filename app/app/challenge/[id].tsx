@@ -31,7 +31,7 @@ function ChallengeView({ id }: { id: string }) {
   if (!ch) return <Screen title="challenge"><Empty title="that challenge isn't here" /></Screen>;
   const refresh = () => { qc.invalidateQueries({ queryKey: ["challenge", id] }); qc.invalidateQueries({ queryKey: ["challenges"] }); };
   const run = async (f: () => Promise<unknown>, ok?: string) => { try { await f(); refresh(); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); } };
-  const logDay = () => run(async () => { const r = await api.challengeLog(ch.id); toast(r.done ? `you finished ${ch.title} 🎉` : `counted · ${r.progress} of ${ch.goal}`); });
+  const logDay = (yesterday = false) => run(async () => { const r = await api.challengeLog(ch.id, 1, undefined, yesterday); toast(r.done ? `you finished ${ch.title} 🎉` : yesterday ? `added yesterday · ${r.progress} of ${ch.goal}` : `counted · ${r.progress} of ${ch.goal}${r.streak > 1 ? ` · ${r.streak} in a row` : ""}. see you tomorrow`); });
   const pct = Math.min(1, ch.mine / ch.goal);
   const over = !!ch.ends_at && new Date(ch.ends_at) < new Date();
   const daysLeft = ch.ends_at ? Math.ceil((new Date(ch.ends_at).getTime() - Date.now()) / 864e5) : null;
@@ -62,8 +62,12 @@ function ChallengeView({ id }: { id: string }) {
           <View style={{ height: 12, borderRadius: 6, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>
           {ch.done_at ? <T size={14.5} weight="black" color={c.sageInk}>you finished it. it's on your profile</T>
             : over ? <T size={14} color={c.muted2}>this one's over</T>
-            : ch.kind === "days" ? <Button label={ch.today ? "counted today ✓" : "i did it today"} disabled={ch.today} onPress={logDay} />
-            : ch.kind === "amount" ? <Button icon="plus" label={`log ${ch.unit}`} onPress={() => setMiles(true)} />
+            : ch.kind === "days" ? <View style={{ gap: 6 }}>
+                <Button label={ch.today ? "counted today ✓ · back tomorrow" : "i did it today"} disabled={ch.today} onPress={() => logDay()} />
+                {ch.can_backfill ? <Pressable hitSlop={6} onPress={() => logDay(true)} style={{ alignSelf: "center" }}><T size={13} weight="bold" color={c.roseInk}>forgot to tap yesterday? add it</T></Pressable> : null}
+                <T size={12} color={c.muted2} style={{ textAlign: "center" }}>missing a day never resets you. it's {ch.goal} days, any {ch.goal}.</T>
+              </View>
+            : ch.kind === "amount" ? <Button icon="plus" label={ch.today ? `add more ${ch.unit} today` : `log ${ch.unit}`} onPress={() => setMiles(true)} />
             : <View style={{ gap: 6 }}>
                 <T size={13.5} color={c.muted2}>{ch.thing_name ? `post a photo when you go ${ch.thing_name} and it counts` : ch.counts === "places" ? "check in somewhere new and it counts" : ch.counts === "things" ? "post a photo of something from things to do; each different thing counts" : "every post counts"}</T>
                 <Button kind="soft" label="find something to do" onPress={() => router.push("/campus?seg=places&town=things" as never)} />

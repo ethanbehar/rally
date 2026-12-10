@@ -1101,6 +1101,22 @@ export async function rushList(orgId: string) {
   const r = await supabase.from("rush_interest").select(`user_id, note, status, created_at, user:profiles!rush_interest_user_id_fkey(${card}, class_year)`).eq("org_id", orgId).order("created_at");
   return r.error ? [] : (r.data as any[] as { user_id: string; note: string | null; status: RushStatus; user: Pick<Profile, "id" | "full_name" | "avatar_path" | "class_year"> }[]);
 }
+// ---------- the student wishlist ----------
+export type WishCat = "academics" | "housing" | "food" | "safety" | "clubs" | "getting around" | "money" | "other";
+export type WishStatus = "open" | "adopted" | "in progress" | "done" | "not happening";
+export type Wish = { id: string; title: string; body: string | null; category: WishCat; status: WishStatus; at: string; votes: number; voted: boolean; mine: boolean;
+  by: { id: string; full_name: string; avatar_path: string | null } | null; adopted_by: { id: string; full_name: string; avatar_path: string | null; label: string }[]; updates: number };
+export type WishPage = Omit<Wish, "updates"> & { me_label: string | null; adopted: boolean; updates: { id: string; body: string; status: WishStatus | null; at: string; by: { id: string; full_name: string; avatar_path: string | null; label: string } }[] };
+export const wishes = async (sort: "top" | "new" | "adopted" | "done") => check(await supabase.rpc("wishes_list", { sort_: sort })) as { me_label: string | null; wishes: Wish[] };
+export const wishPage = async (id: string) => check(await supabase.rpc("wish_page", { wid: id })) as WishPage | null;
+export const wishPost = async (title: string, body: string, cat: WishCat, anon: boolean) => check(await supabase.rpc("wish_post", { title_: title, body_: body, cat, anon_: anon })) as string;
+export const wishVote = async (id: string, on: boolean) => check(await supabase.rpc("wish_vote", { wid: id, on_: on }));
+export const wishAdopt = async (id: string, on: boolean, note?: string) => check(await supabase.rpc("wish_adopt", { wid: id, on_: on, note_: note ?? null }));
+export const wishUpdate = async (id: string, body: string, status: WishStatus | null) => check(await supabase.rpc("wish_update", { wid: id, body_: body, status_: status }));
+export const wishOfficialSet = async (userId: string, label: string, until: string | null) => check(await supabase.rpc("wish_official_set", { u: userId, label_: label, until_: until }));
+export const wishOfficials = async () => (check(await supabase.rpc("wish_officials_list")) ?? []) as { id: string; full_name: string; avatar_path: string | null; label: string; until: string | null }[];
+export const wishHide = async (id: string) => check(await supabase.rpc("wish_hide", { wid: id }));
+
 // ---------- things to do (the catalog) and challenges ----------
 export type ThingCat = "outdoors" | "active" | "food" | "night" | "culture" | "chill" | "seasonal";
 export type Thing = { id: string; name: string; category: ThingCat; blurb: string | null; anywhere: boolean; in_season: boolean; seasonal: boolean; fresh: number; people: number; places: number; up: number;
@@ -1119,13 +1135,13 @@ export const thingSave = async (id: string, on: boolean) => check(await supabase
 export const thingHide = async (id: string) => check(await supabase.rpc("thing_hide", { t: id }));
 export type Challenge = { id: string; title: string; blurb: string | null; cover_path: string | null; kind: "days" | "amount" | "count"; goal: number; unit: string; counts: "posts" | "things" | "places" | null; thing_name: string | null;
   starts_at: string | null; ends_at: string | null; sponsor_name: string | null; sponsor_url: string | null; org: { id: string; name: string; logo_path: string | null; color: string | null } | null;
-  people: number; done_n: number; joined: boolean; done_at: string | null; mine: number; today: boolean; friends: { id: string; full_name: string; avatar_path: string | null }[] };
-export type ChallengePage = Challenge & { can_edit: boolean; streak: number; log: { day: string; amount: number; note: string | null }[];
+  people: number; done_n: number; joined: boolean; done_at: string | null; mine: number; today: boolean; streak: number; can_backfill: boolean; friends: { id: string; full_name: string; avatar_path: string | null }[] };
+export type ChallengePage = Challenge & { can_edit: boolean; log: { day: string; amount: number; note: string | null }[];
   board: { id: string; full_name: string; avatar_path: string | null; n: number; done_at: string | null; friend: boolean }[] };
 export const challenges = async () => (check(await supabase.rpc("challenges_list")) ?? []) as Challenge[];
 export const challengePage = async (id: string) => check(await supabase.rpc("challenge_page", { cid: id })) as ChallengePage | null;
 export const challengeJoin = async (id: string, on: boolean) => check(await supabase.rpc("challenge_join", { cid: id, on_: on }));
-export const challengeLog = async (id: string, amount = 1, note?: string) => check(await supabase.rpc("challenge_log", { cid: id, amount_: amount, note_: note ?? null })) as { progress: number; done: boolean };
+export const challengeLog = async (id: string, amount = 1, note?: string, yesterday = false) => check(await supabase.rpc("challenge_log", { cid: id, amount_: amount, note_: note ?? null, yesterday_: yesterday })) as { progress: number; done: boolean; streak: number };
 export const challengeSave = async (id: string | null, f: { title: string; blurb: string; kind: Challenge["kind"]; goal: number; unit: string; counts?: string | null; thing_name?: string | null; org_id?: string | null; ends_at?: string | null; cover_path?: string | null }) =>
   check(await supabase.rpc("challenge_save", { cid: id, f })) as string;
 export const challengeHide = async (id: string) => check(await supabase.rpc("challenge_hide", { cid: id }));

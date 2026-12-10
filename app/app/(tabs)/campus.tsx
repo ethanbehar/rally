@@ -664,6 +664,15 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
+          {/* the student wishlist: what people want changed here, upvoted */}
+          <Appear delay={260}><Pressable accessibilityRole="button" onPress={() => router.push("/wishlist" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.butter, opacity: pressed ? 0.85 : 1 })}>
+            <Icon name="megaphone" size={20} color={c.butterInk} />
+            <View style={{ flex: 1 }}>
+              <T size={16} weight="black" color={c.butterInk}>student wishlist</T>
+              <T size={12.5} weight="bold" color={c.butterInk} asis lines={1}>what should change here? add it, upvote it, see who takes it on</T>
+            </View>
+            <Icon name="chevron" size={13} color={c.butterInk} />
+          </Pressable></Appear>
           {/* a footer, not a button: quiet, at the very bottom */}
           
           </View>

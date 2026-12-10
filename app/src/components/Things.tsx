@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { QuestBanner } from "@/components/Quests";
+import { TodayCard } from "@/components/TodayStrip";
 import { Button, Faces, Field, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -169,4 +170,22 @@ export function ChallengeBadges({ userId }: { userId: string }) {
       </Row>
     </View>
   );
+}
+
+/** Home's "today" strip: a card for each challenge you're in that's waiting on today's tap. Once you've tapped, it's
+ *  gone until tomorrow; challenges that count themselves from your posts never ask. At most two, so it never takes over. */
+export function useChallengeToday(skip?: boolean) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const chs = useQuery({ queryKey: ["challenges"], queryFn: api.challenges, enabled: !skip, staleTime: 60_000 });
+  const due = (chs.data ?? []).filter((x) => x.joined && !x.done_at && !x.today && x.kind !== "count" && (!x.ends_at || new Date(x.ends_at) > new Date())).slice(0, 2);
+  return due.map((ch) => (
+    <TodayCard key={`ch-${ch.id}`} tint={c.sage} thumb={<Icon name={ch.kind === "amount" ? "walk" : "check"} size={20} color={c.sageInk} />}
+      kicker={ch.streak > 1 ? `${ch.streak} days in a row` : "your challenge"} title={ch.title} sub={progressLine(ch)} onPress={() => router.push(`/challenge/${ch.id}` as never)}
+      under={<View style={{ height: 5, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden", marginTop: 4 }}><View style={{ width: `${Math.max(4, Math.min(1, ch.mine / ch.goal) * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>}
+      actions={ch.kind === "days"
+        ? [{ label: "did it", icon: "check", main: true, onPress: async () => { try { const r = await api.challengeLog(ch.id); toast(r.done ? `you finished ${ch.title} 🎉` : `counted · ${r.progress} of ${ch.goal}. see you tomorrow`); qc.invalidateQueries({ queryKey: ["challenges"] }); } catch (e) { toast(friendlyError(e)); } } }]
+        : [{ label: `log ${ch.unit}`, icon: "plus", main: true, onPress: () => router.push(`/challenge/${ch.id}` as never) }]} />
+  ));
 }

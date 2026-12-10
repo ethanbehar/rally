@@ -20,6 +20,7 @@ import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { FundBoostCard } from "@/components/FundBoostCard";
+import { useChallengeToday } from "@/components/Things";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor, taskBigness } from "@/components/FeedCards";
 import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
@@ -196,7 +197,10 @@ export default function Home() {
   const ride = (look.data?.ride ?? seasonRide()) as Ride | "none";
   const winW = Dimensions.get("window").width;
   const hasGoal = !!useLiveGoal();
+  const funds = useQuery({ queryKey: ["funds", "live"], queryFn: api.fundsLive, staleTime: 5 * 60_000 });
+  const hasFund = !!(funds.data ?? []).some((x) => x.boosted && x.org);
   const homeCards = useHomeCards(school.data?.short_name ?? school.data?.name);
+  const challengeCards = useChallengeToday();
   const [planning, setPlanning] = useState(false);
   const pocket = usePocket();   // a secret: ten quick taps on the goose in the corner
   // how many are going together to each event on screen, for the line on its card
@@ -385,7 +389,7 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" };
+  type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" } | { type: "fund" };
   const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
   const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
@@ -400,6 +404,8 @@ export default function Home() {
   if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
   // a school-wide goal is something going on, not something waiting on you, so it lives in the feed, not "today"
   if (sort === "you" && hasGoal) rows.splice(Math.min(2, rows.length), 0, { type: "goal" });
+  // a club fundraiser a mod boosted: one card in the feed among everything else, from the club, not a banner over home
+  if (sort === "you" && hasFund && !town) rows.splice(Math.min(5, rows.length), 0, { type: "fund" });
   if (sort === "you" && me.data && !(me.data.interests ?? []).length && !tasteDone && rows.length > 2) rows.splice(3, 0, { type: "taste" });
   // shoutouts (posted from the post menu): the newest two from the last five days, spread down the feed
   if (sort === "you") (shouts.data ?? []).filter((x) => Date.now() - new Date(x.created_at).getTime() < 5 * 864e5).slice(0, 2)
@@ -546,8 +552,6 @@ export default function Home() {
             </Pressable>
           ))}
         </Row>
-        {/* a fundraiser a campus mod put on home for 48 hours */}
-        {town ? null : <FundBoostCard />}
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}
         {alert.data ? (
@@ -565,6 +569,7 @@ export default function Home() {
         <PlanSheet open={planning} onClose={() => setPlanning(false)} />
         <TodayStrip>
           {homeCards}
+          {town ? null : challengeCards}
           {(() => {
           const p = me.data as any;
           if (!p || town || p.role !== "student" || !p.class_year || p.incoming || ["away", "graduating"].includes(p.grad_status) || gradDone) return null;
@@ -656,7 +661,7 @@ export default function Home() {
                 </Row>
                 <View style={{ height: 1, backgroundColor: c.div }} />
               </View>
-            ) : item.type === "shout" ? <ShoutoutCard s={(item as { s: api.Shoutout }).s} /> : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard : item.type === "goal" ? <GoalCard feed /> :
+            ) : item.type === "shout" ? <ShoutoutCard s={(item as { s: api.Shoutout }).s} /> : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard : item.type === "goal" ? <GoalCard feed /> : item.type === "fund" ? <FundBoostCard /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "caught" ? (
                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 6 }}>
