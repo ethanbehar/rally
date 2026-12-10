@@ -1101,6 +1101,30 @@ export async function rushList(orgId: string) {
   const r = await supabase.from("rush_interest").select(`user_id, note, status, created_at, user:profiles!rush_interest_user_id_fkey(${card}, class_year)`).eq("org_id", orgId).order("created_at");
   return r.error ? [] : (r.data as any[] as { user_id: string; note: string | null; status: RushStatus; user: Pick<Profile, "id" | "full_name" | "avatar_path" | "class_year"> }[]);
 }
+// ---------- fundraisers ----------
+export type FundPage = {
+  id: string; title: string; cause: string | null; about: string | null; goal_cents: number; raised_cents: number; ends_at: string | null; closed: boolean;
+  boost: "none" | "asked" | "approved" | "declined"; boost_until: string | null; created_at: string; officer: boolean;
+  org: { id: string; name: string; logo_path: string | null; color: string | null; venmo: string | null; link: string | null; link_label: string | null };
+  event: { id: string; title: string; starts_at: string; ticket_cents: number | null; cover_path: string | null } | null;
+  methods: PayMethod[]; acct_label: string | null; supporters: number;
+  recent: { name: string | null; avatar_path: string | null; id: string | null; at: string }[];
+  mine: { id: string; amount_cents: number; method: PayMethod; status: PayStatus; at: string }[];
+  waiting: { id: string; amount_cents: number; method: PayMethod; at: string; name: string }[] | null;
+};
+export type FundCard = { id: string; title: string; cause?: string | null; goal_cents: number; raised_cents: number; boosted?: boolean; closed?: boolean; boost?: string; org?: { id: string; name: string; logo_path: string | null; color: string | null } };
+export const fundPage = async (id: string) => check(await supabase.rpc("fund_page", { f: id })) as FundPage;
+export const fundSave = async (org: string, id: string | null, f: { title: string; cause: string; about: string; goal_cents: number; ends_at: string | null; event_id: string | null }) =>
+  check(await supabase.rpc("fund_save", { o: org, f: id, title_: f.title, cause_: f.cause, about_: f.about, goal_: f.goal_cents, ends_: f.ends_at, event_: f.event_id })) as string;
+export const fundClose = async (id: string) => check(await supabase.rpc("fund_close", { f: id }));
+export const fundLogOffline = async (id: string, cents: number) => check(await supabase.rpc("fund_log_offline", { f: id, cents }));
+export const fundGive = async (id: string, cents: number, method: PayMethod, anon: boolean) => check(await supabase.rpc("fund_give", { f: id, cents, method_: method, anon_: anon })) as string;
+export const fundBoostAsk = async (id: string) => check(await supabase.rpc("fund_boost_ask", { f: id }));
+export const fundBoostDecide = async (id: string, yes: boolean) => check(await supabase.rpc("fund_boost_decide", { f: id, yes }));
+export const fundsLive = async () => (check(await supabase.rpc("funds_live")) ?? []) as FundCard[];
+export const orgFunds = async (org: string) => (check(await supabase.rpc("org_funds", { o: org })) ?? []) as FundCard[];
+export const fundsBoostQueue = async () => (check(await supabase.rpc("funds_boost_queue")) ?? []) as { id: string; title: string; cause: string | null; about: string | null; goal_cents: number; org: { id: string; name: string } }[];
+
 // ---------- greek recruiting ----------
 export type RushBoard = {
   events: { id: string; title: string; starts_at: string; visibility: string; came: number; going: number }[];

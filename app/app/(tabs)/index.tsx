@@ -19,6 +19,7 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
+import { FundBoostCard } from "@/components/FundBoostCard";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor, taskBigness } from "@/components/FeedCards";
 import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
@@ -545,6 +546,8 @@ export default function Home() {
             </Pressable>
           ))}
         </Row>
+        {/* a fundraiser a campus mod put on home for 48 hours */}
+        {town ? null : <FundBoostCard />}
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}
         {alert.data ? (

@@ -68,6 +68,7 @@ export default function Admin() {
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
+  const boosts = useQuery({ queryKey: ["fundsBoostQueue"], queryFn: api.fundsBoostQueue });
   const wl = useQuery({ queryKey: ["waitlistAdmin"], queryFn: api.waitlistAdmin, enabled: role.data === "admin" });
   const [wlPick, setWlPick] = useState<api.WaitlistSchool | null>(null);
   const payQ = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay });
@@ -233,6 +234,19 @@ export default function Admin() {
       ) : tab === "news" ? (
         news.isLoading ? <Loading /> : (
           <>
+            {/* fundraisers asking for 48 hours at the top of everyone's home */}
+            {(boosts.data ?? []).length ? <T size={13} weight="black" color={c.muted2}>fundraisers asking for the top of home</T> : null}
+            {(boosts.data ?? []).map((f) => (
+              <Card key={f.id}>
+                <T size={15} weight="bold" asis>{f.title}</T>
+                <T size={12.5} color={c.muted2} asis>{f.org.name}{f.cause ? ` · ${f.cause}` : ""} · goal ${Math.round(f.goal_cents / 100)}</T>
+                {f.about ? <T size={14} asis>{f.about}</T> : null}
+                <Row gap={8}>
+                  <Button small kind="outline" label="pass" style={{ flex: 1 }} onPress={async () => { try { await api.fundBoostDecide(f.id, false); boosts.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
+                  <Button small label="48 hours on home" style={{ flex: 2 }} onPress={async () => { try { await api.fundBoostDecide(f.id, true); boosts.refetch(); toast("it's on everyone's home"); } catch (e) { toast(friendlyError(e)); } }} />
+                </Row>
+              </Card>
+            ))}
             <T size={13} weight="black" color={c.muted2}>requests to post news</T>
             {!(news.data?.requests ?? []).length ? <Empty quiet title="no requests" sub="orgs ask from their org tools" /> : (news.data?.requests ?? []).map((r) => {
               const a = asCat[r.id] ?? r.category;

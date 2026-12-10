@@ -1,4 +1,5 @@
 import { shareUrl } from "@/lib/shareUrl";
+import { OrgFunds } from "@/components/FundBoostCard";
 import { MonthCal } from "@/components/MonthCal";
 import { OrgWelcome } from "@/components/OrgWelcome";
 import { LinearGradient } from "expo-linear-gradient";
@@ -184,6 +185,7 @@ export default function OrgScreen() {
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
       {(pageTab ?? navs[0]?.id) === navs[0]?.id ? <>
       {o.kind === "greek" ? <ChapterCard org={o as any} members={members as any} /> : null}
+      <OrgFunds orgId={o.id} officer={!!mine && mine.role !== "member"} />
       {/* the club's page has its own "coming up" block; a page without one still shows what's next, in the same card */}
       {(pg.sections ?? []).some((x) => x.kind === "events") ? null : hidden("calendar") ? (officer ? <HiddenRow what="calendar" onShow={() => toggleHide("calendar")} /> : null) : !events.length && !officer ? null : (
         <View style={{ gap: 8 }}>
