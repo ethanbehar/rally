@@ -24,7 +24,7 @@ export type EventRow = {
   id: string; org_id: string | null; host_user_id: string | null; title: string; description: string | null;
   starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null; meet_at?: string | null;
   is_online: boolean; link: string | null; cover_path: string | null; video_path?: string | null; dates?: EventDate[]; capacity: number | null;
-  signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string;
+  signup_required: boolean; signups_close_at: string | null; free_note: string | null; created_at: string; rush?: boolean;
   what_to_bring?: string | null; guests_max?: number;
   directions?: string | null; virtual_link?: string | null; rain_location?: string | null; signup_mode?: "first" | "pick"; highlights?: string[];
   perks?: { food?: boolean; drinks?: boolean; swag?: boolean; raffle?: boolean; food_note?: string; swag_first?: number; prizes?: { n: string; c: number }[]; volunteer?: string };
@@ -1101,6 +1101,22 @@ export async function rushList(orgId: string) {
   const r = await supabase.from("rush_interest").select(`user_id, note, status, created_at, user:profiles!rush_interest_user_id_fkey(${card}, class_year)`).eq("org_id", orgId).order("created_at");
   return r.error ? [] : (r.data as any[] as { user_id: string; note: string | null; status: RushStatus; user: Pick<Profile, "id" | "full_name" | "avatar_path" | "class_year"> }[]);
 }
+// ---------- greek recruiting ----------
+export type RushBoard = {
+  events: { id: string; title: string; starts_at: string; visibility: string; came: number; going: number }[];
+  people: { user_id: string; status: "interested" | "invited" | "bid" | "accepted" | "declined"; note: string | null; at: string; full_name: string; avatar_path: string | null; class_year: number | null; major: string | null; came: string[]; going: string[] }[];
+  week: { new: number };
+};
+export const rushBoard = async (orgId: string) => check(await supabase.rpc("rush_board", { o: orgId })) as RushBoard;
+export type GreekCouncil = { name: string; for: "sororities" | "fraternities" | "all"; about: string; dates: string; url: string | null };
+export type GreekChapter = { id: string; name: string; tagline: string | null; logo_path: string | null; color: string | null; about: string | null; banner_path: string | null; members: number; founded: string | null; council: string | null; gpa: string | null; house: boolean; rush_next: string | null; mine: string | null };
+export const greekChapters = async () => (check(await supabase.rpc("greek_chapters")) ?? []) as GreekChapter[];
+export type MyRush = { info: { councils?: GreekCouncil[] }; chapters: { id: string; name: string; logo_path: string | null; color: string | null; status: string; at: string }[];
+  events: { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null; org: { id: string; name: string; logo_path: string | null; color: string | null }; me: string | null }[] };
+export const myRushAll = async () => check(await supabase.rpc("my_rush")) as MyRush;
+export const saveGreekInfo = async (councils: GreekCouncil[]) => check(await supabase.rpc("greek_info_save", { info: { councils } }));
+/** What a chapter shows people comparing chapters. Kept in the org's page. */
+export type GreekFacts = { founded?: number | null; gpa?: string | null; show_gpa?: boolean; house?: boolean; council?: string | null; quotes?: { body: string; by: string }[] };
 export const rushSignUp = async (orgId: string, about?: string) => check(await supabase.rpc("rush_sign_up", { o: orgId, about: about ?? null }));
 export const rushWithdraw = async (orgId: string) => check(await supabase.rpc("rush_withdraw", { o: orgId }));
 export const rushSet = async (orgId: string, userId: string, status: "interested" | "invited" | "bid" | "declined") => check(await supabase.rpc("rush_set", { o: orgId, uid: userId, new_status: status }));
@@ -1435,7 +1451,7 @@ export type PageSection = { id: string; kind: BlockKind; title: string; body?: s
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
   look?: "plain" | "card" | "color" | "photo"; /** the background picture for look "photo" */ img?: string;
   /** photos: a swipeable carousel or a grid */ layout?: "carousel" | "grid"; /** video: a YouTube / Vimeo / TikTok link */ url?: string };
-export type OrgPage = { /** the built-in parts officers took off the page */ hide?: ("calendar" | "board")[]; instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string;
+export type OrgPage = { /** the built-in parts officers took off the page */ hide?: ("calendar" | "board")[]; greek?: GreekFacts; instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string;
   /** sub-pages, in order (the first is the page people land on). `inner` pages aren't in the top bar: each is one
    *  card of a "pages" block (an activity, a project, a team) and opens from it */ tabs?: { id: string; title: string; inner?: boolean }[];
   /** more banner pictures: the top of the page slowly cycles through them */ banners?: string[];

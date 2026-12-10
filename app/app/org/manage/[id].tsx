@@ -1,3 +1,4 @@
+import { RushDash } from "@/components/RushDash";
 import { WelcomeNoteField } from "@/components/OrgWelcome";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ export default function ManageOrg() {
   const q = useOrg(id);
   const me = useMe();
   const friends = useFriends();
-  const [tab, setTab] = useState<Tab>(tabIn === "attendance" || tabIn === "dues" ? tabIn : "people");
+  const [tab, setTab] = useState<Tab>(tabIn === "attendance" || tabIn === "dues" || tabIn === "rush" ? tabIn : "people");
   const [picked, setPicked] = useState<Member | null>(null);
   const [titleOpen, setTitleOpen] = useState(false);
   const [pointsOpen, setPointsOpen] = useState(false);
@@ -43,7 +44,6 @@ export default function ManageOrg() {
   const dues = useOrgDues(id);
   const attendance = useOrgAttendance(id, officer);
   const points = useOrgPoints(id);
-  const rush = useQuery({ queryKey: ["org", id, "rush"], queryFn: () => api.rushList(id), enabled: officer });
   const fam = useQuery({ queryKey: ["orgFamily", id], queryFn: () => api.orgFamily(id), enabled: officer });
   const [parentOpen, setParentOpen] = useState(false);
   const [find, setFind] = useState("");
@@ -89,29 +89,8 @@ export default function ManageOrg() {
       <WelcomeNoteField orgId={o.id} />
       <Segmented look="tabs" options={(o.kind === "greek" ? [["people", "people"], ["rush", "rush"], ["dues", "dues"], ["attendance", "attendance"]] : [["people", "people"], ["dues", "dues"], ["attendance", "attendance"]]) as [Tab, string][]} value={tab} onChange={setTab} />
 
-      {tab === "rush" ? (
-        <>
-          <T size={13} color={c.muted2}>people who said they're interested · only officers see this list</T>
-          {!(rush.data ?? []).length ? <Empty quiet title="nobody yet" sub="students sign up from your chapter's page" /> : (rush.data ?? []).map((r) => (
-            <Card key={r.user_id}>
-              <Pressable onPress={() => router.push(`/u/${r.user_id}`)}>
-                <Row>
-                  <Avatar name={r.user.full_name} path={r.user.avatar_path} id={r.user.id} size={38} />
-                  <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.user.full_name}</T><T size={12.5} color={c.muted2} asis>{[r.user.class_year ? `class of '${String(r.user.class_year).slice(2)}` : null, r.note].filter(Boolean).join(" · ") || "no note"}</T></View>
-                  <T size={12.5} weight="black" color={r.status === "bid" || r.status === "accepted" ? c.roseInk : c.muted2}>{r.status === "bid" ? "bid sent" : r.status}</T>
-                </Row>
-              </Pressable>
-              {r.status === "accepted" ? null : (
-                <Row gap={6}>
-                  {r.status !== "declined" ? <Button small kind="outline" label="pass" style={{ flex: 1 }} onPress={() => run(async () => { await api.rushSet(id, r.user_id, "declined"); rush.refetch(); })} /> : <Button small kind="outline" label="reopen" style={{ flex: 1 }} onPress={() => run(async () => { await api.rushSet(id, r.user_id, "interested"); rush.refetch(); })} />}
-                  {r.status === "interested" ? <Button small kind="soft" label="invite" style={{ flex: 1 }} onPress={() => run(async () => { await api.rushSet(id, r.user_id, "invited"); rush.refetch(); }, "invited")} /> : null}
-                  {r.status === "interested" || r.status === "invited" ? <Button small label="give a bid" style={{ flex: 1 }} onPress={() => run(async () => { await api.rushSet(id, r.user_id, "bid"); rush.refetch(); }, "bid sent")} /> : null}
-                </Row>
-              )}
-            </Card>
-          ))}
-        </>
-      ) : null}
+      {/* the rush chair's dashboard: who came to which rush nights, and where each person stands */}
+      {tab === "rush" ? <RushDash org={o as any} titles={members.map((m) => (m as any).title ?? "").filter(Boolean)} /> : null}
 
       {tab === "people" ? (
         <>

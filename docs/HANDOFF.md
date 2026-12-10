@@ -522,3 +522,6 @@ built-in drawn scenes; RPI's traditions written up.
 - The wall page filters out stickers (drawings only).
 - Org calendar: src/components/MonthCal.tsx (month grid, dots per day, tap a day, arrows) replaces the "coming up" list on org pages and the "events" block. `api.org` now loads the last 60 days of events too (up to 60); OrgPeek picks the next upcoming one.
 - Website club page (migration 263): `public_club` returns `events` (campus-visible, scheduled/live, last 60 days to next 120; title, time and cover only, no location or attendees). `WebCal` in site/ClubBlocks.web.tsx draws the calendar on the club page and in its events block.
+
+## Dec 9 (evening): prototype features, batch 1
+- Greek recruiting (migration 264): `events.rush` (chapters only, trigger), checking in at a rush event adds you to the rush list, `rush_board(o)`, `greek_chapters()`, `my_rush()`, `schools.greek_info` + `greek_info_save` (mods). Screens: app/greek.tsx (councils, rush list, rush calendar, chapters with facts), src/components/RushDash.tsx (officer rush tab: attendance dots, filters, stand-out tips, chapter info sheet), chapter facts/quotes/rush chairs on org pages (`ChapterCard`), bid day → welcome + first week (app/bid/[id].tsx). Compose has a "rush event" switch for chapters (and `?org=&rush=1`). Chapter facts live in `orgs.page.greek`.

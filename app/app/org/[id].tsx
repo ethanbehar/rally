@@ -183,6 +183,7 @@ export default function OrgScreen() {
         onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
       {(pageTab ?? navs[0]?.id) === navs[0]?.id ? <>
+      {o.kind === "greek" ? <ChapterCard org={o as any} members={members as any} /> : null}
       {/* the club's page has its own "coming up" block; a page without one still shows what's next, in the same card */}
       {(pg.sections ?? []).some((x) => x.kind === "events") ? null : hidden("calendar") ? (officer ? <HiddenRow what="calendar" onShow={() => toggleHide("calendar")} /> : null) : !events.length && !officer ? null : (
         <View style={{ gap: 8 }}>
@@ -314,6 +315,42 @@ function HiddenRow({ what, onShow }: { what: string; onShow: () => void }) {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.line }}>
       <Icon name="eyeoff" size={14} color={c.muted2} /><T size={13.5} color={c.muted2} style={{ flex: 1 }}>{what} is hidden from your page</T>
       <Pressable onPress={onShow} hitSlop={8}><T size={13.5} weight="bold" color={c.roseInk}>show it</T></Pressable>
+    </View>
+  );
+}
+
+/** A chapter's facts, its members in their own words, and the rush chairs to message. */
+function ChapterCard({ org, members }: { org: api.Org & { page?: api.OrgPage | null }; members: { role: string; title?: string | null; user: { id: string; full_name: string; avatar_path: string | null } }[] }) {
+  const c = useColors();
+  const toast = useToast();
+  const g = org.page?.greek ?? {};
+  const active = members.length;
+  const facts = [`${active} members`, g.founded ? `est. ${g.founded}` : null, g.show_gpa && g.gpa ? `${g.gpa} gpa` : null, g.house ? "has a house" : null, g.council].filter(Boolean) as string[];
+  const chairs = members.filter((m) => /rush|recruit/i.test(m.title ?? ""));
+  return (
+    <View style={{ gap: 10 }}>
+      <Row gap={6} style={{ flexWrap: "wrap" }}>{facts.map((f) => <View key={f} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{f}</T></View>)}</Row>
+      {(g.quotes ?? []).length ? (
+        <>
+          <T size={19} weight="display">life in the house</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            {(g.quotes ?? []).map((q, i) => (
+              <View key={i} style={{ width: 240, padding: 14, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+                <T size={26} weight="display" color={c.roseInk} style={{ lineHeight: 22 }}>“</T>
+                <T size={14.5} asis style={{ lineHeight: 20 }}>{q.body}</T>
+                {q.by ? <T size={12} weight="bold" color={c.muted2} asis>{q.by}</T> : null}
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+      {chairs.length ? chairs.slice(0, 2).map((m) => (
+        <Pressable key={m.user.id} onPress={async () => { try { router.push(`/chat/${await api.startDm(m.user.id)}` as never); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+          <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={36} />
+          <View style={{ flex: 1 }}><T size={14.5} weight="black" asis>message {m.user.full_name.split(" ")[0]}</T><T size={12} color={c.muted2} asis>{m.title}</T></View>
+          <Icon name="dm" size={16} color={c.ink} />
+        </Pressable>
+      )) : null}
     </View>
   );
 }

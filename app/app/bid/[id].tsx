@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, View } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, View } from "react-native";
+import { Icon } from "@/components/Icon";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, Button, Loading, T, useToast, withSide } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
@@ -23,9 +24,13 @@ function BidDay() {
   useEffect(() => { pop.setValue(0); Animated.timing(pop, { toValue: 1, duration: 520, easing: Easing.out(Easing.back(1.5)), useNativeDriver: true }).start(); }, [step, pop]);
   const o = q.data?.org as any;
   if (!o) return <View style={{ flex: 1, backgroundColor: c.pink }}><Loading /></View>;
+  if (step === 3) return <Welcome orgId={id} />;
   const respond = async (yes: boolean) => {
     setBusy(true);
-    try { await api.rushRespond(id, yes); qc.invalidateQueries({ queryKey: ["rush", id] }); qc.invalidateQueries({ queryKey: ["org", id] }); toast(yes ? "welcome · the chapter chat is in social" : "declined"); router.replace(`/org/${id}`); }
+    try {
+      await api.rushRespond(id, yes); qc.invalidateQueries({ queryKey: ["rush", id] }); qc.invalidateQueries({ queryKey: ["greek"] }); await qc.invalidateQueries({ queryKey: ["org", id] });
+      if (yes) setStep(3); else { toast("declined"); router.replace(`/org/${id}`); }
+    }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const anim = { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] };
@@ -51,6 +56,59 @@ function BidDay() {
           </Animated.View>
         )}
       </Pressable>
+    </SafeAreaView>
+  );
+}
+
+/** After saying yes: meet the chapter, your new member educator, and what's on in your first week. */
+function Welcome({ orgId }: { orgId: string }) {
+  const c = useColors();
+  const toast = useToast();
+  const q = useOrg(orgId);
+  const [going, setGoing] = useState<Record<string, boolean>>({});
+  const o = q.data?.org as any;
+  const members = ((q.data?.members ?? []) as any[]);
+  const nme = members.find((m) => /new member|educator|\bnme\b/i.test(m.title ?? "")) ?? members.find((m) => m.role === "owner");
+  const week = ((q.data?.events ?? []) as api.EventRow[]).filter((e) => { const t = new Date(e.starts_at).getTime(); return t > Date.now() - 3 * 36e5 && t < Date.now() + 10 * 864e5; }).slice(0, 6);
+  if (!o) return <View style={{ flex: 1, backgroundColor: c.sage }}><Loading /></View>;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
+        <View style={{ alignItems: "center", gap: 8, paddingVertical: 12, borderRadius: rad.xl, backgroundColor: c.sage }}>
+          <Avatar name={o.name} path={o.logo_path} id={o.id} size={72} square bg={o.color} />
+          <T size={32} weight="display" color={c.sageInk}>welcome home</T>
+          <T size={14.5} color={c.sageInk} center asis style={{ paddingHorizontal: 20 }}>you accepted your bid to {o.name}. the chapter chat is in social, and they already know you're coming.</T>
+        </View>
+        <T size={18} weight="display">meet your chapter</T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+          {members.slice(0, 14).map((m) => (
+            <Pressable key={m.user.id} onPress={() => router.push(`/u/${m.user.id}` as never)} style={{ width: 62, alignItems: "center", gap: 4 }}>
+              <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={50} />
+              <T size={11.5} weight="bold" asis lines={1}>{m.user.full_name.split(" ")[0]}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+        {nme ? (
+          <Pressable onPress={async () => { try { router.push(`/chat/${await api.startDm(nme.user.id)}` as never); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Avatar name={nme.user.full_name} path={nme.user.avatar_path} id={nme.user.id} size={44} />
+            <View style={{ flex: 1 }}><T size={12} weight="black" color={c.muted2}>{/new member|educator|nme/i.test(nme.title ?? "") ? "your new member educator" : "the person who runs it"}</T><T size={15.5} weight="black" asis>{nme.user.full_name} · message them anything</T></View>
+            <Icon name="dm" size={17} color={c.ink} />
+          </Pressable>
+        ) : null}
+        <T size={18} weight="display">your first week</T>
+        {week.length ? week.map((e) => (
+          <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+            <Pressable style={{ flex: 1 }} onPress={() => router.push(`/event/${e.id}` as never)}>
+              <T size={14.5} weight="black" asis lines={1}>{e.title}</T>
+              <T size={12.5} color={c.muted2}>{new Date(e.starts_at).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "")}{e.location_name ? ` · ${e.location_name}` : ""}</T>
+            </Pressable>
+            <Pressable onPress={async () => { try { await api.rsvp(e.id, "going"); setGoing({ ...going, [e.id]: true }); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: going[e.id] ? c.sage : c.ink }}>
+              <T size={12.5} weight="bold" color={going[e.id] ? c.sageInk : c.bg}>{going[e.id] ? "going ✓" : "i'll be there"}</T>
+            </Pressable>
+          </View>
+        )) : <T size={14} color={c.muted2}>nothing on the calendar yet. your chapter will post here and in the chat.</T>}
+        <Button label="open the chapter" onPress={() => router.replace(`/org/${orgId}` as never)} />
+      </ScrollView>
     </SafeAreaView>
   );
 }

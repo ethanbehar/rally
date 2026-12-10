@@ -521,7 +521,8 @@ function EventForm({ frame, report, restore }: FormProps) {
   const firstOrg = officerOrgs[0]?.id as string | undefined;
   useEffect(() => { if (firstOrg && !picked.current) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);
   const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
-  const [host, setHost] = useState<string | null>(null);
+  const ep = useLocalSearchParams<{ org?: string; rush?: string }>();   // "+ add a rush event" from the rush dashboard
+  const [host, setHost] = useState<string | null>(ep.org ?? null);
   // opened from an org's board: that org hosts
   const orgParam = useLocalSearchParams<{ org?: string }>().org;
   useEffect(() => { if (officerOrgs[0] && host === null && !restore) setHost(officerOrgs.find((o) => o.id === orgParam)?.id ?? officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -570,6 +571,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [suCap, setSuCap] = useState(50);
   const [suMode, setSuMode] = useState<"first" | "pick">("first");
   const [sees, setSees] = useState<"invite" | "org" | "campus">("campus");
+  const [rush, setRush] = useState(ep.rush === "1");   // a chapter's rush event: on the rush calendar, and check-ins land on the rush list
   const [invQ, setInvQ] = useState("");
   const [inv, setInv] = useState<string[]>([]);
   const [invMembers, setInvMembers] = useState(false);
@@ -620,7 +622,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
         free_note: [perks.food || perks.drinks ? food.trim() || [perks.food ? "free food" : "", perks.drinks ? "free drinks" : ""].filter(Boolean).join(" & ") : "", perks.swag ? `free swag for the first ${swagN}` : ""].filter(Boolean).join(" · ") || null,
         perks: { ...perks, food_note: food.trim() || undefined, swag_first: perks.swag ? swagN : undefined, prizes: perks.raffle ? prizes.filter((p) => p.n.trim()) : undefined },
-        cohost_org_ids: co, comments_on: comments === "on", visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
+        cohost_org_ids: co, comments_on: comments === "on", ...(rush && (hostOrg as any)?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
       } as any);
       const id = (e as any).id as string;
       const more_ = series ? dates.filter((d) => d.t.trim()) : [];
@@ -805,10 +807,17 @@ function EventForm({ frame, report, restore }: FormProps) {
             <T size={12} color={c.muted}>{suMode === "first" ? `the first ${suCap} get in, the rest go on a waitlist · you can still swap people before you publish` : "everyone signs up, you choose who gets in from the sheet, then publish"}</T>
           </View>
         ) : null}
+        {(hostOrg as any)?.kind === "greek" ? (
+          <View style={{ marginHorizontal: 16, paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.div }}>
+            <LineRow label="rush event" sub={rush ? "on the rush calendar for everyone rushing · whoever checks in lands on your rush list" : "put it on the rush calendar, and add whoever checks in to your rush list"}
+              right={<Toggle on={rush} onPress={() => { const n = !rush; setRush(n); if (n) setSees("campus"); }} label="Rush event" />} />
+          </View>
+        ) : null}
         <View style={{ gap: 10, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
           <Label icon="eye">who sees it</Label>
           <VisLine idx={visIdx} labels={["invite only", "members", "campus"]} onPick={(i) => { const k = (["invite", "org", "campus"] as const)[i]; if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} />
-          {sees === "campus" ? <T size={12} weight="body" color={c.muted} center>reaches followers first, then everyone as it picks up</T> : null}
+          {sees === "campus" ? <T size={12} weight="body" color={c.muted} center>{rush ? "on the campus feed and the rush calendar, so people who aren't members can find it and rsvp" : "reaches followers first, then everyone as it picks up"}</T> : null}
+          {rush && sees !== "campus" ? <T size={12} weight="semi" color={c.roseInk} center>people rushing won't see it unless it's campus</T> : null}
           {sees === "org" ? <T size={12} weight="body" color={c.muted} center>only {hostOrg?.name ?? "your org"}'s members see it</T> : null}
           {sees === "invite" ? (
             <View style={{ gap: 8 }}>
