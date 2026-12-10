@@ -6,6 +6,7 @@ import { lineFor } from "@/lib/duck";
 import { PersonRide } from "@/components/GooseRide";
 import { FoundingBadge } from "@/components/Founding";
 import { IgChip, LinkedInChip } from "@/components/Instagram";
+import { CloseFriendChip } from "@/components/CloseFriend";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { BucketCard } from "@/components/Bucket";
@@ -191,6 +192,7 @@ export default function ProfileScreen() {
               <Icon name="addfriend" size={15} color={c.ink} /><T size={13} weight="bold">add friend</T>
             </Pressable>
           )}
+          {state === "friends" ? <CloseFriendChip userId={u.id} name={u.full_name} height={36} /> : null}
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>

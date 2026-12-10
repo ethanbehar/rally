@@ -1,4 +1,5 @@
 import { found as foundIn } from "@/lib/fold";
+import { CloseFriendChip } from "@/components/CloseFriend";
 import { lineFor } from "@/lib/duck";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { taskPay } from "@/lib/taskFlow";
@@ -603,6 +604,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T size={21} weight="display" asis lines={1}>{who.user?.full_name}</T><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
                   <T size={14} color={c.muted2} asis lines={1}>{whereText(who)} · {ago(who.updated_at)}</T>
                 </Pressable>
+                {who.user?.id ? <CloseFriendChip userId={who.user.id} name={who.user.full_name ?? "them"} /> : null}
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <View style={{ flex: 1.45, flexDirection: "row", height: 62, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.ink }}>

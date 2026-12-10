@@ -52,6 +52,7 @@ module.exports=function(name,qs,body,method,single){
  if(method!=='GET'&&!name.startsWith('rpc/'))return single?{}:[];
  const sel=qs.get('select')||'';
  switch(name){
+  case 'share_groups': return [{id:id(2600),name:'close friends',active:true,members:[{user_id:id(21)}]}];
   case 'profiles': if(sel.startsWith('school:'))return {school};{const i=eq(qs,'id');const all=[me,maya,jordan,alex,devin,priya,leah,nora,marcus].map(p=>Object.assign({},me,p,{verified:p.id===ME}));const r=i?all.filter(p=>p.id===i):all;return single?r[0]||null:r;}
   case 'profile_cards': {const all=[maya,jordan,alex,devin,priya,leah,nora,marcus].map(p=>Object.assign({class_year:2027,major:'computer science',banner_path:null,instagram:'maya.rao',interests:['lifting','climbing','coffee','gaming']},p));const dv=String((qs.get?qs.get('id'):null)||'');const i=eq(qs,'id');const r=dv.startsWith('in.')?all.filter(p=>dv.includes(p.id)):dv.startsWith('neq.')?all:i?all.filter(p=>p.id===i):all;return single?r[0]||null:r;}
   case 'schools': return single?school:[school];
