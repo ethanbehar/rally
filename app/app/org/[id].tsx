@@ -272,6 +272,7 @@ export default function OrgScreen() {
           ...(mine && mine.role !== "member" ? [
             { label: "manage", icon: "tool" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
             { label: "dashboard", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/organize/${o.id}`); } },
+            { label: "start a club challenge", icon: "chart" as const, onPress: () => { setMoreOpen(false); router.push(`/challenge/new?org=${o.id}` as never); } },
             { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine as any)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
             { label: "page, inbox and announcements", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/org/tools/${o.id}`); } },
             { label: cycle.data ? `applications · ${cycle.data.applicants ?? 0} applied` : "take applications", icon: "idcard" as const, onPress: () => { setMoreOpen(false); router.push(`/org/apps/${o.id}` as never); } },

@@ -8,7 +8,7 @@ import { useHomeLook } from "@/components/HomeExtras";
 import { Image } from "expo-image";
 import { shortName, swapSoon } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
-import { ActivitiesPage, WentHost, WentNudge, coverOf } from "@/components/Activities";
+import { WentHost, WentNudge, coverOf } from "@/components/Activities";
 import { QuestBanner } from "@/components/Quests";
 import { openCheckIn, useScope } from "@/lib/scope";
 import { track } from "@/lib/track";
@@ -33,6 +33,7 @@ import { navGone, navHide, onCampusSearch, onNavScroll, onStatusTap, onTabReset,
 import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { SearchPanel, type SearchFrom, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
+import { ThingsCatalog } from "@/components/Things";
 import { CatBanner, TOWN_TABS, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { MapPane } from "../map";
 import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
@@ -711,7 +712,7 @@ export default function Campus() {
             </Row>
           </View>
           {townView === "traditions" ? <TraditionsList /> : listSeg === "activities" || townView === "things"
-            ? <ActivitiesPage focus={hotFor("activities")[hotStart]?.id} header={null} />
+            ? <ThingsCatalog />
             : <LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} />}
         </View>
       ) : (

@@ -11,6 +11,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { BucketCard } from "@/components/Bucket";
 import { router, useLocalSearchParams } from "expo-router";
 import { PassCheckIn } from "@/components/PassCheckIn";
+import { ChallengeBadges } from "@/components/Things";
 import { trackItem } from "@/lib/signals";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, Share, View } from "react-native";
@@ -135,6 +136,7 @@ export default function ProfileScreen() {
             <IgChip handle={u.instagram} height={30} />
           </View>
         ) : null}
+        <ChallengeBadges userId={u.id} />
         {/* what they're into. ones you share come first and say so; each opens that interest's page */}
         {ints.length ? (
           <View style={{ gap: 6, marginTop: 4 }}>
