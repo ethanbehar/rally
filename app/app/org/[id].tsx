@@ -1,4 +1,5 @@
 import { shareUrl } from "@/lib/shareUrl";
+import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
 import { OrgFunds } from "@/components/FundBoostCard";
 import { MonthCal } from "@/components/MonthCal";
 import { OrgWelcome } from "@/components/OrgWelcome";
@@ -55,6 +56,7 @@ export default function OrgScreen() {
   const cameToJoin = useRef(joinParam === "1");
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const [ownerPick, setOwnerPick] = useState(false);
   const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
   const [peopleOpen, setPeopleOpen] = useState(false);
@@ -185,7 +187,9 @@ export default function OrgScreen() {
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
       {(pageTab ?? navs[0]?.id) === navs[0]?.id ? <>
       {o.kind === "greek" ? <ChapterCard org={o as any} members={members as any} /> : null}
+      <RenewBanner orgId={o.id} name={o.name} />
       <OrgFunds orgId={o.id} officer={!!mine && mine.role !== "member"} />
+      <OrgRoles orgId={o.id} member={!!mine} />
       {/* the club's page has its own "coming up" block; a page without one still shows what's next, in the same card */}
       {(pg.sections ?? []).some((x) => x.kind === "events") ? null : hidden("calendar") ? (officer ? <HiddenRow what="calendar" onShow={() => toggleHide("calendar")} /> : null) : !events.length && !officer ? null : (
         <View style={{ gap: 8 }}>
@@ -262,11 +266,13 @@ export default function OrgScreen() {
       </View>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
       {/* everything a member can do here that isn't the main thing, behind the three dots */}
+      <OrgNotifySheet orgId={o.id} mode={((mine as any)?.notify_mode ?? "now") as api.NotifyMode} renew={!!(o as any).renew_yearly} open={notifyOpen} onClose={() => setNotifyOpen(false)} />
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={o.name}>
         <ActionList items={[
           ...(mine && mine.role !== "member" ? [
             { label: "manage", icon: "tool" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
             { label: "dashboard", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/organize/${o.id}`); } },
+            { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine as any)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
             { label: "page, inbox and announcements", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/org/tools/${o.id}`); } },
             { label: cycle.data ? `applications · ${cycle.data.applicants ?? 0} applied` : "take applications", icon: "idcard" as const, onPress: () => { setMoreOpen(false); router.push(`/org/apps/${o.id}` as never); } },
           ] : []),

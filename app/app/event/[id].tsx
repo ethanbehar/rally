@@ -7,6 +7,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
+import { Scanner } from "@/components/Scanner";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
 import { useEffect, useState } from "react";
@@ -83,6 +84,10 @@ export default function EventScreen() {
   const [vq, setVq] = useState("");
   const [vopts, setVopts] = useState(["", ""]);
   const [code, setCode] = useState<string | null>(null);     // host: the code to show the room
+  const [scanOpen, setScanOpen] = useState(false);          // host: scanning people's passes at the door
+  // the door code changes every 30 seconds (so it can't be texted around); the host's screen keeps up
+  const live_code = useQuery({ queryKey: ["checkinCode", id], queryFn: () => api.checkinCode(id), enabled: !!code, refetchInterval: code ? 3000 : false });
+  const shown = live_code.data?.code ?? code;
   // arriving from the door QR: the code rides along in the link, so check them in straight away
   const hasEvent = !!ev.data;
   useEffect(() => {
@@ -307,8 +312,15 @@ export default function EventScreen() {
           {checkinOpen && code ? (
             <View style={{ alignItems: "center", gap: 2, paddingVertical: 6 }}>
               <T size={12.5} color={c.muted2}>show this code at the door</T>
-              <T size={44} weight="display" style={{ letterSpacing: 8 }}>{code}</T>
-              <Pressable accessibilityLabel="Show the code big" onPress={() => setQrBig("door")} style={{ marginTop: 8 }}><QR value={`https://${domain}/event/${e.id}?code=${code}`} size={170} /></Pressable>
+              <T size={44} weight="display" style={{ letterSpacing: 8 }}>{shown}</T>
+              {live_code.data?.rotating ? <T size={12} weight="bold" color={c.muted2}>new code in {live_code.data.secs ?? 30}s · so it can't be texted around</T> : null}
+              <Pressable accessibilityLabel="Show the code big" onPress={() => setQrBig("door")} style={{ marginTop: 8 }}><QR value={`https://${domain}/event/${e.id}?code=${shown}`} size={170} /></Pressable>
+              <Row gap={12} style={{ marginTop: 6 }}>
+                <Pressable hitSlop={6} onPress={async () => { try { await api.setCheckinRotating(e.id, !live_code.data?.rotating); live_code.refetch(); } catch (er) { toast(friendlyError(er)); } }}>
+                  <T size={12.5} weight="bold" color={c.roseInk}>{live_code.data?.rotating ? "keep one code (for a printed sign)" : "change it every 30 seconds"}</T>
+                </Pressable>
+                <Pressable hitSlop={6} onPress={() => setScanOpen(true)}><T size={12.5} weight="bold" color={c.roseInk}>scan passes</T></Pressable>
+              </Row>
               <T size={12} color={c.muted2}>or let them scan this with their camera · tap it to fill the screen</T>
             </View>
           ) : null}
@@ -437,8 +449,16 @@ export default function EventScreen() {
           <Icon name="send" size={12} color={c.ink} /><T size={12.5} weight="bold">send</T>
         </Pressable>
       </Row>
+      <Sheet open={scanOpen} onClose={() => setScanOpen(false)} title="scan passes" sub="point at someone's rally pass (you tab → pass) · they're checked in to this event">
+        <Scanner on={scanOpen} onLink={async (path) => {
+          const m = /^\/u\/([0-9a-f-]{36})\?pass=([0-9a-f]+)/.exec(path);
+          if (!m) { toast("that's not a pass"); return; }
+          try { const who = await api.hostCheckIn(e.id, m[1], m[2]); toast(`${(who ?? "they").split(" ")[0]} is checked in`); checkedIn.refetch(); } catch (er) { toast(friendlyError(er)); }
+          setScanOpen(false); setTimeout(() => setScanOpen(true), 400);   // ready for the next person
+        }} />
+      </Sheet>
       <QRBig open={!!qrBig} onClose={() => setQrBig(null)} title={e.title}
-        value={qrBig === "door" && code ? `https://${domain}/event/${e.id}?code=${code}` : `https://${domain}/e/${e.id}`}
+        value={qrBig === "door" && shown ? `https://${domain}/event/${e.id}?code=${shown}` : `https://${domain}/e/${e.id}`}
         sub={qrBig === "door" ? "scan to check in" : "scan to see it on rally"} />
       <SignUpSheet event={e} open={signOpen} onClose={() => { setSignOpen(false); people.refetch().then((r) => { if (owesTicket && ((r.data ?? []) as any[]).some((x) => (x.user_id ?? x.user?.id) === me.data?.id && x.status === "going")) setPayOpen(true); }); }} />
       <Sheet open={more} onClose={() => setMore(false)}>

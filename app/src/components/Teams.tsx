@@ -26,9 +26,10 @@ function TeamSheet({ orgId, team, open, onClose, members, officer }: { orgId: st
   const [ids, setIds] = useState<string[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setName(team?.name ?? ""); setLead(team?.lead?.id ?? null); setIds(team?.members.map((m) => m.id) ?? []); setQ(""); } }, [open, team]);
+  const [self, setSelf] = useState(false);   // members can pick this team (a "role") for themselves
+  useEffect(() => { if (open) { setSelf(!!(team as any)?.self_join); setName(team?.name ?? ""); setLead(team?.lead?.id ?? null); setIds(team?.members.map((m) => m.id) ?? []); setQ(""); } }, [open, team]);
   const done = () => { qc.invalidateQueries({ queryKey: ["orgTeams", orgId] }); qc.invalidateQueries({ queryKey: ["threads"] }); onClose(); };
-  const save = async () => { setBusy(true); try { await api.orgTeamSave(orgId, team?.id ?? null, name, lead, ids); toast(team ? "team saved" : `${name.trim()} is set up · it has its own chat`); done(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); try { const tid = await api.orgTeamSave(orgId, team?.id ?? null, name, lead, ids); if (officer && self !== !!(team as any)?.self_join) await api.orgTeamSelf(tid ?? team!.id, self); toast(team ? "team saved" : `${name.trim()} is set up · it has its own chat`); done(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   const remove = async () => { if (!team) return; setBusy(true); try { await api.orgTeamDelete(team.id); toast("team removed"); done(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   const shown = members.filter((m) => found(m.user.full_name, q));
   return (
@@ -36,6 +37,12 @@ function TeamSheet({ orgId, team, open, onClose, members, officer }: { orgId: st
       footer={<Button label={team ? "save" : "make the team"} loading={busy} disabled={name.trim().length < 2} onPress={save} />}>
       <View style={{ gap: 12 }}>
         {officer ? <Field label="team name" value={name} onChangeText={setName} maxLength={40} placeholder="e.g. mechanical, outreach, events" /> : null}
+        {officer ? (
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: self }} onPress={() => setSelf(!self)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+            <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: self ? c.ink : c.grey2, backgroundColor: self ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{self ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ flex: 1 }}><T size={14.5} weight="bold">members can pick this themselves</T><T size={12.5} color={c.muted2}>it shows as a role on the org page; picking it adds them to its chat</T></View>
+          </Pressable>
+        ) : null}
         <View style={{ gap: 4 }}>
           <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>who's on it</T><T size={12} color={c.muted2}>{officer ? "tap the star to make someone the lead" : "you lead this team"}</T></Row>
           {members.length > 10 ? <Field value={q} onChangeText={setQ} placeholder="search members" autoCapitalize="none" /> : null}

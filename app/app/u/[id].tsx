@@ -10,6 +10,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { BucketCard } from "@/components/Bucket";
 import { router, useLocalSearchParams } from "expo-router";
+import { PassCheckIn } from "@/components/PassCheckIn";
 import { trackItem } from "@/lib/signals";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, Share, View } from "react-native";
@@ -41,7 +42,7 @@ export default function ProfileScreen() {
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
-  const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
+  const { id, share, pass } = useLocalSearchParams<{ id: string; share?: string; pass?: string }>();
   useEffect(() => { trackItem(`person:${id}`); }, [id]);   // what you open shapes your order and what trends
   const p = useProfile(id);
   const known = useKnown(id);
@@ -110,6 +111,7 @@ export default function ProfileScreen() {
       </Pressable>
     ) : undefined}>
       {/* the banner is pinned to the top of the sheet; everything below slides up over it */}
+      {pass && !isMe ? <PassCheckIn userId={u.id} token={String(pass)} name={u.full_name} /> : null}
       <View style={{ height: 120 }} />
       <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingBottom: 56, gap: 14, flexGrow: 1 }}>
       <View style={{ alignSelf: "flex-start", marginTop: -52, borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={96} /></View>

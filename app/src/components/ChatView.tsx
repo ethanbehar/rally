@@ -1,3 +1,4 @@
+import { FreeGrid } from "./FreeGrid";
 import { swallowRelease } from "./gestures";
 import { Image } from "expo-image";
 import { thump } from "@/lib/haptics";
@@ -204,6 +205,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
   const [person, setPerson] = useState<Person | null>(null);
   const [add, setAdd] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
+  const [freeOpen, setFreeOpen] = useState(false);
   const [pq, setPq] = useState("");
   const [opts, setOpts] = useState(["", ""]);
   const list = useRef<FlatList>(null);
@@ -568,11 +570,13 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         ]} />
       </Sheet>
 
+      <FreeGrid threadId={threadId} open={freeOpen} onClose={() => setFreeOpen(false)} />
       <Sheet open={add} onClose={() => setAdd(false)}>
         <ActionList items={[
           { label: "photo", icon: "camera", onPress: photo },
           { label: "poll", icon: "poll", onPress: () => { setAdd(false); setPollOpen(true); } },
           { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setListOpen(true); } },
+          { label: "when's everyone free?", icon: "cal", onPress: () => { setAdd(false); setFreeOpen(true); } },
           ...(canGame ? [{ label: "play a game", icon: "people" as IconName, onPress: () => { setAdd(false); setGaming(true); } }] : []),
         ]} />
         <T size={13} weight="black" color={c.muted2}>the duck</T>

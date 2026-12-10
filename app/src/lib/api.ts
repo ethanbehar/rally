@@ -575,7 +575,7 @@ export async function myOrgs() {
 export async function org(id: string) {
   const [o, members, events] = await Promise.all([
     supabase.from("orgs").select("*").eq("id", id).single(),
-    supabase.from("org_members").select(`role, title, status, user:profiles(${card})`).eq("org_id", id).eq("status", "active"),
+    supabase.from("org_members").select(`role, title, status, notify_mode, user:profiles(${card})`).eq("org_id", id).eq("status", "active"),
     // the last two months too, so the org's calendar shows what it's been up to
     supabase.from("events").select("*").eq("org_id", id).gte("starts_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("starts_at").limit(60),
   ]);
@@ -1101,6 +1101,24 @@ export async function rushList(orgId: string) {
   const r = await supabase.from("rush_interest").select(`user_id, note, status, created_at, user:profiles!rush_interest_user_id_fkey(${card}, class_year)`).eq("org_id", orgId).order("created_at");
   return r.error ? [] : (r.data as any[] as { user_id: string; note: string | null; status: RushStatus; user: Pick<Profile, "id" | "full_name" | "avatar_path" | "class_year"> }[]);
 }
+// ---------- club extras: officer notifications, renewal, picked roles, free times, door codes, passes ----------
+export type NotifyMode = "now" | "daily" | "all";
+export const setOrgNotify = async (orgId: string, mode: NotifyMode) => check(await supabase.rpc("set_org_notify", { o: orgId, mode_: mode }));
+export const setOrgRenewal = async (orgId: string, on: boolean) => check(await supabase.rpc("set_org_renewal", { o: orgId, on_: on }));
+export const renewMembership = async (orgId: string) => check(await supabase.rpc("renew_membership", { o: orgId }));
+export async function myLapsed(orgId: string) { const r = await supabase.from("org_lapsed").select("lapsed_at").eq("org_id", orgId).eq("user_id", await uid()).maybeSingle(); return !!r.data; }
+export type PickRole = { id: string; name: string; chat: boolean; n: number; mine: boolean };
+export const orgRolesPickable = async (orgId: string) => (check(await supabase.rpc("org_roles_pickable", { o: orgId })) ?? []) as PickRole[];
+export const orgRolePick = async (teamId: string, on: boolean) => check(await supabase.rpc("org_role_pick", { t: teamId, on_: on }));
+export const orgTeamSelf = async (teamId: string, on: boolean) => check(await supabase.rpc("org_team_self", { t: teamId, on_: on }));
+export type FreeGrid = { people: number; with_schedule: number; first_hour: number; free: number[][]; mine: boolean };
+export const threadFreeGrid = async (threadId: string) => check(await supabase.rpc("thread_free_grid", { t: threadId })) as FreeGrid;
+export const checkinCode = async (eventId: string) => check(await supabase.rpc("checkin_code", { e: eventId })) as { code: string; rotating: boolean; secs?: number } | null;
+export const setCheckinRotating = async (eventId: string, on: boolean) => check(await supabase.rpc("set_checkin_rotating", { e: eventId, on_: on }));
+export const passToken = async () => check(await supabase.rpc("pass_token")) as { token: string; secs: number };
+export const myOpenCheckins = async () => (check(await supabase.rpc("my_open_checkins")) ?? []) as { id: string; title: string }[];
+export const hostCheckIn = async (eventId: string, userId: string, token: string) => check(await supabase.rpc("host_check_in", { e: eventId, u: userId, token })) as string;
+
 // ---------- fundraisers ----------
 export type FundPage = {
   id: string; title: string; cause: string | null; about: string | null; goal_cents: number; raised_cents: number; ends_at: string | null; closed: boolean;

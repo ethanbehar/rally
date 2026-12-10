@@ -6,6 +6,7 @@ import { RecapOnProfile } from "@/components/HomeExtras";
 import SettingsPage from "../settings";
 import { PeekCtx } from "@/lib/peek";
 import { IgChip } from "@/components/Instagram";
+import { usePassToken } from "@/components/PassCheckIn";
 import { Scanner } from "@/components/Scanner";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -122,6 +123,7 @@ export default function You() {
   const [calOn, setCalOn] = useState(false);
   useEffect(() => { calendarLinked().then(setCalOn).catch(() => {}); }, []);
   const [passTab, setPassTab] = useState<"mine" | "scan">("mine");
+  const passTok = usePassToken(pass && passTab === "mine");
   const pageY = useRef(new Animated.Value(0)).current;   // how far the page has scrolled: fades the header's backdrop in, stretches the banner on a pull
   const insets = useSafeAreaInsets();
   const [allOrgs, setAllOrgs] = useState(false);
@@ -344,9 +346,9 @@ export default function You() {
         </View>
         {passTab === "mine" ? (
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 6 }}>
-            <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`} size={230} />
+            <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}${passTok ? `?pass=${passTok}` : ""}`} size={230} />
             <T size={19} weight="display" asis>{me.data?.full_name}</T>
-            <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in</T>
+            <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in · it changes every minute, so screenshots don't work</T>
             <Pressable onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
           </View>
         ) : <Scanner on={pass && passTab === "scan"} onLink={(path) => { setPass(false); router.push(path as never); }} />}
