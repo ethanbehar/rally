@@ -4,8 +4,10 @@ export const frost = (card: string, alpha = "ED") => Platform.OS === "web"
   ? ({ backgroundColor: card + alpha, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object)
   : { backgroundColor: card };
 
-/** The feed's card colour: card white with an ever so slight fade toward the bottom (Dec 11: a stronger grey-cream
- *  gradient was too much). Dark mode keeps its card colour. */
-export const cardFill = (c: { card: string; bg: string }) => c.bg !== "#faf6ee" || Platform.OS !== "web"
+/** The feed's card surface, the way Apple does it now: a flat colour (no gradients, which read as dated), lifted by a
+ *  soft two-layer shadow, a tight one for the edge and a wide faint one for depth. Dark mode keeps its card colour. */
+export const cardFill = (c: { card: string; bg: string }) => c.bg !== "#faf6ee"
   ? { backgroundColor: c.card }
-  : ({ backgroundColor: c.card, backgroundImage: "linear-gradient(180deg, #FFFEF9 0%, #FAF7F0 100%)" } as object);
+  : Platform.OS === "web"
+    ? ({ backgroundColor: c.card, boxShadow: "0 1px 2px rgba(78,68,64,0.05), 0 6px 20px rgba(78,68,64,0.06)" } as object)
+    : { backgroundColor: c.card, shadowColor: "#4E4440", shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } };
