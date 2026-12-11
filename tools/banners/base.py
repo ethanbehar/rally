@@ -125,6 +125,8 @@ def light_pass(img,ambient,lights,bloom=0.35):
     return Image.fromarray((np.clip(out,0,1)*255).astype(np.uint8))
 
 S3={}; META={}
+# scenes in daylight, where the light pass is kept faint; the dark, lamp-lit ones keep it full
+DAY={'matcha','film','gingham','plants','butterflies','bows','mountains','waves','hoops','fall'}
 def scene(name,label,flip=False):
     def deco(f): S3[name]=f; META[name]=(label,flip); return f
     return deco
@@ -138,6 +140,10 @@ def render(name):
     fg=Image.frombuffer('RGBA',(W,H),bytes(fsurf.get_data()),'raw','BGRA',0,1).copy()
     a=np.array(fg).astype(np.float32); al=a[:,:,3:4]/255.0; a[:,:,:3]=np.where(al>0,a[:,:,:3]/np.maximum(al,1e-6),0); fg=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     bg.alpha_composite(fg); img=bg.convert('RGB')
+    if light and name in DAY:
+        # daytime and outdoor scenes: keep only a hint of the light, so the colours stay clean (Ethan, Dec 11)
+        amb,ls=light[0],light[1]
+        light=(tuple(1-(1-v)*0.25 for v in amb),[(x,y,r,col,st*0.25) for (x,y,r,col,st) in ls],0.15)
     if light: img=light_pass(img,*light)
     if META[name][1]: img=img.transpose(Image.FLIP_LEFT_RIGHT)
     arr=np.array(img).astype(np.int16)+np.random.default_rng(1).normal(0,4.0,(H,W,1)).astype(np.int16)

@@ -674,3 +674,4 @@ built-in drawn scenes; RPI's traditions written up.
 - All 22 redrawn so each one is a kind of student with a mood: bookworm (armchair under a lamp), late-night grind, matcha café, record collector, film photographer, picnic day, plant parent, fairycore, cottagecore, coquette, dorm vibes, rainy day, stargazer, life of the party, concert girlie, gamer, movie night, hooper, outdoorsy, beach person, space cadet, pumpkin spice.
 - Script lives in tools/banners/ now (base.py has the kit: wings, mugs, books, windows, fairy lights, light cones, and `light_pass`, which dims the scene and adds light pools/bloom). `python3 tools/banners/run.py [names]` writes to /tmp/ban3/out. Keys are unchanged, so nobody's pick moves.
 - Tags (shoutout, fundraiser, for sale) now sit above the author line.
+- Daytime/outdoor banners (DAY in tools/banners/base.py) keep only a faint light pass; the dark lamp-lit ones keep the full lighting.
