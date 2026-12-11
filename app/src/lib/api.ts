@@ -10,7 +10,7 @@ export type Profile = {
   id: string; school_id: string; full_name: string; class_year: number | null; major: string | null;
   pronouns: string | null; bio: string | null; hometown: string | null; dorm: string | null; instagram?: string | null; linkedin?: string | null; /** the album they have on repeat: a spotify or apple music album, a youtube music album, a soundcloud set */ album_url?: string | null; /** they made it */ album_mine?: boolean;
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean; incoming?: boolean;
-  location_mode: "off" | "friends" | "groups"; personal_email: string | null; name_changed_at: string | null;
+  location_mode: "off" | "friends" | "groups"; share_off_campus?: boolean; personal_email: string | null; name_changed_at: string | null;
   interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
 };
 export type Org = {
@@ -100,6 +100,10 @@ export async function profile(id: string) {
 export async function profilesMany(ids: string[]) {
   if (!ids.length) return [] as any[];
   return (check(await supabase.from("profile_cards").select("*").in("id", ids.slice(0, 80))) ?? []) as any[];
+}
+/** Whether friends see you while you're off campus. Off takes you off the map now if you're away. */
+export async function setShareOffCampus(on: boolean) {
+  check(await supabase.rpc("set_share_off_campus", { on_: on }));
 }
 export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "linkedin" | "album_url" | "album_mine" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   return check(await supabase.from("profiles").update(patch).eq("id", await uid()).select().single());

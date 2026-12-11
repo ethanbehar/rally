@@ -651,3 +651,8 @@ built-in drawn scenes; RPI's traditions written up.
   true })` / `useHereQuiet` use the last spot you shared (`lastSpot`, localStorage) instead; only a tap asks.
 - Map: "back to campus" pill when the middle of the map is ~1.5 km off campus (schools with several campuses keep
   their own row of areas there instead). Close-friend sheet reads "which of your lists is X in?".
+- Location sheet (Dec 11): three multiple-choice cards with round buttons: share (on / for an hour / ghost), who (all
+  friends / close friends), off campus (show me too / only on campus). Migration 288: `profiles.share_off_campus`,
+  `is_on_campus(school, lat, lng)` (school middle or any `schools.areas`, ≥1.5 km), `set_my_location` drops your spot
+  while away when it's off, `set_share_off_campus`. Opening the map updates your spot only while you share. Native
+  background updates: 150 m between updates, batched up to 5 min, paused when still. A battery line explains it.

@@ -32,10 +32,14 @@ export async function askForLocation(): Promise<LocLevel> {
   if (!fg.granted) return "off";
   const bg = await Location.requestBackgroundPermissionsAsync();
   if (bg.granted) {
+    // easy on the battery, the way Life360 works: no GPS (wifi and cell towers, about a block), an update only after
+    // you've moved ~150 m, batched up to every 5 minutes, and nothing at all while you're sitting still (iOS pauses it)
     await Location.startLocationUpdatesAsync(BG_TASK, {
       accuracy: Location.Accuracy.Balanced,
-      distanceInterval: 50,
-      deferredUpdatesInterval: 60_000,
+      distanceInterval: 150,
+      deferredUpdatesDistance: 300,
+      deferredUpdatesInterval: 5 * 60_000,
+      activityType: Location.ActivityType.Other,
       pausesUpdatesAutomatically: true,
       showsBackgroundLocationIndicator: false,
     }).catch(() => {});

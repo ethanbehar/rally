@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Linking, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { MapTaskPin } from "@/components/MiniMap";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
@@ -23,7 +23,7 @@ import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useThreads
 import * as api from "@/lib/api";
 import { useRecents } from "@/lib/recents";
 import { ago, firstName, when } from "@/lib/format";
-import { askForLocation, currentSpot, stopSharing } from "@/lib/location";
+import { askForLocation, currentSpot, locationLevel, stopSharing, type LocLevel } from "@/lib/location";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { clock } from "@/lib/format";
@@ -129,7 +129,12 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const [sharing, setSharing] = useState<Shareable | null>(null);
   const [going, setGoing] = useState<Record<string, boolean>>({});
 
-  useEffect(() => { currentSpot({ quiet: true }).then(setSpot); }, []);
+  // opening the map while you share is when your spot updates (the web app can't update it in the background), so
+  // only then may it ask; not sharing, it never asks
+  const sharingMode = me.data?.location_mode;
+  const [locLevel, setLocLevel] = useState<LocLevel>("off");
+  useEffect(() => { locationLevel().then(setLocLevel).catch(() => {}); }, [sharingMode]);
+  useEffect(() => { if (!sharingMode) return; currentSpot({ quiet: sharingMode === "off" }).then(setSpot); }, [sharingMode]);
   const hidden = me.data?.location_mode === "off";
   const priv = ((me.data as any)?.privacy ?? {}) as Record<string, any>;
   const until = Number(priv.loc_until ?? 0);
@@ -824,24 +829,52 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         })()}
       </Sheet>
       <Sheet open={seeOpen} onClose={() => setSeeOpen(false)} title="what friends see" sub="change it anytime. nobody's told.">
-        {([
-          { key: "friends", icon: "pin" as const, title: "everywhere", sub: "while rally is open", on: !hidden && me.data?.location_mode !== "groups" && !(until > Date.now()), go: () => share("friends", null) },
-          { key: "hour", icon: "clock" as const, title: "just for a bit", sub: "one hour", on: !hidden && until > Date.now(), go: () => share("friends", 1) },
-          { key: "off", icon: "eye" as const, title: "ghost", sub: "nobody sees you", on: hidden, go: () => share("off", null) },
-        ]).map((o) => (
-          <Pressable key={o.key} accessibilityState={{ selected: o.on }} onPress={o.go} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: o.on ? 1.5 : 1, borderColor: o.on ? c.ink : c.div }}>
-            <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={o.icon} size={18} color={c.ink} /></View>
-            <View style={{ flex: 1 }}><T size={15.5} weight="bold">{o.title}</T><T size={12.5} color={c.muted2}>{o.sub}</T></View>
-            {o.on ? <Icon name="check" size={17} color={c.ink} stroke={2.6} /> : null}
-          </Pressable>
-        ))}
-        <T size={14} weight="bold">who sees it</T>
-        <View style={{ flexDirection: "row", padding: 4, borderRadius: rad.lg, backgroundColor: c.soft }}>
-          {([["friends", "all friends"], ["groups", "close friends"]] as const).map(([k, name]) => {
-            const on = (me.data?.location_mode === "groups") === (k === "groups") && !hidden;
-            return <Pressable key={k} accessibilityState={{ selected: on }} onPress={() => (k === "groups" && !(groups.data ?? []).length ? (setSeeOpen(false), router.push("/location-groups")) : share(k, null))} style={{ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : "transparent" }}><T size={14.5} weight="bold" color={on ? c.ink : c.muted2}>{name}</T></Pressable>;
-          })}
-        </View>
+        {/* three plain multiple-choice questions: each row has a round button that fills when it's yours */}
+        {(() => {
+          const radio = (on: boolean) => <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 0 : 1.5, borderColor: c.grey1, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>;
+          const row = (key: string, icon: IconName, title: string, sub: string, on: boolean, go: () => void, last = false) => (
+            <Pressable key={key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={go}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 12, backgroundColor: pressed ? c.press : on ? c.soft : "transparent", borderBottomWidth: last ? 0 : 1, borderBottomColor: c.div })}>
+              <View style={{ width: 36, height: 36, borderRadius: rad.md, backgroundColor: on ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={on ? c.bg : c.ink} /></View>
+              <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
+              {radio(on)}
+            </Pressable>
+          );
+          const card = { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" as const };
+          const off = !!(me.data as any) && (me.data as any).share_off_campus === false;
+          return (
+            <>
+              <T size={13} weight="black" color={c.muted}>share my location</T>
+              <View style={card}>
+                {row("friends", "pin", "on", "while rally is open", !hidden && !(until > Date.now()), () => share(me.data?.location_mode === "groups" ? "groups" : "friends", null))}
+                {row("hour", "clock", "for an hour", "then it turns off by itself", !hidden && until > Date.now(), () => share(me.data?.location_mode === "groups" ? "groups" : "friends", 1))}
+                {row("off", "eye", "ghost", "nobody sees you", hidden, () => share("off", null), true)}
+              </View>
+              {hidden ? null : (
+                <>
+                  <T size={13} weight="black" color={c.muted}>who sees it</T>
+                  <View style={card}>
+                    {row("all", "people", "all friends", "everyone you're friends with", me.data?.location_mode !== "groups", () => share("friends", null))}
+                    {row("groups", "star", "close friends", (groups.data ?? []).length ? "only the lists you pick" : "make a list first", me.data?.location_mode === "groups", () => ((groups.data ?? []).length ? share("groups", null) : (setSeeOpen(false), router.push("/location-groups"))), true)}
+                  </View>
+                  <T size={13} weight="black" color={c.muted}>off campus</T>
+                  <View style={card}>
+                    {row("offon", "map", "show me off campus too", "home, town, a trip", !off, async () => { try { await api.setShareOffCampus(true); me.refetch(); } catch (e) { toast(friendlyError(e)); } })}
+                    {row("offoff", "home", "only on campus", "off the map while you're away · back when you're on campus", off, async () => { try { await api.setShareOffCampus(false); me.refetch(); locs.refetch(); toast("only on campus now"); } catch (e) { toast(friendlyError(e)); } }, true)}
+                  </View>
+                  {/* how often it updates, and what that costs your battery */}
+                  <Row gap={8} style={{ alignItems: "flex-start", paddingHorizontal: 2 }}>
+                    <Icon name="clock" size={14} color={c.muted2} />
+                    <T size={12.5} color={c.muted2} style={{ flex: 1 }} asis>{Platform.OS === "web"
+                      ? "your spot updates when you open the map, never in the background, so it costs no battery. friends see when it was last updated."
+                      : locLevel === "always" ? "it only updates after you've moved about a block, and rests while you're still, so it's easy on your battery."
+                      : "it updates while rally is open. to keep it current when it's closed, set location to \"always\" in settings · it's light on battery: only when you've moved a block."}</T>
+                  </Row>
+                </>
+              )}
+            </>
+          );
+        })()}
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
             <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
