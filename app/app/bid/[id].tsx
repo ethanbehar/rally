@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, View } from "react-native";
+import { Alert, Animated, Easing, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, Button, Loading, T, useToast, withSide } from "@/components/ui";
@@ -28,7 +28,7 @@ function BidDay() {
   const respond = async (yes: boolean) => {
     setBusy(true);
     try {
-      await api.rushRespond(id, yes); qc.invalidateQueries({ queryKey: ["rush", id] }); qc.invalidateQueries({ queryKey: ["greek"] }); await qc.invalidateQueries({ queryKey: ["org", id] });
+      await api.rushRespond(id, yes); qc.invalidateQueries({ queryKey: ["rush", id] }); qc.invalidateQueries({ queryKey: ["greek"] }); qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); await qc.invalidateQueries({ queryKey: ["org", id] });
       if (yes) setStep(3); else { toast("declined"); router.replace(`/org/${id}`); }
     }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
@@ -50,7 +50,7 @@ function BidDay() {
             {o.tagline ? <T size={15} asis center color={c.muted2}>{o.tagline}</T> : null}
             <View style={{ alignSelf: "stretch", gap: 8, marginTop: 10 }}>
               <Button label="accept" loading={busy} onPress={() => respond(true)} />
-              <Button kind="outline" label="decline" disabled={busy} onPress={() => respond(false)} />
+              <Button kind="outline" label="decline" disabled={busy} onPress={() => Alert.alert(`decline the bid from ${o.name}?`, "this can't be taken back", [{ text: "not yet", style: "cancel" }, { text: "decline", style: "destructive", onPress: () => respond(false) }])} />
               <T size={12.5} color={c.muted2} center>no rush · you can decide later from the chapter's page</T>
             </View>
           </Animated.View>

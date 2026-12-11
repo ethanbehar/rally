@@ -63,7 +63,7 @@ function Glance({ days, range, d, R, x, f, errs }: { days: string; range: string
     { n: got, suffix: "%", label: "new people got going", sub: "did something real in 3 visits", h: grade(got, 50, 30) },
     { n: R?.day_n.w2, suffix: "%", label: "back in week 2", sub: "of people who signed up", h: grade(R?.day_n.w2, 30, 15) },
     { n: sticky, suffix: "%", label: "daily habit", sub: "of the month's people, on a day", h: grade(sticky, 25, 12) },
-    { n: errPct, suffix: "%", label: "hit an error", sub: `of active people · ${range}`, h: grade(errPct, 2, 5, true) },
+    { n: errPct, suffix: "%", label: "hit an error", sub: errs ? `of active people · ${range}` : "counted across all schools", h: grade(errPct, 2, 5, true) },
   ];
   // the one-line read: the worst thing first, otherwise the best
   const lows = tiles.filter((t) => t.h === "low").map((t) => t.label);
@@ -221,8 +221,8 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
         const pctOfActive = (n: number) => Math.round((n / Math.max(1, d.people)) * 100);
         return (
         <>
-          <Glance days={days} range={range} d={d} R={R} x={x} f={fv.data} errs={errs.data} />
-          <NeedsLook d={d} R={R} f={fv.data} F={F} FN={FN} errs={errs.data} mod={mod} range={range} />
+          <Glance days={days} range={range} d={d} R={R} x={x} f={fv.data} errs={school ? undefined : errs.data} />
+          <NeedsLook d={d} R={R} f={fv.data} F={F} FN={FN} errs={school ? undefined : errs.data} mod={mod} range={range} />
 
           <Section icon="chart" summary={`${d.users} accounts · ${d.signups} new ${range}`} title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>

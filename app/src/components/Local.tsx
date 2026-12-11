@@ -52,7 +52,7 @@ function useLocalActions() {
   const patch = (id: string, f: (p: api.LocalPlace) => api.LocalPlace) => { const before = qc.getQueryData(["localPlaces"]); qc.setQueryData(["localPlaces"], (old: api.LocalPlace[] | undefined) => (old ?? []).map((p) => (p.id === id ? f(p) : p))); return before; };
   const fail = (before: unknown) => (e: unknown) => { qc.setQueryData(["localPlaces"], before); toast(friendlyError(e)); };
   return {
-    save: (p: api.LocalPlace) => { const on = !p.liked; const b = patch(p.id, (x) => ({ ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) })); api.likePlace(p.id, on).then(() => qc.invalidateQueries({ queryKey: ["places"] })).catch(fail(b)); },
+    save: (p: api.LocalPlace) => { const on = !p.liked; const b = patch(p.id, (x) => ({ ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) })); api.likePlace(p.id, on).then(() => ["places", "myList", "bucket", "passport"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }))).catch(fail(b)); },
     vote: (p: api.LocalPlace, a: api.LocalPlace["acts"][number]) => { const on = !a.mine; const b = patch(p.id, (x) => ({ ...x, acts: x.acts.map((y) => (y.id === a.id ? { ...y, mine: on, up: Math.max(0, y.up + (on ? 1 : -1)) } : y)) })); api.voteAct(a.id, on).catch(fail(b)); },
     refresh: () => qc.invalidateQueries({ queryKey: ["localPlaces"] }),
   };

@@ -76,7 +76,7 @@ export default function Money() {
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <T size={15} weight="bold">{dollars(d.amount_cents)}</T>
-                <T size={11.5} weight={d.paid ? "body" : "bold"} color={d.paid ? c.money : c.roseInk}>{d.paid ? "paid" : d.due_at ? "due " + new Date(d.due_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() + " · pay" : "pay"}</T>
+                <T size={11.5} weight={d.paid ? "body" : "bold"} color={d.paid ? c.money : c.roseInk}>{d.paid ? "paid" : d.due_at ? "due " + new Date(String(d.due_at).slice(0, 10) + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() + " · pay" : "pay"}</T>
               </View>
             </Pressable>
           ))}

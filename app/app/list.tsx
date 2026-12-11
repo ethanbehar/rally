@@ -49,7 +49,7 @@ function List() {
     } catch (e) { toast(friendlyError(e)); refresh(); }
   };
   const drop = async (it: api.ListItem) => { patch(it.id, () => null); try { await api.dropBucket(it.id); refresh(); } catch (e) { toast(friendlyError(e)); refresh(); } };
-  const keep = async (it: api.ListItem) => { patch(it.id, (x) => ({ ...x, stale: false })); try { await api.listKeep(it.id); } catch (e) { toast(friendlyError(e)); } };
+  const keep = async (it: api.ListItem) => { patch(it.id, (x) => ({ ...x, stale: false })); try { await api.listKeep(it.id); } catch (e) { toast(friendlyError(e)); refresh(); } };
   const addMatch = async (m: api.ListMatch) => {
     try { if (m.kind === "activity" && m.id) await api.saveActivity(m.id, true); else await api.likePlace(m.place_id, true); setText(""); setMatches([]); refresh(); toast("added to your list"); }
     catch (e) { toast(friendlyError(e)); }
@@ -77,7 +77,7 @@ function List() {
           {own ? (
             <Row gap={8}>
               <T size={12} weight="bold" color="#6b5428">your idea</T>
-              {!crossed && !suggested[it.id] ? <T size={12} weight="bold" color={c.muted2} onPress={async () => { try { await api.suggestIdea(it.label); setSuggested((s) => ({ ...s, [it.id]: true })); toast("sent · if others would like it too, we'll add it for everyone"); } catch { toast("already sent"); } }}>suggest it to everyone</T> : null}
+              {!crossed && !suggested[it.id] ? <T size={12} weight="bold" color={c.muted2} onPress={async () => { try { await api.suggestIdea(it.label); setSuggested((s) => ({ ...s, [it.id]: true })); toast("sent · if others would like it too, we'll add it for everyone"); } catch (e) { if ((e as { code?: string })?.code === "23505") { setSuggested((s) => ({ ...s, [it.id]: true })); toast("already sent"); } else toast(friendlyError(e)); } }}>suggest it to everyone</T> : null}
               {suggested[it.id] ? <T size={12} color={c.muted2}>suggested</T> : null}
             </Row>
           ) : (

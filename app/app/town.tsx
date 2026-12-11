@@ -33,7 +33,7 @@ export default function Town() {
     const on = !p.liked;
     const before = qc.getQueryData(["places"]);
     qc.setQueryData(["places"], (old: api.Place[] | undefined) => (old ?? []).map((x) => x.id === p.id ? { ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) } : x));
-    api.likePlace(p.id, on).catch((e) => { qc.setQueryData(["places"], before); toast(friendlyError(e)); });
+    api.likePlace(p.id, on).then(() => ["localPlaces", "myList", "bucket", "passport"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }))).catch((e) => { qc.setQueryData(["places"], before); toast(friendlyError(e)); });
   };
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [savedOnly, setSavedOnly] = useState(false);

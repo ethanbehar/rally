@@ -42,6 +42,7 @@ export default function OrgScreen() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
+  const [bidBusy, setBidBusy] = useState(false);
   const { id: orgId, edit: editParam } = useLocalSearchParams<{ id: string; edit?: string }>();
   useEffect(() => { trackItem(`org:${orgId}`); }, [orgId]);   // what you open shapes your order and what trends
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
@@ -239,8 +240,8 @@ export default function OrgScreen() {
               <T size={18} weight="display" asis>you got a bid from {o.name}</T>
               <Button kind="soft" label="open your bid" onPress={() => router.push(`/bid/${o.id}`)} />
               <Row>
-                <Button kind="outline" label="decline" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, false); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
-                <Button label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.rushRespond(o.id, true); toast("welcome · the chapter chat is in social"); q.refetch(); rush.refetch(); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button kind="outline" label="decline" disabled={bidBusy} style={{ flex: 1 }} onPress={() => Alert.alert(`decline the bid from ${o.name}?`, "this can't be taken back", [{ text: "not yet", style: "cancel" }, { text: "decline", style: "destructive", onPress: async () => { setBidBusy(true); try { await api.rushRespond(o.id, false); rush.refetch(); } catch (e) { toast(friendlyError(e)); } finally { setBidBusy(false); } } }])} />
+                <Button label="accept" loading={bidBusy} style={{ flex: 1 }} onPress={async () => { if (bidBusy) return; setBidBusy(true); try { await api.rushRespond(o.id, true); toast("welcome · the chapter chat is in social"); q.refetch(); rush.refetch(); qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } finally { setBidBusy(false); } }} />
               </Row>
             </>
           ) : rush.data === "invited" ? <T size={15} weight="bold" asis>you're invited to their rush events · watch for them in your feed</T>
@@ -269,7 +270,7 @@ export default function OrgScreen() {
           <T size={15} weight="black">do you run this org?</T>
           <T size={13} color={c.muted2}>the union listed it but nobody has claimed it yet. enter the code they gave you to take it over.</T>
           {admin.data ? <Button small kind="outline" label="admin · set this as the claim code" disabled={claim.trim().length < 4} onPress={async () => { try { await api.setOrgClaimCode(o.id, claim); toast(`code set · give "${claim.trim()}" to the person who runs it`); setClaim(""); } catch (e) { toast(friendlyError(e)); } }} /> : null}
-          <Row gap={8}><View style={{ flex: 1 }}><Field value={claim} onChangeText={setClaim} placeholder="claim code" autoCapitalize="none" maxLength={20} /></View><Button label="claim" disabled={claim.trim().length < 4} onPress={async () => { try { await api.claimOrg(o.id, claim); setClaim(""); toast("it's yours · set up the page next"); router.push(`/org/tools/${o.id}`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
+          <Row gap={8}><View style={{ flex: 1 }}><Field value={claim} onChangeText={setClaim} placeholder="claim code" autoCapitalize="none" maxLength={20} /></View><Button label="claim" disabled={claim.trim().length < 4} onPress={async () => { try { await api.claimOrg(o.id, claim); setClaim(""); toast("it's yours · set up the page next"); qc.invalidateQueries({ queryKey: ["org", o.id] }); qc.invalidateQueries({ queryKey: ["myOrgs"] }); router.push(`/org/tools/${o.id}`); } catch (e) { toast(friendlyError(e)); } }} /></Row>
         </View>
       ) : null}
       {/* the board is optional: officers can take it off; visitors don't see an empty one */}

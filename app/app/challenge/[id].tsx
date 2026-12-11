@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Alert, Linking, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { progressLine } from "@/components/Things";
@@ -12,6 +12,7 @@ import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast 
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { fx, rad, useColors } from "@/lib/theme";
+import { useMe } from "@/hooks/data";
 
 export default function ChallengeScreen() {
   const { id, org } = useLocalSearchParams<{ id: string; org?: string }>();
@@ -26,16 +27,17 @@ function ChallengeView({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
   const q = useQuery({ queryKey: ["challenge", id], queryFn: () => api.challengePage(id) });
   const [miles, setMiles] = useState(false);
+  const meQ = useMe();
   const ch = q.data;
   if (q.isLoading) return <Screen title=""><Loading /></Screen>;
   if (!ch) return <Screen title="challenge"><Empty title="that challenge isn't here" /></Screen>;
   const refresh = () => { qc.invalidateQueries({ queryKey: ["challenge", id] }); qc.invalidateQueries({ queryKey: ["challenges"] }); };
   const run = async (f: () => Promise<unknown>, ok?: string) => { try { await f(); refresh(); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); } };
-  const logDay = (yesterday = false) => run(async () => { const r = await api.challengeLog(ch.id, 1, undefined, yesterday); toast(r.done ? `you finished ${ch.title} 🎉` : yesterday ? `added yesterday · ${r.progress} of ${ch.goal}` : `counted · ${r.progress} of ${ch.goal}${r.streak > 1 ? ` · ${r.streak} in a row` : ""}. see you tomorrow`); });
+  const logDay = (yesterday = false) => run(async () => { const r = await api.challengeLog(ch.id, 1, undefined, yesterday); toast(r.done ? `you finished ${ch.title}` : yesterday ? `added yesterday · ${r.progress} of ${ch.goal}` : `counted · ${r.progress} of ${ch.goal}${r.streak > 1 ? ` · ${r.streak} in a row` : ""}. see you tomorrow`); });
   const pct = Math.min(1, ch.mine / ch.goal);
   const over = !!ch.ends_at && new Date(ch.ends_at) < new Date();
   const daysLeft = ch.ends_at ? Math.ceil((new Date(ch.ends_at).getTime() - Date.now()) / 864e5) : null;
-  const me = ch.board.findIndex((b) => b.n === ch.mine && ch.joined);
+  const me = ch.joined ? ch.board.findIndex((b) => b.id === meQ.data?.id) : -1;
   return (
     <Screen hero={
       <View style={{ height: insets.top + 190, backgroundColor: ch.org?.color ?? "#7C9A7E" }}>
@@ -107,18 +109,19 @@ function ChallengeView({ id }: { id: string }) {
       ) : null}
 
       {ch.joined && !ch.done_at ? <Pressable hitSlop={6} onPress={() => run(() => api.challengeJoin(ch.id, false), "you left it")}><T size={13} weight="bold" color={c.muted2}>leave this challenge</T></Pressable> : null}
-      {ch.can_edit ? <Pressable hitSlop={6} onPress={() => run(async () => { await api.challengeHide(ch.id); router.back(); }, "taken down")}><T size={13} weight="bold" color={c.roseInk}>take this challenge down</T></Pressable> : null}
+      {ch.can_edit ? <Pressable accessibilityRole="button" hitSlop={6} onPress={() => Alert.alert("take this challenge down?", "it disappears for everyone in it", [{ text: "keep it", style: "cancel" }, { text: "take it down", style: "destructive", onPress: () => run(async () => { await api.challengeHide(ch.id); router.back(); }, "taken down") }])}><T size={13} weight="bold" color={c.roseInk}>take this challenge down</T></Pressable> : null}
       <Sheet open={miles} onClose={() => setMiles(false)} title={`log ${ch.unit}`} sub="what you did today · honor system">
-        <MilesForm unit={ch.unit} onSave={(n) => run(async () => { const r = await api.challengeLog(ch.id, n); setMiles(false); toast(r.done ? `you finished ${ch.title} 🎉` : `${Math.round(r.progress * 10) / 10} of ${ch.goal}`); })} />
+        <MilesForm unit={ch.unit} onSave={(n) => run(async () => { const r = await api.challengeLog(ch.id, n); setMiles(false); toast(r.done ? `you finished ${ch.title}` : `${Math.round(r.progress * 10) / 10} of ${ch.goal}`); })} />
       </Sheet>
     </Screen>
   );
 }
 
-function MilesForm({ unit, onSave }: { unit: string; onSave: (n: number) => void }) {
+function MilesForm({ unit, onSave }: { unit: string; onSave: (n: number) => Promise<unknown> }) {
   const [v, setV] = useState("");
+  const [busy, setBusy] = useState(false);   // each save adds a row: one per tap
   const n = Number(v.replace(/[^0-9.]/g, ""));
-  return <View style={{ gap: 10 }}><Field value={v} onChangeText={setV} keyboardType="decimal-pad" placeholder={`2.5 ${unit}`} maxLength={6} /><Button label="add it" disabled={!n} onPress={() => onSave(n)} /></View>;
+  return <View style={{ gap: 10 }}><Field value={v} onChangeText={setV} keyboardType="decimal-pad" placeholder={`2.5 ${unit}`} maxLength={6} /><Button label="add it" loading={busy} disabled={!n || busy} onPress={async () => { setBusy(true); try { await onSave(n); } finally { setBusy(false); } }} /></View>;
 }
 
 /** Make a challenge: what it is, how it counts, the goal. */

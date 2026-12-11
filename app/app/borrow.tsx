@@ -28,7 +28,8 @@ export function BorrowList({ open, setOpen }: { open: boolean; setOpen: (v: bool
   const [kind, setKind] = useState<"need" | "have">("need");
   const [what, setWhat] = useState(""); const [note, setNote] = useState("");
   const [show, setShow] = useState<"all" | "need" | "have">("all");
-  const post = async () => { if (what.trim().length < 2) { toast("say what it is"); return; } try { await api.borrowPost(kind, what.trim(), note.trim() || null); setOpen(false); setWhat(""); setNote(""); q.refetch(); toast("posted · it stays up two weeks"); } catch (e) { toast(friendlyError(e)); } };
+  const [busy, setBusy] = useState(false);
+  const post = async () => { if (busy) return; if (what.trim().length < 2) { toast("say what it is"); return; } setBusy(true); try { await api.borrowPost(kind, what.trim(), note.trim() || null); setOpen(false); setWhat(""); setNote(""); q.refetch(); toast("posted · it stays up two weeks"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   const chat = async (b: api.Borrow) => { try { const t = await api.startDm(b.user_id); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } };
   const rows = (q.data ?? []).filter((b) => show === "all" || b.kind === show);
   return (
@@ -51,7 +52,7 @@ export function BorrowList({ open, setOpen }: { open: boolean; setOpen: (v: bool
         <Row gap={6}>{(["need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: kind === k ? c.ink : c.soft }}><T size={13.5} weight="bold" color={kind === k ? c.bg : c.ink}>{k === "need" ? "i'm looking for" : "i can lend"}</T></Pressable>)}</Row>
         <Field value={what} onChangeText={setWhat} placeholder={kind === "need" ? "a ladder, a calculator, a drill" : "what you can lend"} maxLength={80} />
         <Field value={note} onChangeText={setNote} placeholder="when, and for how long (optional)" maxLength={200} />
-        <Button label="post it" onPress={post} />
+        <Button label="post it" loading={busy} disabled={busy} onPress={post} />
       </Sheet>
     </>
   );

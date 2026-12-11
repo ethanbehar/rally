@@ -55,7 +55,7 @@ export default function Deals() {
   const share = (_d?: api.Deal) => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/deals`);
   const remove = (d: api.Deal) => Alert.alert("remove this deal?", d.business, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteDeal(d.id); setSel(null); refresh(); } catch (e) { toast(friendlyError(e)); } } }]);
   const campusCats = useCampusCats();
-  const usedLine = (d: api.Deal) => (d.uses ? `used by ${d.uses} this month` : "new this month");
+  const usedLine = (d: api.Deal) => (d.uses ? `used ${d.uses} time${d.uses === 1 ? "" : "s"}` : "new");
 
   return (
     <Screen next={() => goCat(nextCat(campusCats, "places"), true)} onLeave={exitCats} hero={<CatBanner current="places" places={"around " + (school.data?.city ?? "town").split(",")[0].toLowerCase()} sub="student discounts near campus" onBack={exitCats}
@@ -68,7 +68,7 @@ export default function Deals() {
       </Row>
       {q.isLoading ? <Loading /> : !all.length ? <Empty title="no deals yet" sub="student discounts from local spots will show up here" /> : (
         <>
-          <Row gap={6}><Icon name="star" size={15} color={c.ink} /><T size={15} weight="black">trending this week</T></Row>
+          <Row gap={6}><Icon name="star" size={15} color={c.ink} /><T size={15} weight="black">most used</T></Row>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + 8} decelerationRate="fast" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 10, gap: 8 }}>
             {top.map((d, i) => (
               <Pressable key={d.id} onPress={() => setSel(d)} style={{ width: cardW, height: 300, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>

@@ -84,6 +84,7 @@ export default function Admin() {
   const [launchPay, setLaunchPay] = useState<PayForm>({ on: false, acct: "", sid: "", digits: "", ways: ALL_WAYS });
   const wlPeople = useQuery({ queryKey: ["waitlistPeople", wlPick?.key], queryFn: () => api.waitlistPeople(wlPick!.key), enabled: !!wlPick });
   const [launch, setLaunch] = useState<{ key: string; name: string; short: string; city: string } | null>(null);
+  const [launching, setLaunching] = useState(false);
   const [asCat, setAsCat] = useState<Record<string, string>>({});
   const openNews = (news.data?.requests ?? []).filter((r) => r.open).length;
   const queue = useModQueue();
@@ -407,8 +408,10 @@ export default function Admin() {
           <>
             <Row gap={8}>
               <Button small kind="soft" label="copy all emails" style={{ flex: 1 }} onPress={async () => { const list = (wlPeople.data ?? []).map((x) => x.email).join(", "); try { await Clipboard.setStringAsync(list); toast(`copied ${(wlPeople.data ?? []).length} emails`); } catch { toast("couldn't copy"); } }} />
-              {wlPick && wlPick.open && wlPick.unnotified ? <Button small label={`email ${wlPick.unnotified} it's open`} style={{ flex: 1 }} onPress={async () => {
-                const r = await api.notifyWaitlist(wlPick.key);
+              {wlPick && wlPick.open && wlPick.unnotified ? <Button small label={`email ${wlPick.unnotified} it's open`} loading={launching} style={{ flex: 1 }} onPress={async () => {
+                if (launching) return;
+                setLaunching(true);
+                const r = await api.notifyWaitlist(wlPick.key).catch((e) => ({ sent: 0, error: friendlyError(e), reason: undefined as string | undefined })).finally(() => setLaunching(false));
                 if (r.reason === "not set up") toast("email isn't connected yet · copy the emails and send it yourself");
                 else if (r.error) toast(r.error); else { toast(`emailed ${r.sent}`); wl.refetch(); setWlPick(null); }
               }} /> : null}
@@ -477,7 +480,9 @@ export default function Admin() {
         <Field value={launch?.city ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, city: v })} placeholder="town (found for you if blank)" />
         <T size={14} weight="black" style={{ marginTop: 6 }}>how do clubs get paid there?</T>
         <SchoolPayFields v={launchPay} set={setLaunchPay} />
-        <Button label="open it" disabled={!launch || launch.name.trim().length < 2 || launch.short.trim().length < 2 || !payReady(launchPay)} onPress={async () => {
+        <Button label="open it" loading={launching} disabled={launching || !launch || launch.name.trim().length < 2 || launch.short.trim().length < 2 || !payReady(launchPay)} onPress={async () => {
+          if (launching) return;
+          setLaunching(true);   // opening a school also emails its waitlist: once only
           try {
             // where it is, looked up from its name: the campus map and "near you" start from there
             const spot = await api.findSchoolSpot(launch!.name.trim(), launch!.city.trim());
@@ -487,8 +492,8 @@ export default function Admin() {
             setLaunchPay({ on: false, acct: "", sid: "", digits: "", ways: ALL_WAYS });
             const r = await api.notifyWaitlist(launch!.key);
             setLaunch(null); wl.refetch(); qc.invalidateQueries({ queryKey: ["adminSchools"] });
-            toast(r.sent ? `${launch!.short.trim()} is open · emailed ${r.sent}` : `${launch!.short.trim()} is open · email isn't connected, copy the list to tell them`);
-          } catch (e) { toast(friendlyError(e)); }
+            toast(r.sent ? `${launch!.short.trim()} is open · emailed ${r.sent}` : r.error ? `${launch!.short.trim()} is open · the email didn't send (${r.error})` : `${launch!.short.trim()} is open · email isn't connected, copy the list to tell them`);
+          } catch (e) { toast(friendlyError(e)); } finally { setLaunching(false); }
         }} />
       </Sheet>
       <SchoolMapSheet open={mapOpen} onClose={() => { setMapOpen(false); setup.refetch(); }} />

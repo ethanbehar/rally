@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Alert, Linking, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { MapView, Marker } from "@/components/Map";
@@ -59,7 +59,7 @@ export default function Market() {
     try {
       const photo_paths = photo ? [await uploadImage("media", photo, "listings")] : [];
       await api.createListing({ kind, title: f.title.trim(), price_cents: Math.round(Number(f.price || 0) * 100), category: cats.includes(f.category) ? f.category : cats[cats.length - 1], description: f.description.trim() || undefined, location_name: f.where.trim() || undefined, photo_paths, available_from: f.from || null, available_to: f.to || null, ...(kind === "sublet" ? { video_url: f.video.trim() ? (/^https?:/i.test(f.video.trim()) ? f.video.trim() : "https://" + f.video.trim()) : null, landlord_id: f.landlord || null, lat: pin?.lat ?? null, lng: pin?.lng ?? null } : {}) });
-      await refresh(); setAdd(false); setPhoto(null); setF({ title: "", price: "", category: "other", description: "", where: "", from: "", to: "", video: "", landlord: "" }); toast("listed");
+      await refresh(); setAdd(false); setPhoto(null); setPin(null); setF({ title: "", price: "", category: "other", description: "", where: "", from: "", to: "", video: "", landlord: "" }); toast("listed");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const mine = (l: api.Listing) => l.seller_id === me.data?.id;
@@ -97,7 +97,7 @@ export default function Market() {
         })()
       ) : null}
       <Button kind="soft" icon="plus" label={kind === "item" ? "list something" : "list a place"} onPress={() => { setF({ ...f, category: kind === "item" ? "other" : "room" }); setAdd(true); }} />
-      {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="nothing listed yet" sub={kind === "item" ? "moving out? list what you're not taking" : "subletting your place? list it here"} /> : (
+      {q.isLoading ? <Loading /> : kind === "sublet" && savedOnly && (q.data ?? []).length && !(q.data ?? []).some((l) => saved[l.id]) ? <Empty title="nothing saved yet" sub="open a place and save it to keep it here" /> : !(q.data ?? []).length ? <Empty title="nothing listed yet" sub={kind === "item" ? "moving out? list what you're not taking" : "subletting your place? list it here"} /> : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {(q.data ?? []).filter((l) => !(kind === "sublet" && savedOnly) || saved[l.id]).map((l) => {
             const uri = publicUrl("media", l.photo_paths[0]);
@@ -132,18 +132,18 @@ export default function Market() {
             </Pressable>
             {mine(open) ? (
               <Row>
-                <Button kind="outline" label="remove" style={{ flex: 1 }} onPress={async () => { try { await api.deleteListing(open.id); await refresh(); setOpen(null); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button kind="outline" label="remove" style={{ flex: 1 }} onPress={() => { const l = open; Alert.alert("remove this listing?", "it comes down for good", [{ text: "keep it", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteListing(l.id); await refresh(); setOpen(null); } catch (e) { toast(friendlyError(e)); } } }]); }} />
                 {open.reserved_by ? <Button kind="soft" label="clear the hold" style={{ flex: 1 }} onPress={async () => { try { await api.reserveListing(open.id); await refresh(); setOpen(null); toast("hold cleared"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
                 <Button label={open.status === "gone" ? "relist" : kind === "item" ? "mark sold" : "mark taken"} style={{ flex: 1 }} onPress={async () => { try { await api.setListingStatus(open.id, open.status === "gone" ? "active" : "gone"); await refresh(); setOpen(null); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
             ) : (
               <>
                 {kind === "item" ? <Button kind={open.reserved_by === me.data?.id ? "outline" : "ink"} disabled={!!open.reserved_by && open.reserved_by !== me.data?.id} label={open.reserved_by === me.data?.id ? "you reserved this · let it go" : open.reserved_by ? "someone reserved this" : "reserve it"} onPress={async () => { try { const r = await api.reserveListing(open.id); await refresh(); setOpen(null); toast(r === "reserved" ? "reserved · message them to set a pickup" : "you let it go"); } catch (e) { toast(friendlyError(e)); } }} /> : null}
-                <Button kind="soft" icon="chat" label={`message ${open.seller?.full_name?.split(" ")[0] ?? ""}`} onPress={async () => { try { const t = await api.startDm(open.seller_id); await api.sendMessage(t, `hi! is "${open.title}" still available?`); setOpen(null); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button kind="soft" icon="chat" label={`ask ${open.seller?.full_name?.split(" ")[0] ?? "them"} if it's still available`} loading={busy} onPress={async () => { if (busy) return; setBusy(true); try { const t = await api.startDm(open.seller_id); await api.sendMessage(t, `hi! is "${open.title}" still available?`); setOpen(null); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
                 <T size={12} color={c.muted2} center>meet somewhere public on campus · pay each other directly</T>
                 {canMod ? (
                   <Row gap={6} style={{ justifyContent: "center" }}><ModOnly /><T size={13} weight="bold" color={c.alert} onPress={async () => { const l = open; setOpen(null); try { await api.modRemove("listing", l.id); await refresh(); toast("listing removed"); } catch (e) { toast(friendlyError(e)); } }}>remove this listing</T></Row>
-                ) : <T size={13} weight="bold" color={c.muted2} center onPress={() => { setRep(open); setOpen(null); }}>report this listing</T>}
+                ) : <T size={13} weight="bold" color={c.muted2} center onPress={() => { setRep(open); setOpen(null); }}>report the seller</T>}
               </>
             )}
           </>

@@ -2053,7 +2053,7 @@ export async function mySignup(eventId: string) {
     supabase.from("event_signups").select("*").eq("event_id", eventId).eq("user_id", me_).maybeSingle(),
     supabase.from("event_guests").select("*").eq("event_id", eventId).eq("host_user_id", me_).order("created_at"),
   ]);
-  return { signup: (s.data ?? null) as { note: string | null; first_time: boolean; can_message: boolean } | null, guests: (g.data ?? []) as Guest[] };
+  return { signup: (s.data ?? null) as { note: string | null; first_time: boolean; can_message: boolean; waiver_name?: string | null; emergency?: string | null } | null, guests: (g.data ?? []) as Guest[] };
 }
 /** A guest invite addressed to me. */
 export async function guestInvite(rowId: string) {

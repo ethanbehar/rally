@@ -27,6 +27,7 @@ export default function NewOrg() {
     try {
       const id = await api.createGroup({ name: name.trim(), about: about.trim(), listed, fromChat: p.from ?? null });
       toast(p.from ? "your chat is a group now · #general is the old chat" : listed ? "your group is up and in the directory" : "your group is up · invite people from its page");
+      qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgs"] });
       router.replace(`/org/${id}`);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

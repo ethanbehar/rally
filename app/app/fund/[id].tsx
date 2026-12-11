@@ -4,8 +4,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Linking, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
@@ -66,7 +66,7 @@ function FundView({ id }: { id: string }) {
           <T size={14} weight="bold" color={c.muted2}>of {dollars(f.goal_cents)}</T>
         </Row>
         <View style={{ height: 14, borderRadius: 7, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", borderRadius: 7, backgroundColor: c.sageInk }} /></View>
-        <T size={13} weight="bold" color={c.muted2}>{[`${f.supporters} ${f.supporters === 1 ? "supporter" : "supporters"}`, f.closed ? "ended" : days != null ? (days <= 0 ? "ends today" : `${days} ${days === 1 ? "day" : "days"} left`) : null, pct >= 1 ? "goal reached 🎉" : null].filter(Boolean).join(" · ")}</T>
+        <T size={13} weight="bold" color={c.muted2}>{[`${f.supporters} ${f.supporters === 1 ? "supporter" : "supporters"}`, f.closed ? "ended" : days != null ? (days <= 0 ? "ends today" : `${days} ${days === 1 ? "day" : "days"} left`) : null, pct >= 1 ? "goal reached" : null].filter(Boolean).join(" · ")}</T>
       </View>
       {!f.closed ? (
         <Row gap={8}>
@@ -101,7 +101,7 @@ function FundView({ id }: { id: string }) {
               <T size={12.5} color={c.butterInk}>everyone at school sees it with a philanthropy tag. a campus mod decides; it can't be paid for.</T>
             </Pressable>
           ) : <T size={13} weight="bold" color={c.muted2}>{f.boost === "asked" ? "waiting on a campus mod for the top of home" : boosted ? `on everyone's home until ${new Date(f.boost_until!).toLocaleString("en", { weekday: "short", hour: "numeric" }).toLowerCase()}` : "it had its 48 hours on home"}</T>}
-          {!f.closed ? <Pressable onPress={() => run(() => api.fundClose(f.id), "fundraiser ended")} hitSlop={6}><T size={13} weight="bold" color={c.roseInk}>end the fundraiser</T></Pressable> : null}
+          {!f.closed ? <Pressable accessibilityRole="button" onPress={() => Alert.alert("end this fundraiser?", "no one can give after this, and it can't be reopened", [{ text: "keep it going", style: "cancel" }, { text: "end it", style: "destructive", onPress: () => run(() => api.fundClose(f.id), "fundraiser ended") }])} hitSlop={6}><T size={13} weight="bold" color={c.roseInk}>end the fundraiser</T></Pressable> : null}
         </View>
       ) : null}
 
@@ -127,10 +127,11 @@ function FundView({ id }: { id: string }) {
   );
 }
 
-function CashForm({ onSave }: { onSave: (cents: number) => void }) {
+function CashForm({ onSave }: { onSave: (cents: number) => Promise<unknown> }) {
   const [v, setV] = useState("");
+  const [busy, setBusy] = useState(false);   // one tap, one entry: a second tap would count the cash twice
   const cents = Math.round(Number(v.replace(/[^0-9.-]/g, "")) * 100);
-  return <View style={{ gap: 10 }}><Field value={v} onChangeText={setV} keyboardType="numbers-and-punctuation" placeholder="$40" maxLength={9} /><Button label="add it" disabled={!cents} onPress={() => onSave(cents)} /></View>;
+  return <View style={{ gap: 10 }}><Field value={v} onChangeText={setV} keyboardType="numbers-and-punctuation" placeholder="$40" maxLength={9} /><Button label="add it" loading={busy} disabled={!cents || busy} onPress={async () => { setBusy(true); try { await onSave(cents); } finally { setBusy(false); } }} /></View>;
 }
 
 function GiveSheet({ f, onClose }: { f: api.FundPage; onClose: () => void }) {
@@ -141,11 +142,14 @@ function GiveSheet({ f, onClose }: { f: api.FundPage; onClose: () => void }) {
   const [way, setWay] = useState<api.PayMethod>(f.methods.includes("venmo") ? "venmo" : f.methods[0]);
   const [anon, setAnon] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sid, setSid] = useState("");
   const cents = other ? Math.round(Number(other.replace(/[^0-9.]/g, "")) * 100) : amt;
   const go = async () => {
     if (!cents || cents < 100) return toast("at least $1");
+    if (busy) return;
     setBusy(true);
     try {
+      if (way === "account" && sid.trim().length >= 3) await api.setStudentId(sid.trim());
       await api.fundGive(f.id, cents, way, anon);
       if (way === "venmo" && f.org.venmo) Linking.openURL(`https://venmo.com/${encodeURIComponent(f.org.venmo)}?txn=pay&amount=${(cents / 100).toFixed(2)}&note=${encodeURIComponent(`${f.title} · ${f.org.name}`)}`).catch(() => {});
       if (way === "link" && f.org.link) Linking.openURL(f.org.link).catch(() => {});
@@ -164,6 +168,12 @@ function GiveSheet({ f, onClose }: { f: api.FundPage; onClose: () => void }) {
         <Row gap={6} style={{ flexWrap: "wrap" }}>
           {f.methods.map((m) => <Pressable key={m} onPress={() => setWay(m)} style={{ height: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: "center", backgroundColor: way === m ? c.ink : c.soft }}><T size={13.5} weight="bold" color={way === m ? c.bg : c.ink}>{m === "account" ? f.acct_label ?? WAYS.account : m === "link" ? f.org.link_label ?? WAYS.link : WAYS[m]}</T></Pressable>)}
         </Row>
+        {way === "account" ? (
+          <View style={{ gap: 4 }}>
+            <Field value={sid} onChangeText={setSid} keyboardType="number-pad" maxLength={20} placeholder="your student id number" />
+            <T size={12} color={c.muted2}>only the first time. it's saved to your account, and only the club's officers see it, on the sheet for the {f.acct_label ?? "student account"} office.</T>
+          </View>
+        ) : null}
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: anon }} onPress={() => setAnon(!anon)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
           <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: anon ? c.ink : c.line, backgroundColor: anon ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{anon ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
           <T size={14.5} weight="semi">don't show my name in supporters</T>
@@ -181,8 +191,9 @@ function FundForm({ orgId, existing, onDone }: { orgId: string; existing?: api.F
   const toast = useToast();
   const evs = useQuery({ queryKey: ["org", orgId], queryFn: () => api.org(orgId), enabled: !!orgId });
   const [f, setF] = useState({ title: existing?.title ?? "", cause: existing?.cause ?? "", about: existing?.about ?? "", goal: existing ? String(existing.goal_cents / 100) : "",
-    days: existing?.ends_at ? String(Math.max(1, Math.ceil((new Date(existing.ends_at).getTime() - Date.now()) / 864e5))) : "14", event: existing?.event?.id ?? null as string | null });
+    days: existing ? (existing.ends_at ? String(Math.max(1, Math.ceil((new Date(existing.ends_at).getTime() - Date.now()) / 864e5))) : "") : "14", event: existing?.event?.id ?? null as string | null });
   const [busy, setBusy] = useState(false);
+  const startDays = useRef(f.days);
   const upcoming = ((evs.data?.events ?? []) as api.EventRow[]).filter((e) => new Date(e.starts_at) > new Date());
   const save = async () => {
     const goal = Math.round(Number(f.goal.replace(/[^0-9.]/g, "")) * 100);
@@ -191,7 +202,9 @@ function FundForm({ orgId, existing, onDone }: { orgId: string; existing?: api.F
     setBusy(true);
     try {
       const days = Number(f.days) || 0;
-      const id = await api.fundSave(orgId, existing?.id ?? null, { title: f.title, cause: f.cause, about: f.about, goal_cents: goal, ends_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null, event_id: f.event });
+      // an edit keeps the end date as it was unless the days were changed
+      const ends_at = existing && f.days === startDays.current ? existing.ends_at : days ? new Date(Date.now() + days * 864e5).toISOString() : null;
+      const id = await api.fundSave(orgId, existing?.id ?? null, { title: f.title, cause: f.cause, about: f.about, goal_cents: goal, ends_at, event_id: f.event });
       toast(existing ? "saved" : "fundraiser is live");
       if (onDone) onDone(); else router.replace(`/fund/${id}` as never);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }

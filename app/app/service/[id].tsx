@@ -83,8 +83,8 @@ export default function ServiceScreen() {
         <Card key={b.id}>
           <T size={14} weight="black">you're booked · {when(b.starts_at)}</T>
           <Row>
-            <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={async () => router.push(`/chat/${await api.startDm(s.provider_id)}`)} />
-            <Button small kind="outline" label="cancel" style={{ flex: 1 }} onPress={() => run(() => api.cancelBooking(b.id), "booking cancelled")} />
+            <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={async () => { try { router.push(`/chat/${await api.startDm(s.provider_id)}`); } catch (e) { toast(friendlyError(e)); } }} />
+            <Button small kind="outline" label="cancel" style={{ flex: 1 }} onPress={() => Alert.alert("cancel this booking?", "the other person is told", [{ text: "keep it", style: "cancel" }, { text: "cancel it", style: "destructive", onPress: () => run(() => api.cancelBooking(b.id), "booking cancelled") }])} />
           </Row>
         </Card>
       ))}
@@ -107,8 +107,8 @@ export default function ServiceScreen() {
             <Card key={b.id}>
               <Row><Avatar name={b.booker?.full_name ?? ""} path={b.booker?.avatar_path} id={b.booker?.id} size={34} /><View style={{ flex: 1 }}><T size={15} weight="bold" asis>{b.booker?.full_name}</T><T size={12.5} color={c.muted2} asis>{when(b.starts_at)}{b.note ? " · " + b.note : ""}</T></View></Row>
               <Row>
-                <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={async () => b.booked_by && router.push(`/chat/${await api.startDm(b.booked_by)}`)} />
-                <Button small kind="outline" label="cancel" style={{ flex: 1 }} onPress={() => run(() => api.cancelBooking(b.id), "booking cancelled")} />
+                <Button small kind="soft" icon="dm" label="message" style={{ flex: 1 }} onPress={async () => { if (!b.booked_by) return; try { router.push(`/chat/${await api.startDm(b.booked_by)}`); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button small kind="outline" label="cancel" style={{ flex: 1 }} onPress={() => Alert.alert("cancel this booking?", "the other person is told", [{ text: "keep it", style: "cancel" }, { text: "cancel it", style: "destructive", onPress: () => run(() => api.cancelBooking(b.id), "booking cancelled") }])} />
               </Row>
             </Card>
           ))}

@@ -64,7 +64,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
       <Row gap={10} style={{ alignItems: "flex-start", paddingVertical: 11, borderTopWidth: e.what_to_bring ? 1 : 0, borderColor: c.div }}><Icon name="chat" size={16} color={c.ink} /><View style={{ flex: 1 }}><T size={14} weight="bold">reminders</T><T size={13} color={c.muted2} asis>day-before and morning-of, plus anything {host} posts</T></View></Row>
     </View>
   );
-  const guestRows = (signed ? guests.filter((g) => g.status !== "declined").map((g) => ({ key: g.id, name: g.name, tag: g.guest_user_id ? (g.status === "confirmed" ? "confirmed" : "waiting for them to confirm") : "guest", rm: async () => { await api.removeGuest(g.id).catch(() => {}); refresh(); } }))
+  const guestRows = (signed ? guests.filter((g) => g.status !== "declined").map((g) => ({ key: g.id, name: g.name, tag: g.guest_user_id ? (g.status === "confirmed" ? "confirmed" : "waiting for them to confirm") : "guest", rm: async () => { try { await api.removeGuest(g.id); } catch (er) { toast(friendlyError(er)); } refresh(); } }))
     : pending.map((g, i) => ({ key: "p" + i, name: g.name, tag: g.id ? "they'll be asked to confirm" : "guest", rm: async () => setPending(pending.filter((_, k) => k !== i)) })));
   const guestBlock = max > 0 ? (
     <View style={{ gap: 8 }}>
@@ -98,7 +98,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
             <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: c.ink, marginBottom: 4 }}><Icon name="check" size={20} color={c.bg} stroke={2.8} /></View>
             <T size={18} weight="bold">{state.data?.waitlisted ? (state.data.offered_until ? "a spot opened for you" : `you're #${state.data.place ?? "?"} on the waitlist`) : "you're signed up"}</T>
             <T size={13.5} color={c.muted2} center asis>{state.data?.waitlisted ? (state.data.offered_until ? `take it by ${new Date(state.data.offered_until).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase()}, or it goes to the next person` : "if someone drops, the spot is offered to the next person in line, who has 12 hours to take it") : `it's in your plans${mine.data?.signup?.can_message ? ` · ${host} can message you with updates` : ""}`}{state.data?.bus ? ` · you're on ${state.data.bus}` : ""}</T>
-            {state.data?.waitlisted && state.data.offered_until ? <Button label="take the spot" loading={busy} onPress={async () => { setBusy(true); try { await api.signUp(e.id, mine.data?.signup?.note ?? "", mine.data?.signup?.first_time ?? false, mine.data?.signup?.can_message ?? true); await refresh(); toast("it's yours"); } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); } }} /> : null}
+            {state.data?.waitlisted && state.data.offered_until ? <Button label="take the spot" loading={busy} onPress={async () => { setBusy(true); try { await api.signUp(e.id, mine.data?.signup?.note ?? "", mine.data?.signup?.first_time ?? false, mine.data?.signup?.can_message ?? true, mine.data?.signup?.waiver_name, mine.data?.signup?.emergency); await refresh(); toast("it's yours"); } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); } }} /> : null}
           </View>
           {info}
           {guestBlock}

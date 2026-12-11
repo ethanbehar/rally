@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Button, Card, Row, Screen, Segmented, T, useToast } from "@/components/ui";
 import { useBalance, useLedger, useMe } from "@/hooks/data";
@@ -20,6 +20,9 @@ export default function CashOut() {
   const ledger = useLedger();
   const balance = bal.data ?? 0;
   const [amt, setAmt] = useState(() => (balance / 100).toFixed(2));
+  // opened before the balance loaded: fill it in once it arrives (unless something was typed already)
+  const filled = useRef(bal.data != null);
+  useEffect(() => { if (!filled.current && bal.data != null) { filled.current = true; setAmt((bal.data / 100).toFixed(2)); } }, [bal.data]);
   const [mode, setMode] = useState<"standard" | "instant">("standard");
   const [busy, setBusy] = useState(false);
   const cents = Math.round(parseFloat(amt || "0") * 100);

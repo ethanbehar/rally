@@ -7,7 +7,7 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 import { DrawView, rideMark } from "@/components/Draw";
@@ -127,13 +127,13 @@ export default function Wall() {
                 {pick?.id === shown.id ? (shown.mine ? (
                   <>
                     <T size={12.5} weight="bold" color={c.muted2} onPress={() => { setPick(null); setMaking(true); }}>change</T>
-                    <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { setPick(null); try { await api.drawingMineRemove(null); done(); toast("taken off the wall"); } catch (e) { toast(friendlyError(e)); } }}>remove</T>
+                    <T size={12.5} weight="bold" color={c.muted2} onPress={() => Alert.alert("take your drawing off the wall?", "you can draw a new one after", [{ text: "keep it", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { setPick(null); try { await api.drawingMineRemove(null); done(); toast("taken off the wall"); } catch (e) { toast(friendlyError(e)); } } }])}>remove</T>
                   </>
                 ) : (
                   <>
                     {role.data === "admin" || role.data === "mod" ? null : <T size={12.5} weight="bold" color={c.muted2} onPress={() => { const t = { id: shown.id, name: shown.name }; setPick(null); setRep(t); }}>report</T>}
                     {role.data === "admin" || role.data === "mod" ? <ModOnly label="mods" /> : null}
-                    {role.data === "admin" || role.data === "mod" ? <T size={12.5} weight="bold" color={c.alert} onPress={async () => { const id = shown.id; setPick(null); try { await api.drawingReview(id, false); wall.refetch(); toast("taken down · they've been told"); } catch (e) { toast(friendlyError(e)); } }}>take down</T> : null}
+                    {role.data === "admin" || role.data === "mod" ? <T size={12.5} weight="bold" color={c.alert} onPress={() => { const id = shown.id; Alert.alert("take this drawing down?", "the person who drew it is told", [{ text: "keep it", style: "cancel" }, { text: "take it down", style: "destructive", onPress: async () => { setPick(null); try { await api.drawingReview(id, false); wall.refetch(); toast("taken down · they've been told"); } catch (e) { toast(friendlyError(e)); } } }]); }}>take down</T> : null}
                   </>
                 )) : null}
               </View>
