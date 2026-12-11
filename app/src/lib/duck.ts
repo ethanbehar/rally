@@ -23,6 +23,7 @@ export const POSES = {
   hoodie: require("../../assets/duck/hoodie.png"),
   finals: require("../../assets/duck/finals.png"),
   awake: require("../../assets/duck/awake.png"),        // free food: the one time it has energy
+  toast: require("../../assets/duck/toast.png"),        // eating toast: a first time ("toasting" you), and "get this bread"
 } as const;
 export type Pose = keyof typeof POSES;
 
@@ -56,7 +57,8 @@ export function firstDuck(kind: "going" | "saved" | "joinedClub"): string | null
   } catch { return null; }
   return lineFor(kind);
 }
-export const FIRST_POSE: Record<"going" | "saved" | "joinedClub", Pose> = { going: "party", saved: "plain", joinedClub: "scarf" };
+// toasting you: the duck eats a slice of toast on a first time
+export const FIRST_POSE: Record<"going" | "saved" | "joinedClub", Pose> = { going: "toast", saved: "toast", joinedClub: "toast" };
 
 /** "$20 earned. look at you." */
 export const earnedLine = (dollars: string) => `${dollars} earned. look at you.`;
@@ -95,6 +97,7 @@ export const DUCK_STICKERS = [
   ["busy", "can't. busy.", require("../../assets/stickers/duck-busy.png")],
   ["8am", "8am. why.", require("../../assets/stickers/duck-8am.png")],
   ["finals", "finals. help.", require("../../assets/stickers/duck-finals.png")],
+  ["bread", "get this bread", require("../../assets/stickers/duck-bread.png")],
   ["maybe", "see you there. maybe.", require("../../assets/stickers/duck-maybe.png")],
   ["cool", "wow. cool.", require("../../assets/stickers/duck-cool.png")],
   ["coming", "who's coming?", require("../../assets/stickers/duck-coming.png")],

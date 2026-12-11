@@ -41,6 +41,7 @@ export const quotes = [
   "ok. what did you do.",
   "you're the only one here. but it's okay. i'm here too.",
   "welcome welcome.",
+  "get this bread.",   // shown with the duck eating toast
   // more in the same voice
   "that's the bottom. there's no secret level.",
   "nothing left. i checked twice.",

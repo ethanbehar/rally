@@ -639,9 +639,12 @@ export default function Home() {
             {!town && shown.length && !feed.isFetching ? (
               // the duck pokes in sideways from the card's right edge, its neck running off the side
               <View style={{ gap: 4, paddingVertical: 18, paddingLeft: 16, paddingRight: 96, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-                <Image source={POSES.flat} style={{ position: "absolute", right: -1, top: "50%", marginTop: -46, width: 92, height: 92 }} contentFit="contain" />
-                <T size={16} weight="bold">you're all caught up</T>
-                <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{quoteFor("caught-up")}”</T>
+                {(() => { const q = quoteFor("caught-up"); return (<>
+                  {/* "get this bread" comes with the duck eating its toast */}
+                  <Image source={q === "get this bread." ? POSES.toast : POSES.flat} style={q === "get this bread." ? { position: "absolute", right: 4, bottom: -6, width: 96, height: 96 } : { position: "absolute", right: -1, top: "50%", marginTop: -46, width: 92, height: 92 }} contentFit="contain" />
+                  <T size={16} weight="bold">you're all caught up</T>
+                  <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{q}”</T>
+                </>); })()}
                 <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>
             ) : null}
