@@ -32,7 +32,7 @@ import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { Clip } from "@/components/Clip";
-import { EventSchedule } from "@/components/EventSchedule";
+import { CombineEvents, EventSchedule } from "@/components/EventSchedule";
 import { SignUpSheet } from "@/components/SignUpSheet";
 import { Face, RateThumbs } from "@/components/RateThumbs";
 import { EventPhotos } from "@/components/Albums";
@@ -61,7 +61,9 @@ export default function EventScreen() {
   const tixOn = !!(ev.data as any)?.org_id && ((ev.data as any)?.ticket_cents ?? 0) > 0;
   const tix = useQuery({ queryKey: ["payOptions", "ticket", (ev.data as any)?.id], queryFn: () => api.payOptions("ticket", (ev.data as any).id), enabled: tixOn });
   const orgOf = (ev.data as any)?.org_id as string | undefined;
-  useEffect(() => { if (id && ev.data) track("event_view", { event: id, org: orgOf ?? null }); }, [id, !!ev.data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (id && ev.data) track("event_view", { event: id, org: orgOf ?? null }); }, [id, !!ev.data]);
+  // an event that was combined into a series opens the series instead
+  useEffect(() => { const to = (ev.data as any)?.merged_into; if (to) router.replace(`/event/${to}` as never); }, [(ev.data as any)?.merged_into]);   // eslint-disable-line react-hooks/exhaustive-deps
   const me = useMe();
   const [rep, setRep] = useState(false);
   const [upd, setUpd] = useState(false);
@@ -312,7 +314,9 @@ export default function EventScreen() {
       )}
       {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
       <SpottedBy event={e} />
-      <EventSchedule event={e} focus={dateParam} />
+      <EventSchedule event={e} focus={dateParam} host={canEdit} />
+      {/* hosts can fold their other events into this one, so a run of trips becomes one post with a schedule */}
+      {canEdit && !past ? <CombineEvents eventId={e.id} series={(e.dates?.length ?? 0) > 1} /> : null}
       {rows.length ? (
         <Card style={{ borderRadius: rad.md }} onPress={() => setWhoOpen(true)}>
           <Row><Faces names={going.slice(0, 3).map((r) => r.user.full_name)} paths={going.slice(0, 3).map((r) => r.user.avatar_path)} size={28} />

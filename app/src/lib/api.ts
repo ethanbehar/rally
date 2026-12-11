@@ -2086,6 +2086,14 @@ export const dateCounts = async (eventId: string) => {
 /** The host's quick switches on one date: close sign-ups, hide it, or set when sign-ups open / it gets announced. */
 export const setDateSwitch = async (dateId: string, what: "closed" | "hidden" | "open_at" | "announce_at", val?: boolean | null, at?: string | null) =>
   check(await supabase.rpc("set_date_switch", { d: dateId, what, val: val ?? null, at_: at ?? null }));
+/** Your other upcoming single-date events from the same host (the same org, or you), that could be combined into this one. */
+export async function combinable(eventId: string) {
+  const e = check(await supabase.from("events").select("id, org_id, host_user_id").eq("id", eventId).single()) as { id: string; org_id: string | null; host_user_id: string | null };
+  let q = supabase.from("events").select("id, title, starts_at, cover_path, dates:event_dates(id)").neq("id", eventId).neq("status", "cancelled").is("merged_into", null)
+    .gte("starts_at", new Date(Date.now() - 3 * 3600e3).toISOString()).order("starts_at").limit(30);
+  q = e.org_id ? q.eq("org_id", e.org_id) : q.eq("host_user_id", e.host_user_id ?? "");
+  return ((check(await q) as any[]) ?? []).filter((x) => !(x.dates?.length)) as { id: string; title: string; starts_at: string; cover_path: string | null }[];
+}
 /** Combine events you host into one series: the others become dates of `keep`. Returns how many moved. */
 export const mergeEvents = async (keep: string, others: string[]) => check(await supabase.rpc("merge_events", { keep, others })) as number;
 export const sortedDates = (e: { dates?: EventDate[] }) => [...(e.dates ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
