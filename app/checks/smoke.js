@@ -8,7 +8,7 @@ const pages = ['/', '/social', '/campus', '/you', '/compose?kind=event', '/compo
 const quiet = (e) => /41[89]|406|Failed to load|net::ERR|favicon|ERR_FAILED/.test(e);
 const flows = [
   ['home: my orgs and back', '/', async (p) => { await p.click('text="my orgs"'); await p.waitForTimeout(500); await p.click('text="for you"'); }],
-  ['compose: every kind opens', '/compose?kind=task', async (p) => { for (const k of ['event', 'pin', 'post', 'task']) { await p.click(`[role="tab"]:has-text("${k}")`); await p.waitForTimeout(350); } }],
+  ['compose: every kind opens', '/compose?kind=task', async (p) => { for (const k of ['event', 'plan', 'post', 'task']) { await p.click(`[role="tab"][aria-label="${k}"]`); await p.waitForTimeout(350); } }],
   ['campus: a day of events', '/campus?seg=events', async (p) => { await p.click('[role="tab"] >> nth=2'); await p.waitForTimeout(400); }],
   ['org: the three-dot menu', '/org/' + U + '03', async (p) => { const m = await p.$('[aria-label="More"]'); if (m) { await m.click(); await p.waitForTimeout(500); } }],
   ['settings: notifications', '/settings', async (p) => { await p.click('text="notifications"'); await p.waitForTimeout(500); }],

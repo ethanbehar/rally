@@ -1,4 +1,4 @@
-// The posting menu: a card that rises from the + button with three kinds of post (task, event, pin).
+// The posting menu: a card that rises from the + button with four tabs (event, task, plan, post).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import { usePlanForm } from "@/components/Plans";
 import { SuggestSheet } from "@/components/SuggestSheet";
