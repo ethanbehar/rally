@@ -162,7 +162,7 @@ export default function Account() {
         <Pressable accessibilityLabel="Change your banner" onPress={() => setBannerOpen(true)} style={{ height: 132, overflow: "hidden", ...pol(c, c.soft)}}>
           <ProfileBanner path={p.banner_path} name={p.full_name} />
           <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Icon name="camera" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>{photoBusy === "banner" ? "saving…" : "banner"}</T>
+            <Icon name="edit" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>banner</T>
           </View>
         </Pressable>
         {/* your own banner can go, and the default comes back */}
@@ -355,10 +355,9 @@ export default function Account() {
       </View>
 
       </View>
-      <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="a photo of your own, or pick one">
-        <Button icon="camera" label={photoBusy === "banner" ? "saving…" : "upload a photo"} onPress={() => { setBannerOpen(false); void photo("banner"); }} />
+      <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="pick the one that's most you">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {/* the plain colour first, then the duck scenes, then the drawn ones */}
+          {/* banners are the duck scenes only (no uploads, Dec 11): an old uploaded photo keeps showing until it's changed */}
           {BANNER_SCENES.map(([k, label]) => { const on = p.banner_path === "scene:" + k; return (
             <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`The ${label} banner`} onPress={() => pickScene("scene:" + k)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
               <View style={{ height: 76, borderRadius: rad.md, overflow: "hidden", borderWidth: on ? 2.5 : 0, borderColor: c.ink }}><Image source={bannerSource("scene:" + k)!} style={{ flex: 1 }} contentFit="cover" /></View>
