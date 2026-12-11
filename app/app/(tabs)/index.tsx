@@ -539,7 +539,8 @@ export default function Home() {
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
-          {town ? null : ([
+          {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
+          {town || !swapSoon() ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>

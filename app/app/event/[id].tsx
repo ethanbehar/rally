@@ -102,6 +102,7 @@ export default function EventScreen() {
   const myRating = useQuery({ queryKey: ["event", id, "myRating"], queryFn: () => api.myEventRating(id) });
   const summary = useQuery({ queryKey: ["event", id, "rating"], queryFn: () => api.eventRatingSummary(id), enabled: !!isHost.data });
   const checkedIn = useQuery({ queryKey: ["event", id, "checkedIn"], queryFn: () => api.eventCheckedIn(id), enabled: !!isHost.data });
+  const stats = useQuery({ queryKey: ["event", id, "stats"], queryFn: () => api.eventHostStats(id), enabled: !!isHost.data, staleTime: 60_000 });
   const evOrg = (ev.data as any)?.org_id as string | undefined;
   const clubLink = useQuery({ queryKey: ["orgLink", evOrg], queryFn: () => api.orgLink(evOrg!), enabled: !!evOrg, staleTime: 3600e3 });
   if (!ev.data) return <SheetLoading />;
@@ -364,6 +365,18 @@ export default function EventScreen() {
               </Pressable>
             ))}
           </Row>
+          {/* how it's doing: one row of numbers, from opening it to turning up (hosts only) */}
+          {stats.data ? (
+            <View style={{ flexDirection: "row", borderRadius: rad.md, backgroundColor: c.soft, paddingVertical: 8 }}>
+              {([["opened", stats.data.opened], ["shared", stats.data.shared + stats.data.link_opens], ["saved", stats.data.saved], ["going", stats.data.going], ["came", stats.data.came]] as const).map(([label, n], i) => (
+                <View key={label} style={{ flex: 1, alignItems: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: c.div }}>
+                  <T size={17} weight="display">{n}</T>
+                  <T size={11} weight="bold" color={c.muted2}>{label}</T>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {stats.data && !ended ? (() => { const wk = stats.data.going_week.reduce((a, x) => a + x.n, 0); return wk ? <T size={12} color={c.muted2}>{wk} said going this week{stats.data.going_week[6]?.n ? ` · ${stats.data.going_week[6].n} today` : ""}</T> : null; })() : null}
           {/* who's in: a count and a few faces. the full list opens only if you ask for it */}
           {(checkedIn.data?.length ?? 0) || summary.data?.ratings ? (
             <Pressable disabled={!(checkedIn.data?.length)} onPress={() => setSeeIn(!seeIn)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}>

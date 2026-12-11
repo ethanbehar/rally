@@ -1948,6 +1948,19 @@ export type FirstVisits = {
   firsts: { k: string; n: number; visit: number }[]; came_back: { second: number; fourth: number; of: number };
   stopped: { k: string; n: number }[]; taps: { k: string; n: number }[];
 };
+export type FeatureNumbers = {
+  features: { k: string; people: number; n: number; before: number }[];
+  events: { count: number; upcoming: number; opened: number; saved: number; going: number; came: number; going_checked: number;
+    top: { id: string; title: string; org: string | null; starts_at: string; going: number; saved: number; opened: number; came: number | null }[] };
+  orgs: { count: number; active_pct: number | null; quiet_count: number;
+    top: { id: string; name: string; members: number; joined: number; events: number; pct: number | null }[];
+    quiet: { id: string; name: string; members: number; last_event: string | null }[] };
+};
+/** Which features people use (and the period before), events from opened to turned up, and how healthy each org is. */
+export const analyticsFeatures = async (days: number, school: string | null) => check(await supabase.rpc("analytics_features", { days, school })) as FeatureNumbers;
+export type EventHostStats = { opened: number; shared: number; link_opens: number; saved: number; going: number; came: number; going_week: { day: string; n: number }[] };
+/** An event's own numbers, for its hosts: opened, shared, saved, going, came. */
+export const eventHostStats = async (e: string) => check(await supabase.rpc("event_host_stats", { e })) as EventHostStats;
 export const analyticsFirstVisits = async (days: number, school: string | null) => check(await supabase.rpc("analytics_first_visits", { days, school })) as FirstVisits;
 export type ErrorGroup = { fp: string; message: string; count: number; people: number; first: string; last: string; today: number; fatal: boolean; platforms: string[] | null; version: string | null; screen: string | null; stack: string | null; resolved_at: string | null; note: string | null; status: "new" | "open" | "back" | "fixed"; since_fix: number; trend: number[] };
 export const errorsOverview = async (days: number) => check(await supabase.rpc("errors_overview", { days })) as { errors: ErrorGroup[]; people_hit: number; people_active: number };

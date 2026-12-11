@@ -14,6 +14,11 @@ const FEATURE_ICON: Record<string, IconName> = {
   "home feed": "home", "chats & friends": "chat", campus: "compass", map: "map", profiles: "smile", events: "cal", orgs: "people", "tasks & money": "dollar",
   posting: "edit", "places & passport": "pin", "housing & market": "box", services: "tool", deals: "star", "halls & class": "cap", schedule: "clock", notifications: "bell", other: "more",
 };
+const USE_ICON: Record<string, IconName> = {
+  messages: "chat", "asks in chats": "ask", "games in chats": "smile", plans: "walk", "going to events": "cal", "checking in at events": "check", comments: "reply",
+  polls: "poll", "daily drop": "camera", drawings: "edit", "photo of the week": "camera", shoutouts: "megaphone", challenges: "fist", quests: "map", "egg hunt": "search",
+  tasks: "dollar", places: "pin", "study spots": "cap", deals: "star", reviews: "thumb", market: "box", "following orgs": "flag",
+};
 const ACTION_ICON: Record<string, IconName> = {
   "went to events": "cal", "checked in at events": "check", "joined orgs": "people", "sent messages": "chat", "posted tasks": "dollar", "claimed tasks": "thumb",
   "made events": "plus", "checked in at places": "pin", "added friends": "addfriend", posted: "megaphone",
@@ -91,7 +96,7 @@ function Glance({ days, range, d, R, x, f, errs }: { days: string; range: string
 
 /** Only what crossed a line: the few things worth doing something about, each a tap from the detail. Nothing here
  *  when all's well. */
-function NeedsLook({ d, R, f, F, errs, mod, range }: { d: api.Overview; R?: api.Retention; f?: api.FirstVisits; F?: api.Flow; errs?: { people_hit: number; people_active: number }; mod?: boolean; range: string }) {
+function NeedsLook({ d, R, f, F, FN, errs, mod, range }: { d: api.Overview; R?: api.Retention; f?: api.FirstVisits; F?: api.Flow; FN?: api.FeatureNumbers; errs?: { people_hit: number; people_active: number }; mod?: boolean; range: string }) {
   const c = useColors();
   const items: { text: string; go?: () => void }[] = [];
   if (errs && errs.people_hit >= 3) items.push({ text: `${errs.people_hit} people hit an error ${range}`, go: mod ? undefined : () => router.push("/admin?tab=errors" as never) });
@@ -103,6 +108,11 @@ function NeedsLook({ d, R, f, F, errs, mod, range }: { d: api.Overview; R?: api.
     if (f!.opened >= 10 && tried >= 0.4 && kept < tried / 4) { items.push({ text: `${t.k}: ${Math.round(tried * 100)}% of new people try it, ${Math.round(kept * 100)}% keep using it` }); break; }
   }
   if (R && R.slipping >= 5) items.push({ text: `${R.slipping} people were here last month and haven't been in 2 weeks` });
+  // a feature that lost a big share of its people since the period before
+  const fell = (FN?.features ?? []).find((x2) => x2.before >= 10 && x2.people < x2.before * 0.6);
+  if (fell) items.push({ text: `${fell.k}: ${fell.people} people ${range}, down from ${fell.before} the period before` });
+  if (FN && FN.orgs.quiet_count >= 3) items.push({ text: `${FN.orgs.quiet_count} orgs with 5+ members haven't had an event in a month` });
+  if (FN && FN.events.going_checked >= 20 && FN.events.came / FN.events.going_checked < 0.4) items.push({ text: `only ${Math.round((FN.events.came / FN.events.going_checked) * 100)}% of people going to events with check-in turned up` });
   for (const n of F?.notes ?? []) if (n.people >= 20 && n.opened_people / n.people < 0.1) { items.push({ text: `"${n.kind.replace(/_/g, " ")}" notifications: ${Math.round((n.opened_people / n.people) * 100)}% open them` }); break; }
   if (!items.length) return null;
   return (
@@ -172,6 +182,8 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
   const gLong = useQuery({ queryKey: ["deepNumbers", "90", gSchool], queryFn: () => api.analyticsDeep(90, gSchool) });
   const G = gRet.data;
   const GL = gLong.data ? everyDay(gLong.data.new_vs_back, (day) => ({ day, new: 0, back: 0 })) : undefined;
+  const feat = useQuery({ queryKey: ["featureNumbers", days, school], queryFn: () => api.analyticsFeatures(Math.max(7, Number(days)), school) });
+  const FN = feat.data;
   const errs = useQuery({ queryKey: ["errorsOverview", days], queryFn: () => api.errorsOverview(Math.max(1, Number(days))), enabled: !mod });
   const range = days === "1" ? "today" : `last ${days} days`;
   return (
@@ -208,7 +220,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
         return (
         <>
           <Glance days={days} range={range} d={d} R={R} x={x} f={fv.data} errs={errs.data} />
-          <NeedsLook d={d} R={R} f={fv.data} F={F} errs={errs.data} mod={mod} range={range} />
+          <NeedsLook d={d} R={R} f={fv.data} F={F} FN={FN} errs={errs.data} mod={mod} range={range} />
 
           <Section icon="chart" summary={`${d.users} accounts · ${d.signups} new ${range}`} title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -402,6 +414,81 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
               </View>
             ) : <T size={13} color={c.muted2}>nothing yet</T> }] : []),
           ]} />
+
+          {FN ? (() => {
+            const top = FN.features.filter((x2) => x2.people);
+            const E = FN.events, O = FN.orgs;
+            const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
+            return (
+              <>
+                <Section icon="tool" summary={top.length ? `${top[0].k} leads · ${top.length} features in use` : "nothing used yet"} title="features" sub={`people who used each ${range}, next to the period before`} pages={[
+                  { key: "people", label: "people using each", node: top.length ? (
+                    <View style={{ gap: 4 }}>
+                      <Bars rows={top.slice(0, 14).map((x2) => ({ label: x2.k, value: x2.people, icon: USE_ICON[x2.k] ?? "more", before: x2.before }))} total={d.people} />
+                      <T size={11.5} color={c.muted2}>the arrow compares with the {days === "1" ? "day" : `${Math.max(7, Number(days))} days`} before</T>
+                    </View>
+                  ) : <T size={13} color={c.muted2}>nothing yet</T> },
+                  { key: "count", label: "how much", node: top.length ? <Bars rows={[...top].sort((a2, b2) => b2.n - a2.n).slice(0, 14).map((x2) => ({ label: x2.k, value: x2.n, icon: USE_ICON[x2.k] ?? "more", note: x2.people ? `${Math.round((x2.n / x2.people) * 10) / 10} each` : undefined }))} /> : <T size={13} color={c.muted2}>nothing yet</T> },
+                  { key: "unused", label: "barely used", node: (() => {
+                    const low = FN.features.filter((x2) => x2.people <= Math.max(2, Math.round(d.people * 0.02)));
+                    return low.length ? (
+                      <View style={{ gap: 6 }}>
+                        <T size={12} color={c.muted2}>used by 2% of active people or fewer. worth a nudge, a better spot, or less space.</T>
+                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                          {low.map((x2) => <View key={x2.k} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{x2.k}</T><T size={11.5} color={c.muted2}>{x2.people}</T></View>)}
+                        </View>
+                      </View>
+                    ) : <T size={13} color={c.muted2}>every feature has a few people</T>;
+                  })() },
+                ]} />
+
+                <Section icon="cal" summary={E.going_checked ? `${E.going} going · ${Math.round((E.came / E.going_checked) * 100)}% turned up where there was a check-in` : `${E.count} events · ${E.going} going`} title="events" sub={`events ${range} and the next 7 days`} pages={[
+                  { key: "funnel", label: "opened to turned up", node: (
+                    <View style={{ gap: 8 }}>
+                      <FunnelChart steps={[{ label: "opened", n: E.opened }, { label: "saved", n: E.saved + E.going }, { label: "going", n: E.going }, ...(E.going_checked ? [{ label: "checked in", n: E.came }] : [])]} />
+                      <T size={11.5} color={c.muted2}>{E.count} events happened and {E.upcoming} are coming up. people who opened an event, saved or said going, and checked in (only events that opened a check-in count for the last step).</T>
+                    </View>
+                  ) },
+                  { key: "top", label: "biggest events", node: E.top.length ? (
+                    <View>
+                      {E.top.map((e, i) => (
+                        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1, gap: 2 })}>
+                          <Row gap={8}><T size={13.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{e.title}</T><T size={12.5} weight="black">{e.going} going</T></Row>
+                          <T size={12} color={c.muted2} asis lines={1}>{fmtDay(e.starts_at)}{e.org ? ` · ${e.org}` : ""} · {e.opened} opened · {e.saved} saved{e.came != null ? ` · ${e.came} came (${e.going ? Math.round((e.came / e.going) * 100) : 0}%)` : ""}</T>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : <T size={13} color={c.muted2}>no events in this period</T> },
+                ]} />
+
+                <Section icon="flag" summary={`${O.active_pct ?? "–"}% of members active · ${O.quiet_count} quiet ${O.quiet_count === 1 ? "org" : "orgs"}`} title="orgs" sub={`the ${O.count} orgs with 3 or more members`} pages={[
+                  { key: "active", label: "most active", node: O.top.length ? (
+                    <View>
+                      {O.top.map((o, i) => (
+                        <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+                          <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                          <T size={12} color={c.muted2}>{o.members} · +{o.joined} · {o.events} ev</T>
+                          <T size={12.5} weight="black" style={{ width: 40, textAlign: "right" }}>{o.pct ?? 0}%</T>
+                        </Pressable>
+                      ))}
+                      <T size={11.5} color={c.muted2} style={{ marginTop: 4 }}>members · joined {range} · events · share of members who opened rally {range}</T>
+                    </View>
+                  ) : <T size={13} color={c.muted2}>no orgs with 3+ members yet</T> },
+                  { key: "quiet", label: "gone quiet", node: O.quiet.length ? (
+                    <View>
+                      {O.quiet.map((o, i) => (
+                        <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+                          <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                          <T size={12} color={c.muted2}>{o.members} members · {o.last_event ? `last event ${sh(o.last_event.slice(0, 10))}` : "no events yet"}</T>
+                        </Pressable>
+                      ))}
+                      <T size={11.5} color={c.muted2} style={{ marginTop: 4 }}>5+ members, nothing in the last month and nothing coming up. a message to the officers can help.</T>
+                    </View>
+                  ) : <T size={13} color={c.muted2}>every org with 5+ members has something on</T> },
+                ]} />
+              </>
+            );
+          })() : null}
 
           {onContent ? <ContentSummary school={school} onOpen={onContent} /> : null}
 
