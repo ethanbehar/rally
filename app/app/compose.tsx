@@ -725,7 +725,9 @@ function EventForm({ frame, report, restore }: FormProps) {
           </View>
         </View>
         </>) : null}
-        <Hair />
+      </FormCard>
+      <SecLabel>when and where</SecLabel>
+      <FormCard>
         <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
         {/* more than one event in one post (a trip, a week of events, a weekly meeting): each gets its own date and name */}
         <Pressable accessibilityRole="button" onPress={() => { setMore(true); if (!series) { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 86400e3), t: "" }]); } }}
@@ -785,6 +787,20 @@ function EventForm({ frame, report, restore }: FormProps) {
             ) : null}
           </View>
         ) : null}
+      </FormCard>
+      {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
+      <SecLabel>add if you need it</SecLabel>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {hostOrg && !(adds.tix || tix) ? <Choice icon="dollar" label="tickets" onPress={() => setAdds({ ...adds, tix: true })} /> : null}
+        {!su ? <Choice icon="list" label="sign-ups" onPress={() => setSu(true)} /> : null}
+        {!su && !(adds.spots || spots) ? <Choice icon="people" label="spot limit" onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
+        {!(adds.hl || hl.length) ? <Choice icon="star" label="highlights" onPress={() => setAdds({ ...adds, hl: true })} /> : null}
+        {!clip ? <Choice icon="camera" label="a video" onPress={pickMedia} /> : null}
+        <Choice icon="megaphone" label="make a flyer" onPress={() => setFlyOpen(true)} />
+        <Choice icon="heart" label="free food & perks" on={!!(perks.food || perks.drinks || perks.swag || perks.raffle)} onPress={() => setMore(true)} />
+        <Choice icon="people" label="co-hosts" on={co.length > 0} onPress={() => setMore(true)} />
+      </View>
+      <FormCard>
         {hostOrg && (adds.tix || tix) ? (
           <>
             <Hair />
@@ -823,20 +839,6 @@ function EventForm({ frame, report, restore }: FormProps) {
             {tix && moneyReady ? <View style={{ paddingLeft: 16, paddingRight: 12, marginTop: -6 }}><IconInput icon="send" label="Ticket link" value={tixLink} onChangeText={setTixLink} placeholder="selling somewhere else? paste the link" maxLength={200} /></View> : null}
           </>
         ) : null}
-        {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
-        <View style={{ gap: 8, marginHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.div }}>
-          <T size={12.5} weight="black" color={c.muted}>add if you need it</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {hostOrg && !(adds.tix || tix) ? <Chip label="tickets" on={false} onPress={() => setAdds({ ...adds, tix: true })} /> : null}
-            {!su ? <Chip label="sign-ups" on={false} onPress={() => setSu(true)} /> : null}
-            {!su && !(adds.spots || spots) ? <Chip label="spot limit" on={false} onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
-            {!(adds.hl || hl.length) ? <Chip label="highlights" on={false} onPress={() => setAdds({ ...adds, hl: true })} /> : null}
-            {!clip ? <Chip label="a video" on={false} onPress={pickMedia} /> : null}
-            <Chip label="make a flyer" on={false} onPress={() => setFlyOpen(true)} />
-            <Chip label="free food & perks" on={!!(perks.food || perks.drinks || perks.swag || perks.raffle)} onPress={() => setMore(true)} />
-            <Chip label="co-hosts" on={co.length > 0} onPress={() => setMore(true)} />
-          </View>
-        </View>
         {su ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12, borderTopWidth: 1, borderTopColor: c.div }}>
           <Label icon="list" style={{ flex: 1 }}>sign-ups</Label>
@@ -1045,7 +1047,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       </Sheet>
     </>
   );
-  return <>{frame(body_, { onBlocked: () => (title.trim().length < 2 ? nudge("title") : !when.at ? toast("pick a time") : undefined), label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 2 ? nudge("title") : !when.at ? toast("pick a time") : undefined), label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : series && dates.length ? `post ${dates.length + 1} events` : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
 }
 
 /** Three stops on a line (invite only · members · campus); the line fills up to the picked one. Tap or drag. */
