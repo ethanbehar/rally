@@ -10,6 +10,7 @@ import { ContentSummary } from "@/components/ContentPanel";
 import { setTapView } from "@/components/TapMap";
 import * as api from "@/lib/api";
 import { useColors, rad } from "@/lib/theme";
+import { BANNER_SCENES } from "@/components/ProfileBanner";
 
 const FEATURE_ICON: Record<string, IconName> = {
   "home feed": "home", "chats & friends": "chat", campus: "compass", map: "map", profiles: "smile", events: "cal", orgs: "people", "tasks & money": "dollar",
@@ -565,6 +566,34 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
         </>
         );
       })()}
+      {mod ? null : <BannerSection days={Number(days)} school={school} />}
     </View>
+  );
+}
+
+const BANNER_LABEL: Record<string, string> = { ...Object.fromEntries(BANNER_SCENES), photo: "their own photo", plain: "plain colour" };
+/** Which profile banners people use: own photo vs the duck scenes vs plain, and the favourite scenes. For deciding
+ *  whether photo uploads stay (Dec 11). Admins only. */
+function BannerSection({ days, school }: { days: number; school: string | null }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["bannerStats", days, school], queryFn: () => api.analyticsBanners(Math.max(7, days), school) });
+  const b = q.data;
+  if (!b || !b.people) return null;
+  const n = (k: string) => b.now.find((r) => r.k === k)?.n ?? 0;
+  const photo = n("photo"), plain = n("plain"), scenes = b.people - photo - plain;
+  const sceneRows = b.now.filter((r) => r.k !== "photo" && r.k !== "plain");
+  const pct = (v: number) => Math.round((v / b.people) * 100);
+  return (
+    <Section icon="smile" title="banners" sub={`what's on the ${b.people} profiles now, and what people picked in the last ${Math.max(7, days)} days`}
+      summary={`${pct(scenes)}% use a scene · ${pct(photo)}% their own photo · ${pct(plain)}% plain`} pages={[
+        { key: "kind", label: "photo or scene", node: <Split parts={[{ label: "a duck scene", value: scenes }, { label: "their own photo", value: photo }, { label: "plain colour", value: plain }]} /> },
+        { key: "top", label: "favourite scenes", node: sceneRows.length ? <Bars rows={sceneRows.slice(0, 12).map((r) => ({ label: BANNER_LABEL[r.k] ?? r.k, value: r.n }))} total={scenes} /> : <T size={13} color={c.muted2}>nobody has picked a scene yet</T> },
+        { key: "picks", label: "picked lately", node: b.picks.length ? (
+          <View style={{ gap: 6 }}>
+            <T size={12} weight="bold" color={c.muted2}>{b.changed} {b.changed === 1 ? "person" : "people"} changed their banner</T>
+            <Bars rows={b.picks.slice(0, 12).map((r) => ({ label: BANNER_LABEL[r.k] ?? r.k, value: r.n }))} total={b.picks.reduce((a, r) => a + r.n, 0)} />
+          </View>
+        ) : <T size={13} color={c.muted2}>no banner changes in this period</T> },
+      ]} />
   );
 }

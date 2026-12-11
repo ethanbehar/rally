@@ -1974,6 +1974,9 @@ export type SchoolRow = { id: string; name: string; short: string; people: numbe
   back_w2: number | null; events: number; going: number; came: number; active_orgs: number; orgs: number };
 /** Admins: every school side by side (people, who came this period and the one before, week-2 return, events, turnout, active orgs). */
 export const analyticsSchools = async (days: number) => check(await supabase.rpc("analytics_schools", { days })) as SchoolRow[];
+/** Profile banners: what profiles show now, and what people picked in the period (scene key, "photo" or "plain"). Admins only. */
+export type BannerStats = { people: number; changed: number; now: { k: string; n: number }[]; picks: { k: string; n: number; people: number }[] };
+export const analyticsBanners = async (days: number, school?: string | null) => check(await supabase.rpc("analytics_banners", { days, school: school ?? null })) as BannerStats;
 export type EventHostStats = { opened: number; shared: number; link_opens: number; saved: number; going: number; came: number; going_week: { day: string; n: number }[] };
 /** An event's own numbers, for its hosts: opened, shared, saved, going, came. */
 export const eventHostStats = async (e: string) => check(await supabase.rpc("event_host_stats", { e })) as EventHostStats;

@@ -355,8 +355,10 @@ export default function Account() {
       </View>
 
       </View>
-      <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="a photo of your own, or pick one">
-        <Button icon="camera" label={photoBusy === "banner" ? "saving…" : "upload a photo"} onPress={() => { setBannerOpen(false); void photo("banner"); }} />
+      <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="your own photo, or one of the scenes">
+        <Button kind="outline" icon="camera" label={photoBusy === "banner" ? "saving…" : "upload a photo"} onPress={() => { setBannerOpen(false); void photo("banner"); }} />
+        {/* "or", between the two ways to do it */}
+        <Row gap={10}><View style={{ flex: 1, height: 1, backgroundColor: c.line }} /><T size={12.5} weight="bold" color={c.muted2}>or pick one</T><View style={{ flex: 1, height: 1, backgroundColor: c.line }} /></Row>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {/* the plain colour first, then the duck scenes, then the drawn ones */}
           {BANNER_SCENES.map(([k, label]) => { const on = p.banner_path === "scene:" + k; return (
