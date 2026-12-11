@@ -660,3 +660,8 @@ built-in drawn scenes; RPI's traditions written up.
   from the last 5 days show in the home feed (`FeedItem` "listing", `ListingCard`, opens /market?open=id). The campus
   page lists the swap only with 8+ active items or in season (`page_counts.items` now counts active only). The swap
   button on home also shows Nov 15 to Jan 25. Recap cards: the author line sits over the top of the photos.
+
+## Banners redone as duck scenes (Dec 11)
+- The 22 pattern banners are replaced with 22 scenes of the duck doing something, drawn in the same style as the 5 original scenes: matcha café, record store, film camera, picnic, library, plant parent, mushroom forest, disco, rooftop night, space, hiking, surf, concert, late-night study, butterflies, bows & cake, dorm room, rainy day, gaming, pizza night, hoops, fall. That makes 27 in all.
+- Script: tools/banners.py (cairo background, then the duck pose PNG, then props and accessories in front). Files: app/assets/banners/<key>.jpg at 1200×900.
+- Keys carried over where the theme matched (matcha, vinyl, film, books, plants, mushrooms, disco, moon, planets, mountains, waves, butterflies, bows, lava, gingham). The 7 retired keys (checker, cherries, smiley, daisies, sunset, cow, sparkles) map to the nearest scene via `RETIRED` in ProfileBanner.tsx, so nobody's banner breaks.
