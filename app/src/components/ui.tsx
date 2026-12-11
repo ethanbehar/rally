@@ -1,7 +1,7 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
-import { cardFill } from "@/lib/frost";
+import { cardFill, polished } from "@/lib/frost";
 import { router, useFocusEffect, usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, memo } from "react";
 import {
@@ -531,6 +531,8 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
       style={({ pressed }) => [{
         minHeight: small ? 36 : 48, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12,
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
+        // the second-choice button is polished glass, like the buttons on an event card's photo, not a flat beige block
+        ...(kind === "soft" && !disabled ? polished(c) : null),
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.9 : 1,
         transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
       }, style]}
@@ -872,7 +874,7 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>
             <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: under ? "rgba(255,253,246,0.85)" : c.line }} />
-            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2} asis>{sub}</T> : null}</View>{more?.length ? <DotsMenu items={more} /> : onMore ? <Pressable accessibilityLabel="More" hitSlop={8} onPress={onMore} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="more" size={17} color={c.ink} stroke={3} /></Pressable> : <CloseX onPress={onClose} size={34} />}</View> : null}
+            {title ? <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1, gap: 2 }}><T size={22} weight="display" asis>{title}</T>{sub ? <T size={13} color={c.muted2} asis>{sub}</T> : null}</View>{more?.length ? <DotsMenu items={more} /> : onMore ? <Pressable accessibilityLabel="More" hitSlop={8} onPress={onMore} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="more" size={17} color={c.ink} stroke={3} /></Pressable> : <CloseX onPress={onClose} size={34} />}</View> : null}
           </View>
           <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} style={web && tall ? { height: tall, flexShrink: 1 } : undefined} contentContainerStyle={web && tall ? { minHeight: tall + 1 } : undefined}><View onLayout={(e) => setTall(Math.ceil(e.nativeEvent.layout.height))} style={{ gap: 12 }} {...drag.body}><InSheet.Provider value={true}>{children}</InSheet.Provider></View></ScrollView>
           {footer}

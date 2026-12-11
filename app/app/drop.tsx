@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { polished } from "@/lib/frost";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -178,7 +179,7 @@ function FriendAnswers({ friends, kind, options, onHold }: { friends: DropFriend
         </Pressable>
       ))}
       {more.length && !all ? (
-        <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: c.div, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <View style={{ flexDirection: "row" }}>{more.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.soft }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
           <T size={13} weight="bold" style={{ flex: 1 }}>{more.length} more</T>
           <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color={c.muted2} /></View>

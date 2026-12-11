@@ -1,5 +1,5 @@
 import { signalsNow, trackItem } from "@/lib/signals";
-import { cardFill } from "@/lib/frost";
+import { cardFill, polished } from "@/lib/frost";
 import { HideSwap } from "@/components/HideSwap";
 import { LINES, POSES, lineFor } from "@/lib/duck";
 import { DuckSays } from "@/components/DuckSays";
@@ -238,7 +238,7 @@ export default function Home() {
     // friday and sunday: the day's question, plus a line about photo of the week
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (
-        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · closes tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />

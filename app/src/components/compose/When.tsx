@@ -1,6 +1,7 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { polished } from "@/lib/frost";
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
@@ -100,7 +101,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
                 <T size={13.5} weight="semi" color={at ? tint?.ink ?? c.bg : c.ink} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "pick a date"}</T>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}
-                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                 <T size={13} weight="body" color={c.ink} style={{ opacity: 0.75 }}>now</T>
               </Pressable>
             </View>

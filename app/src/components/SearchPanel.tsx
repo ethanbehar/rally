@@ -1,6 +1,7 @@
 // Tapping a search bar opens this: a full page with your recent searches and some suggestions while it's empty,
 // and grouped results as you type. Each page (campus, social) brings its own suggestions and results.
 import { router } from "expo-router";
+import { polished } from "@/lib/frost";
 import { DuckSays } from "./DuckSays";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
@@ -135,7 +136,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
               </Animated.View>
               {/* a round x beside the field closes it */}
               <Animated.View style={{ opacity: rest }}>
-                <Pressable accessibilityLabel="Cancel" onPress={() => { remember(); onClose(); }} hitSlop={8} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="close" size={13} color={c.ink} stroke={2.6} /></Pressable>
+                <Pressable accessibilityLabel="Cancel" onPress={() => { remember(); onClose(); }} hitSlop={8} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="close" size={13} color={c.ink} stroke={2.6} /></Pressable>
               </Animated.View>
             </Row>
             <Animated.View style={{ flex: 1, opacity: rest, transform: [{ translateY: f ? up.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) : 0 }] }}>

@@ -1,6 +1,7 @@
 // One landlord, scored from every review of every place they rent out (plus older landlord-only star reviews):
 // the score and what it's made of, their places, and what people say.
 import { useQuery } from "@tanstack/react-query";
+import { polished } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking, Pressable, View } from "react-native";
 import { Image } from "expo-image";
@@ -35,8 +36,8 @@ export default function Landlord() {
         <Tags tags={s.tags} max={6} />
         {l.phone || l.site ? (
           <Row gap={8}>
-            {l.phone ? <Pressable onPress={() => Linking.openURL(`tel:${l.phone}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}><Icon name="phone" size={14} color={c.ink} /><T size={13} weight="bold" asis>{l.phone}</T></Pressable> : null}
-            {l.site ? <Pressable onPress={() => Linking.openURL(l.site!)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}><Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">website</T></Pressable> : null}
+            {l.phone ? <Pressable onPress={() => Linking.openURL(`tel:${l.phone}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="phone" size={14} color={c.ink} /><T size={13} weight="bold" asis>{l.phone}</T></Pressable> : null}
+            {l.site ? <Pressable onPress={() => Linking.openURL(l.site!)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">website</T></Pressable> : null}
           </Row>
         ) : null}
       </View>

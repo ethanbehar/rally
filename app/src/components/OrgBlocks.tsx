@@ -17,7 +17,7 @@ import { logOrgClick, orgAlbums, orgCycle } from "@/lib/api";
 import { RoundSteps, dueLine } from "./Rounds";
 import { useQuery } from "@tanstack/react-query";
 import { accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
-import { frost } from "@/lib/frost";
+import { frost, polished } from "@/lib/frost";
 import { when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
@@ -132,7 +132,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const plus = (at: number) => editing && all.length < MAX_BLOCKS && at < shown.length ? (
     <View style={{ height: 36, justifyContent: "center", alignItems: "center", marginVertical: -6 }}>
       <View style={{ position: "absolute", left: 30, right: 30, height: 1, backgroundColor: c.div }} />
-      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft, borderWidth: 1, borderColor: c.edge })}>
+      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), borderWidth: 1, borderColor: c.edge })}>
         <Icon name="plus" size={16} color={c.ink} stroke={2.6} />
       </Pressable>
     </View>
@@ -161,8 +161,8 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
             <Icon name={editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{editing ? "done editing" : "edit page"}</T>
           </Pressable>
           {editing ? <>
-            <Pressable accessibilityRole="button" onPress={() => setTabsOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : c.soft })}><Icon name="layers" size={16} color={c.ink} /><T size={14.5} weight="bold">pages</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setLookOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : c.soft })}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: accent }} /><T size={14.5} weight="bold">look</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setTabsOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="layers" size={16} color={c.ink} /><T size={14.5} weight="bold">pages</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setLookOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: accent }} /><T size={14.5} weight="bold">look</T></Pressable>
           </> : null}
         </Row>
       ) : null}
@@ -211,7 +211,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
                 <T size={14} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{BLOCKS[b.kind].add}{b.title ? ` · ${b.title}` : ""}</T>
                 {[["up", -90, i === 0, () => move(b, -1)], ["down", 90, i === shown.length - 1, () => move(b, 1)]].map(([k, rot, off, fn]: any) => (
                   <Pressable key={k} accessibilityLabel={k === "up" ? "Move up" : "Move down"} disabled={off} onPress={fn} hitSlop={4}
-                    style={({ pressed }) => ({ width: 42, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft, opacity: off ? 0.35 : 1 })}>
+                    style={({ pressed }) => ({ width: 42, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: off ? 0.35 : 1 })}>
                     <View style={{ transform: [{ rotate: `${rot}deg` }] }}><Icon name="arrow" size={16} color={c.ink} stroke={2.4} /></View>
                   </Pressable>
                 ))}

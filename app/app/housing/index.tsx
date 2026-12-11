@@ -1,6 +1,7 @@
 // Housing, its own part of rally: places (every address students live at, rated), landlords (scored from the places
 // they run), and sublets. Places come first because that's the question people ask: "is this place okay?"
 import { useQuery } from "@tanstack/react-query";
+import { polished } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -111,7 +112,7 @@ export default function Housing() {
               <T size={15} weight="black" color={c.money}>${Math.round(l.price_cents / 100)}/mo</T>
             </Pressable>
           ))}
-          <Pressable accessibilityRole="button" onPress={() => router.push("/market?kind=sublet" as never)} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/market?kind=sublet" as never)} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <T size={14} weight="bold">list a sublet, or see photos and the map</T>
           </Pressable>
         </>

@@ -1,4 +1,5 @@
 import * as Clipboard from "expo-clipboard";
+import { polished } from "@/lib/frost";
 import { ShareSheet } from "./ShareSheet";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -156,7 +157,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
       {/* a new org: one slim line saying where it stands; tap it for what that means */}
       {o.status === "pending" && mine && mine.role !== "member" ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} style={({ pressed }) => ({ paddingHorizontal: 11, paddingVertical: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, gap: 4 })}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} style={({ pressed }) => ({ paddingHorizontal: 11, paddingVertical: 8, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), gap: 4 })}>
           <Row gap={8}><Icon name="clock" size={14} color={c.muted} /><T size={13} weight="bold" style={{ flex: 1 }}>waiting on review</T><View style={{ transform: [{ rotate: reviewOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} /></View></Row>
           {reviewOpen ? <T size={12.5} color={c.muted2}>rally's team checks new orgs before they show in campus search. people with your link can already join.</T> : null}
         </Pressable>

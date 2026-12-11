@@ -1,6 +1,7 @@
 // Event photo albums: a cover made from the first few photos, the org's folder of albums, and the strip of
 // photos on a past event's page.
 import { Image } from "expo-image";
+import { polished } from "@/lib/frost";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -77,7 +78,7 @@ export function EventPhotos({ eventId, canAdd }: { eventId: string; canAdd: bool
     <Row gap={10} style={{ paddingHorizontal: 2 }}>
       <Icon name="camera" size={16} color={c.muted2} />
       <T size={13} color={c.muted2} lines={1} style={{ flex: 1 }}>no photos yet · add yours to the album</T>
-      <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft, opacity: busy ? 0.6 : 1 })}>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: busy ? 0.6 : 1 })}>
         <Icon name="plus" size={12} color={c.ink} stroke={2.4} /><T size={12.5} weight="bold">{busy ? "adding…" : "add"}</T>
       </Pressable>
     </Row>
@@ -99,7 +100,7 @@ export function EventPhotos({ eventId, canAdd }: { eventId: string; canAdd: bool
         </ScrollView>
       ) : <T size={13} color={c.muted2}>be the first to add yours · they go in the album for everyone who went</T>}
       {canAdd ? (
-        <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : c.soft, opacity: busy ? 0.6 : 1 })}>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: busy ? 0.6 : 1 })}>
           <Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={14} weight="bold">{busy ? "adding…" : "add your photos"}</T>
         </Pressable>
       ) : null}

@@ -2,6 +2,7 @@
 // TeamsCard is what officers (and a team's lead) use to make and change them. OrgChart is what everyone sees on the
 // org's page: who runs it, by title, then each team with its lead.
 import { found } from "@/lib/fold";
+import { polished } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -90,7 +91,7 @@ export function TeamsCard({ orgId, members, officer, meId }: { orgId: string; me
       {list.map((t) => {
         const can = officer || t.lead?.id === meId;
         return (
-          <Pressable key={t.id} disabled={!can} onPress={() => { setEdit(t); setOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable key={t.id} disabled={!can} onPress={() => { setEdit(t); setOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={14.5} weight="bold" asis lines={1}>{t.name}</T>
               <T size={12.5} color={c.muted2} asis lines={1}>{t.lead ? `led by ${t.lead.full_name.split(" ")[0]} · ` : "no lead yet · "}{t.members.length} {t.members.length === 1 ? "person" : "people"}</T>

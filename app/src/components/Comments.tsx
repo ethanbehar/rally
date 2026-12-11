@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { polished } from "@/lib/frost";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { useComments, useMe } from "@/hooks/data";
@@ -78,7 +79,7 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
       ) : null}
       {quick ? (
         <Row style={{ justifyContent: "space-between" }}>
-          {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={4} onPress={() => setDraft((d) => d + e)} style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><T size={20}>{e}</T></Pressable>)}
+          {["❤️", "🙌", "🔥", "👏", "😂", "😍", "😮"].map((e) => <Pressable key={e} accessibilityLabel={`Add ${e}`} hitSlop={4} onPress={() => setDraft((d) => d + e)} style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><T size={20}>{e}</T></Pressable>)}
         </Row>
       ) : null}
       <Left value={draft} max={1000} style={{ marginRight: 12, marginBottom: 2 }} />

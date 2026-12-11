@@ -1,6 +1,7 @@
 // Admin: make, edit and delete quests. A quest is a title, a cover, how long it runs, and its stops (places).
 // Stops need to be on the map so people can check in at them; any that aren't can be found by address here.
 import { Image } from "expo-image";
+import { polished } from "@/lib/frost";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -145,7 +146,7 @@ function Editor({ id }: { id: string | null }) {
       })}
       <TextInput maxFontSizeMultiplier={1.3} value={find} onChangeText={setFind} placeholder="add a stop · search places" placeholderTextColor={c.ph} style={input} />
       {hits.map((p) => (
-        <Pressable key={p.id} onPress={() => { setStops((s) => [...s, p.id]); setFind(""); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable key={p.id} onPress={() => { setStops((s) => [...s, p.id]); setFind(""); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="plus" size={14} color={c.ink} /><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{p.name}</T><T size={12} color={c.muted2} asis>{[p.kind, p.area].filter(Boolean).join(" · ")}</T></View>
         </Pressable>
       ))}
@@ -215,7 +216,7 @@ function Schedule() {
       {s.released.length ? <T size={12} color={c.muted2} asis>last out: {s.released.slice(0, 3).map((r) => `${r.title} (${longDay(r.released_at)}${r.by_hand ? ", by hand" : ""})`).join(" · ")}</T> : null}
       <Sheet open={adding} onClose={() => setAdding(false)} title="add to the list" sub="it goes to the end. drafts need two stops">
         {s.drafts.map((d) => (
-          <Pressable key={d.id} onPress={() => { setAdding(false); void run(() => api.questQueueAdd(d.id), "on the list"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable key={d.id} onPress={() => { setAdding(false); void run(() => api.questQueueAdd(d.id), "on the list"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <Icon name="plus" size={14} color={c.ink} /><T size={14.5} weight="bold" asis style={{ flex: 1 }} lines={1}>{d.title}</T><T size={12} color={c.muted2}>{d.stops} stops</T>
           </Pressable>
         ))}

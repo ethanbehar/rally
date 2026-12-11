@@ -1,6 +1,7 @@
 // Move-out swap: the countdown, how it works and when it runs (the prototype's swap page). The listings themselves
 // live on the market page; this is the front door the box button on home opens.
 import { shareUrl } from "@/lib/shareUrl";
+import { polished } from "@/lib/frost";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pressable, Share, View } from "react-native";
@@ -75,7 +76,7 @@ export default function Swap() {
               : <Pressable accessibilityState={{ selected: remind }} onPress={toggle} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: remind ? c.soft : c.ink, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                   <View><Icon name={remind ? "check" : "bell"} size={15} color={remind ? c.ink : c.bg} /></View><T size={14.5} weight="bold" color={remind ? c.ink : c.bg}>{remind ? "we'll remind you" : "remind me"}</T>
                 </Pressable>}
-            <Pressable onPress={() => router.push("/market?add=1")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center" })}><T size={14.5} weight="bold">{s.live ? "list your stuff" : "pre-list your stuff"}</T></Pressable>
+            <Pressable onPress={() => router.push("/market?add=1")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center" })}><T size={14.5} weight="bold">{s.live ? "list your stuff" : "pre-list your stuff"}</T></Pressable>
           </Row>
         </View>
       </View>

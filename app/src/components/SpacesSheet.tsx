@@ -1,6 +1,7 @@
 // "your spaces" from social's + menu: your class, student groups anyone can join, and where you live.
 // Everything you can be part of without an invite, in one place.
 import { lineFor } from "@/lib/duck";
+import { polished } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -78,7 +79,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
       ) : null}
       {label("where do you live?")}
       {home ? (
-        <Pressable onPress={() => { onClose(); router.push("/home-space"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable onPress={() => { onClose(); router.push("/home-space"); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="home" size={17} color={c.ink} />
           <T size={15} weight="bold" asis style={{ flex: 1 }}>{home.name}</T>
           <T size={13} weight="bold" color={c.muted2}>open</T>

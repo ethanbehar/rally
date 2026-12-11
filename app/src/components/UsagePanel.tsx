@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { polished } from "@/lib/frost";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
@@ -197,7 +198,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
       <Row gap={8}>
         <View style={{ flex: 1 }} />
         {!mod && d?.schools && d.schools.length > 1 ? (
-          <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <T size={13} weight="bold" asis>{school ? d.schools.find((x) => x.id === school)?.name ?? "school" : "all schools"}</T>
             <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
           </Pressable>
@@ -337,7 +338,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             ) },
             { key: "page", label: "page by page", node: (
               <View style={{ gap: 10 }}>
-                <Pressable onPress={() => setPickPage(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+                <Pressable onPress={() => setPickPage(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
                   <T size={13.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{page ?? "pick a page"}</T>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
                 </Pressable>
@@ -534,7 +535,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
               if (!h) return hold.isLoading ? <Loading /> : <T size={13} color={c.muted2}>nothing yet</T>;
               return (
                 <View style={{ gap: 10 }}>
-                  <Pressable onPress={() => setPickHold(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+                  <Pressable onPress={() => setPickHold(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
                     <T size={14} weight="bold" style={{ flex: 1 }}>{h.k}</T>
                     <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
                   </Pressable>

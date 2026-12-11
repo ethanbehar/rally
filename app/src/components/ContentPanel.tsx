@@ -2,6 +2,7 @@
 // (events, tasks, posts): which kinds, the words that keep coming up, and what drew the most interest. Same one-colour
 // style as the numbers tab.
 import { useQuery } from "@tanstack/react-query";
+import { polished } from "@/lib/frost";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -173,7 +174,7 @@ export function ContentSummary({ school, onOpen }: { school?: string | null; onO
           <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{r![1]}</T>
         </Row>
       ))}
-      <Pressable onPress={onOpen} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center" })}><T size={13.5} weight="bold">see all of it</T></Pressable>
+      <Pressable onPress={onOpen} style={({ pressed }) => ({ height: 40, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center" })}><T size={13.5} weight="bold">see all of it</T></Pressable>
     </Panel>
   );
 }

@@ -2,6 +2,7 @@
 // in the space's colour with its tile over the edge, its name and who's in it, then its channels as plain rows.
 // Tapping a channel opens it like any org channel; tapping the name opens the full space page for everything else.
 import { OrgBanner } from "./OrgBanner";
+import { polished } from "@/lib/frost";
 import { useQuery } from "@tanstack/react-query";
 import { useSwiping } from "./gestures";
 import { router } from "expo-router";
@@ -133,7 +134,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
           <T size={13.5} weight="bold" color={c.muted2}>their pages · who's into it, where it happens, the board</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {chans.map((ch) => (
-              <Pressable key={ch.id} onPress={() => router.push(`/interest/${encodeURIComponent(ch.name)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+              <Pressable key={ch.id} onPress={() => router.push(`/interest/${encodeURIComponent(ch.name)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
                 <T size={13} weight="bold">{ch.name}</T>
               </Pressable>
             ))}

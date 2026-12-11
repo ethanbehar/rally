@@ -1,6 +1,7 @@
 // Plans with friends: "heading to commons at 6, want to come?" You pick who to ask (each gets a notification that
 // opens the plan), a few seats, and whoever's in shares a chat. A group chat can make what it agreed on a plan.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { polished } from "@/lib/frost";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -256,7 +257,7 @@ export function PlansRow() {
               </Pressable>
             );
           })}
-          <Pressable accessibilityLabel="Make a plan" onPress={() => setMaking(true)} style={({ pressed }) => ({ width: 96, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: pressed ? c.press : c.soft })}><Icon name="plus" size={18} color={c.ink} /><T size={12} weight="bold">new plan</T></Pressable>
+          <Pressable accessibilityLabel="Make a plan" onPress={() => setMaking(true)} style={({ pressed }) => ({ width: 96, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", gap: 4, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="plus" size={18} color={c.ink} /><T size={12} weight="bold">new plan</T></Pressable>
         </ScrollView>
       ) : null}
       <PlanSheet open={making} onClose={() => setMaking(false)} />

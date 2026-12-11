@@ -13,3 +13,11 @@ export const cardFill = (c: { card: string; bg: string }) => c.bg !== "#faf6ee"
   : Platform.OS === "web"
     ? ({ backgroundColor: c.card, borderColor: "rgba(78,68,64,0.06)", filter: "drop-shadow(0 1px 1px rgba(78,68,64,0.05)) drop-shadow(0 5px 12px rgba(78,68,64,0.07))" } as object)
     : { backgroundColor: c.card, borderColor: "rgba(78,68,64,0.06)", shadowColor: "#4E4440", shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } };
+
+/** The polished button (Dec 11), the light-mode twin of the glass buttons on an event card's photo: a pane of frosted
+ *  white with a bright rim, a hairline edge and a small soft shadow, instead of a flat beige block. */
+export const polished = (c: { bg: string }) => c.bg !== "#faf6ee"
+  ? { backgroundColor: "rgba(255,240,220,0.08)", borderWidth: 1, borderColor: "rgba(255,240,220,0.14)" }
+  : Platform.OS === "web"
+    ? ({ backgroundColor: "rgba(255,255,255,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.95)", boxShadow: "0 0 0 0.5px rgba(78,68,64,0.14), 0 2px 6px rgba(78,68,64,0.08), inset 0 1px 0 rgba(255,255,255,0.9)" } as object)
+    : { backgroundColor: "#FFFDF8", borderWidth: 1, borderColor: "rgba(78,68,64,0.12)", shadowColor: "#4E4440", shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } };

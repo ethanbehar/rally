@@ -1,4 +1,5 @@
 import { shareUrl } from "@/lib/shareUrl";
+import { polished } from "@/lib/frost";
 import { PersonRide } from "@/components/GooseRide";
 import { ProfileBanner } from "@/components/ProfileBanner";
 import { FoundingBadge } from "@/components/Founding";
@@ -215,8 +216,8 @@ export default function You() {
             <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push("/account")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
               <Icon name="edit" size={14} color={c.bg} /><T size={14} weight="bold" color={c.bg}>edit profile</T>
             </Pressable>
-            <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="qr" size={17} color={c.ink} /></Pressable>
-            <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="qr" size={17} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
           </Row>
         </Pressable>
 

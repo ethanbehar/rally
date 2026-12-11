@@ -1,4 +1,5 @@
 import { found } from "@/lib/fold";
+import { polished } from "@/lib/frost";
 import { MaybeKnow } from "@/components/MaybeKnow";
 import { NewChat } from "@/components/NewChat";
 import { duckSticker } from "@/lib/duck";
@@ -616,7 +617,7 @@ export default function Social() {
                 <T size={14.5} weight="black">interests</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, paddingRight: 12, alignItems: "center" }}>
                   {((me.data as any)?.interests ?? []).map((k: string) => (
-                    <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+                    <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
                       <T size={13} weight="bold" asis>{k}</T>
                     </Pressable>
                   ))}

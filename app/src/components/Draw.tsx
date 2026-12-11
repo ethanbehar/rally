@@ -1,6 +1,7 @@
 // Drawing with a finger, and showing a drawing. A drawing is its strokes (colour, width, points on a 0–1000
 // square), so it's small, sharp at any size, and the same component draws it on a phone and in a browser.
 import { useRef, useState } from "react";
+import { polished } from "@/lib/frost";
 import { Platform, Pressable, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Icon, type IconName } from "@/components/Icon";
@@ -102,13 +103,13 @@ export function DrawPad({ size, value, onChange, hint }: { size: number; value: 
           ))}
         </Row>
         <Row gap={5}>
-          <Pressable accessibilityLabel={thick ? "Thick brush" : "Thin brush"} hitSlop={4} onPress={() => setThick(!thick)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable accessibilityLabel={thick ? "Thick brush" : "Thin brush"} hitSlop={4} onPress={() => setThick(!thick)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <Svg width={22} height={22} viewBox="0 0 22 22"><Circle cx={11} cy={11} r={thick ? 8 : 3.5} fill={c.ink} /></Svg>
           </Pressable>
-          <Pressable accessibilityLabel="Undo" disabled={!value.length} hitSlop={4} onPress={() => onChange(value.slice(0, -1))} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft, opacity: value.length ? 1 : 0.4 })}>
+          <Pressable accessibilityLabel="Undo" disabled={!value.length} hitSlop={4} onPress={() => onChange(value.slice(0, -1))} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: value.length ? 1 : 0.4 })}>
             <Icon name="reply" size={17} color={c.ink} />
           </Pressable>
-          <Pressable accessibilityLabel="Clear" disabled={!value.length} hitSlop={4} onPress={() => onChange([])} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft, opacity: value.length ? 1 : 0.4 })}>
+          <Pressable accessibilityLabel="Clear" disabled={!value.length} hitSlop={4} onPress={() => onChange([])} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: value.length ? 1 : 0.4 })}>
             <Icon name="trash" size={16} color={c.ink} />
           </Pressable>
         </Row>

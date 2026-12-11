@@ -1,5 +1,5 @@
 import { SpottedBy } from "./TipBox";
-import { cardFill } from "@/lib/frost";
+import { cardFill, polished } from "@/lib/frost";
 import { frost } from "@/lib/frost";
 import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
@@ -54,7 +54,7 @@ function NameRow({ children, style }: { children: React.ReactNode; style?: objec
   return <View style={[{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 }, style]}>{children}</View>;
 }
 const mid = { alignSelf: "center" } as const;
-function Author({ name, path, square, verified, sub, onPress, right, end, under, at, edited }: { /** when it was posted */ at?: string; edited?: boolean; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
+export function Author({ name, path, square, verified, sub, onPress, right, end, under, at, edited }: { /** when it was posted */ at?: string; edited?: boolean; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
   const c = useColors();
   return (
     <Row gap={7}>
@@ -410,7 +410,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {pod && pod.people > 0 ? (
           // going together is on the post itself, not only inside it: it's the thing that gets someone to come
-          <Pressable accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+          <Pressable accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <Icon name="people" size={13} color={c.ink} />
             <T size={12.5} weight="bold" asis>{pod.groups > 1 ? `${pod.groups} groups going · join one` : `${pod.people} going together · join them`}</T>
             <T size={12} color={c.muted2}>going alone?</T>
@@ -510,8 +510,8 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
         )}
         <View style={{ flex: 1 }} />
         {/* you can't ask yourself about your own task */}
-        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
-        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        {mine ? null : <Pressable accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
+        <Pressable accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       </View>
       </View>
@@ -591,7 +591,12 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         </View>
       </View>
       {/* the words go in a white strip under the photos, like the strip under an event card; the photos stay clean */}
-      <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
+      {/* who posted it, the same author line as any post */}
+      <View style={{ paddingHorizontal: 14, paddingTop: 12, backgroundColor: c.card }}>
+        <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at}
+          onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} />
+      </View>
+      <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={12} weight="bold" color={c.roseInk}>recap</T>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>

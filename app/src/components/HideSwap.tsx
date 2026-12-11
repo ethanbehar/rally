@@ -1,6 +1,7 @@
 // A feed card you hid folds down into a slim "hidden" row in its place (with undo), and opens back up if you undo.
 // The row stays until you next open the feed; then the card is simply gone.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { polished } from "@/lib/frost";
 import { Animated, Easing, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
@@ -33,7 +34,7 @@ export function HideSwap({ hidden, onUndo, children }: { hidden: boolean; onUndo
             <Icon name="eyeOff" size={15} color={c.muted2} />
             <T size={13} color={c.muted2} lines={1} style={{ flex: 1 }}>hidden · you'll see fewer like this</T>
             <Pressable accessibilityRole="button" accessibilityLabel="Undo, show it again" onPress={onUndo} hitSlop={6}
-              style={({ pressed }) => ({ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+              style={({ pressed }) => ({ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
               <T size={12.5} weight="bold">undo</T>
             </Pressable>
           </View>

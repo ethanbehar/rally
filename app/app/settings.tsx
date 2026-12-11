@@ -1,6 +1,7 @@
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
 import { lineFor } from "@/lib/duck";
+import { polished } from "@/lib/frost";
 import { recapSeason } from "@/components/HomeExtras";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestSheet } from "@/components/SuggestSheet";
@@ -124,7 +125,7 @@ export default function Settings() {
         </Pressable>
       ) : null}
       {role.data === "admin" && !needsCode ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the campus mod view</T>
         </Pressable>
       ) : null}

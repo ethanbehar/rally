@@ -1,6 +1,7 @@
 // A song, playing in place through the service's own player. Falls back to a tap-to-open row for links its player
 // can't show (spotify's short links).
 import { useState } from "react";
+import { polished } from "@/lib/frost";
 import { Linking, Pressable, View } from "react-native";
 import { Icon } from "./Icon";
 import { Player } from "./Player";
@@ -13,7 +14,7 @@ export function Song({ url }: { url: string }) {
   const [w, setW] = useState(0);
   const m = musicFor(url);
   if (!m) return (
-    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingHorizontal: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
       <Icon name="external" size={15} color={c.ink} /><T size={13.5} weight="bold" style={{ flex: 1 }} lines={1}>open the song</T>
     </Pressable>
   );

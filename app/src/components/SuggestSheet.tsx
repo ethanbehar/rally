@@ -2,6 +2,7 @@
 // Places and deals aren't here: they're added from the post menu's list tab (or a category's "add one").
 // One box for everything someone at the school knows and rally doesn't yet.
 import { Image } from "expo-image";
+import { polished } from "@/lib/frost";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -82,7 +83,7 @@ export function SuggestSheet({ open, onClose, start = "event", prefill, only }: 
           <View style={{ gap: 6 }}>
             <T size={13.5} weight="black">{found.length === 1 ? "it's already on rally" : "is it one of these?"}</T>
             {found.slice(0, 3).map((e) => (
-              <Pressable key={e.id} onPress={() => { onClose(); router.push(`/event/${e.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+              <Pressable key={e.id} onPress={() => { onClose(); router.push(`/event/${e.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
                 {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 40, height: 40, borderRadius: rad.sm }} contentFit="cover" /> : <View style={{ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={c.ink} /></View>}
                 <View style={{ flex: 1 }}>
                   <T size={14} weight="bold" asis lines={1}>{e.title}</T>

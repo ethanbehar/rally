@@ -1,4 +1,5 @@
 import { FreeGrid } from "./FreeGrid";
+import { polished } from "@/lib/frost";
 import { swallowRelease } from "./gestures";
 import { Image } from "expo-image";
 import { thump } from "@/lib/haptics";
@@ -582,7 +583,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         <T size={13} weight="black" color={c.muted2}>the duck</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {DUCK_STICKERS.map(([key, caption, img]) => (
-            <Pressable key={key} accessibilityLabel={`Sticker ${caption}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[duck:${key}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: "23%", aspectRatio: 1, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <Pressable key={key} accessibilityLabel={`Sticker ${caption}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[duck:${key}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: "23%", aspectRatio: 1, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
               <Image source={img} style={{ width: "92%", height: "92%" }} contentFit="contain" />
             </Pressable>
           ))}

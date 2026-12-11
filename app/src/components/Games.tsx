@@ -1,6 +1,7 @@
 // Games in a chat: connect four and tic tac toe against one person (the board is the message; tap to move), and the
 // goose race for a plan's chat, where the goose that runs the shortest picks the place.
 import { PersonRide } from "@/components/GooseRide";
+import { polished } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -56,7 +57,7 @@ export function GameCard({ id, v, myId }: { id: string; v: number; myId: string 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, width: s * 3 + 8 }}>
           {g.board.split("").map((x, i) => (
             <Pressable key={i} accessibilityLabel={`Square ${i + 1}${x === "." ? "" : ", taken"}`} disabled={!mine || x !== "." || busy} onPress={() => act(() => api.gameMove(id, i))}
-              style={({ pressed }) => ({ width: s, height: s, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}>
+              style={({ pressed }) => ({ width: s, height: s, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
               {x === "." ? null : <Piece who={x as "1" | "2"} size={34} />}
             </Pressable>
           ))}

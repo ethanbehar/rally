@@ -1,4 +1,5 @@
 import { SpottedBy } from "@/components/TipBox";
+import { polished } from "@/lib/frost";
 import { saveQR } from "@/lib/qrFile";
 import { openPhoto } from "@/components/PhotoViewer";
 import { EventCover } from "@/components/EventCover";
@@ -362,7 +363,7 @@ export default function EventScreen() {
               { icon: "poll", label: "live vote", go: () => { setVq(""); setVopts(["", ""]); setVoteOpen(true); } },
               { icon: "camera", label: "album", go: () => router.push(`/recap/${e.id}`) },
             ] as const).map((t) => (
-              <Pressable key={t.label} accessibilityRole="button" accessibilityLabel={t.label} onPress={t.go} style={({ pressed }) => ({ flex: 1, height: 62, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+              <Pressable key={t.label} accessibilityRole="button" accessibilityLabel={t.label} onPress={t.go} style={({ pressed }) => ({ flex: 1, height: 62, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
                 <Icon name={t.icon} size={18} color={c.ink} /><T size={12} weight="bold" lines={1}>{t.label}</T>
               </Pressable>
             ))}
@@ -447,7 +448,7 @@ export default function EventScreen() {
             <T size={12} color={c.muted2}>{pod.data?.thread_id ? "a chat just for getting there. it closes after the event" : pod.data?.people ? "no one to go with? join a group." : "up to 6. meet first."}</T>
           </View>
           {pod.data?.thread_id && (pod.data.meet_spot || pod.data.meet_at) ? (
-            <Pressable accessibilityLabel="Change where the group meets" onPress={() => { setSpot(pod.data?.meet_spot ?? ""); setSpotOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+            <Pressable accessibilityLabel="Change where the group meets" onPress={() => { setSpot(pod.data?.meet_spot ?? ""); setSpotOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
               <Icon name="pin" size={15} color={c.ink} />
               <T size={13.5} weight="bold" asis style={{ flex: 1 }}>meet {pod.data.meet_spot ?? "up"}{pod.data.meet_at ? ` at ${new Date(pod.data.meet_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "")}` : ""}</T>
               <T size={12.5} weight="bold" color={c.muted2}>change</T>
@@ -467,7 +468,7 @@ export default function EventScreen() {
           <Icon name="people" size={16} color={c.muted2} />
           <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{(pod.data?.groups ?? 0) > 1 ? `${pod.data!.groups} groups going together` : pod.data?.people ? `${pod.data.people} going together` : "going alone? go with a group"}</T>
             <Pressable accessibilityRole="button" disabled={podBusy} onPress={async () => { setPodBusy(true); try { await api.joinEventPod(e.id); await pod.refetch(); people.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); toast("you're in a group · say hi in the chat"); } catch (er) { toast(friendlyError(er)); } finally { setPodBusy(false); } }}
-              style={({ pressed }) => ({ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
+              style={({ pressed }) => ({ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", opacity: podBusy ? 0.6 : 1 })}>
               <T size={13} weight="bold">{pod.data?.people ? "join them" : "find me a group"}</T>
             </Pressable>
         </Row>
@@ -477,13 +478,13 @@ export default function EventScreen() {
       <Row gap={8} style={{ paddingHorizontal: 2 }}>
         <Icon name="link" size={15} color={c.muted2} />
         <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{link.replace("https://", "").split("?")[0]}</T>
-        <Pressable accessibilityRole="button" accessibilityLabel="Copy link" onPress={async () => { trackItem(`event:${e.id}`, "share"); try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Copy link" onPress={async () => { trackItem(`event:${e.id}`, "share"); try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <T size={12.5} weight="bold">copy</T>
         </Pressable>
-        {canEdit ? <Pressable accessibilityRole="button" accessibilityLabel="Download a QR code for this event" onPress={() => saveQR(link.split("?")[0] + "?s=qr", e.title, link.replace("https://", "").split("?")[0]).catch(() => {})} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+        {canEdit ? <Pressable accessibilityRole="button" accessibilityLabel="Download a QR code for this event" onPress={() => saveQR(link.split("?")[0] + "?s=qr", e.title, link.replace("https://", "").split("?")[0]).catch(() => {})} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="qr" size={12} color={c.ink} /><T size={12.5} weight="bold">qr</T>
         </Pressable> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Send to friends" onPress={() => { trackItem(`event:${e.id}`, "share"); setShareOpen(true); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Send to friends" onPress={() => { trackItem(`event:${e.id}`, "share"); setShareOpen(true); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="send" size={12} color={c.ink} /><T size={12.5} weight="bold">send</T>
         </Pressable>
       </Row>
@@ -566,7 +567,7 @@ function HostSignups({ eventId }: { eventId: string }) {
   const conf = guests.filter((g) => g.status === "confirmed" || !g.guest_user_id).length;
   return (
     <Card>
-      <Pressable onPress={() => router.push(`/sheet/${eventId}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
+      <Pressable onPress={() => router.push(`/sheet/${eventId}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
         <Icon name="list" size={15} color={c.ink} /><T size={13.5} weight="bold" style={{ flex: 1 }}>open the full sheet · waitlist, waivers, buses, paid</T><Icon name="chevron" size={12} color={c.muted2} />
       </Pressable>
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>sign-ups · {rows.length}</T>{guests.length ? <T size={12.5} color={c.muted2}>{guests.length} {guests.length === 1 ? "guest" : "guests"} · {guests.length - conf} unconfirmed</T> : null}</Row>

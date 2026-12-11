@@ -1,6 +1,7 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
 import { BANNER_SCENES, ProfileBanner } from "@/components/ProfileBanner";
+import { polished } from "@/lib/frost";
 import { GOOSE_SCENES } from "@/components/ui";
 import { RidePicker } from "@/components/RidePicker";
 import { Image } from "expo-image";
@@ -292,7 +293,7 @@ export default function Account() {
               <Row gap={5}><Icon name="lock" size={11} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>from your activity · only you see these</T></Row>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {activity.map((x) => (
-                  <Pressable key={x} accessibilityLabel={`Add ${x}`} onPress={() => { if (ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts([...ints, x]); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? c.press : c.soft })}>
+                  <Pressable key={x} accessibilityLabel={`Add ${x}`} onPress={() => { if (ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts([...ints, x]); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
                     <T size={13} weight="bold" color={c.muted2}>{x}</T><Icon name="plus" size={11} color={c.muted2} stroke={2.6} />
                   </Pressable>
                 ))}
