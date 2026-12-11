@@ -3,6 +3,7 @@
 // as more go up they shrink to fit, and once they'd get too small the board grows and scrolls. Tap (or hover) a mark
 // for a small bubble with whose it is, the way the map shows a pin; your own bubble has change / remove.
 import { FoundingBadge } from "@/components/Founding";
+import { Overlay } from "@/components/Overlay";
 import { ReportSheet } from "@/components/ReportSheet";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -92,7 +93,9 @@ export default function Wall() {
   const spot = shown ? layout.spots.find((s) => s.m.id === shown.id) : null;
   const board = dark ? "#2A2522" : "#FBF8F1", dots = dark ? "rgba(255,240,220,0.09)" : "rgba(78,68,64,0.12)";
 
+  // in an Overlay (its own layer on the web), so opened from a popup like settings it lands on top, not behind it
   return (
+    <Overlay onClose={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
     <View style={{ flex: 1, backgroundColor: board }}>
       <ScrollView contentContainerStyle={{ paddingTop: top, paddingBottom: bottom, alignItems: "center" }} onScrollBeginDrag={() => setPick(null)}>
         <Pressable accessible={false} onPress={() => setPick(null)} style={{ width: W, height: layout.h }}>
@@ -173,5 +176,6 @@ export default function Wall() {
       </Sheet>
       <ReportSheet target={rep ? { type: "drawing", id: rep.id, name: rep.name } : null} onClose={() => setRep(null)} />
     </View>
+    </Overlay>
   );
 }
