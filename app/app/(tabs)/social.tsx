@@ -11,7 +11,7 @@ import { useSwiping } from "@/components/gestures";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Animated, Easing, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
@@ -87,6 +87,7 @@ export default function Social() {
   const tasks = useActiveTasks();
   const friends = useFriends();
   const [q, setQ] = useState("");
+  const qcSocial = useQueryClient();
   const [picker, setPicker] = useState(false);
   const [projOpen, setProjOpen] = useState(true);
   const [projMenu, setProjMenu] = useState(false);   // press and hold "projects": start one, mark them read, fold it
@@ -661,7 +662,7 @@ export default function Social() {
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : (space ? null : (
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : q.trim() || (openFolder && !space) ? <Empty quiet title={q.trim() ? "no chats match" : "nothing in this folder"} /> : (space ? <Empty quiet title="no channels yet" sub="officers can add one from the org's tools" /> : (
             <View style={{ gap: 10, paddingTop: 18, paddingHorizontal: 6 }}>
               <View style={{ alignItems: "center", gap: 3, marginBottom: 6 }}>
                 <T size={16} weight="bold">no chats yet</T>
@@ -733,7 +734,7 @@ export default function Social() {
               menuFor.unread
                 ? { label: "mark as read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }
                 : { label: "mark unread", icon: "eye" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
-              { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
+              { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
               { label: "notification settings", icon: "gear" as const, onPress: () => { setMenuFor(null); router.push("/settings"); } },
               { label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },
             ]} />

@@ -762,6 +762,8 @@ export const submitProof = async (id: string, path: string) => check(await supab
 export const confirmTask = async (id: string) => check(await supabase.rpc("confirm_task", { t: id })) as Task;
 export const cancelTask = async (id: string) => check(await supabase.rpc("cancel_task", { t: id }));
 export const disputeTask = async (id: string, why: string) => check(await supabase.rpc("dispute_task", { t: id, why }));
+/** Whether you already said if you'd work with them again on this task (the card asks once). */
+export const myTaskRating = async (id: string) => !!(await supabase.from("task_ratings").select("task_id").eq("task_id", id).eq("rater_id", await uid()).maybeSingle()).data;
 export const rateTask = async (id: string, again: boolean, tags: string[]) => check(await supabase.rpc("rate_task", { t: id, again, tag_list: tags }));
 
 // ---------- money ----------

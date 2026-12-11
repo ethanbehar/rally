@@ -91,7 +91,7 @@ export default function Account() {
   const off = all.find((h) => h.kind === "off");
   const halls = all.filter((h) => h.kind === "hall" && h.name.toLowerCase().includes(hallQ.trim().toLowerCase()));
   const locked = mine?.can_switch_at && new Date(mine.can_switch_at) > new Date() ? new Date(mine.can_switch_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : null;
-  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || d.instagram !== ((p as any).instagram ?? "") || (d.linkedin ?? "") !== ((p as any).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
+  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || (igHandle(d.instagram) ?? (d.instagram ?? "").trim()) !== ((p as any).instagram ?? "") || (liSlug(d.linkedin) ?? (d.linkedin ?? "").trim()) !== ((p as any).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
     || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || year !== (p.class_year ?? null) || alt.trim().toLowerCase() !== (p.personal_email ?? "");
 
   const photo = async (kind: "avatar" | "banner") => {
@@ -110,13 +110,14 @@ export default function Account() {
   const liBad = !!(d.linkedin ?? "").trim() && !liSlug(d.linkedin);
   const songBad = !!(d.song ?? "").trim() && !isAlbumLink(d.song);
   const mailBad = !!mail && (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail) || /\.edu$/i.test(mail));
-  const saveAll = async () => {
-    if (igBad || liBad || mailBad || songBad) return;
+  const saveAll = async (): Promise<boolean> => {
+    if (igBad || liBad || mailBad || songBad) return false;
     setBusy(true);
     try {
       await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), linkedin: liSlug(d.linkedin), album_url: (d.song ?? "").trim() || null, album_mine: !!(d.song ?? "").trim() && !!d.mine, interests: ints, ...(year ? { class_year: year } : {}), personal_email: mail || null } as never);
       await refresh(); setSavedAt(Date.now());
-    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+      return true;
+    } catch (e) { toast(friendlyError(e)); return false; } finally { setBusy(false); }
   };
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/you"));
   // leaving with changes: save them or drop them, your call
@@ -124,7 +125,7 @@ export default function Account() {
     if (!dirty) return leave();
     Alert.alert("you have unsaved changes", "save them before you go?", [
       { text: "discard", style: "destructive", onPress: leave },
-      { text: "save", onPress: async () => { if (igBad || liBad || mailBad) { toast("fix the highlighted field first"); return; } await saveAll(); leave(); } },
+      { text: "save", onPress: async () => { if (igBad || liBad || mailBad || songBad) { toast("fix the highlighted field first"); return; } if (await saveAll()) leave(); } },
     ]);
   };
   // a box you've typed in this time shows a small tick once what's in it is saved

@@ -2,7 +2,7 @@ import { RushDash } from "@/components/RushDash";
 import { WelcomeNoteField } from "@/components/OrgWelcome";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { BulkInviteCard } from "@/components/BulkInvite";
 import { TeamsCard } from "@/components/Teams";
@@ -53,6 +53,7 @@ export default function ManageOrg() {
   const moneyOff = useQuery({ queryKey: ["moneyOfficers", id], queryFn: () => api.moneyOfficers(id), enabled: officer });
   const pay = useQuery({ queryKey: ["schoolPay"], queryFn: api.schoolPay, staleTime: 3600_000 });   // the join question being edited (null: as saved)
   const all = useOrgs();
+  const running = useRef(false);   // one action at a time: a double tap on "create" or "got it" would do it twice
   if (!q.data || !me.data) return <Screen title="manage"><Loading /></Screen>;
   if (!officer) return <Screen title="manage"><Empty quiet title="officers only" sub="ask an officer to give you a role" /></Screen>;
   const o = q.data.org;
@@ -81,7 +82,9 @@ export default function ManageOrg() {
   };
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
-    try { await fn(); qc.invalidateQueries({ queryKey: ["org", id] }); if (ok) toast(ok); return true; } catch (e) { toast(friendlyError(e)); return false; }
+    if (running.current) return false;
+    running.current = true;
+    try { await fn(); qc.invalidateQueries({ queryKey: ["org", id] }); if (ok) toast(ok); return true; } catch (e) { toast(friendlyError(e)); return false; } finally { running.current = false; }
   };
 
   return (

@@ -341,7 +341,10 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const ready = title.trim().length >= 3 && placed && (!other || reward.trim().length >= 2);
   const balance = (bal.data ?? 0) / 100;
 
-  const post = async () => {
+  // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
+  const going = useRef(false);
+  const post = async () => { if (going.current) return; going.current = true; try { await postNow(); } finally { going.current = false; } };
+  const postNow = async () => {
     if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
     if (!other && src === "card" && !paymentsAvailable) { toast("paid tasks aren't switched on yet · try paying from your rally balance"); return; }
@@ -625,7 +628,10 @@ function EventForm({ frame, report, restore }: FormProps) {
   const ready = title.trim().length >= 2 && !!when.at;
   const addHl = () => { const v = hlDraft.trim().toLowerCase(); if (v && !hl.includes(v) && hl.length < 3) setHl([...hl, v]); setHlDraft(""); };
 
-  const post = async () => {
+  // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
+  const going = useRef(false);
+  const post = async () => { if (going.current) return; going.current = true; try { await postNow(); } finally { going.current = false; } };
+  const postNow = async () => {
     if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     { const bad = await api.textProblem(title, body).catch(() => null); if (bad) { toast(bad); return; } }
     setBusy(true);
@@ -1133,7 +1139,10 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
   const free = /\bfree\b/i.test(`${title} ${body}`);
   const ready = shout ? title.trim().length >= 2 && body.trim().length >= 4 : type === "place" || type === "deal" ? title.trim().length >= 2 && body.trim().length >= 3 : type === "sell" ? title.trim().length >= 3 && price.trim() !== "" : title.trim().length >= 3;
   const done = (msg: string, link?: string) => { report({ title: "", body: "" }); toast(msg, link ? { label: "open", onPress: () => router.push(link as never) } : undefined); afterPost(); };
-  const post = async () => {
+  // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
+  const going = useRef(false);
+  const post = async () => { if (going.current) return; going.current = true; try { await postNow(); } finally { going.current = false; } };
+  const postNow = async () => {
     if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     if (RIDE_WORDS.test(title + " " + body)) { toast("ride posts aren't allowed on rally"); return; }
     setBusy(true);
@@ -1337,7 +1346,10 @@ function PinForm({ frame, report, restore, setKind }: FormProps) {
   useEffect(() => { setMins(DEFAULT_MINUTES[pk]); }, [pk]);
   useEffect(() => { report({ title: body, body: "" }); }, [body, report]);
   const COL: Record<string, string> = { food: c.butter, hang: c.blue, need: c.pinkLight, alert: "#ffd8b8", lf: c.tan };
-  const post = async () => {
+  // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
+  const going = useRef(false);
+  const post = async () => { if (going.current) return; going.current = true; try { await postNow(); } finally { going.current = false; } };
+  const postNow = async () => {
     if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
     if (!spot) { toast("turn on location to drop a pin"); return; }
     if (RIDE_WORDS.test(body)) { toast("ride posts aren't allowed on rally"); return; }

@@ -38,7 +38,7 @@ export default function EditScreen() {
     if (!d) return;
     setTitle(d.title ?? "");
     setBody((kind === "post" ? d.body : kind === "event" ? d.description : d.details) ?? "");
-    setPlace(d.location_name ?? d.from_name ?? "");
+    setPlace(d.location_name ?? "");   // a pickup's from and to stay as they are; this is only its meeting spot
     setDir(d.directions ?? "");
     setAnywhere(!!d.anywhere);
     setWhen(kind === "event" ? { at: new Date(d.starts_at), end: d.ends_at ? new Date(d.ends_at) : null } : kind === "task" ? { at: d.due_at ? new Date(d.due_at) : null, hint: d.when_hint ?? null } : { at: null });
@@ -49,18 +49,19 @@ export default function EditScreen() {
 
   const ready = kind === "post" ? title.trim().length + body.trim().length >= 2
     : kind === "event" ? title.trim().length >= 2 && !!when.at
-    : title.trim().length >= 3 && (anywhere || place.trim().length >= 2);
+    : title.trim().length >= 3 && (anywhere || place.trim().length >= 2 || !!d.from_name);
   const movedNote = kind === "event" && d && when.at && (new Date(d.starts_at).getTime() !== when.at.getTime() || (d.location_name ?? "") !== place.trim())
     ? "everyone going or saved gets told about the new time or place" : null;
 
   const save = async () => {
-    const bad = await api.textProblem(title, body).catch(() => null);
-    if (bad) { toast(bad); return; }
+    if (busy) return;
     setBusy(true);
+    const bad = await api.textProblem(title, body).catch(() => null);
+    if (bad) { toast(bad); setBusy(false); return; }
     try {
       if (kind === "post") await api.editPost(id, title.trim() || null, body.trim() || null);
       else if (kind === "event") await api.editEvent(id, { title: title.trim(), description: body.trim() || null, starts_at: when.at!.toISOString(), ends_at: when.end ? when.end.toISOString() : null, location_name: place.trim() || null, directions: dir.trim() || null });
-      else await api.editTask(id, { title: title.trim(), details: body.trim() || null, due_at: when.at ? when.at.toISOString() : null, when_hint: when.at ? null : when.hint ?? null, location_name: anywhere ? null : place.trim(), directions: anywhere ? null : dir.trim() || null, anywhere });
+      else await api.editTask(id, { title: title.trim(), details: body.trim() || null, due_at: when.at ? when.at.toISOString() : null, when_hint: when.at ? null : when.hint ?? null, location_name: anywhere ? null : place.trim() || null, directions: anywhere ? null : dir.trim() || null, anywhere });
       for (const k of ["feed", "post", "event", "task", "myWeek", "activeTasks"]) qc.invalidateQueries({ queryKey: [k] });
       toast("saved");
       router.back();

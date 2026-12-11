@@ -1,7 +1,7 @@
 // One plan: what, where, when, who's in, and your answer. Whoever's in shares a chat.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { planWhen } from "@/components/Plans";
 import { Avatar, Button, Empty, Loading, Row, Screen, T, useToast } from "@/components/ui";
@@ -55,7 +55,7 @@ export default function PlanPage() {
           p.mine ? (
             <Row gap={8}>
               {p.thread_id ? <View style={{ flex: 1 }}><Button label="open the chat" onPress={() => router.push(`/chat/${p.thread_id}`)} /></View> : <T size={13} color={c.muted2} style={{ flex: 1 }}>the chat opens when the first person says they're in</T>}
-              <Button kind="outline" label="call it off" onPress={async () => { try { await api.planCancel(p.id); q.refetch(); qc.invalidateQueries({ queryKey: ["plans"] }); toast("called off · everyone who was in has been told"); } catch (e) { toast(friendlyError(e)); } }} />
+              <Button kind="outline" label="call it off" onPress={() => Alert.alert("call this plan off?", "everyone who said they're in gets told", [{ text: "keep it", style: "cancel" }, { text: "call it off", style: "destructive", onPress: async () => { try { await api.planCancel(p.id); q.refetch(); qc.invalidateQueries({ queryKey: ["plans"] }); toast("called off · everyone who was in has been told"); } catch (e) { toast(friendlyError(e)); } } }])} />
             </Row>
           ) : p.me === "in" ? (
             <Row gap={8}>

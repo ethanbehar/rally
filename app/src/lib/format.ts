@@ -12,7 +12,8 @@ export function clock(d: Date): string {
 export function when(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const diff = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day0) / 864e5);
+  // rounded, not floored: across a clock change a day is 23 or 25 hours long
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day0) / 864e5);
   if (diff === 0) return (d.getHours() >= 17 ? "tonight " : "today ") + clock(d);
   if (diff === 1) return "tomorrow " + clock(d);
   if (diff > 1 && diff < 7) return DAYS[d.getDay()] + " " + clock(d);

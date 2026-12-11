@@ -17,10 +17,12 @@ export const planWhen = (iso: string | null) => {
   if (!iso) return "no set time";
   const d = new Date(iso), now = new Date(), mins = Math.round((d.getTime() - now.getTime()) / 60000);
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(/\s*([ap]m)/, "$1").replace(":00", "");
+  const date = () => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
+  if (mins < -180) return date();   // long past: the day it was, not "now"
   if (mins < -5) return "now";
   if (mins < 50) return mins <= 5 ? "now" : `in ${Math.round(mins / 5) * 5} min`;
   const sameDay = d.toDateString() === now.toDateString(), tmrw = d.toDateString() === new Date(now.getTime() + 86_400_000).toDateString();
-  return sameDay ? (d.getHours() >= 17 ? `tonight ${time}` : `today ${time}`) : tmrw ? `tomorrow ${time}` : `${d.toLocaleDateString("en-US", { weekday: "short" }).toLowerCase()} ${time}`;
+  return sameDay ? (d.getHours() >= 17 ? `tonight ${time}` : `today ${time}`) : tmrw ? `tomorrow ${time}` : mins > 6 * 1440 ? `${date()} ${time}` : `${d.toLocaleDateString("en-US", { weekday: "short" }).toLowerCase()} ${time}`;
 };
 export const usePlans = () => useQuery({ queryKey: ["plans"], queryFn: api.plansMine, staleTime: 60_000, refetchInterval: 120_000 });
 

@@ -87,7 +87,7 @@ export default function Chat() {
   // a chat that began with "ask" on a task keeps that task at the top for both of you
   const aboutCard = about.data ? (
     <Pressable accessibilityLabel="Open the task" onPress={() => router.push(`/task/${about.data!.id}`)} style={({ pressed }) => ({ margin: 12, marginBottom: 0, padding: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-      <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: "#f6dcae", alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(about.data as any).startsWith("$") ? "dollar" : "heart"} size={17} color="#6B4A1A" /></View>
+      <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(about.data as any).startsWith("$") ? "dollar" : "heart"} size={17} color={c.butterInk} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={11.5} weight="bold" color={c.muted2}>{about.data.poster_id === me.data?.id ? "asking about your task" : "you asked about this task"}{about.data.status !== "open" ? " · no longer open" : ""}</T>
         <T size={14.5} weight="bold" asis lines={1}>{about.data.title}</T>

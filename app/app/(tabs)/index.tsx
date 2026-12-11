@@ -316,7 +316,7 @@ export default function Home() {
     const ev = toRate.data; if (!ev) return;
     if (score >= 2) { setNote(""); setAfterRate({ id: ev.id, title: ev.title, host: ev.host, loved: score === 3 }); }
     qc.setQueryData(["eventToRate"], null);
-    try { await api.howWasIt(ev.id, score); if (score === 1) toast("thanks · that helps"); toRate.refetch(); } catch (e) { toast(friendlyError(e)); }
+    try { await api.howWasIt(ev.id, score); if (score === 1) toast("thanks · that helps"); toRate.refetch(); qc.invalidateQueries({ queryKey: ["event", ev.id, "myRating"] }); } catch (e) { toast(friendlyError(e)); }
   };
   const sendNote = async (body: string) => {
     const a = afterRate; if (!a || !body.trim()) return;
@@ -598,8 +598,10 @@ export default function Home() {
         ))}
           {(town ? [] : checkins).map((i) => (
           <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {
+            // an event with sign-ups or a ticket goes through its own page, where the form or the payment is
+            if (going && (i.event.signup_required || (i.event.ticket_cents ?? 0) > 0)) { router.push(`/event/${i.event.id}`); return; }
             setAnswered({ ...answered, [i.event.id]: true });
-            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? lineFor("going") : "got it · we'll let them know"); feed.refetch(); } catch (e) { toast(friendlyError(e)); }
+            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? lineFor("going") : "got it · we'll let them know"); feed.refetch(); qc.invalidateQueries({ queryKey: ["event", i.event.id] }); } catch (e) { toast(friendlyError(e)); }
           }} />
         ))}
           {town ? null : rateCard}

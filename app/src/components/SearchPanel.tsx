@@ -55,7 +55,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
       const t = setTimeout(() => input.current?.focus(), Platform.OS === "web" ? 30 : 120);
       return () => clearTimeout(t);
     }
-    Animated.timing(up, { toValue: 0, duration: from ? 240 : 180, easing: from ? Easing.bezier(0.4, 0, 0.6, 1) : Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
+    Animated.timing(up, { toValue: 0, duration: from ? 240 : 180, easing: from ? Easing.bezier(0.4, 0, 0.6, 1) : Easing.in(Easing.quad), useNativeDriver: false }).start(({ finished }) => { if (finished) setShown(false); });
   }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem(store, JSON.stringify(list)).catch(() => {}); };

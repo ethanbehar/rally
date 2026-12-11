@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
 import { useState, useEffect } from "react";
-import { Linking, Platform, Pressable, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView } from "@/components/ChatView";
@@ -36,6 +36,7 @@ export default function TaskScreen() {
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
   const [rated, setRated] = useState<boolean | null>(null);
+  const ratedBefore = useQuery({ queryKey: ["taskRated", id], queryFn: () => api.myTaskRating(String(id)), enabled: !!id && q.data?.status === "completed" });
   // the room or exact spot: the server only hands it to the poster and whoever took the task
   const spot = useQuery({ queryKey: ["taskSpot", id, q.data?.claimer_id ?? ""], queryFn: () => api.taskSpot(String(id)), enabled: !!id });
 
@@ -132,7 +133,7 @@ export default function TaskScreen() {
     );
   }
 
-  if (!doer && !poster) return <Screen title=""><T size={15}>someone already claimed this</T></Screen>;
+  if (!doer && !poster) return <Screen title=""><T size={15}>{t.status === "completed" ? "this task is done" : t.status === "cancelled" ? "this task came down" : "someone already claimed this"}</T></Screen>;
 
   // ---------- the task chat ----------
   const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), pay) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), pay);
@@ -169,16 +170,16 @@ export default function TaskScreen() {
       ) : null}
       {poster && t.status === "review" ? (
         <Row>
-          <Button small kind="outline" label="something's wrong" onPress={() => run(() => api.disputeTask(t.id, "poster flagged the result"), "a mod will look within the hour")} style={{ flex: 1 }} />
+          <Button small kind="outline" label="something's wrong" loading={busy} onPress={() => run(() => api.disputeTask(t.id, "poster flagged the result"), "a mod will look within the hour")} style={{ flex: 1 }} />
         </Row>
       ) : null}
-      {t.status === "completed" && rated === null ? (
+      {t.status === "completed" && rated === null && ratedBefore.data === false ? (
         <Card style={{ alignItems: "center" }}>
           {doer ? <T size={36} weight="display" color={c.money}>+{pay}</T> : null}
           <T size={13} color={c.muted2}>would you {doer ? "do a task for" : "hire"} <T size={13} weight="bold" asis>{firstName(other?.full_name)}</T> again?</T>
           <Row>
-            <Button small kind="outline" label="yes" onPress={() => { setRated(true); api.rateTask(t.id, true, []).catch(() => {}); }} style={{ flex: 1 }} />
-            <Button small kind="outline" label="not really" onPress={() => { setRated(false); api.rateTask(t.id, false, []).catch(() => {}); }} style={{ flex: 1 }} />
+            <Button small kind="outline" label="yes" onPress={() => { setRated(true); api.rateTask(t.id, true, []).catch((e) => { toast(friendlyError(e)); setRated(null); }); }} style={{ flex: 1 }} />
+            <Button small kind="outline" label="not really" onPress={() => { setRated(false); api.rateTask(t.id, false, []).catch((e) => { toast(friendlyError(e)); setRated(null); }); }} style={{ flex: 1 }} />
           </Row>
         </Card>
       ) : null}
@@ -201,7 +202,7 @@ export default function TaskScreen() {
       {t.thread_id ? <ChatView threadId={t.thread_id} people={people} canPoll={false} top={top} bottom={bottom} placeholder={`message ${firstName(other?.full_name)}`} /> : <View style={{ flex: 1 }}>{top}<T size={13.5} color={c.muted2} center style={{ padding: 24 }}>{t.status === "open" ? "the chat opens once someone claims it" : "this task has no chat"}</T>{bottom}</View>}
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[
-          ...(doer && (t.status === "claimed" || t.status === "proof") ? [{ label: "i can't do this anymore", icon: "close" as const, onPress: () => { setMenu(false); run(() => api.cancelTask(t.id), "you're off this task"); } }] : []),
+          ...(doer && (t.status === "claimed" || t.status === "proof") ? [{ label: "i can't do this anymore", icon: "close" as const, onPress: () => { setMenu(false); Alert.alert("drop this task?", "the poster is told and it goes back up for someone else", [{ text: "keep it", style: "cancel" }, { text: "drop it", style: "destructive", onPress: () => run(() => api.cancelTask(t.id), "you're off this task") }]); } }] : []),
           { label: canMod ? "remove · mods only" : "report a problem", icon: (canMod ? "trash" : "flag") as "flag", onPress: () => { setMenu(false); setRep(true); } },
         ]} />
       </Sheet>

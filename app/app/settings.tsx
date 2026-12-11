@@ -109,7 +109,7 @@ export default function Settings() {
   const toggle = (label: string, sub: string | null, value: boolean, onChange: (v: boolean) => void) => (
     <Row key={label} style={{ minHeight: 50 }}>
       <View style={{ flex: 1 }}><T size={15} weight="bold">{label}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
-      <Switch accessibilityLabel={label} value={value} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={onChange} />
+      <Switch accessibilityLabel={label} disabled={busy} value={value} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={onChange} />
     </Row>
   );
 

@@ -14,7 +14,7 @@ import { trackItem } from "@/lib/signals";
 import { useEffect, useState } from "react";
 import { PaySheet } from "@/components/PaySheet";
 import { track } from "@/lib/track";
-import { Pressable, Share, View } from "react-native";
+import { Alert, Pressable, Share, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/Icon";
@@ -53,6 +53,7 @@ export default function EventScreen() {
   const ev = useEvent(id);
   const closeTo = useCloseness();
   const [seeIn, setSeeIn] = useState(false);
+  const [updBusy, setUpdBusy] = useState(false);
   const [changing, setChanging] = useState(false);   // "you're going · change": drop to saved, or can't go
   const people = useEventPeople(id);
   const tixOn = !!(ev.data as any)?.org_id && ((ev.data as any)?.ticket_cents ?? 0) > 0;
@@ -170,7 +171,7 @@ export default function EventScreen() {
             <T size={12} color={c.muted2} asis lines={1}>{host}</T>
           </View>
           {ended ? null : (
-            <Pressable accessibilityRole="button" accessibilityLabel={mine ? "Saved" : "Save"} onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: mine ? c.ink : pressed ? c.press : c.soft })}>
+            <Pressable accessibilityRole="button" accessibilityLabel={mine === "going" ? "Going. Change" : mine ? "Saved" : "Save"} onPress={() => (mine === "going" ? Alert.alert("you're going", undefined, [{ text: "keep going", style: "cancel" }, { text: "just keep it saved", onPress: () => set("saved") }]) : set(mine ? null : "saved"))} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: mine ? c.ink : pressed ? c.press : c.soft })}>
               <Icon name={mine === "going" ? "check" : "save"} size={13} color={mine ? c.bg : c.ink} stroke={2.4} /><T size={13} weight="bold" color={mine ? c.bg : c.ink}>{mine === "going" ? "going" : mine ? "saved" : "save"}</T>
             </Pressable>
           )}
@@ -456,7 +457,7 @@ export default function EventScreen() {
               <Faces names={pod.data.members.map((m) => m.full_name)} paths={pod.data.members.map((m) => m.avatar_path)} size={30} />
               <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{pod.data.members.length === 1 ? "just you so far" : `${pod.data.members.length} of you`}</T>
               <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
-              <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { try { await api.leaveEventPod(e.id); pod.refetch(); } catch (er) { toast(friendlyError(er)); } }}>leave</T>
+              <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { try { await api.leaveEventPod(e.id); pod.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); } catch (er) { toast(friendlyError(er)); } }}>leave</T>
             </Row>
           ) : null}
         </View>
@@ -550,7 +551,7 @@ export default function EventScreen() {
       <ShareSheet item={shareOpen ? { title: e.title, link: `/event/${e.id}`, eventId: e.id, outside: link } : null} onClose={() => setShareOpen(false)} />
       <Sheet open={upd} onClose={() => setUpd(false)} title="post an update" sub="goes to everyone saved or going, and shows on the event and in your org's chat">
         <Field value={updText} onChangeText={setUpdText} placeholder="e.g. we moved to the '86 field" multiline maxLength={500} />
-        <Button label="post update" onPress={async () => { try { await api.postEventUpdate(e.id, updText.trim()); setUpd(false); setUpdText(""); toast("update posted"); } catch (er) { toast(friendlyError(er)); } }} disabled={!updText.trim()} />
+        <Button label="post update" loading={updBusy} onPress={async () => { if (updBusy) return; setUpdBusy(true); try { await api.postEventUpdate(e.id, updText.trim()); setUpd(false); setUpdText(""); updates.refetch(); toast("update posted"); } catch (er) { toast(friendlyError(er)); } finally { setUpdBusy(false); } }} disabled={!updText.trim()} />
       </Sheet>
     </SheetScreen>
   );
