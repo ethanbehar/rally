@@ -605,8 +605,13 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       </View>
     </Card>
   );
+  // a post with no photo sits in the same frame as a task: a coloured backdrop by what kind of post it is, with the
+  // words on a frosted card inside it, so a feed of text posts isn't a stack of plain white cards
+  const framed = !img && photos.length <= 1;
+  const frameTint = post.tag === "ask" || post.tag === "looking" ? c.blue : post.tag === "headsup" ? c.butter : post.tag === "opportunity" ? c.sage : post.org ? c.pink : c.tan;
   return (
-    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
+    <Card style={framed ? [ART, { padding: 6, paddingVertical: 6, paddingHorizontal: 6, backgroundColor: frameTint, borderColor: frameTint }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
+      <Framed on={framed}>
       {/* trending: a small tag on the photo's corner (or above the words when there's no photo); the counts are
           already on the buttons, so it just says so */}
       {hot && !img && photos.length <= 1 ? <TrendTag line="trending" /> : null}
@@ -658,6 +663,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
           {onShare ? <Pressable accessibilityLabel="Send to friends" hitSlop={6} onPress={onShare} style={({ pressed }) => [POST_BTN, { width: 38, backgroundColor: pressed ? c.press : "transparent", borderColor: c.line }]}><Icon name="send" size={15} color={c.ink} /></Pressable> : null}
         </Row>
       )}
+      </Framed>
     </Card>
   );
 }
@@ -690,6 +696,12 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
 
 /** "still going?" check-in for something you saved that starts soon. */
 const ART = { borderRadius: rad.md, paddingVertical: 13, paddingHorizontal: 14 } as const;
+/** The inner frosted card of a framed feed card (see PostCard): the words sit on it, the colour shows round the edge. */
+function Framed({ on, children }: { on: boolean; children: React.ReactNode }) {
+  const c = useColors();
+  if (!on) return <>{children}</>;
+  return <View style={{ borderRadius: rad.md - 2, paddingVertical: 12, paddingHorizontal: 12, gap: 10, backgroundColor: c.bg + "d9", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" }}>{children}</View>;
+}
 
 export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (going: boolean) => void; onMenu?: () => void }) {
   const c = useColors();

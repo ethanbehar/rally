@@ -652,7 +652,10 @@ export default function Home() {
         renderItem={({ item, index }) => (
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>{(() => {
             const hk = item.type + ("event" in item ? item.event.id : "task" in item ? item.task.id : "post" in item ? item.post.id : "");
-            return <HideSwap hidden={!!hidden[hk]} onUndo={() => unhide(hk)}>
+            // the plain white cards sit in a coloured frame, the same look as a task card: colour round the edge, the
+            // card itself inside it
+            const tint = ({ shout: c.pink, todo: c.sage, drop: c.butter, goal: c.blue, fund: c.sage, rate: c.tan } as Record<string, string>)[item.type];
+            return <HideSwap hidden={!!hidden[hk]} onUndo={() => unhide(hk)}><View style={tint ? { backgroundColor: tint, borderRadius: rad.md + 5, padding: 6 } : undefined}>
             {item.type === "tasksQuiet" ? (
               <View style={{ paddingVertical: 18, gap: 12, alignItems: "center" }}>
                 <T size={16} weight="black" center>no open tasks right now</T>
@@ -695,7 +698,7 @@ export default function Home() {
              item.type === "post" ? <PostCard post={item.post} talk={item.talk} onShare={() => setSharing({ title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
              // an update is about an event, so holding it gives that event's menu
              <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
-          </HideSwap>; })()}</Appear></View>
+          </View></HideSwap>; })()}</Appear></View>
         )}
       />
       </Animated.View>
