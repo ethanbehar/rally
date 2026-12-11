@@ -367,10 +367,6 @@ export default function Account() {
               <T size={12.5} weight="bold" color={on ? c.ink : c.muted2}>{label}</T>
             </Pressable>
           ); })}
-          <Pressable accessibilityRole="radio" accessibilityState={{ selected: !p.banner_path }} accessibilityLabel="A plain color" onPress={() => pickScene(null)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
-            <View style={{ height: 76, borderRadius: rad.md, overflow: "hidden", borderWidth: !p.banner_path ? 2.5 : 0, borderColor: c.ink }}><ProfileBanner path={null} name={p.full_name} /></View>
-            <T size={12.5} weight="bold" color={!p.banner_path ? c.ink : c.muted2}>plain color</T>
-          </Pressable>
         </View>
       </Sheet>
     </SheetScreen>
