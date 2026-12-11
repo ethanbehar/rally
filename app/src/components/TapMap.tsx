@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // The analytics view (admins, web): every button and text box on the screen you're looking at gets a small number,
 // how many times it was tapped, by how many people, or what share of the people who opened the screen. A bar at the
 // top picks the days, school, phone or computer, and everyone or only people new this week. Your own taps aren't
@@ -31,7 +31,7 @@ function Chip<K extends string | null>({ k, v, set, label }: { k: K; v: K; set: 
   const sel = k === v;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => set(k)}
-      style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: sel ? c.ink : c.edge, backgroundColor: sel ? c.ink : "transparent", justifyContent: "center" }}>
+      style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, ...(sel ? polishedInk(c) : polished(c)), justifyContent: "center" }}>
       <T size={12.5} weight="bold" color={sel ? c.bg : c.ink}>{label}</T>
     </Pressable>
   );
@@ -155,7 +155,7 @@ function TapLayer() {
             <T size={13.5} weight="black" lines={1}>{where}</T>
             <T size={11.5} color={c.muted2} lines={1}>{q.isLoading ? "loading" : `${metric === "share" ? "% of" : metric === "people" ? "people of" : "taps by"} the ${visitors} ${visitors === 1 ? "person" : "people"} who opened it · ${days === "1" ? "today" : `${days} days`}${who === "settled" ? " · using it" : who === "new" ? " · exploring" : ""}`}</T>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={low ? "move the bar to the top" : "move the bar to the bottom"} onPress={() => setLow(!low)} style={{ width: 32, height: 32, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={low ? "move the bar to the top" : "move the bar to the bottom"} onPress={() => setLow(!low)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
             <T size={14} weight="black">{low ? "↑" : "↓"}</T>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: open ? c.ink : c.edge, justifyContent: "center" }}>

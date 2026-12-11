@@ -646,7 +646,7 @@ export default function Home() {
                   <T size={16} weight="bold">you're all caught up</T>
                   <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{q}”</T>
                 </>); })()}
-                <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold">back to the top</T></Pressable>
+                <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", opacity: pressed ? 0.6 : 1, ...polished(c) })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>
             ) : null}
           </View>

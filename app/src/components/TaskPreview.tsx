@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Tapping a task opens this from the bottom: a strip of the map with where it is, who's asking, the pay, what's
 // involved, and the two things you'd do: claim it, or ask the poster something privately first.
 import { router } from "expo-router";
@@ -73,7 +73,7 @@ export function TaskPreviewHost() {
           <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 7, alignItems: "center", justifyContent: "center" })}>
             <Icon name="hand" size={17} color={c.bg} /><T size={15.5} weight="bold" color={c.bg}>claim</T>
           </Pressable>
-          <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
             <Icon name="ask" size={16} color={c.ink} /><T size={14.5} weight="bold" asis>ask {firstName(name)}</T>
           </Pressable>
         </Row>

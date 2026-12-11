@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // Things to do around town, as one big catalog: "skiing", "thrifting", "stargazing", each with the places you can
 // do it under it, ranked by what people actually post. Challenges ride along the top: goals you join, Strava-style.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -144,7 +144,7 @@ function AddThing({ initial, onClose }: { initial: string; onClose: () => void }
         <Row gap={6} style={{ flexWrap: "wrap" }}>{(CATS.slice(2) as [api.ThingCat, string][]).concat([["seasonal", "seasonal"]]).map(([k, l]) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, cat === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{l}</T></Pressable>)}</Row>
         <Field label="a line about it (optional)" value={blurb} onChangeText={setBlurb} maxLength={140} placeholder="what to bring, when it's best" />
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: anywhere }} onPress={() => setAnywhere(!anywhere)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: anywhere ? c.ink : c.line, backgroundColor: anywhere ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{anywhere ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+          <View style={{ width: 22, height: 22, borderRadius: 6, ...(anywhere ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{anywhere ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
           <T size={14.5} weight="semi" style={{ flex: 1 }}>you can do it anywhere (no particular place)</T>
         </Pressable>
         <Button label="add it" loading={busy} onPress={async () => { setBusy(true); try { const id = await api.thingAdd(name, cat, blurb, anywhere); qc.invalidateQueries({ queryKey: ["things"] }); onClose(); router.push(`/thing/${id}` as never); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />

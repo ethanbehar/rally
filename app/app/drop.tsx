@@ -134,7 +134,7 @@ export default function Drop() {
           <T size={14} weight="black">suggest a question</T>
           <TextInput maxFontSizeMultiplier={1.3} value={idea} onChangeText={setIdea} placeholder="the most underrated building on campus" placeholderTextColor={c.ph} maxLength={120} autoFocus style={{ minHeight: 44, borderRadius: rad.md, backgroundColor: c.bg, paddingHorizontal: 12, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Pressable onPress={() => { setIdeaOpen(false); setIdea(""); }} style={{ flex: 1, height: 42, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">cancel</T></Pressable>
+            <Pressable onPress={() => { setIdeaOpen(false); setIdea(""); }} style={{ flex: 1, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14} weight="bold">cancel</T></Pressable>
             <Pressable disabled={idea.trim().length < 3} onPress={async () => { try { await api.suggestDrop(idea); setIdea(""); setIdeaOpen(false); toast("sent to your school's moderators"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 2, height: 42, borderRadius: rad.md, ...pol(c, idea.trim().length >= 3 ? c.ink : c.soft), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={idea.trim().length >= 3 ? c.bg : c.muted2}>send it</T></Pressable>
           </View>
         </View>

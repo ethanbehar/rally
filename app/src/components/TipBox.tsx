@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // "heard about something?": pass along an event you heard about in one line (or a photo of the flyer). Rally's team
 // posts it properly and the event says who spotted it. And the list of tips the team works through.
 import { Image } from "expo-image";
@@ -45,7 +45,7 @@ export function TipBox({ bare }: { /** inside a sheet that already says what it 
           <Pressable accessibilityLabel="Remove the photo" hitSlop={8} onPress={() => setPhoto(null)} style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.bg} stroke={3} /></Pressable>
         </View>
       ) : null}
-      <Row gap={4} style={{ minHeight: 50, paddingLeft: 6, paddingRight: 6, borderRadius: 24, backgroundColor: c.bg, borderWidth: 1, borderColor: c.edge }}>
+      <Row gap={4} style={{ minHeight: 50, paddingLeft: 6, paddingRight: 6, borderRadius: 24, ...polished(c) }}>
         <Pressable accessibilityLabel="Add a photo of the flyer" hitSlop={6} onPress={async () => { try { const u = await pickPhoto([4, 5]); if (u) { setPhoto(u); setSent(false); } } catch (e) { toast(friendlyError(e)); } }} style={{ width: 36, height: 36, borderRadius: 18, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
         <TextInput maxFontSizeMultiplier={1.3} value={text} onChangeText={(v) => { setText(v.slice(0, 500)); setSent(false); }} onSubmitEditing={send} returnKeyType="send" placeholder="what, where, when" placeholderTextColor={c.ph}
           style={{ flex: 1, height: 44, paddingHorizontal: 8, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />

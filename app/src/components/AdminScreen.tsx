@@ -892,7 +892,7 @@ function PeoplePanel() {
         <Button small label="find" onPress={go} />
       </Row>
       {found.isLoading && ran ? <Loading /> : ran && !(found.data ?? []).length ? <Empty quiet title="nobody by that name here" /> : (found.data ?? []).map((p) => (
-        <Pressable key={p.id} onPress={() => setPick(p)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
+        <Pressable key={p.id} onPress={() => setPick(p)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
           <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={38} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={14.5} weight="bold" asis lines={1}>{p.full_name}</T>

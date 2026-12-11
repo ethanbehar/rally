@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -94,7 +94,7 @@ export default function ServiceScreen() {
       {!open.length ? <T size={14} color={c.muted2}>{mine ? "add times people can book" : "no openings right now · message them to ask"}</T> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {open.map((x) => (
-          <Pressable key={x.id} accessibilityRole="button" onPress={() => (mine ? Alert.alert("remove this time?", when(x.starts_at), [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeSlot(x.id)) }]) : setSlot(x))} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
+          <Pressable key={x.id} accessibilityRole="button" onPress={() => (mine ? Alert.alert("remove this time?", when(x.starts_at), [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeSlot(x.id)) }]) : setSlot(x))} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...polished(c) }}>
             <T size={14} weight="bold" asis>{when(x.starts_at)}</T>
           </Pressable>
         ))}

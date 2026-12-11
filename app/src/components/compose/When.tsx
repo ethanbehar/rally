@@ -1,7 +1,7 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, polishedInk } from "@/lib/frost";
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
@@ -128,7 +128,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           {/* an event right this minute is the rare case: it's the small button, after the date */}
           {event ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null })}
-              style={{ width: 56, height: 48, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}>
+              style={{ width: 56, height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...polished(c) }}>
               <T size={13} weight="semi">now</T>
             </Pressable>
           ) : null}
@@ -141,7 +141,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             const on = !!at && at.getTime() === g.at.getTime();
             return (
               <Pressable key={g.label} accessibilityState={{ selected: on }} onPress={() => onChange({ at: g.at, end: g.end ?? null })}
-                style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", flexDirection: "row", alignItems: "center", gap: 5 }}>
+                style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <Icon name="clock" size={12} color={on ? c.bg : c.muted2} /><T size={12.5} weight="semi" color={on ? c.bg : c.ink}>{g.label}</T>
               </Pressable>
             );

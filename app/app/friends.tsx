@@ -1,3 +1,4 @@
+import { polished, polishedInk } from "@/lib/frost";
 import { found } from "@/lib/fold";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ export default function Friends() {
   const refresh = () => { reqs.refetch(); out.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); qc.invalidateQueries({ queryKey: ["friendLinks"] }); };
   const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); refresh(); } catch (e) { toast(friendlyError(e)); } };
   const match = (n?: string | null) => found(n, q);
-  const pill = (ink: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: ink ? c.ink : "transparent", borderWidth: 1, borderColor: ink ? c.ink : c.line });
+  const pill = (ink: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center" as const, ...(ink ? polishedInk(c) : polished(c)) });
   const row = (u: any, right: React.ReactNode, sub?: string) => (
     <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
       <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={44} />
@@ -56,7 +57,7 @@ export default function Friends() {
   const more = (open: boolean, set: (v: boolean) => void, left: number) => left > 0 || open ? <Pressable hitSlop={6} onPress={() => set(!open)} style={{ paddingVertical: 6 }}><T size={13} weight="bold" color={c.muted2}>{open ? "show fewer" : `${left} more`}</T></Pressable> : null;
   const add = async (u: any) => { setSent({ ...sent, [u.id]: true }); try { await api.requestFriend(u.id); toast("request sent"); out.refetch(); qc.invalidateQueries({ queryKey: ["friendLinks"] }); } catch (e) { setSent({ ...sent, [u.id]: false }); toast(friendlyError(e)); } };
   const iconBtn = (label: string, icon: any, on: () => void) => (
-    <Pressable accessibilityLabel={label} hitSlop={4} onPress={on} style={({ pressed }) => ({ width: 38, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}><Icon name={icon} size={15} color={c.ink} /></Pressable>
+    <Pressable accessibilityLabel={label} hitSlop={4} onPress={on} style={({ pressed }) => ({ width: 38, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name={icon} size={15} color={c.ink} /></Pressable>
   );
   const shownMaybe = q.trim() || allMaybe ? maybe.slice(0, 20) : maybe.slice(0, 3);
   return (

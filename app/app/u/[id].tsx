@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
 import { shareUrl } from "@/lib/shareUrl";
@@ -180,7 +180,7 @@ export default function ProfileScreen() {
               <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "you're friends now")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? c.rose : c.pink })}>
                 <Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={13} weight="bold">accept</T>
               </Pressable>
-              <Pressable accessibilityLabel="Decline the request" disabled={frBusy} onPress={() => friendDo(() => api.removeFriend(u.id), "request declined")} style={({ pressed }) => ({ ...slim, width: 44, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable accessibilityLabel="Decline the request" disabled={frBusy} onPress={() => friendDo(() => api.removeFriend(u.id), "request declined")} style={({ pressed }) => ({ ...slim, width: 44, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
                 <Icon name="close" size={14} color={c.ink} />
               </Pressable>
             </>
@@ -189,7 +189,7 @@ export default function ProfileScreen() {
               <Icon name={armed ? "close" : "clock"} size={14} color={armed ? fx.cream : c.muted2} /><T size={13} weight="bold" color={armed ? fx.cream : c.muted2}>{armed ? "take it back" : "requested"}</T>
             </Pressable>
           ) : (
-            <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "request sent")} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "request sent")} style={({ pressed }) => ({ ...slim, flex: 1, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
               <Icon name="addfriend" size={15} color={c.ink} /><T size={13} weight="bold">add friend</T>
             </Pressable>
           )}
@@ -200,7 +200,7 @@ export default function ProfileScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
             <Icon name="edit" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>edit</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable accessibilityRole="button" onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
             <Icon name="send" size={14} color={c.ink} /><T size={13} weight="bold">share</T>
           </Pressable>
         </View>

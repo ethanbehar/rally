@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // The button beside the bell: everything you have out right now (tasks waiting on someone, events you're putting
 // on, pins still up, this week's posts), one tap from anywhere on home. Saved events are on your calendar instead.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,7 +29,7 @@ function TaskOut({ t, go, done }: { t: OutTask; go: (to: string) => void; done: 
   const leftText = left === null ? null : left < 3600e3 ? "comes down within the hour" : left < 36 * 3600e3 ? `comes down in about ${Math.round(left / 3600e3)} hours` : `comes down in ${Math.round(left / 86400e3)} days`;
   const pay = t.pay_cents ? `$${Math.round(t.pay_cents / 100)} held` : t.reward ? `for ${t.reward}` : null;
   const btn = (label: string, onPress: () => void, icon?: IconName) => (
-    <Pressable accessibilityRole="button" disabled={busy} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
+    <Pressable accessibilityRole="button" disabled={busy} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
       {icon ? <Icon name={icon} size={13} color={c.ink} /> : null}<T size={13} weight="semi">{label}</T>
     </Pressable>
   );

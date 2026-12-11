@@ -1,3 +1,4 @@
+import { polished } from "@/lib/frost";
 import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -29,7 +30,7 @@ export default function Guide() {
           ) : (
             <View style={{ flexDirection: "row", gap: 8 }}>
               <Button small label="answer" style={{ flex: 1 }} onPress={() => { setReply(""); setPick(r); }} />
-              <Pressable accessibilityLabel="Hide this question" onPress={() => Alert.alert("hide this question?", "it disappears for everyone", [{ text: "cancel", style: "cancel" }, { text: "hide", style: "destructive", onPress: async () => { try { await api.hideGuest(r.id); q.refetch(); toast("hidden"); } catch (e) { toast(friendlyError(e)); } } }])} style={{ height: 38, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>hide</T></Pressable>
+              <Pressable accessibilityLabel="Hide this question" onPress={() => Alert.alert("hide this question?", "it disappears for everyone", [{ text: "cancel", style: "cancel" }, { text: "hide", style: "destructive", onPress: async () => { try { await api.hideGuest(r.id); q.refetch(); toast("hidden"); } catch (e) { toast(friendlyError(e)); } } }])} style={{ height: 38, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...polished(c) }}><T size={13} weight="bold" color={c.muted2}>hide</T></Pressable>
             </View>
           )}
         </View>

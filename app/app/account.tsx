@@ -1,7 +1,7 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
 import { BANNER_SCENES, ProfileBanner, bannerSource } from "@/components/ProfileBanner";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, polishedInk } from "@/lib/frost";
 import { GOOSE_SCENES } from "@/components/ui";
 import { RidePicker } from "@/components/RidePicker";
 import { Image } from "expo-image";
@@ -138,7 +138,7 @@ export default function Account() {
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const box = { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 12 } as const;
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card } as const);
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...(on ? polishedInk(c) : polished(c)) } as const);
   const activity = fromActivity(likes.data?.categories ?? []).filter((n) => !ints.includes(n)).slice(0, 6);
 
   return (
@@ -216,7 +216,7 @@ export default function Account() {
           <View style={{ gap: 8 }}>
             <YearStrip year={year} onPick={setYear} chip={chip} />
             {(p as any).role !== "alum" ? (
-              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
+              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
                 <Icon name="cap" size={15} color={c.muted} />
                 <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `graduating ${(p as any).grad_month === 12 ? "december" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
                 <Icon name="chevron" size={11} color={c.muted} />
@@ -325,7 +325,7 @@ export default function Account() {
         <View style={{ gap: 8 }}>
           <T size={13} weight="bold" color={c.muted2}>where you live</T>
           {!homeOpen ? (
-            <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setHomeOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
+            <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setHomeOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
               <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={mine?.kind === "off" ? "pin" : "home"} size={16} color={mine ? c.ink : c.muted2} /></View>
               <View style={{ flex: 1 }}>
                 <T size={15} weight="bold" asis lines={1} color={mine ? c.ink : c.muted2}>{mine ? (mine.kind === "off" ? (mine.area ?? "off campus") : mine.name) : "add your hall or area"}</T>

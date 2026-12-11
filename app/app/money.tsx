@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // "your money": the balance, what moved in and out, and the ways to use it (the prototype's money page).
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -38,7 +38,7 @@ export default function Money() {
       </View>
       <Row gap={8}>
         <Pressable accessibilityRole="button" onPress={() => router.push("/cash-out")} style={({ pressed }) => [btn, { ...pol(c, c.ink), borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><T size={14} weight="bold" color={c.bg}>cash out</T></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : c.card }]}><T size={14} weight="bold">view tasks</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => [btn, { ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}><T size={14} weight="bold">view tasks</T></Pressable>
       </Row>
       <Pressable onPress={() => router.push("/cash-out")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
         <View style={{ width: 38, height: 38, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="bank" size={17} color={c.ink} /></View>

@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -116,8 +116,8 @@ export default function PublicEvent() {
 
           <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 12 }}>
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable accessibilityRole="button" onPress={() => setCal(true)} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={15} color={c.ink} /><T size={13.5} weight="bold">add to calendar</T></Pressable>
-              <Pressable accessibilityRole="button" onPress={share} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="send" size={14} color={c.ink} /><T size={13.5} weight="bold">send to a friend</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setCal(true)} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="cal" size={15} color={c.ink} /><T size={13.5} weight="bold">add to calendar</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={share} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="send" size={14} color={c.ink} /><T size={13.5} weight="bold">send to a friend</T></Pressable>
             </View>
             {e.description ? (
               <View style={{ padding: 16, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 6 }}>

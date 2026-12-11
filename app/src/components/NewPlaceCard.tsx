@@ -1,3 +1,4 @@
+import { polished } from "@/lib/frost";
 // A place just added to the campus page, shown once to a few people likely to care (they like places of that kind,
 // or a friend added it), at most one a week each. The server picks who and when; showing it counts as seen.
 import { useQuery } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ export function NewPlaceCard() {
           <Icon name="heart" size={14} color={on ? c.pinkInk : c.ink} solid={on} /><T size={13.5} weight="black" color={on ? c.pinkInk : c.ink}>{p.likes + (on && !p.liked ? 1 : !on && p.liked ? -1 : 0) || "like"}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityRole="link" onPress={() => router.push("/campus" as never)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/campus" as never)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
           <T size={13.5} weight="black">all places</T>
         </Pressable>
       </Row>

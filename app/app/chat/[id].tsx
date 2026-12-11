@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 import { PlanSheet, usePlans } from "@/components/Plans";
 import { DuckSays } from "@/components/DuckSays";
 import { useSpaceMods } from "@/components/SpaceMods";
@@ -299,7 +299,7 @@ export default function Chat() {
             </Pressable>
           ))}
         </View>
-        {group ? <Pressable onPress={() => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }])} style={{ height: 46, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.danger}>leave group</T></Pressable> : null}
+        {group ? <Pressable onPress={() => Alert.alert("leave this group?", undefined, [{ text: "cancel", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { setMenu(false); await run(() => api.leaveGroup(t.id)); router.replace("/social"); } }])} style={{ height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14.5} weight="bold" color={c.danger}>leave group</T></Pressable> : null}
       </Sheet>
       <Sheet open={shared} onClose={() => setShared(false)} title="shared in this chat">
         <SharedPhotos threadId={t.id} />

@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // The two-week calendar on your profile and the day sheet it opens (the prototype's "you" calendar).
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -280,11 +280,11 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
             <Pressable accessibilityLabel={on ? "Saved" : "Save to your calendar"} hitSlop={6} onPress={async () => {
               setSaved({ ...saved, [e.id]: !on });
               try { await api.rsvp(e.id, on ? "not_going" : "saved"); qc.invalidateQueries({ queryKey: ["myWeek"] }); toast(on ? "removed" : "saved to your calendar"); } catch (err) { setSaved({ ...saved, [e.id]: on }); toast(friendlyError(err)); }
-            }} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}><Icon name="save" size={14} color={on ? c.bg : c.ink} /></Pressable>
+            }} style={{ width: 36, height: 36, borderRadius: 18, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}><Icon name="save" size={14} color={on ? c.bg : c.ink} /></Pressable>
           </Pressable>
         );
       })}
-      <Pressable onPress={() => go(`/campus?seg=events&t=${Date.now()}`)} style={{ height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold">everything on campus ›</T></Pressable>
+      <Pressable onPress={() => go(`/campus?seg=events&t=${Date.now()}`)} style={{ height: 38, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={13} weight="bold">everything on campus ›</T></Pressable>
       </View>
     </Sheet>
   );

@@ -263,7 +263,7 @@ export default function You() {
               </Pressable>
             ))}
             <Pressable onPress={() => router.push("/friends")} style={{ width: 62, alignItems: "center", gap: 4 }}>
-              <View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><Icon name="people" size={20} color={c.muted2} /></View>
+              <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="people" size={20} color={c.muted2} /></View>
               <T size={12} weight="bold">{people.length ? "all" : "find friends"}</T>
             </Pressable>
           </ScrollView>

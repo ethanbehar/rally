@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // The bell's panel: one place for what needs you, what you have out, and everything else. Nobody opens a
 // notifications page, so the bell opens this instead, and its count is only for things that are waiting on you.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -110,7 +110,7 @@ export function YouPanel({ go }: { go: (to: string) => void }) {
             <View key={r.requester_id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
               <Pressable onPress={() => go(`/u/${r.requester_id}`)}><Avatar name={r.requester?.full_name} path={r.requester?.avatar_path} id={r.requester?.id} size={40} /></Pressable>
               <View style={{ flex: 1 }}><T size={14.5} weight="semi" asis lines={1}>{r.requester?.full_name}</T><T size={12.5} color={c.muted2}>wants to be friends</T></View>
-              <Pressable accessibilityLabel="Decline" onPress={() => answer(r.requester_id, false)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><T size={13} weight="semi">not now</T></Pressable>
+              <Pressable accessibilityLabel="Decline" onPress={() => answer(r.requester_id, false)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><T size={13} weight="semi">not now</T></Pressable>
               <Pressable accessibilityLabel="Accept" onPress={() => answer(r.requester_id, true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><T size={13} weight="semi" color={c.bg}>accept</T></Pressable>
             </View>
           ))}

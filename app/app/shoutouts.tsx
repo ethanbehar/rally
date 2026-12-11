@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Shoutouts: a public thank-you to someone on campus, a dining hall worker, a TA, whoever helped you move.
 import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,7 +35,7 @@ export default function Shoutouts() {
   return (
     <Screen hero={<PhotoHero photo="ev/mic2.jpg" title="shoutouts" sub="thank someone out loud" right={<Pressable accessibilityLabel="Give a shoutout" onPress={() => setOpen(true)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>give one</T></Pressable>} />}>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no shoutouts yet" sub="be the first to thank someone" action="give one" onAction={() => setOpen(true)} /> : (q.data ?? []).map((s) => (
-        <View key={s.id} style={{ padding: 14, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+        <View key={s.id} style={{ padding: 14, gap: 8, borderRadius: rad.lg, ...polished(c) }}>
           <View>
             <T size={17} weight="display" asis>{s.to_name}</T>
             {s.to_where ? <T size={12.5} color={c.muted2} asis>{s.to_where}</T> : null}

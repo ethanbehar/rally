@@ -1,5 +1,5 @@
 import { SpottedBy } from "./TipBox";
-import { cardFill, polished, pol, clip } from "@/lib/frost";
+import { cardFill, polished, pol, clip, polishedInk } from "@/lib/frost";
 import { frost } from "@/lib/frost";
 import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
@@ -270,12 +270,12 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       ) : <View style={{ height: 300 }} />}
       {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? c.ink : "rgba(78,68,64,0.25)" }} />)}</Row> : null}
       <Row gap={8} style={{ paddingHorizontal: 12 }}>
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [POST_BTN, { paddingHorizontal: 14, flexDirection: "row", gap: 7, borderColor: item.mine ? c.pink : c.line, backgroundColor: item.mine ? c.pink : pressed ? c.press : "transparent" }]}>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [POST_BTN, { paddingHorizontal: 14, flexDirection: "row", gap: 7, ...(item.mine ? { backgroundColor: c.pink, borderColor: c.pink } : polished(c)), ...(pressed && !item.mine ? { backgroundColor: c.press } : null) }]}>
           <Icon name={item.mine ? "check" : "save"} size={14} color={c.ink} /><T size={13} weight="black">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[POST_BTN, { width: 44, borderColor: c.line }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[POST_BTN, { width: 38, borderColor: c.line }]}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[POST_BTN, { width: 44, ...polished(c) }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[POST_BTN, { width: 38, ...polished(c) }]}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 6 }}>
         <SpottedBy event={e} />
@@ -292,7 +292,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
             return (
               <Pressable key={d.id} onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} accessibilityState={{ selected: on }}
                 onPress={() => { strip.current?.scrollTo({ x: k * (slideW + 8), animated: true }); setAt(k); }}
-                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : pressed ? c.press : "transparent" })}>
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 10, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), ...(pressed && !(on) ? { backgroundColor: c.press } : null) })}>
                 {going ? <Icon name="check" size={11} color={on ? c.bg : c.roseInk} stroke={3} /> : null}
                 <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{new Date(d.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T>
               </Pressable>
@@ -662,10 +662,10 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         <Row gap={8}>
           <Upvote postId={post.id} />
           <View style={{ flex: 1 }} />
-          <Pressable accessibilityLabel="Comments" hitSlop={6} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={({ pressed }) => [POST_BTN, { minWidth: 44, paddingHorizontal: talk?.count ? 11 : 0, flexDirection: "row", gap: 5, backgroundColor: pressed ? c.press : "transparent", borderColor: c.line }]}>
+          <Pressable accessibilityLabel="Comments" hitSlop={6} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={({ pressed }) => [POST_BTN, { minWidth: 44, paddingHorizontal: talk?.count ? 11 : 0, flexDirection: "row", gap: 5, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}>
             <Icon name="chat" size={16} color={c.ink} />{talk?.count ? <T size={13} weight="black">{talk.count}</T> : null}
           </Pressable>
-          {onShare ? <Pressable accessibilityLabel="Send to friends" hitSlop={6} onPress={onShare} style={({ pressed }) => [POST_BTN, { width: 38, backgroundColor: pressed ? c.press : "transparent", borderColor: c.line }]}><Icon name="send" size={15} color={c.ink} /></Pressable> : null}
+          {onShare ? <Pressable accessibilityLabel="Send to friends" hitSlop={6} onPress={onShare} style={({ pressed }) => [POST_BTN, { width: 38, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}><Icon name="send" size={15} color={c.ink} /></Pressable> : null}
         </Row>
       )}
     </Card>

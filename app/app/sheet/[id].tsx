@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // The host's sign-up sheet for an event: everyone in, then the waitlist, with whether they signed the waiver, paid,
 // came, and which bus they're on. Settings for the waiver and the trip (buses, who gets the trip sheet), a CSV,
 // and the trip sheet sent to campus safety.
@@ -121,7 +121,7 @@ function SheetSettings({ eventId, d, onClose }: { eventId: string; d: api.Signup
       <View style={{ gap: 12 }}>
         <Field label="waiver (people type their name to agree)" value={waiver} onChangeText={setWaiver} multiline maxLength={3000} placeholder="leave empty for no waiver" />
         <Pressable accessibilityRole="switch" accessibilityState={{ checked: trip }} onPress={() => setTrip(!trip)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: trip ? c.ink : c.line, backgroundColor: trip ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{trip ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+          <View style={{ width: 22, height: 22, borderRadius: 6, ...(trip ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{trip ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
           <View style={{ flex: 1 }}><T size={14.5} weight="bold">it's a trip</T><T size={12.5} color={c.muted2}>people add an emergency contact, you put them on buses, and you can send the trip sheet</T></View>
         </Pressable>
         {trip ? (

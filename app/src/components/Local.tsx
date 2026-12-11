@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // The local side of Rally (the town around your school): the feed of visits and regulars on home, the explore page
 // of places with things to do, the "i went" check-in, and "post to <town>".
 import { PersonRide } from "@/components/GooseRide";
@@ -136,7 +136,7 @@ export function CheckInSheet({ place, onClose }: { place: api.LocalPlace | null;
       toast(`stamped · ${place.name} is on your passport`); onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center" as const, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" });
+  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center" as const, ...(on ? polishedInk(c) : polished(c)) });
   return (
     <Sheet open onClose={onClose}>
       <View><T size={13} weight="bold" color={TOWN_INK}>you went to</T><T size={24} weight="display" asis>{place.name}</T></View>
@@ -264,7 +264,7 @@ export function TownFeed() {
             </Pressable>
           </Row>
           <Row gap={6} style={{ flexWrap: "wrap" }}>
-            <Pressable onPress={() => { const p = (places.data ?? []).find((x) => x.id === r.v.place_id); if (p) setWent(p); }} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="pin" size={13} color={c.ink} /><T size={13.5} weight="bold" asis>{r.v.place}</T></Pressable>
+            <Pressable onPress={() => { const p = (places.data ?? []).find((x) => x.id === r.v.place_id); if (p) setWent(p); }} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c) }}><Icon name="pin" size={13} color={c.ink} /><T size={13.5} weight="bold" asis>{r.v.place}</T></Pressable>
             {r.v.activity ? <View style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={13} weight="semi" asis>{r.v.activity}</T></View> : null}
           </Row>
           {r.v.caption ? <T size={14.5} asis>{r.v.caption}</T> : null}
@@ -293,7 +293,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
   const inCat = (k: string) => all.filter((p) => (k === "weekly" ? !!p.when_text : p.tags.includes(k))).sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0) || (a.rank ?? 999) - (b.rank ?? 999) || score(b) - score(a));
   const found = useMemo(() => all.filter((p) => `${p.name} ${p.kind ?? ""} ${p.blurb ?? ""} ${p.acts.map((a) => a.label).join(" ")}`.toLowerCase().includes(term)), [all, term]);
   const pick = all.find((p) => /every/.test(p.when_text ?? "")) ?? all.find((p) => p.when_text) ?? null;
-  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row" as const, alignItems: "center" as const, gap: 7, backgroundColor: on ? c.ink : c.card, borderWidth: 1, borderColor: on ? c.ink : c.line });
+  const chip = (on: boolean) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row" as const, alignItems: "center" as const, gap: 7, ...(on ? polishedInk(c) : polished(c)) });
   const order = ["weekly", ...CATS.map((x) => x[0]).filter((k) => k !== "weekly")];
   return (
     <WentHost>

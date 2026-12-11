@@ -1,7 +1,7 @@
 // The posting menu: a card that rises from the + button with four tabs (event, task, plan, post).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import { usePlanForm } from "@/components/Plans";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, polishedInk } from "@/lib/frost";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
@@ -762,7 +762,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         {!online && where.place.trim() ? (
           meet === null ? (
             <View style={{ flexDirection: "row", paddingLeft: 16, paddingRight: 12, paddingBottom: 10 }}>
-              <Pressable accessibilityRole="button" onPress={() => setMeet("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Pressable accessibilityRole="button" onPress={() => setMeet("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
                 <Icon name="plus" size={12} color={c.ink} stroke={2.8} /><T size={13} weight="semi">add a meet-up spot</T>
               </Pressable>
             </View>
@@ -812,14 +812,14 @@ function EventForm({ frame, report, restore }: FormProps) {
                 <>
                   {tix ? (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <Pressable hitSlop={8} accessibilityLabel="Less" onPress={() => setTixPrice(Math.max(1, tixPrice - 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi">−</T></Pressable>
+                      <Pressable hitSlop={8} accessibilityLabel="Less" onPress={() => setTixPrice(Math.max(1, tixPrice - 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14} weight="semi">−</T></Pressable>
                       <T size={16} weight="semi" color={c.money} center style={{ minWidth: 36 }}>${tixPrice}</T>
-                      <Pressable hitSlop={8} accessibilityLabel="More" onPress={() => setTixPrice(Math.min(200, tixPrice + 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi">+</T></Pressable>
+                      <Pressable hitSlop={8} accessibilityLabel="More" onPress={() => setTixPrice(Math.min(200, tixPrice + 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14} weight="semi">+</T></Pressable>
                     </View>
                   ) : null}
                   <Toggle on={tix} onPress={() => setTix(!tix)} label="Sell tickets" />
                 </>
-              ) : <Pressable accessibilityRole="button" onPress={() => setMoneyOpen(true)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="dollar" size={13} color={c.ink} /><T size={13} weight="semi">set up money</T></Pressable>}
+              ) : <Pressable accessibilityRole="button" onPress={() => setMoneyOpen(true)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="dollar" size={13} color={c.ink} /><T size={13} weight="semi">set up money</T></Pressable>}
             </View>
             {/* this event can take fewer ways than the club usually does: cash at the door only, say */}
             {tix && moneyReady && ((hostOrg as any).pay_methods ?? []).length > 1 ? (
@@ -830,7 +830,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                   const on = cur.includes(m);
                   return (
                     <Pressable key={m} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? cur.filter((x) => x !== m) : [...cur, m]; if (next.length) setTixWays(next); }}
-                      style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", justifyContent: "center" }}>
+                      style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), justifyContent: "center" }}>
                       <T size={12.5} weight="semi" color={on ? c.bg : c.muted2}>{m === "account" ? "student account" : m === "link" ? "school site" : m === "cash" ? "cash at the door" : "venmo"}</T>
                     </Pressable>
                   );
@@ -922,8 +922,8 @@ function EventForm({ frame, report, restore }: FormProps) {
                 ) : null}
                 <View><Label icon="camera">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</Label><T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>{cover || clip ? (coverIsFlyer ? "tap flyer to edit it" : clip ? "plays on the event, in the feed too" : "shows on the event") : "a short video gets the most looks · under a minute"}</T></View>
               </View>
-              <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
-              <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="semi">photo/video</T></Pressable>
+              <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c) }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
+              <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c) }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="semi">photo/video</T></Pressable>
             </View>
             ) : null}
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
@@ -1023,7 +1023,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                 <Pressable key={o.id} onPress={() => { if (co.length >= 4) { toast("up to 4 co-hosts per event"); return; } setCo([...co, o.id]); setCoQ(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.div }}>
                   <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
                   <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
-                  <View style={{ width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={13} color={c.ink} /></View>
+                  <View style={{ width: 30, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="plus" size={13} color={c.ink} /></View>
                 </Pressable>
               ))}
               {coQ.trim().length > 1 && !coRes.length ? <T size={13} color={c.muted} style={{ paddingVertical: 10 }}>nothing called that yet. co-hosts need to be on rally.</T> : null}

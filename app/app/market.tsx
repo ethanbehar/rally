@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 import { Image } from "expo-image";
 import { openVideo } from "@/components/PhotoViewer";
 import * as ImagePicker from "expo-image-picker";
@@ -162,7 +162,7 @@ export default function Market() {
         {kind === "sublet" ? (
           <>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!pin }} onPress={async () => { if (pin) { setPin(null); return; } const sp = await currentSpot(); if (sp) { setPin(sp); toast("pinned to where you are now"); } else toast("turn on location to drop a pin"); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-              <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 1.5, borderColor: pin ? c.ink : c.line, backgroundColor: pin ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{pin ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+              <View style={{ width: 22, height: 22, borderRadius: rad.sm, ...(pin ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{pin ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold">put it on the map</T><T size={12} color={c.muted2}>uses where you're standing now, so do this at the place</T></View>
             </Pressable>
             <Field value={f.video} onChangeText={(v) => setF({ ...f, video: v })} autoCapitalize="none" maxLength={300} placeholder="video tour link · optional" />

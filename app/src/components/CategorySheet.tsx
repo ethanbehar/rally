@@ -1,3 +1,4 @@
+import { polished, polishedInk } from "@/lib/frost";
 // Holding a category header in an org (or the plain "channels" header, for officers): read everything in it, fold it,
 // and for officers add a channel or a category, rename it, move it up or down, or remove it (its channels stay,
 // moving up to the top group).
@@ -78,7 +79,7 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
           <Field value={text} onChangeText={(v) => setText(v.toLowerCase().replace(/\s+/g, "-"))} maxLength={24} placeholder="channel-name" autoFocus />
           <Row gap={8}>{kind(false, "# chat", "one running conversation")}{kind(true, "threads", "a topic each: rides, gear")}</Row>
           <Pressable onPress={() => setLocked(!locked)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 }}>
-            <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: locked ? c.ink : c.line, backgroundColor: locked ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{locked ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ width: 22, height: 22, borderRadius: 6, ...(locked ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{locked ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
             <T size={14.5}>officers only</T>
           </Pressable>
           <Button label="add channel" disabled={text.trim().length < 2} onPress={act(async () => { await api.createChannelIn(org!.id, text.trim(), locked, cat, forum); onClose(); }, "channel added")} />

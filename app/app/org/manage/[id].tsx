@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 import { RushDash } from "@/components/RushDash";
 import { WelcomeNoteField } from "@/components/OrgWelcome";
 import { router, useLocalSearchParams } from "expo-router";
@@ -210,7 +210,7 @@ export default function ManageOrg() {
                   const on = (moneyOff.data ?? []).includes(m.user.id);
                   return (
                     <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? (moneyOff.data ?? []).filter((x) => x !== m.user.id) : [...(moneyOff.data ?? []), m.user.id]; run(() => api.setMoneyOfficers(id, next)).then(() => moneyOff.refetch()); }}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)) }}>
                       <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={24} />
                       <T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.user.full_name.split(" ")[0]}</T>
                       {on ? <Icon name="check" size={12} color={c.bg} stroke={2.8} /> : null}

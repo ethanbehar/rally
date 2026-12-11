@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // Small org pieces: roles members pick for themselves, the "renew your membership" banner, and how an officer
 // hears about the org's activity (now, a 6 pm summary, or everything).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,7 +73,7 @@ export function OrgNotifySheet({ orgId, mode, open, onClose, renew }: { orgId: s
         <View style={{ height: 1, backgroundColor: c.div, marginVertical: 6 }} />
         <Pressable accessibilityRole="switch" accessibilityState={{ checked: renew }} onPress={async () => { try { await api.setOrgRenewal(orgId, !renew); qc.invalidateQueries({ queryKey: ["org", orgId] }); toast(!renew ? "members renew each september" : "membership doesn't expire"); } catch (e) { toast(friendlyError(e)); } }}
           style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: renew ? c.ink : c.line, backgroundColor: renew ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{renew ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+          <View style={{ width: 22, height: 22, borderRadius: 6, ...(renew ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{renew ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
           <View style={{ flex: 1 }}><T size={14.5} weight="bold">members renew every year</T><T size={12.5} color={c.muted2}>each september, members go back to following until they renew. officers stay. this is for the whole org</T></View>
         </Pressable>
       </View>

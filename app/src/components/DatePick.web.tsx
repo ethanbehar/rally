@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -26,8 +26,8 @@ export function DatePick({ value, onChange }: { value: Date; onChange: (d: Date)
     <View style={{ gap: 10, padding: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <T size={15} weight="black" style={{ flex: 1 }}>{value.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()} · {label(value.getHours() * 60 + value.getMinutes())}</T>
-        <Pressable accessibilityLabel="A week earlier" onPress={() => shift(-7)} style={{ width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={12} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="A week later" onPress={() => shift(7)} style={{ width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={12} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="A week earlier" onPress={() => shift(-7)} style={{ width: 30, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="back" size={12} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="A week later" onPress={() => shift(7)} style={{ width: 30, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="chevron" size={12} color={c.ink} /></Pressable>
       </View>
       <View style={{ flexDirection: "row" }}>{["m", "t", "w", "t", "f", "s", "s"].map((d, i) => <T key={i} size={11} weight="black" color={c.muted} style={{ flex: 1, textAlign: "center" }}>{d}</T>)}</View>
       {[0, 1].map((wk) => (

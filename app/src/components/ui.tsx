@@ -532,7 +532,8 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
         minHeight: small ? 36 : 48, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12,
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
         // the second-choice button is polished glass, like the buttons on an event card's photo, not a flat beige block
-        ...(kind === "soft" && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : null),
+        // soft and outline are both the polished pane now (one light button style across the app, Dec 11)
+        ...((kind === "soft" || kind === "outline") && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : null),
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.9 : 1,
         transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
       }, style]}

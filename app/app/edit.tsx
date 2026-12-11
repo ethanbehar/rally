@@ -1,3 +1,4 @@
+import { polished } from "@/lib/frost";
 // Fix something after it's up: a post's words, an event's details, or a task nobody has taken yet.
 // Posts and events can be changed any time and then say "edited". Moving an event's time or place tells
 // everyone going or saved. A task can change until someone claims it, and its pay never changes.
@@ -87,7 +88,7 @@ export default function EditScreen() {
           <Field label="where" value={place} onChangeText={setPlace} placeholder="the building or area" maxLength={80} />
           <Field label={kind === "task" ? "room or exact spot (only whoever takes it sees this)" : "directions"} value={dir} onChangeText={setDir} maxLength={200} />
           {kind === "task" && !d.from_name ? (
-            <Pressable accessibilityRole="button" onPress={() => setAnywhere(true)} style={({ pressed }) => ({ alignSelf: "flex-start", height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable accessibilityRole="button" onPress={() => setAnywhere(true)} style={({ pressed }) => ({ alignSelf: "flex-start", height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
               <Icon name="globe" size={13} color={c.ink} /><T size={13} weight="bold">it's from anywhere</T>
             </Pressable>
           ) : null}

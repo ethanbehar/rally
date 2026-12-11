@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Borrow and lend: "anyone have a ladder?" Free, between students. Answering opens a chat with them.
 import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
@@ -38,7 +38,7 @@ export function BorrowList({ open, setOpen }: { open: boolean; setOpen: (v: bool
       <T size={14} color={c.muted2}>borrow or lend. free. meet somewhere public.</T>
       <Row gap={6}>{(["all", "need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: show === k }} onPress={() => setShow(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, show === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={show === k ? c.bg : c.ink}>{k === "all" ? "all" : k === "need" ? "looking for" : "can lend"}</T></Pressable>)}</Row>
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="nothing here yet" sub="ask for what you need, or offer what's sitting in your closet" action="post" onAction={() => setOpen(true)} /> : rows.map((b) => (
-        <Row key={b.id} gap={10} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+        <Row key={b.id} gap={10} style={{ padding: 12, borderRadius: rad.lg, ...polished(c) }}>
           <Avatar name={b.full_name} path={b.avatar_path} id={b.user_id} size={38} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={12} weight="black" color={b.kind === "need" ? c.roseInk : c.blueInk}>{b.kind === "need" ? "looking for" : "can lend"}</T>

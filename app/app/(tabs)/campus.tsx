@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 import { OrgListCard } from "@/components/OrgListCard";
 import { rankBy, scorer, signals } from "@/lib/signals";
 import { LINES } from "@/lib/duck";
@@ -743,7 +743,7 @@ export default function Campus() {
           listSeg === "tasks" ? <TaskCard task={item} bigOK={false} /> :
           listSeg === "events" ? (
             <Pressable onPress={() => router.push(`/event/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
-              <View style={{ width: 46, height: 50, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 46, height: 50, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
                 <T size={11} weight="black" color={c.roseInk}>{new Date(item.starts_at).toLocaleString("en", { month: "short" })}</T>
                 <T size={18} weight="display">{new Date(item.starts_at).getDate()}</T>
               </View>

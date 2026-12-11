@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Your list: everything you want to do here that has no date. Events with a date go on your calendar; this is the
 // rest. Cross things off as you do them (they get stamped on your passport). It keeps itself fresh: crossed-off
 // things drop away after two weeks, and anything that's sat for two months asks if you still want it.
@@ -126,8 +126,8 @@ function List() {
           <T size={12.5} color={c.muted2}>it's been on your list a couple of months.</T>
           <Row gap={8}>
             <Pressable onPress={() => keep(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold" color={c.bg}>yes, keep it</T></Pressable>
-            <Pressable onPress={() => cross(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">did it</T></Pressable>
-            <Pressable onPress={() => drop(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">remove</T></Pressable>
+            <Pressable onPress={() => cross(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={13.5} weight="bold">did it</T></Pressable>
+            <Pressable onPress={() => drop(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={13.5} weight="bold">remove</T></Pressable>
           </Row>
         </View>
       ))}
@@ -151,7 +151,7 @@ function List() {
           <T size={17} weight="display">ideas from around here</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ideas.data.map((i) => (
-              <Pressable key={i.label} onPress={async () => { try { await api.addBucket(i.label, i.place_id); refresh(); toast("added to your list"); } catch (e) { toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+              <Pressable key={i.label} onPress={async () => { try { await api.addBucket(i.label, i.place_id); refresh(); toast("added to your list"); } catch (e) { toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, ...polished(c) }}>
                 <T size={13} weight="bold" asis>{i.label}</T><T size={12} weight="bold" color={TOWN_INK}>+</T>
               </Pressable>
             ))}

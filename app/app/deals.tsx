@@ -88,8 +88,8 @@ export default function Deals() {
                   </View>
                   <Row gap={8}>
                     <Pressable onPress={() => setSel(d)} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>how to get it</T></Pressable>
-                    <Pressable accessibilityLabel="I used this" onPress={() => { api.dealTap(d.id).catch(() => {}); used(d); }} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={16} color={c.ink} /></Pressable>
-                    <Pressable accessibilityLabel="Share this deal" onPress={() => share(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={15} color={c.ink} /></Pressable>
+                    <Pressable accessibilityLabel="I used this" onPress={() => { api.dealTap(d.id).catch(() => {}); used(d); }} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="check" size={16} color={c.ink} /></Pressable>
+                    <Pressable accessibilityLabel="Share this deal" onPress={() => share(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="share" size={15} color={c.ink} /></Pressable>
                   </Row>
                 </View>
               </Pressable>

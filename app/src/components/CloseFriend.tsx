@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // Your own mark on a friend: whether they're one of your close friends (in any of your lists), shown only to you,
 // on their profile and their map card. Tap to change which of your lists they're in. They're never notified, though
 // on close friends mode, seeing you on the map is how they'd guess.
@@ -42,7 +42,7 @@ export function CloseFriendChip({ userId, name, height = 30 }: { userId: string;
             return (
               <Pressable key={g.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={async () => { try { await api.setShareGroupMember(g.id, userId, !on); refresh(); } catch (e) { toast(friendlyError(e)); } }}
                 style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-                <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+                <View style={{ width: 22, height: 22, borderRadius: 6, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
                 <T size={15} weight="semi" asis style={{ flex: 1 }}>{g.name}</T>
                 <T size={12.5} color={c.muted2}>{g.members.length}</T>
               </Pressable>

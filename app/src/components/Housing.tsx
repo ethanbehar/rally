@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // The pieces the housing pages share: a score badge, the category bars, tag chips, one review, and the two sheets
 // (rate a place you lived in, add a place). Reviews are set questions so they stay about the place: what it scored,
 // what rent was, when you lived there. Readers never see who wrote one.
@@ -169,7 +169,7 @@ export function ReviewSheet({ open, onClose, place, mine }: { open: boolean; onC
               const on = f.tags.includes(t);
               return (
                 <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : [...f.tags, t] })}
-                  style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                  style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(on ? polishedInk(c) : polished(c)) }}>
                   <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{t}</T>
                 </Pressable>
               );

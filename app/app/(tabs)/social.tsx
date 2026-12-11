@@ -1,5 +1,5 @@
 import { found } from "@/lib/fold";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, polishedInk } from "@/lib/frost";
 import { MaybeKnow } from "@/components/MaybeKnow";
 import { NewChat } from "@/components/NewChat";
 import { duckSticker } from "@/lib/duck";
@@ -888,7 +888,7 @@ export default function Social() {
               <Pressable key={f.id} onPress={() => setProj({ ...proj, people: on ? proj.people.filter((x) => x !== f.id) : [...proj.people, f.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5 }}>
                 <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={36} />
                 <T size={15} weight="bold" asis style={{ flex: 1 }}>{f.full_name}</T>
-                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+                <View style={{ width: 24, height: 24, borderRadius: 12, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
               </Pressable>
             ); })}
             <Button label="start the project" disabled={proj.name.trim().length < 2} onPress={async () => { try { const t = await api.createProject(proj.name.trim(), proj.people, proj.orgs); setProj(null); threads.refetch(); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />

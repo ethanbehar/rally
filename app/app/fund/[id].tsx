@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // A club's fundraiser: what it's for, the goal and how close it is, who's given, and a way to give through the
 // club's own ways to pay. Officers confirm Venmo and link gifts here, log cash, and can ask a campus mod for
 // 48 hours at the top of everyone's home (it can't be bought). /fund/new?org= starts one.
@@ -176,7 +176,7 @@ function GiveSheet({ f, onClose }: { f: api.FundPage; onClose: () => void }) {
           </View>
         ) : null}
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: anon }} onPress={() => setAnon(!anon)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: anon ? c.ink : c.line, backgroundColor: anon ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{anon ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+          <View style={{ width: 22, height: 22, borderRadius: 6, ...(anon ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{anon ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
           <T size={14.5} weight="semi">don't show my name in supporters</T>
         </Pressable>
         <Button label={`give ${cents >= 100 ? dollars(cents) : ""}`} loading={busy} onPress={go} />

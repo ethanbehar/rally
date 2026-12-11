@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { found } from "@/lib/fold";
 import { useEffect, useRef, useState } from "react";
@@ -83,14 +83,14 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
                 <Avatar name={r.name} path={r.path} size={32} />
                 <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{r.name}</T>{r.group ? <T size={11.5} color={c.muted2}>group chat</T> : null}</View>
-                <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
+                <View style={{ width: 22, height: 22, borderRadius: 11, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
               </Pressable>
             );
           })}
         </View>
       ) : <T size={14} color={c.muted2} center style={{ paddingVertical: 14 }}>{find ? "no friend or group chat by that name" : "add friends to send things inside rally"}</T>}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent", flex: n ? undefined : 1 })}>
+        <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flex: n ? undefined : 1, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
           <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "share" : "share"}</T>
         </Pressable>
         {n ? (

@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -67,7 +67,7 @@ export default function Town() {
       setAdd(false); setF({ place: "", category: "food", caption: "" }); setPhoto(null); q.refetch(); toast("posted · thanks for the tip");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : "transparent", borderWidth: 1, borderColor: on ? c.ink : c.line });
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center" as const, ...(on ? polishedInk(c) : polished(c)) });
   return (
     <Screen title={town}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>

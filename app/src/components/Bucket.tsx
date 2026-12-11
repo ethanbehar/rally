@@ -1,3 +1,4 @@
+import { polished } from "@/lib/frost";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -128,7 +129,7 @@ export function BucketList() {
           <T size={15} weight="display">ideas from around here</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ideas.data.map((i) => (
-              <Pressable key={i.label} onPress={() => add(i.label, i.place_id)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+              <Pressable key={i.label} onPress={() => add(i.label, i.place_id)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, ...polished(c) }}>
                 <T size={13} weight="bold" asis>{i.label}</T><T size={12} weight="bold" color={TOWN_INK}>+</T>
               </Pressable>
             ))}

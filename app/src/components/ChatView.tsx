@@ -1,5 +1,5 @@
 import { FreeGrid } from "./FreeGrid";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, polishedInk } from "@/lib/frost";
 import { swallowRelease } from "./gestures";
 import { Image } from "expo-image";
 import { thump } from "@/lib/haptics";
@@ -109,7 +109,7 @@ function ChecklistCard({ id, myId, people }: { id: string; myId: string; people:
         return (
           <Pressable key={it.id} accessibilityRole="checkbox" accessibilityState={{ checked: !!it.done_at }} accessibilityLabel={it.body} onPress={() => act(() => api.checklistToggle(it.id))} onLongPress={() => { swallowRelease(); thump(); setHeld(it); }} delayLongPress={300}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, paddingHorizontal: 4, marginHorizontal: -4, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}>
-            <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 1.8, borderColor: it.done_at ? c.ink : c.line, backgroundColor: it.done_at ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{it.done_at ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+            <View style={{ width: 20, height: 20, borderRadius: 6, ...(it.done_at ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{it.done_at ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={14.5} asis color={it.done_at ? c.muted2 : c.ink} style={it.done_at ? { textDecorationLine: "line-through" } : undefined}>{it.body}</T>
               {it.done_at && by ? <T size={11.5} color={c.faint} asis>done by {by.id === myId ? "you" : by.full_name.split(" ")[0]}</T> : null}
@@ -151,7 +151,7 @@ function EventShare({ id }: { id: string }) {
   if (!e) return <View style={{ height: 60, borderRadius: rad.md, backgroundColor: c.soft }} />;
   return (
     <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: c.card, maxWidth: 300 }}>
-      <View style={{ width: 42, height: 46, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 42, height: 46, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
         <T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleString("en", { month: "short" })}</T>
         <T size={17} weight="display">{new Date(e.starts_at).getDate()}</T>
       </View>
@@ -349,7 +349,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
       {top}
       {boardOf ? <OrgLiveCard orgId={boardOf} /> : null}
       {pins.length ? (
-        <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 8, paddingHorizontal: 12, minHeight: 46, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
+        <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 8, paddingHorizontal: 12, minHeight: 46, borderRadius: rad.lg, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
           <View style={{ width: 28, height: 28, borderRadius: 14, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", transform: [{ rotate: "45deg" }] }}><Icon name="pin" size={13} color={c.ink} /></View>
           <View style={{ flex: 1 }}>
             <T size={11.5} weight="black" color={c.muted2}>pinned{pins.length > 1 ? ` · ${pins.length}` : ""}</T>
@@ -430,7 +430,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
               // Discord-style: a thin elbow from the avatar up to the message it answers
               <Pressable accessibilityLabel="Replying to" onPress={() => { const i = rows.findIndex((r) => r.m.id === m.reply_to); if (i >= 0) list.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.3 }); }} style={{ flexDirection: "row", alignItems: "center", marginTop: 10, marginBottom: -6, paddingLeft: 18 }}>
                 {/* the elbow: a soft, shallow corner in the same faint tone as the quote it leads to */}
-                <View style={{ width: 28, height: 11, marginTop: 10, borderLeftWidth: 1.6, borderTopWidth: 1.6, borderColor: c.line, borderTopLeftRadius: 5, opacity: 0.75 }} />
+                <View style={{ width: 28, height: 11, marginTop: 10, borderLeftWidth: 1.6, borderTopWidth: 1.6, borderTopLeftRadius: 5, opacity: 0.75, ...polished(c) }} />
                 <Row gap={5} style={{ flex: 1, minWidth: 0, marginLeft: 4, opacity: 0.85 }}>
                   {parent ? <Avatar name={nameOf(parent.sender_id)} path={byId.get(parent.sender_id ?? "")?.avatar_path} size={16} /> : null}
                   <T size={12.5} weight="semi" color={c.muted2} asis>{parent ? nameOf(parent.sender_id) : "earlier message"}</T>

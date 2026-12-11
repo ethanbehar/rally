@@ -1,3 +1,4 @@
+import { polished, polishedInk } from "@/lib/frost";
 // Where each school stands against the milestones, and the numbers that define them. A milestone turns on by itself
 // the hour a school reaches it; admins can change a number, or switch one on (or back off) at a school by hand.
 import { useQuery } from "@tanstack/react-query";
@@ -36,7 +37,7 @@ export function MilestonesPanel() {
             return (
               <View key={m.key} style={{ gap: 5 }}>
                 <Row gap={8}>
-                  <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: reached ? c.ink : c.edge, backgroundColor: reached ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{reached ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
+                  <View style={{ width: 18, height: 18, borderRadius: 9, ...(reached ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{reached ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
                   <T size={14} weight="bold" style={{ flex: 1 }}>{m.label}{m.unlocks ? <T size={12} weight="bold" color={c.muted2}>{"  turns it on"}</T> : null}</T>
                   <T size={12.5} weight="bold" color={c.muted2}>{reached ? "reached" : `${have} of ${m.goal}${m.kind === "active" ? " active" : ""}`}</T>
                 </Row>

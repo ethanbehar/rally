@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // What you study, as a list: a double or triple major is several majors on one program; a bachelor's then a master's
 // (or a degree at another school before this one) is several programs. The first program you're in now is what the
 // rest of the app calls your major.
@@ -48,7 +48,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
       toast("saved");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, borderWidth: 1.5, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : c.card });
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, ...(on ? polishedInk(c) : polished(c)) });
   const yr = new Date().getFullYear();
   return (
     <View style={{ gap: 10 }}>

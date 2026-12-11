@@ -1,3 +1,4 @@
+import { polished } from "@/lib/frost";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -47,7 +48,7 @@ export default function Alumni() {
             <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
               <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={42} />
               <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{u.full_name}</T>{u.major ? <T size={12.5} color={c.muted2} asis lines={1}>{u.major}</T> : null}</View>
-              <Pressable accessibilityLabel={`Message ${u.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.line }}><T size={13} weight="bold">message</T></Pressable>
+              <Pressable accessibilityLabel={`Message ${u.full_name}`} onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...polished(c) }}><T size={13} weight="bold">message</T></Pressable>
             </Pressable>
           ))}
         </View>

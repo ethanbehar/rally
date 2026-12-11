@@ -111,7 +111,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
       {empty ? (
         <View style={{ margin: 8, marginTop: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 8 }}>
           <T size={14} color={c.muted2}>{empty.text}</T>
-          <Pressable onPress={empty.go} style={({ pressed }) => ({ alignSelf: "flex-start", height: 34, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: pressed ? c.line : c.card, borderWidth: 1, borderColor: c.line, justifyContent: "center" })}>
+          <Pressable onPress={empty.go} style={({ pressed }) => ({ alignSelf: "flex-start", height: 34, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", ...polished(c), ...(pressed ? { backgroundColor: c.line } : null) })}>
             <T size={13.5} weight="bold">{empty.action}</T>
           </Pressable>
         </View>

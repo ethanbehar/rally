@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // The student wishlist: what students want fixed or added on campus, upvoted. Officials and candidates (campus mods
 // list them, with a label) can adopt a wish and post updates; mods move its status along. Rally takes no side:
 // any listed official or candidate can adopt anything, the same way.
@@ -100,7 +100,7 @@ function WishForm({ onClose }: { onClose: () => void }) {
         <Field label="why (optional)" value={body} onChangeText={setBody} multiline maxLength={600} placeholder="what happens now, and what would be better" />
         <Row gap={6} style={{ flexWrap: "wrap" }}>{WISH_CATS.map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, cat === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}</Row>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: anon }} onPress={() => setAnon(!anon)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: anon ? c.ink : c.line, backgroundColor: anon ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{anon ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+          <View style={{ width: 22, height: 22, borderRadius: 6, ...(anon ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{anon ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
           <T size={14.5} weight="semi" style={{ flex: 1 }}>post without my name (mods can still see who posted)</T>
         </Pressable>
         <Button label="post it" loading={busy} onPress={async () => { if (title.trim().length < 4) return toast("say a bit more"); setBusy(true); try { const id = await api.wishPost(title, body, cat, anon); qc.invalidateQueries({ queryKey: ["wishes"] }); onClose(); router.push(`/wish/${id}` as never); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />

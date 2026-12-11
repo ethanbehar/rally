@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // "where?" with campus buildings suggested as you type, an optional room, and "+ how to find it".
 import { useEffect, useRef, useState } from "react";
 import { Animated } from "react-native";
@@ -83,7 +83,7 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
         </View>
       ) : null}
       {!online && has && !dirOpen ? (
-        <Pressable onPress={() => setDirOpen(true)} style={{ alignSelf: "flex-start", height: 32, marginTop: -8, marginBottom: 8, marginLeft: 27, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, justifyContent: "center" }}>
+        <Pressable onPress={() => setDirOpen(true)} style={{ alignSelf: "flex-start", height: 32, marginTop: -8, marginBottom: 8, marginLeft: 27, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...polished(c) }}>
           <T size={12} weight="semi" color={c.muted2}>{dirLabel ?? "+ how to find it"}</T>
         </Pressable>
       ) : null}

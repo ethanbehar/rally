@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // The rush chair's dashboard: everyone on the chapter's rush list, which rush nights each of them came to (a dot per
 // event: filled = came, ringed = said they're going), where they stand, and the buttons to move them along.
 // Above it: the numbers that matter this week, a few ways to stand out, and the chapter facts people compare.
@@ -155,7 +155,7 @@ function ChapterFacts({ org, onClose }: { org: api.Org & { page?: api.OrgPage | 
   };
   const check = (on: boolean, label: string, flip: () => void) => (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={flip} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
+      <View style={{ width: 22, height: 22, borderRadius: 6, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
       <T size={14.5} weight="semi" style={{ flex: 1 }}>{label}</T>
     </Pressable>
   );

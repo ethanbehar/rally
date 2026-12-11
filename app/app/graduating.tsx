@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
 // When you graduate. Rally asks a few weeks before your semester ends; you can also come here any time from your
 // profile. Pick the semester you finish; staying for grad school or taking time off open their own questions.
 // Nothing changes until you tap save, and leaving with changes asks first.
@@ -67,7 +67,7 @@ export default function Graduating() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
-  const box = (on: boolean) => ({ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center" as const, justifyContent: "center" as const, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card });
+  const box = (on: boolean) => ({ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center" as const, justifyContent: "center" as const, ...(on ? polishedInk(c) : polished(c)) });
   const pickRow = <K extends number>(opts: [K, string][], value: K, onPick: (k: K) => void) => (
     <Row gap={6}>{opts.map(([k, l]) => <Pressable key={l} accessibilityState={{ selected: value === k }} onPress={() => onPick(k)} style={box(value === k)}><T size={13.5} weight="bold" color={value === k ? c.bg : c.ink}>{l}</T></Pressable>)}</Row>
   );
