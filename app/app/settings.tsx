@@ -1,7 +1,7 @@
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
 import { lineFor } from "@/lib/duck";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { recapSeason } from "@/components/HomeExtras";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestSheet } from "@/components/SuggestSheet";
@@ -118,7 +118,7 @@ export default function Settings() {
     <Screen title="settings">
       {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
       {role.data ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: rad.lg, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: rad.lg, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
           <Icon name="shield" size={20} color={c.bg} />
           <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "campus mod"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, orgs, photo of the week and numbers for your school"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />

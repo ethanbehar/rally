@@ -679,3 +679,6 @@ built-in drawn scenes; RPI's traditions written up.
 - Banner analytics: migration 290 logs every banner change (`banner_picks`, via a trigger on profiles.banner_path). `analytics_banners(days, school)` (admins only) feeds a "banners" section at the bottom of Usage: scene vs own photo vs plain, favourite scenes, and picks in the period. Photo upload is back as an outline button with "or pick one" under it.
 - tools/appshot: `ENGINE=webkit` runs the screenshots in WebKit (Safari's engine); the mock now answers CORS preflights.
 - New profiles get a random duck scene (migration 291, trigger give_banner, from a pool of broadly-liked scenes; coquette/gamer/party etc. are left to pick). profiles.banner_given records it; Usage › banners shows how many kept it.
+- Dark buttons: `polishedInk(c)` in frost.ts (same ink colour, faint bright rim, top highlight, soft shadow). Button kind="ink" uses it, and `pol(c, c.ink)` now returns it, so every picked chip and hand-built dark button gets it (81 more spots swapped by a codemod, on top of the 253 beige ones).
+- Shoutout / fundraiser / for-sale tags moved to the right end of the author line (Author `end`).
+- Claim buttons: handshake icon + "claim" (no price; the pay is already big on the card and in the preview).

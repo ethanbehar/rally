@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { MarkMaker } from "@/components/MarkMaker";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -114,7 +115,7 @@ export default function Onboarding() {
           <T size={13} weight="bold" color={c.muted2}>class of</T>
           <Row gap={8}>
             {YEARS().map((y) => (
-              <Pressable key={y} onPress={() => setYear(y)} style={{ flex: 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: year === y ? c.ink : c.card, borderWidth: 1, borderColor: year === y ? c.ink : c.line }}>
+              <Pressable key={y} onPress={() => setYear(y)} style={{ flex: 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, year === y ? c.ink : c.card), borderWidth: 1, borderColor: year === y ? c.ink : c.line }}>
                 <T size={15} weight="black" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T>
               </Pressable>
             ))}
@@ -158,7 +159,7 @@ export default function Onboarding() {
           <T size={14} color={c.muted2}>{orgs.data?.length ? "join a few orgs to start · you can leave anytime" : "no orgs here yet · you can start the first one from campus"}</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {(orgs.data ?? []).slice(0, 24).map((o) => (
-              <Pressable key={o.id} onPress={() => setJoined({ ...joined, [o.id]: !joined[o.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: rad.md, borderWidth: 1, borderColor: joined[o.id] ? c.ink : c.line, backgroundColor: joined[o.id] ? c.ink : c.card }}>
+              <Pressable key={o.id} onPress={() => setJoined({ ...joined, [o.id]: !joined[o.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: rad.md, borderWidth: 1, borderColor: joined[o.id] ? c.ink : c.line, ...pol(c, joined[o.id] ? c.ink : c.card)}}>
                 <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square />
                 <T size={13.5} weight="bold" asis color={joined[o.id] ? c.bg : c.ink}>{o.name}</T>
               </Pressable>

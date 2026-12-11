@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -50,7 +51,7 @@ export default function PublicEvent() {
       <Logo height={44} />
       <T size={22} weight="display" center>this event isn't public</T>
       <T size={14.5} color={c.muted2} center>it may be for members only, or it's over. sign in to see what's on at your school.</T>
-      <Pressable accessibilityRole="button" onPress={() => router.push(session ? "/" : "/join")} style={{ marginTop: 6, height: 44, paddingHorizontal: 22, borderRadius: rad.md, backgroundColor: c.ink, justifyContent: "center" }}><T size={15} weight="bold" color={c.bg}>{session ? "open rally" : "get rally"}</T></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push(session ? "/" : "/join")} style={{ marginTop: 6, height: 44, paddingHorizontal: 22, borderRadius: rad.md, ...pol(c, c.ink), justifyContent: "center" }}><T size={15} weight="bold" color={c.bg}>{session ? "open rally" : "get rally"}</T></Pressable>
     </View>
   );
   const cover = publicUrl("media", e.cover_path);
@@ -149,7 +150,7 @@ export default function PublicEvent() {
               <T size={15} weight="black" asis lines={1}>{session ? e.title : "say you're going"}</T>
               <T size={12.5} color={c.muted2} lines={1}>{session ? "save it, see who's going" : e.going_count ? `join ${e.going_count} others on rally` : "it takes a minute with your school email"}</T>
             </View>
-            <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, backgroundColor: pressed ? fx.inkDeep : c.ink, justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, ...pol(c, pressed ? fx.inkDeep : c.ink), justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
               <T size={15} weight="bold" color={c.bg}>{session ? "open in rally" : "get rally"}</T>
             </Pressable>
           </View>

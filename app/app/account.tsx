@@ -279,7 +279,7 @@ export default function Account() {
           {/* yours, as filled pills (tap one to take it off), and a pill to add more */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ints.map((x) => (
-              <Pressable key={x} accessibilityLabel={`Remove ${x}`} onPress={() => setInts(ints.filter((i) => i !== x))} style={({ pressed }) => ({ height: 34, paddingLeft: 13, paddingRight: 9, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.ink, opacity: pressed ? 0.8 : 1 })}>
+              <Pressable key={x} accessibilityLabel={`Remove ${x}`} onPress={() => setInts(ints.filter((i) => i !== x))} style={({ pressed }) => ({ height: 34, paddingLeft: 13, paddingRight: 9, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, ...pol(c, c.ink), opacity: pressed ? 0.8 : 1 })}>
                 <T size={13.5} weight="bold" color={c.bg}>{x}</T><Icon name="close" size={11} color={c.bg} stroke={2.6} />
               </Pressable>
             ))}
@@ -308,7 +308,7 @@ export default function Account() {
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     {xs.map((x) => {
                       const on = ints.includes(x);
-                      return <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { if (!on && ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts(on ? ints.filter((i) => i !== x) : [...ints, x]); }} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.card }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{x}</T></Pressable>;
+                      return <Pressable key={x} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { if (!on && ints.length >= 8) { toast("that's 8 · take one off first"); return; } setInts(on ? ints.filter((i) => i !== x) : [...ints, x]); }} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.card)}}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{x}</T></Pressable>;
                     })}
                   </View>
                 </View>

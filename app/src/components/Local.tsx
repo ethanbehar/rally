@@ -207,7 +207,7 @@ export function TownPostHost() {
       <Sheet open={step === "place"} onClose={() => setStep(null)} title="add a place" sub="it shows up for everyone right away. mods can hide anything that isn't real.">
         <Field value={name} onChangeText={setName} placeholder="its name" maxLength={60} autoCapitalize="words" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {(["food", "coffee", "outdoors", "fitness", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: cat === k ? c.ink : "transparent", borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
+          {(["food", "coffee", "outdoors", "fitness", "shops", "night", "other"] as const).map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, cat === k ? c.ink : "transparent"), borderWidth: 1, borderColor: cat === k ? c.ink : c.line }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k === "night" ? "night out" : k}</T></Pressable>)}
         </View>
         <Button label="add it" disabled={name.trim().length < 2} onPress={async () => { try { await api.addPlace(name.trim(), cat); qc.invalidateQueries({ queryKey: ["localPlaces"] }); qc.invalidateQueries({ queryKey: ["places"] }); setStep(null); toast("added · thanks"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>

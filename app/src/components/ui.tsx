@@ -1,7 +1,7 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
-import { cardFill, polished, pol } from "@/lib/frost";
+import { cardFill, polished, polishedInk, pol } from "@/lib/frost";
 import { router, useFocusEffect, usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, memo } from "react";
 import {
@@ -532,7 +532,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
         minHeight: small ? 36 : 48, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12,
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
         // the second-choice button is polished glass, like the buttons on an event card's photo, not a flat beige block
-        ...(kind === "soft" && !disabled ? polished(c) : null),
+        ...(kind === "soft" && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : null),
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.9 : 1,
         transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
       }, style]}
@@ -976,7 +976,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           )}
           <T size={duck ? 15.5 : 13.5} weight="bold" lines={3} style={{ flexShrink: 1 }}>{msg}</T>
           {act ? (
-            <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: pressed ? fx.inkDeep : c.ink, justifyContent: "center" })}>
+            <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 13, borderRadius: 16, ...pol(c, pressed ? fx.inkDeep : c.ink), justifyContent: "center" })}>
               <T size={13} weight="bold" color={c.bg}>{act.label}</T>
             </Pressable>
           ) : null}

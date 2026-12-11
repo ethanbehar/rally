@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { found } from "@/lib/fold";
 import { useEffect, useRef, useState } from "react";
@@ -93,7 +94,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
           <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "share" : "share"}</T>
         </Pressable>
         {n ? (
-          <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? fx.inkDeep : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy ? 0.6 : 1 })}>
+          <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy ? 0.6 : 1 })}>
             <Icon name="send" size={13} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{busy ? "sending…" : `send${n > 1 ? ` to ${n}` : ""}`}</T>
           </Pressable>
         ) : null}

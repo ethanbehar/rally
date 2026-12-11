@@ -23,7 +23,16 @@ export const polished = (c: { bg: string }) => c.bg !== "#faf6ee"
     : { backgroundColor: "#FFFDF8", borderWidth: 1, borderColor: "rgba(78,68,64,0.12)", shadowColor: "#4E4440", shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } };
 /** A tappable surface's fill: the polished pane where it used to be flat beige (c.soft), otherwise the colour given
  *  (picked = ink, pressed = press, and so on). The 1px clear border keeps picked and unpicked the same size. (Dec 11) */
-export const pol = (c: { bg: string; soft: string }, bg: string) => bg === c.soft ? polished(c) : { backgroundColor: bg, borderWidth: 1, borderColor: "transparent" };
+/** The polished dark button (Dec 11): the same ink colour with a faint bright rim, a soft highlight along the top
+ *  edge and a small shadow, so it looks like a pressed pane rather than a flat brown block. */
+export const polishedInk = (c: { bg: string; ink: string }) => c.bg !== "#faf6ee"
+  ? (Platform.OS === "web"
+    ? ({ backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)", boxShadow: "0 2px 8px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.6)" } as object)
+    : { backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" })
+  : Platform.OS === "web"
+    ? ({ backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", boxShadow: "0 0 0 0.5px rgba(40,30,25,0.35), 0 2px 6px rgba(40,30,25,0.16), 0 6px 14px rgba(40,30,25,0.10), inset 0 1px 0 rgba(255,255,255,0.16)" } as object)
+    : { backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", shadowColor: "#2A1E19", shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } };
+export const pol = (c: { bg: string; soft: string; ink?: string }, bg: string) => bg === c.soft ? polished(c) : c.ink && bg === c.ink ? polishedInk(c as { bg: string; ink: string }) : { backgroundColor: bg, borderWidth: 1, borderColor: "transparent" };
 
 /** Safari on iPhone ignores rounded corners when it clips a photo (it skips the clip once the photo gets its own
  *  layer), so the photo's square corners poke out. A mask makes it clip properly. Put this next to overflow: hidden

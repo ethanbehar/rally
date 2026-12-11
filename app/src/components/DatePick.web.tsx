@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -49,7 +50,7 @@ export function DatePick({ value, onChange }: { value: Date; onChange: (d: Date)
       <ScrollView ref={times} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
         {Array.from({ length: 48 }, (_, i) => i * 30).map((m) => {
           const on = Math.abs(m - mins) < 15 || (m === 0 && mins >= 1425);
-          return <Pressable key={m} accessibilityLabel={label(m)} onPress={() => setMin(m)} style={{ width: 72, height: 34, borderRadius: rad.sm, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{label(m)}</T></Pressable>;
+          return <Pressable key={m} accessibilityLabel={label(m)} onPress={() => setMin(m)} style={{ width: 72, height: 34, borderRadius: rad.sm, borderWidth: 1, borderColor: on ? c.ink : c.line, ...pol(c, on ? c.ink : "transparent"), alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{label(m)}</T></Pressable>;
         })}
       </ScrollView>
     </View>

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Traditions: what this school does every year, explained, with a tick for the ones you've done.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -38,13 +39,13 @@ export function TraditionsList({ page }: { page?: boolean }) {
   };
   const save = async () => { if (!f || f.title.trim().length < 2) { toast("give it a name"); return; } try { await api.traditionSave({ id: f.id, title: f.title.trim(), body: f.body.trim() || null, when_text: f.when_text.trim() || null }); setF(null); q.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } };
   return (
-    <TradScreen page={page} right={mod ? <Pressable accessibilityLabel="Add a tradition" onPress={() => setF({ title: "", body: "", when_text: "" })} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable> : undefined}>
+    <TradScreen page={page} right={mod ? <Pressable accessibilityLabel="Add a tradition" onPress={() => setF({ title: "", body: "", when_text: "" })} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable> : undefined}>
       <T size={14} color={c.muted2}>the things people here do every year. tick the ones you've done.</T>
       {rows.length ? <T size={13} weight="black" color={c.muted2}>{done} of {rows.length} done</T> : null}
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="nothing written down yet" sub={mod ? "add the first one: what it is, when it happens, how to take part" : "the team here is still writing these up"} /> : rows.map((t) => (
         <View key={t.id} style={{ padding: 14, gap: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: t.done ? c.ink : c.edge }}>
           <Row gap={10}>
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: t.done }} accessibilityLabel={`Done ${t.title}`} hitSlop={8} onPress={() => mark(t)} style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: c.ink, backgroundColor: t.done ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{t.done ? <Icon name="check" size={14} color={c.bg} stroke={3} /> : null}</Pressable>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: t.done }} accessibilityLabel={`Done ${t.title}`} hitSlop={8} onPress={() => mark(t)} style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: c.ink, ...pol(c, t.done ? c.ink : "transparent"), alignItems: "center", justifyContent: "center" }}>{t.done ? <Icon name="check" size={14} color={c.bg} stroke={3} /> : null}</Pressable>
             <View style={{ flex: 1 }}>
               <T size={17} weight="display" asis>{t.title}</T>
               {t.when_text ? <T size={12.5} weight="bold" color={c.roseInk} asis>{t.when_text}</T> : null}

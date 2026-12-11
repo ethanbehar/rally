@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The wall: one small mark from everyone at the school, left when they joined (or later, from here). It's the whole
 // screen, like a pinboard: marks scattered as if stuck up by hand, no tiles or outlines. With few marks they're big;
 // as more go up they shrink to fit, and once they'd get too small the board grows and scrolls. Tap (or hover) a mark
@@ -154,7 +155,7 @@ export default function Wall() {
         </View>
         <View style={{ flex: 1 }} />
         {friendCount ? (
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: friendsOn }} onPress={() => setFriendsOn(!friendsOn)} style={{ height: 40, paddingHorizontal: 13, borderRadius: 20, justifyContent: "center", backgroundColor: friendsOn ? c.ink : c.card, ...shadow.lift }}>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: friendsOn }} onPress={() => setFriendsOn(!friendsOn)} style={{ height: 40, paddingHorizontal: 13, borderRadius: 20, justifyContent: "center", ...pol(c, friendsOn ? c.ink : c.card), ...shadow.lift }}>
             <T size={12.5} weight="bold" color={friendsOn ? c.bg : c.ink}>{friendsOn ? "your friends" : `friends · ${friendCount}`}</T>
           </Pressable>
         ) : null}
@@ -165,7 +166,7 @@ export default function Wall() {
         {mine && mine.status === "pending" ? (
           <View style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.card, justifyContent: "center", ...shadow.lift }}><T size={13.5} weight="bold" color={c.muted2}>yours is waiting for a quick look</T></View>
         ) : !mine && !wall.isLoading ? (
-          <Pressable accessibilityRole="button" onPress={() => setMaking(true)} style={({ pressed }) => ({ height: 50, paddingHorizontal: 22, borderRadius: 25, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }], ...shadow.fab })}>
+          <Pressable accessibilityRole="button" onPress={() => setMaking(true)} style={({ pressed }) => ({ height: 50, paddingHorizontal: 22, borderRadius: 25, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }], ...shadow.fab })}>
             <Icon name="edit" size={16} color={c.bg} /><T size={15} weight="bold" color={c.bg}>leave your mark</T>
           </Pressable>
         ) : null}

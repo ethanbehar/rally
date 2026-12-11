@@ -51,7 +51,7 @@ export default function Drop() {
           ) : (
             <>
               <T size={13.5} color={c.butterInk}>send by friday. winner is the home banner.</T>
-              <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: st?.entered ? c.card : c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+              <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, ...pol(c, st?.entered ? c.card : c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
                 <Icon name="camera" size={17} color={st?.entered ? c.ink : c.bg} /><T size={15} weight="bold" color={st?.entered ? c.ink : c.bg}>{st?.entered ? "swap your photo" : "pick a photo"}</T>
               </Pressable>
             </>
@@ -99,7 +99,7 @@ export default function Drop() {
               <View style={{ flex: 1, minHeight: 48, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
                 <TextInput maxFontSizeMultiplier={1.3} value={text} onChangeText={setText} placeholder={d.kind === "song" ? "paste a song link to hear your friends'" : "answer to see your friends'"} placeholderTextColor={c.ph} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
               </View>
-              <Pressable accessibilityLabel="Post your answer" disabled={!text.trim()} onPress={async () => { if (d.kind === "song" && !isMusicLink(text)) { toast(`paste ${MUSIC_HINT}`); return; } try { await api.answerDrop(text.trim()); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 48, height: 48, borderRadius: rad.md, backgroundColor: text.trim() ? c.ink : c.card, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={text.trim() ? c.bg : c.muted} /></Pressable>
+              <Pressable accessibilityLabel="Post your answer" disabled={!text.trim()} onPress={async () => { if (d.kind === "song" && !isMusicLink(text)) { toast(`paste ${MUSIC_HINT}`); return; } try { await api.answerDrop(text.trim()); setText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 48, height: 48, borderRadius: rad.md, ...pol(c, text.trim() ? c.ink : c.card), alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={text.trim() ? c.bg : c.muted} /></Pressable>
             </View>
           )}
         </View>

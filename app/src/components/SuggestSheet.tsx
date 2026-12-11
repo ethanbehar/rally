@@ -2,7 +2,7 @@
 // Places and deals aren't here: they're added from the post menu's list tab (or a category's "add one").
 // One box for everything someone at the school knows and rally doesn't yet.
 import { Image } from "expo-image";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -74,7 +74,7 @@ export function SuggestSheet({ open, onClose, start = "event", prefill, only }: 
           photo ? (
             <View style={{ alignSelf: "flex-start" }}>
               <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" />
-              <Pressable accessibilityLabel="Remove the photo" hitSlop={8} onPress={() => setPhoto(null)} style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.bg} stroke={3} /></Pressable>
+              <Pressable accessibilityLabel="Remove the photo" hitSlop={8} onPress={() => setPhoto(null)} style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.bg} stroke={3} /></Pressable>
             </View>
           ) : <Button small kind="soft" icon="camera" label={kind === "bug" ? "add a screenshot" : "add a photo of the flyer"} onPress={async () => { try { const u = await pickPhoto(kind === "bug" ? null : [4, 5]); if (u) { setPhoto(u); if (kind === "event") readIt(u); } } catch (e) { toast(friendlyError(e)); } }} />
         ) : null}

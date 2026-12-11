@@ -91,7 +91,7 @@ export function ContactsFind() {
                   <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{u.full_name}</T>
                   {u.friend === "accepted" ? <T size={13} weight="bold" color={c.muted2}>friends</T>
                     : u.friend === "pending" || asked[u.id] ? <T size={13} weight="bold" color={c.muted2}>requested</T>
-                    : <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u.id)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.ink }}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>}
+                    : <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u.id)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.ink)}}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>}
                 </Pressable>
               ))}
             </View>

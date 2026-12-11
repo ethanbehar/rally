@@ -162,7 +162,7 @@ export default function Visit() {
           <View style={{ gap: 4 }}><T size={26} weight="display">comparing schools?</T><T size={15} color={c.muted2}>add another and see them side by side. no rankings, just what students show.</T></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {seen.map((k) => { const on = k === me; return (
-              <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card }}>
+              <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.line, ...pol(c, on ? c.ink : c.card)}}>
                 <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? fx.sky : c.muted }} /><T size={14} weight="bold" asis color={on ? c.bg : c.ink}>{k.toUpperCase()}</T>
               </Pressable>
             ); })}
@@ -196,7 +196,7 @@ export default function Visit() {
               <T size={15} weight="black" asis lines={1}>a student at {d.school.short_name}?</T>
               <T size={12.5} color={c.muted2} lines={1}>see who's going and join your clubs</T>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, backgroundColor: pressed ? fx.inkDeep : c.ink, justifyContent: "center" })}><T size={15} weight="bold" color={c.bg}>get rally</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, ...pol(c, pressed ? fx.inkDeep : c.ink), justifyContent: "center" })}><T size={15} weight="bold" color={c.bg}>get rally</T></Pressable>
           </View>
         </View>
       </View>

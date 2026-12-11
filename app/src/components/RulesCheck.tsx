@@ -4,7 +4,7 @@
 // the browser. Two buttons: go back and change it, or got it. Shown once; after that, never again.
 // Call `await rulesOk()` before sending: true to go ahead, false if they went back.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { useEffect, useState } from "react";
 import { Image, Modal, Pressable, View } from "react-native";
 import { openOutside } from "@/lib/outside";
@@ -78,7 +78,7 @@ export function RulesCheck() {
             <Pressable accessibilityRole="button" onPress={() => (all ? setAll(false) : close(false))} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
               <T size={15} weight="bold">{all ? "back" : "go back"}</T>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => close(true)} style={({ pressed }) => ({ flex: 1.3, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink, opacity: pressed ? 0.88 : 1 })}>
+            <Pressable accessibilityRole="button" onPress={() => close(true)} style={({ pressed }) => ({ flex: 1.3, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, c.ink), opacity: pressed ? 0.88 : 1 })}>
               <T size={15} weight="bold" color={c.bg}>got it, post it</T>
             </Pressable>
           </View>

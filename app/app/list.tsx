@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Your list: everything you want to do here that has no date. Events with a date go on your calendar; this is the
 // rest. Cross things off as you do them (they get stamped on your passport). It keeps itself fresh: crossed-off
 // things drop away after two weeks, and anything that's sat for two months asks if you still want it.
@@ -115,7 +116,7 @@ function List() {
             ) : null}
           </View>
         ) : text.trim().length >= 2 ? (
-          <Pressable onPress={addOwn} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add as your own idea</T></Pressable>
+          <Pressable onPress={addOwn} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 13, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>add as your own idea</T></Pressable>
         ) : null}
       </View>
 
@@ -124,7 +125,7 @@ function List() {
           <T size={14.5} weight="bold" asis>still want to {it.kind === "own" ? `"${it.label}"` : it.kind === "place" ? `go to ${it.label}` : it.label}?</T>
           <T size={12.5} color={c.muted2}>it's been on your list a couple of months.</T>
           <Row gap={8}>
-            <Pressable onPress={() => keep(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold" color={c.bg}>yes, keep it</T></Pressable>
+            <Pressable onPress={() => keep(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold" color={c.bg}>yes, keep it</T></Pressable>
             <Pressable onPress={() => cross(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">did it</T></Pressable>
             <Pressable onPress={() => drop(it)} style={{ flex: 1, height: 38, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13.5} weight="bold">remove</T></Pressable>
           </Row>

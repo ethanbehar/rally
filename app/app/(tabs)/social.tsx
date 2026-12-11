@@ -806,7 +806,7 @@ export default function Social() {
             <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="dm" size={16} color={c.ink} /></Pressable>
           </View>
         ))}
-        <Pressable onPress={() => { setOutOpen(false); drop.lower(); }} style={{ height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>see them on the map</T></Pressable>
+        <Pressable onPress={() => { setOutOpen(false); drop.lower(); }} style={{ height: 46, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>see them on the map</T></Pressable>
       </Sheet>
       <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title="message requests" sub="people you aren't friends with yet · replying moves the chat to messages">
         {requests.map((t) => {
@@ -878,7 +878,7 @@ export default function Social() {
             {(orgs.data ?? []).length ? <T size={13} weight="black" color={c.muted2}>link orgs · optional</T> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {((orgs.data ?? []) as any[]).map((m) => { const on = proj.orgs.includes(m.org.id); return (
-                <Pressable key={m.org.id} onPress={() => setProj({ ...proj, orgs: on ? proj.orgs.filter((x) => x !== m.org.id) : [...proj.orgs, m.org.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card }}>
+                <Pressable key={m.org.id} onPress={() => setProj({ ...proj, orgs: on ? proj.orgs.filter((x) => x !== m.org.id) : [...proj.orgs, m.org.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.line, ...pol(c, on ? c.ink : c.card)}}>
                   <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={26} square bg={m.org.color} /><T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.org.name}</T>
                 </Pressable>
               ); })}

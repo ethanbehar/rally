@@ -87,7 +87,7 @@ export default function Deals() {
                     {[usedLine(d), plainId(d.redeem) ? null : d.redeem, d.location_name].filter(Boolean).map((x) => <View key={x as string} style={{ height: 24, paddingHorizontal: 8, borderRadius: 6, backgroundColor: c.grey3, justifyContent: "center" }}><T size={12} weight="bold" asis>{x}</T></View>)}
                   </View>
                   <Row gap={8}>
-                    <Pressable onPress={() => setSel(d)} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>how to get it</T></Pressable>
+                    <Pressable onPress={() => setSel(d)} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>how to get it</T></Pressable>
                     <Pressable accessibilityLabel="I used this" onPress={() => { api.dealTap(d.id).catch(() => {}); used(d); }} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={16} color={c.ink} /></Pressable>
                     <Pressable accessibilityLabel="Share this deal" onPress={() => share(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={15} color={c.ink} /></Pressable>
                   </Row>
@@ -99,7 +99,7 @@ export default function Deals() {
           <T size={15} weight="black" style={{ paddingTop: 14, borderTopWidth: 1, borderTopColor: c.div }}>all deals</T>
           {cats.length > 2 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-              {cats.map((k) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: cat === k ? c.ink : c.line, backgroundColor: cat === k ? c.ink : "transparent", justifyContent: "center" }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}
+              {cats.map((k) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: cat === k ? c.ink : c.line, ...pol(c, cat === k ? c.ink : "transparent"), justifyContent: "center" }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}
             </ScrollView>
           ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: -4 }}>

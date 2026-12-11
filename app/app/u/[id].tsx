@@ -162,7 +162,7 @@ export default function ProfileScreen() {
         // add friend → requested (tap to take it back) → friends (a small icon; tap for remove). if they asked you: accept.
         <View style={{ flexDirection: "row", gap: 8, zIndex: 3 }}>
           {armed ? <Pressable accessibilityLabel="Never mind" onPress={() => arm(false)} style={{ position: "absolute", top: -1200, bottom: -2400, left: -40, right: -40 }} /> : null}
-          <Pressable accessibilityRole="button" onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+          <Pressable accessibilityRole="button" onPress={async () => { try { router.push(`/chat/${await api.startDm(u.id)}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ ...slim, flex: 1, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
             <Icon name="dm" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T>
           </Pressable>
           {state === "friends" ? (
@@ -197,7 +197,7 @@ export default function ProfileScreen() {
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
             <Icon name="edit" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>edit</T>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>

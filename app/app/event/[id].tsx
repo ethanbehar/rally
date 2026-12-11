@@ -305,7 +305,7 @@ export default function EventScreen() {
         <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="save" size={15} color={c.ink} solid={!!mine} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1.45, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.ink, opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1.45, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...pol(c, c.ink), opacity: pressed ? 0.9 : 1 })}>
           <Icon name="check" size={15} color={c.bg} stroke={2.4} /><T size={14} weight="bold" color={c.bg}>i'm going</T>
         </Pressable>
       </Row>
@@ -458,7 +458,7 @@ export default function EventScreen() {
             <Row gap={10}>
               <Faces names={pod.data.members.map((m) => m.full_name)} paths={pod.data.members.map((m) => m.avatar_path)} size={30} />
               <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{pod.data.members.length === 1 ? "just you so far" : `${pod.data.members.length} of you`}</T>
-              <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
+              <Pressable onPress={() => router.push(`/chat/${pod.data!.thread_id}`)} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>open chat</T></Pressable>
               <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { try { await api.leaveEventPod(e.id); pod.refetch(); qcEv.invalidateQueries({ queryKey: ["threads"] }); } catch (er) { toast(friendlyError(er)); } }}>leave</T>
             </Row>
           ) : null}

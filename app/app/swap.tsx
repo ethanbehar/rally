@@ -72,7 +72,7 @@ export default function Swap() {
           <T size={14} color={c.muted2} style={{ lineHeight: 20 }}>free and cheap dorm stuff, from people moving out.</T>
           <Row gap={8} style={{ marginTop: 2 }}>
             {s.live
-              ? <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={14.5} weight="bold" color={c.bg}>browse the swap</T></Pressable>
+              ? <Pressable onPress={() => router.push("/market")} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}><T size={14.5} weight="bold" color={c.bg}>browse the swap</T></Pressable>
               : <Pressable accessibilityState={{ selected: remind }} onPress={toggle} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, remind ? c.soft : c.ink), transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                   <View><Icon name={remind ? "check" : "bell"} size={15} color={remind ? c.ink : c.bg} /></View><T size={14.5} weight="bold" color={remind ? c.ink : c.bg}>{remind ? "we'll remind you" : "remind me"}</T>
                 </Pressable>}

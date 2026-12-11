@@ -186,7 +186,7 @@ export default function OrgScreen() {
           // just the link: it pastes cleanly into a browser, a bio or a chat (the preview card shows the name)
           shareUrl(await api.clubShareUrl(o as any, (me.data as any)?.ref_code));
         }} />
-        {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: pressed ? fx.inkDeep : c.ink, alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.bg} /></Pressable> : null}
+        {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? fx.inkDeep : c.ink), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.bg} /></Pressable> : null}
       </Row>
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}

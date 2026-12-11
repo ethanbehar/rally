@@ -662,7 +662,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 <T size={14} color={c.muted2} asis center>{ev.org?.name ?? ev.host?.full_name ?? "on campus"}</T>
               </Pressable>
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[ev.id]) return; setGoing({ ...going, [ev.id]: true }); try { await api.rsvp(ev.id, "going"); firstDuck("going"); feed.refetch(); } catch (e) { setGoing((g) => ({ ...g, [ev.id]: false })); toast(friendlyError(e)); } }} style={[tile, { flex: 1, backgroundColor: c.ink, borderColor: c.ink }]}><Icon name="check" size={18} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{going[ev.id] ? "going" : "i'm going"}</T></Pressable>
+                <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[ev.id]) return; setGoing({ ...going, [ev.id]: true }); try { await api.rsvp(ev.id, "going"); firstDuck("going"); feed.refetch(); } catch (e) { setGoing((g) => ({ ...g, [ev.id]: false })); toast(friendlyError(e)); } }} style={[tile, { flex: 1, ...pol(c, c.ink), borderColor: c.ink }]}><Icon name="check" size={18} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{going[ev.id] ? "going" : "i'm going"}</T></Pressable>
                 <Pressable accessibilityLabel="Directions" onPress={() => ev.lat ? Linking.openURL(`https://maps.apple.com/?daddr=${ev.lat},${ev.lng}&dirflg=w`).catch(() => {}) : toast("no location on this one")} style={[tile, { flex: 1 }]}><Icon name="pin" size={18} color={c.ink} /><T size={13} weight="bold">walk there</T></Pressable>
                 <Pressable accessibilityLabel="Send" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={[tile, { flex: 1 }]}><Icon name="send" size={18} color={c.ink} /><T size={13} weight="bold">send</T></Pressable>
               </View>
@@ -692,7 +692,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                   <Row gap={8}>
                     <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>{i + 1} of {here.length} tasks here</T>
                     <Pressable accessibilityLabel="Previous task here" onPress={() => go(-1)} style={{ width: 36, height: 32, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={14} color={c.ink} /></Pressable>
-                    <Pressable accessibilityLabel="Next task here" onPress={() => go(1)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 6 }}><T size={13} weight="bold" color={c.bg}>next</T><Icon name="chevron" size={12} color={c.bg} /></Pressable>
+                    <Pressable accessibilityLabel="Next task here" onPress={() => go(1)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", gap: 6 }}><T size={13} weight="bold" color={c.bg}>next</T><Icon name="chevron" size={12} color={c.bg} /></Pressable>
                   </Row>
                 );
               })()}
@@ -881,7 +881,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           <View style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
             <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           </View>
-          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: rad.md, backgroundColor: c.ink, justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
+          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: rad.md, ...pol(c, c.ink), justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
         </View>
         {/* who can see you right now, and which of them share back: so you decide if you mind one-way */}
         {!hidden ? (() => {

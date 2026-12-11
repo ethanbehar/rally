@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
@@ -229,7 +229,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
           <Section icon="chart" summary={`${d.users} accounts · ${d.signups} new ${range}`} title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {[null, ...R.schools].map((sc) => { const on = (sc?.id ?? null) === gSchool; return (
-                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : "transparent" }}>
+                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, ...pol(c, on ? c.ink : "transparent")}}>
                   <T size={12.5} weight="bold" asis color={on ? c.bg : c.ink}>{sc?.short ?? "all schools"}</T>
                 </Pressable>
               ); })}

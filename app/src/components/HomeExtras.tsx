@@ -118,7 +118,7 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
               <T size={12} color={c.muted2} asis lines={2}>{focus.done ? "done · that stamp's yours" : focus.sub}</T>
             </View>
             {focus.done ? <Icon name="check" size={16} color={c.sageInk} stroke={3} /> : (
-              <Pressable accessibilityRole="button" accessibilityLabel={focus.label} onPress={focus.go} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5, opacity: pressed ? 0.8 : 1 })}>
+              <Pressable accessibilityRole="button" accessibilityLabel={focus.label} onPress={focus.go} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, ...pol(c, c.ink), alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5, opacity: pressed ? 0.8 : 1 })}>
                 <T size={13} weight="bold" color={c.bg}>go</T><Icon name="chevron" size={10} color={c.bg} stroke={3} />
               </Pressable>
             )}

@@ -1,7 +1,7 @@
 // "your spaces" from social's + menu: your class, student groups anyone can join, and where you live.
 // Everything you can be part of without an invite, in one place.
 import { lineFor } from "@/lib/duck";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -62,7 +62,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
             {shownGroups.map((g) => {
               const inIt = myIds.has(g.id);
               return (
-                <Pressable key={g.id} disabled={busy === g.id} onPress={() => join(g)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 40, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: inIt ? c.ink : c.dimPink, backgroundColor: inIt ? c.ink : pressed ? c.press : c.card, opacity: busy === g.id ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                <Pressable key={g.id} disabled={busy === g.id} onPress={() => join(g)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 40, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: inIt ? c.ink : c.dimPink, ...pol(c, inIt ? c.ink : pressed ? c.press : c.card), opacity: busy === g.id ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                   {inIt ? <Icon name="check" size={13} color={c.bg} stroke={2.6} /> : null}
                   <T size={14.5} weight="bold" asis color={inIt ? c.bg : c.ink}>{g.name}</T>
                   {g.n ? <T size={12.5} color={inIt ? c.bg : c.muted2}>{g.n}</T> : null}

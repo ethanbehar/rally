@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { usePathname } from "expo-router";
 import { PageHead } from "./site/PageHead";
 // The public website's frame: top navigation and footer shared by every signed-out page.
@@ -28,7 +29,7 @@ export function SiteNav({ onDark }: { onDark?: boolean }) {
         <T size={26} weight="display" color={ink}>rally</T>
       </Pressable>
       {NAV.map(([label, href]) => <T key={href} size={15} weight="bold" color={ink} onPress={() => router.push(href as never)}>{label}</T>)}
-      <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={{ height: 38, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", backgroundColor: onDark ? fx.creamWarm : c.ink }}>
+      <Pressable accessibilityRole="link" onPress={() => router.push("/sign-in")} style={{ height: 38, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", ...pol(c, onDark ? fx.creamWarm : c.ink)}}>
         <T size={14} weight="black" color={onDark ? fx.ink : c.bg}>sign in</T>
       </Pressable>
     </View>

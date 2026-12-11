@@ -33,7 +33,7 @@ export default function Shoutouts() {
     try { await api.shoutoutHeart(s.id); } catch (e) { toast(friendlyError(e)); q.refetch(); }
   };
   return (
-    <Screen hero={<PhotoHero photo="ev/mic2.jpg" title="shoutouts" sub="thank someone out loud" right={<Pressable accessibilityLabel="Give a shoutout" onPress={() => setOpen(true)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>give one</T></Pressable>} />}>
+    <Screen hero={<PhotoHero photo="ev/mic2.jpg" title="shoutouts" sub="thank someone out loud" right={<Pressable accessibilityLabel="Give a shoutout" onPress={() => setOpen(true)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>give one</T></Pressable>} />}>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no shoutouts yet" sub="be the first to thank someone" action="give one" onAction={() => setOpen(true)} /> : (q.data ?? []).map((s) => (
         <View key={s.id} style={{ padding: 14, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
           <View>

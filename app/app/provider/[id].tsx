@@ -115,7 +115,7 @@ export default function Provider() {
             {days.map((d, i) => {
               const n = on(d).length, here = i === sel;
               return (
-                <Pressable key={i} disabled={!n} onPress={() => setPickDay(i)} style={{ width: 52, height: 64, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 1, backgroundColor: here ? c.ink : n ? c.card : "transparent", borderWidth: here ? 0 : 1, borderColor: n ? c.div : c.soft, opacity: n ? 1 : 0.45 }}>
+                <Pressable key={i} disabled={!n} onPress={() => setPickDay(i)} style={{ width: 52, height: 64, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 1, ...pol(c, here ? c.ink : n ? c.card : "transparent"), borderWidth: here ? 0 : 1, borderColor: n ? c.div : c.soft, opacity: n ? 1 : 0.45 }}>
                   <T size={11} weight="bold" color={here ? c.bg : c.muted2}>{i === 0 ? "today" : day(d)}</T>
                   <T size={18} weight="display" color={here ? c.bg : c.ink}>{d.getDate()}</T>
                   {n ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: here ? c.bg : c.roseInk }} /> : null}

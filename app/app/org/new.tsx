@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -108,7 +109,7 @@ export default function NewOrg() {
             <Row key={m.id} gap={8}>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.name}</T>{m.tagline ? <T size={12} color={c.muted2} asis lines={1}>{m.tagline}</T> : null}</View>
               <Pressable onPress={() => setNotMine((x) => [...x, m.id])} style={{ height: 32, paddingHorizontal: 10, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.muted2}>no</T></Pressable>
-              <Pressable onPress={() => { setClaim(m); if (m.category && CATS.some(([k]) => k === m.category)) setCat(m.category); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>yes, it's mine</T></Pressable>
+              <Pressable onPress={() => { setClaim(m); if (m.category && CATS.some(([k]) => k === m.category)) setCat(m.category); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>yes, it's mine</T></Pressable>
             </Row>
           ))}
         </View>
@@ -120,7 +121,7 @@ export default function NewOrg() {
           {already.map((m) => (
             <Row key={m.id} gap={8}>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.name}</T>{m.tagline ? <T size={12} color={c.muted2} asis lines={1}>{m.tagline}</T> : null}</View>
-              <Pressable onPress={() => router.replace(`/org/${m.id}` as never)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>open it</T></Pressable>
+              <Pressable onPress={() => router.replace(`/org/${m.id}` as never)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>open it</T></Pressable>
             </Row>
           ))}
           {twin ? <T size={12.5} color={c.muted2}>two orgs can't share a name at one school. join that one, or change yours a little.</T>
@@ -132,7 +133,7 @@ export default function NewOrg() {
       <T size={13} weight="bold" color={c.muted2}>what kind</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {CATS.map(([k, l]) => (
-          <Pressable key={k} onPress={() => setCat(k)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: cat === k ? c.ink : c.line, backgroundColor: cat === k ? c.ink : c.card }}>
+          <Pressable key={k} onPress={() => setCat(k)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: cat === k ? c.ink : c.line, ...pol(c, cat === k ? c.ink : c.card)}}>
             <T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{l}</T>
           </Pressable>
         ))}

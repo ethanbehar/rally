@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -102,7 +103,7 @@ function Welcome({ orgId }: { orgId: string }) {
               <T size={14.5} weight="black" asis lines={1}>{e.title}</T>
               <T size={12.5} color={c.muted2}>{new Date(e.starts_at).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "")}{e.location_name ? ` · ${e.location_name}` : ""}</T>
             </Pressable>
-            <Pressable onPress={async () => { try { await api.rsvp(e.id, "going"); setGoing({ ...going, [e.id]: true }); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: going[e.id] ? c.sage : c.ink }}>
+            <Pressable onPress={async () => { try { await api.rsvp(e.id, "going"); setGoing({ ...going, [e.id]: true }); } catch (er) { toast(friendlyError(er)); } }} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", ...pol(c, going[e.id] ? c.sage : c.ink)}}>
               <T size={12.5} weight="bold" color={going[e.id] ? c.sageInk : c.bg}>{going[e.id] ? "going ✓" : "i'll be there"}</T>
             </Pressable>
           </View>

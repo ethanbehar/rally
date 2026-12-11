@@ -250,7 +250,7 @@ export function PlansRow() {
                   {p.me === "asked" || (!p.me && !p.mine) ? (
                     <>
                       <Pressable accessibilityLabel="Can't make it" hitSlop={6} onPress={() => answer(p, false)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={12.5} weight="bold">can't</T></Pressable>
-                      <Pressable accessibilityLabel="I'm in" hitSlop={6} onPress={() => answer(p, true)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.ink }}><T size={12.5} weight="bold" color={c.bg}>i'm in</T></Pressable>
+                      <Pressable accessibilityLabel="I'm in" hitSlop={6} onPress={() => answer(p, true)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.ink)}}><T size={12.5} weight="bold" color={c.bg}>i'm in</T></Pressable>
                     </>
                   ) : <T size={12.5} weight="bold" color={c.muted2}>{p.mine ? "" : "you're in"}</T>}
                 </Row>

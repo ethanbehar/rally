@@ -504,8 +504,9 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
         {mine ? (
           <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.sageInk} /><T size={13} weight="semi" color={c.sageInk}>yours · waiting for someone</T></View>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, minWidth: 84, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <T size={13} weight="black" color={c.bg}>{task.pay_cents === 0 && (task as any).reward_text ? "claim" : `claim · ${taskPay(task as any)}`}</T>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, minWidth: 84, paddingHorizontal: 14, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            {/* an icon like every other button; the pay is already big at the top of the card, so it isn't repeated here */}
+            <Icon name="handshake" size={15} color={c.bg} /><T size={13} weight="black" color={c.bg}>claim</T>
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
@@ -759,13 +760,13 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
       <T size={18} weight="black" style={{ lineHeight: 23, letterSpacing: -0.2 }}>what do you actually go to?</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {TASTES.map((t) => { const sel = on.includes(t); return (
-          <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => setOn(sel ? on.filter((x) => x !== t) : [...on, t])} style={{ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: sel ? c.ink : c.line, backgroundColor: sel ? c.ink : "transparent", flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => setOn(sel ? on.filter((x) => x !== t) : [...on, t])} style={{ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: sel ? c.ink : c.line, ...pol(c, sel ? c.ink : "transparent"), flexDirection: "row", alignItems: "center", gap: 5 }}>
             {sel ? <Icon name="check" size={12} color={c.bg} stroke={2.6} /> : null}<T size={13.5} weight="bold" color={sel ? c.bg : c.ink}>{t}</T>
           </Pressable>); })}
       </View>
       <Row style={{ justifyContent: "space-between" }}>
         <T size={12.5} color={c.muted2} style={{ flex: 1 }}>pick a few, you can change it later</T>
-        <Pressable accessibilityRole="button" disabled={!on.length} onPress={() => onDone(on)} style={{ height: 36, paddingHorizontal: 16, borderRadius: rad.sm, backgroundColor: on.length ? c.ink : c.grey1, justifyContent: "center" }}><T size={13} weight="black" color={c.bg}>{on.length ? "done" : "pick a few"}</T></Pressable>
+        <Pressable accessibilityRole="button" disabled={!on.length} onPress={() => onDone(on)} style={{ height: 36, paddingHorizontal: 16, borderRadius: rad.sm, ...pol(c, on.length ? c.ink : c.grey1), justifyContent: "center" }}><T size={13} weight="black" color={c.bg}>{on.length ? "done" : "pick a few"}</T></Pressable>
       </Row>
     </Bounce>
   );
@@ -782,10 +783,9 @@ export function ListingCard({ l, onMenu }: { l: api.Listing; onMenu?: () => void
   return (
     <Card style={l.photo_paths[0] ? [ART, { borderWidth: 0 }] : ART} onPress={open} onLongPress={onMenu}>
       {l.photo_paths[0] ? <Cover path={l.photo_paths[0]} h={180} /> : null}
-      <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.blue }}>
-        <Icon name="box" size={12} color={c.blueInk} /><T size={12} weight="black" color={c.blueInk}>{l.trade_for && !l.price_cents ? "trade" : "for sale"}</T>
-      </View>
-      <Author name={l.seller?.full_name ?? "someone"} path={l.seller?.avatar_path} at={l.created_at} onPress={l.seller ? () => router.push(`/u/${l.seller!.id}`) : undefined} />
+      <Author name={l.seller?.full_name ?? "someone"} path={l.seller?.avatar_path} at={l.created_at} onPress={l.seller ? () => router.push(`/u/${l.seller!.id}`) : undefined} end={<View style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.blue }}>
+<Icon name="box" size={12} color={c.blueInk} /><T size={12} weight="black" color={c.blueInk}>{l.trade_for && !l.price_cents ? "trade" : "for sale"}</T>
+</View>} />
       <T size={17} weight="black" asis lines={2}>{l.title}</T>
       {l.description ? <T size={14} color={c.muted2} asis lines={2}>{l.description}</T> : null}
       <Row gap={8}>

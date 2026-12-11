@@ -114,7 +114,7 @@ function Quest() {
                   {rating ? <T size={18} weight="display" color={fx.cream}>{s.my_score}</T> : <Icon name="check" size={18} color={fx.cream} stroke={3} />}
                 </Pressable>
               ) : over ? null : (
-                <Pressable onPress={() => open(s)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.md, justifyContent: "center", backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+                <Pressable onPress={() => open(s)} style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: rad.md, justifyContent: "center", ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
                   <T size={13.5} weight="bold" color={c.bg}>{s.before || !rating ? "i'm here" : "rate it"}</T>
                 </Pressable>
               )}

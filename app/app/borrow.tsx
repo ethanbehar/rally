@@ -15,7 +15,7 @@ export default function BorrowPage() {
   const c = useColors();
   const [open, setOpen] = useState(false);
   return (
-    <Screen hero={<PhotoHero photo="ev/gear.jpg" title="borrow & lend" right={<Pressable accessibilityLabel="Post" onPress={() => setOpen(true)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>post</T></Pressable>} />}>
+    <Screen hero={<PhotoHero photo="ev/gear.jpg" title="borrow & lend" right={<Pressable accessibilityLabel="Post" onPress={() => setOpen(true)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>post</T></Pressable>} />}>
       <BorrowList open={open} setOpen={setOpen} />
     </Screen>
   );

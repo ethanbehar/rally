@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Two sheets opened from the campus tab: "new this week" as cards you swipe through, and "hours on campus".
 import { shareUrl } from "@/lib/shareUrl";
 import { Image } from "expo-image";
@@ -44,7 +45,7 @@ export function FreshSheet({ items, at, onClose }: { items: Fresh[]; at: number 
                 </View>
               </Pressable>
               <Row gap={8}>
-                <Pressable onPress={go} style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>{f.go.startsWith("/org") ? "see the org" : f.go.startsWith("/event") ? "see the event" : "take a look"}</T></Pressable>
+                <Pressable onPress={go} style={{ flex: 1, height: 46, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>{f.go.startsWith("/org") ? "see the org" : f.go.startsWith("/event") ? "see the event" : "take a look"}</T></Pressable>
                 <Pressable onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}${f.go}`).catch(() => {})} style={{ flex: 1, height: 46, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share</T></Pressable>
               </Row>
             </View>

@@ -85,7 +85,7 @@ export function ServiceReviews({ serviceId, canReview }: { serviceId: string; ca
           {stars ? (
             <>
               <TextInput maxFontSizeMultiplier={1.3} value={body} onChangeText={setBody} placeholder="your review · optional" placeholderTextColor={c.ph} maxLength={600} multiline style={{ minHeight: 60, padding: 10, borderRadius: rad.md, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-              <Pressable accessibilityLabel="Post review" onPress={async () => { try { await api.reviewService(serviceId, stars, body); setStars(0); setBody(""); q.refetch(); toast("review posted"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 42, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>post review</T></Pressable>
+              <Pressable accessibilityLabel="Post review" onPress={async () => { try { await api.reviewService(serviceId, stars, body); setStars(0); setBody(""); q.refetch(); toast("review posted"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 42, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>post review</T></Pressable>
             </>
           ) : null}
         </View>

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The analytics view (admins, web): every button and text box on the screen you're looking at gets a small number,
 // how many times it was tapped, by how many people, or what share of the people who opened the screen. A bar at the
 // top picks the days, school, phone or computer, and everyone or only people new this week. Your own taps aren't
@@ -160,7 +161,7 @@ function TapLayer() {
           <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: open ? c.ink : c.edge, justifyContent: "center" }}>
             <T size={12.5} weight="bold">filters</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setTapView(false)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}>
+          <Pressable accessibilityRole="button" onPress={() => setTapView(false)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}>
             <T size={12.5} weight="bold" color={c.bg}>done</T>
           </Pressable>
         </View>

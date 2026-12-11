@@ -42,7 +42,7 @@ export function TipBox({ bare }: { /** inside a sheet that already says what it 
       {photo ? (
         <View style={{ alignSelf: "flex-start" }}>
           <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" />
-          <Pressable accessibilityLabel="Remove the photo" hitSlop={8} onPress={() => setPhoto(null)} style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.bg} stroke={3} /></Pressable>
+          <Pressable accessibilityLabel="Remove the photo" hitSlop={8} onPress={() => setPhoto(null)} style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.bg} stroke={3} /></Pressable>
         </View>
       ) : null}
       <Row gap={4} style={{ minHeight: 50, paddingLeft: 6, paddingRight: 6, borderRadius: 24, backgroundColor: c.bg, borderWidth: 1, borderColor: c.edge }}>

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Profile fields that suggest as you type, the way LinkedIn does: start typing and pick from the list.
 import { SavedTick } from "./ui";
 import { useEffect, useRef, useState } from "react";
@@ -69,7 +70,7 @@ export function ChipPick({ label, value, onChange, options }: { label: string; v
     <Box label={label}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {options.map((o) => (
-          <Pressable key={o} onPress={() => onChange(value === o ? "" : o)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: value === o ? c.ink : c.line, backgroundColor: value === o ? c.ink : c.card }}>
+          <Pressable key={o} onPress={() => onChange(value === o ? "" : o)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: value === o ? c.ink : c.line, ...pol(c, value === o ? c.ink : c.card)}}>
             <T size={13} weight="bold" color={value === o ? c.bg : c.ink}>{o}</T>
           </Pressable>
         ))}

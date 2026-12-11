@@ -854,7 +854,7 @@ function EventForm({ frame, report, restore }: FormProps) {
             </View>
             <View style={{ flexDirection: "row", gap: 6 }}>
               {([["first", "first come"], ["pick", "you pick"]] as const).map(([k, l]) => (
-                <Pressable key={k} onPress={() => setSuMode(k)} style={{ flex: 1, height: 34, borderRadius: rad.sm, borderWidth: 1.5, borderColor: suMode === k ? c.ink : c.edge, backgroundColor: suMode === k ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+                <Pressable key={k} onPress={() => setSuMode(k)} style={{ flex: 1, height: 34, borderRadius: rad.sm, borderWidth: 1.5, borderColor: suMode === k ? c.ink : c.edge, ...pol(c, suMode === k ? c.ink : "transparent"), alignItems: "center", justifyContent: "center" }}>
                   <T size={12} weight="semi" color={suMode === k ? c.bg : c.ink}>{l}</T>
                 </Pressable>
               ))}
@@ -1043,7 +1043,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         <DatePick value={later ?? new Date(Date.now() + 86400e3)} onChange={setLater} onClose={() => setLaterOpen(false)} />
         <View style={{ flexDirection: "row", gap: 8 }}>
           {later ? <Pressable onPress={() => { setLater(null); setLaterOpen(false); }} style={{ height: 48, paddingHorizontal: 18, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={14} weight="semi">post now instead</T></Pressable> : null}
-          <Pressable onPress={() => { if (!later) setLater(new Date(Date.now() + 86400e3)); setLaterOpen(false); }} style={{ flex: 1, height: 48, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi" color={c.bg}>done</T></Pressable>
+          <Pressable onPress={() => { if (!later) setLater(new Date(Date.now() + 86400e3)); setLaterOpen(false); }} style={{ flex: 1, height: 48, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi" color={c.bg}>done</T></Pressable>
         </View>
       </Sheet>
     </>
@@ -1269,7 +1269,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
             {photo ? (
               <View>
                 <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: rad.md }} />
-                <Pressable hitSlop={8} accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
+                <Pressable hitSlop={8} accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
               </View>
             ) : <Chip label="a photo" on={false} onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} />}
           </Row>
@@ -1386,7 +1386,7 @@ function PinForm({ frame, report, restore, setKind }: FormProps) {
         {photo ? (
           <View style={{ alignSelf: "flex-start", marginLeft: 16, marginTop: 2, marginBottom: 8 }}>
             <Image source={{ uri: photo }} style={{ width: 84, height: 84, borderRadius: rad.md }} />
-            <Pressable hitSlop={8} accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
+            <Pressable hitSlop={8} accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
           </View>
         ) : null}
         <Hair />

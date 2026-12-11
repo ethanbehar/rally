@@ -280,7 +280,7 @@ export default function Home() {
             ) : (
               <>
                 {who.length ? <T size={13} weight="bold" color={c.muted2} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
-                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
                   <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
                 </Pressable>
               </>
@@ -671,7 +671,7 @@ export default function Home() {
                     <T size={15} weight="black">{clubIds.size ? "nothing new from your orgs" : "you're not in any orgs yet"}</T>
                     <T size={12.5} color={c.muted2}>{clubIds.size ? "here's what's on around campus meanwhile" : "join a few, or get updates from them, and their events land here"}</T>
                   </View>
-                  {clubIds.size ? null : <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=orgs&t=${Date.now()}`)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable>}
+                  {clubIds.size ? null : <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=orgs&t=${Date.now()}`)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable>}
                 </Row>
                 <View style={{ height: 1, backgroundColor: c.div }} />
               </View>

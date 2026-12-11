@@ -37,7 +37,7 @@ export default function Money() {
         <T size={44} weight="display" style={{ letterSpacing: -1 }}>{dollars(bal.data ?? 0)}</T>
       </View>
       <Row gap={8}>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/cash-out")} style={({ pressed }) => [btn, { backgroundColor: c.ink, borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><T size={14} weight="bold" color={c.bg}>cash out</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/cash-out")} style={({ pressed }) => [btn, { ...pol(c, c.ink), borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><T size={14} weight="bold" color={c.bg}>cash out</T></Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : c.card }]}><T size={14} weight="bold">view tasks</T></Pressable>
       </Row>
       <Pressable onPress={() => router.push("/cash-out")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>

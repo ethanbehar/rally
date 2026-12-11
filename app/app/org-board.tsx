@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Most active orgs this month. Ranked on what's good for campus (events held, people who checked in, new members),
 // reset on the 1st so a new club can win. Greek houses have their own view of the same board.
 import { useEffect, useRef } from "react";
@@ -50,7 +51,7 @@ export default function OrgBoard() {
       <T size={13.5} color={c.muted2}>{month}, so far. it starts over on the 1st.</T>
       <Row gap={6}>
         {VIEWS.map(([label, v]) => (
-          <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: view === v }} onPress={() => setView(v)} style={{ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: view === v ? c.ink : c.edge, backgroundColor: view === v ? c.ink : c.card }}>
+          <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: view === v }} onPress={() => setView(v)} style={{ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: view === v ? c.ink : c.edge, ...pol(c, view === v ? c.ink : c.card)}}>
             <T size={13} weight="bold" color={view === v ? c.bg : c.ink}>{label}</T>
           </Pressable>
         ))}
