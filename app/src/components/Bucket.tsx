@@ -70,7 +70,7 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
         </View>
       </Row>
       <T size={17} weight="semi">the simplest to-do list.</T>
-      <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: "#F7F6F3", gap: 7 }}>
+      <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.warm, gap: 7 }}>
         <T size={12.5} weight="bold" color={GOLD}>today's top 3</T>
         {SAMPLE.map(([label, on]) => (
           <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 38, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: fx.white, borderWidth: 1, borderColor: "rgba(15,15,15,0.06)" }}>

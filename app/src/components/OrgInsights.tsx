@@ -66,7 +66,6 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
               <T size={13} weight="black">{e.came}<T size={12} color={c.muted2}>/{e.going}</T></T>
             </Row>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden", marginLeft: 46 }}>
-              <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "100%", backgroundColor: "#E9D8D3" }} />
               <View style={{ width: `${e.going ? Math.min(100, (e.came / e.going) * 100) : 0}%`, height: 8, borderRadius: 4, backgroundColor: fx.roseDusk }} />
             </View>
           </Pressable>
