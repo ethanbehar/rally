@@ -17,9 +17,9 @@ export function FundBoostCard() {
   if (!f || !f.org) return null;
   const pct = Math.min(1, f.raised_cents / f.goal_cents);
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/fund/${f.id}` as never)} style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.xl, ...(pressed ? { backgroundColor: c.press } : cardFill(c)), borderWidth: 1, borderColor: c.div })}>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/fund/${f.id}` as never)} style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.xl, ...(pressed ? { backgroundColor: c.press, borderColor: "rgba(78,68,64,0.06)" } : cardFill(c)), borderWidth: 1 })}>
       {/* laid out like a shoutout: the tag first, the cause in the middle, who's raising it at the bottom */}
-      <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.butter }}><Icon name="heart" size={12} color={c.butterInk} solid /><T size={12} weight="black" color={c.butterInk}>philanthropy</T></View>
+      <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.butter }}><Icon name="heart" size={12} color={c.butterInk} solid /><T size={12} weight="black" color={c.butterInk}>fundraiser</T></View>
       <T size={18} weight="display" asis>{f.title}</T>
       {f.cause ? <T size={13} color={c.muted2} asis lines={1}>{f.cause}</T> : null}
       <View style={{ height: 10, borderRadius: 5, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>

@@ -80,7 +80,7 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
   const focus = steps.find((x) => x.key === pick) ?? steps.find((x) => !x.done) ?? steps[steps.length - 1];
   const S = 36;
   return (
-    <View style={{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 14, gap: 12, borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, borderColor: c.div }}>
+    <View style={{ ...(strip ? null : { marginHorizontal: 14, marginBottom: 10 }), padding: 14, gap: 12, borderRadius: rad.lg, ...cardFill(c), borderWidth: 1 }}>
       <Row gap={8}>
         <View style={{ flex: 1 }}>
           <T size={16.5} weight="display" asis>{all ? `you're all set${first ? `, ${first}` : ""}` : first ? `you're in, ${first}` : "you're in"}</T>
@@ -191,7 +191,7 @@ export function GoalCard({ style }: { style?: any; feed?: boolean } = {}) {
   const done = g.count >= g.target;
   const how = g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one");
   return (
-    <View style={[{ padding: 14, gap: 10, borderRadius: rad.md, ...cardFill(c), borderWidth: 1, borderColor: c.div }, style]}>
+    <View style={[{ padding: 14, gap: 10, borderRadius: rad.md, ...cardFill(c), borderWidth: 1 }, style]}>
       <Row gap={10}>
         <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={16} color={c.blueInk} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>

@@ -20,7 +20,7 @@ export function ShoutoutCard({ s }: { s: api.Shoutout }) {
   };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Shoutout to ${s.to_name}`} onPress={() => router.push("/shoutouts" as never)}
-      style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.lg, ...(pressed ? { backgroundColor: c.press } : cardFill(c)), borderWidth: 1, borderColor: c.div })}>
+      style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.lg, ...(pressed ? { backgroundColor: c.press, borderColor: "rgba(78,68,64,0.06)" } : cardFill(c)), borderWidth: 1 })}>
       <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.pink }}><Icon name="heart" size={12} color={c.pinkInk} solid /><T size={12} weight="black" color={c.pinkInk}>shoutout</T></View>
       <View>
         <T size={18} weight="display" asis>{s.to_name}</T>

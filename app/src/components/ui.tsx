@@ -473,7 +473,7 @@ export function ModOnly({ label = "mods only" }: { label?: string }) {
 
 export function Card({ children, style, onPress, onLongPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void }) {
   const c = useColors();
-  const s: StyleProp<ViewStyle> = [{ ...cardFill(c), borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, padding: 14, gap: 10 }, style];
+  const s: StyleProp<ViewStyle> = [{ ...cardFill(c), borderRadius: rad.lg, borderWidth: 1, padding: 14, gap: 10 }, style];
   return onPress ? <Bounce onPress={onPress} onLongPress={onLongPress} style={s} scale={0.99}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
