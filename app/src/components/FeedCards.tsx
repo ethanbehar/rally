@@ -782,10 +782,10 @@ export function ListingCard({ l, onMenu }: { l: api.Listing; onMenu?: () => void
   return (
     <Card style={l.photo_paths[0] ? [ART, { borderWidth: 0 }] : ART} onPress={open} onLongPress={onMenu}>
       {l.photo_paths[0] ? <Cover path={l.photo_paths[0]} h={180} /> : null}
-      <Author name={l.seller?.full_name ?? "someone"} path={l.seller?.avatar_path} at={l.created_at} onPress={l.seller ? () => router.push(`/u/${l.seller!.id}`) : undefined} />
       <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.blue }}>
         <Icon name="box" size={12} color={c.blueInk} /><T size={12} weight="black" color={c.blueInk}>{l.trade_for && !l.price_cents ? "trade" : "for sale"}</T>
       </View>
+      <Author name={l.seller?.full_name ?? "someone"} path={l.seller?.avatar_path} at={l.created_at} onPress={l.seller ? () => router.push(`/u/${l.seller!.id}`) : undefined} />
       <T size={17} weight="black" asis lines={2}>{l.title}</T>
       {l.description ? <T size={14} color={c.muted2} asis lines={2}>{l.description}</T> : null}
       <Row gap={8}>

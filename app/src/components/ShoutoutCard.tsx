@@ -22,9 +22,9 @@ export function ShoutoutCard({ s }: { s: api.Shoutout }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Shoutout to ${s.to_name}`} onPress={() => router.push("/shoutouts" as never)}
       style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.lg, ...(pressed ? { backgroundColor: c.press, borderColor: "rgba(78,68,64,0.06)" } : cardFill(c)), borderWidth: 1 })}>
-      {/* who it's from: the same author line as a post, at the top */}
-      <Author name={s.mine ? "you" : s.from_name} path={s.from_path} at={s.created_at} onPress={s.from_id ? () => router.push(`/u/${s.from_id}`) : undefined} />
       <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.pink }}><Icon name="heart" size={12} color={c.pinkInk} solid /><T size={12} weight="black" color={c.pinkInk}>shoutout</T></View>
+      {/* who it's from: the same author line as a post, under the tag */}
+      <Author name={s.mine ? "you" : s.from_name} path={s.from_path} at={s.created_at} onPress={s.from_id ? () => router.push(`/u/${s.from_id}`) : undefined} />
       <View>
         <T size={18} weight="display" asis>{s.to_name}</T>
         {s.to_where ? <T size={12.5} color={c.muted2} asis>{s.to_where}</T> : null}
