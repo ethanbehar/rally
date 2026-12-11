@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { ContactsFind } from "@/components/ContactsFind";
+import { PhotoHero } from "@/components/PhotoHero";
 import { Icon } from "@/components/Icon";
 import { Avatar, Empty, Loading, Screen, T, useToast, SEARCH_BOX } from "@/components/ui";
 import { useFriends, useShareGroups } from "@/hooks/data";
@@ -59,7 +60,7 @@ export default function Friends() {
   );
   const shownMaybe = q.trim() || allMaybe ? maybe.slice(0, 20) : maybe.slice(0, 3);
   return (
-    <Screen title="friends">
+    <Screen hero={<PhotoHero photo="ev/trivia2.jpg" title="friends" />}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} placeholder="search friends and people you may know" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />

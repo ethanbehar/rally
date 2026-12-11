@@ -1,6 +1,7 @@
 // When you graduate. Rally asks a few weeks before your semester ends; you can also come here any time from your
 // profile. Pick the semester you finish; staying for grad school or taking time off open their own questions.
 // Nothing changes until you tap save, and leaving with changes asks first.
+import { PhotoHero } from "@/components/PhotoHero";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -88,11 +89,11 @@ export default function Graduating() {
   };
 
   return (
-    <Screen title="graduating" right={
-      <Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={save} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, marginRight: 6, borderRadius: rad.md, justifyContent: "center", backgroundColor: dirty ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
+    <Screen hero={<PhotoHero photo="ev/hike2.jpg" title="graduating" right={
+      <Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={save} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: "center", backgroundColor: dirty ? c.ink : "rgba(255,253,246,0.9)", opacity: pressed ? 0.85 : 1 })}>
         <T size={14} weight="bold" color={dirty ? c.bg : c.muted2}>{busy ? "saving…" : "save"}</T>
       </Pressable>
-    }>
+    } />}>
       <View style={{ gap: 4 }}>
         <T size={20} weight="display">{inGrad ? "you're in grad school" : "when do you graduate?"}</T>
         <T size={13.5} color={c.muted2}>{inGrad ? "your graduation is when grad school ends, set below." : "finishing early or late? just change it here."}</T>

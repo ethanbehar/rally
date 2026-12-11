@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { PhotoHero } from "@/components/PhotoHero";
 import { Icon } from "@/components/Icon";
 import { HomePicker } from "@/components/HomePicker";
 import { Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
@@ -67,8 +68,7 @@ export default function HomeSpace() {
 
   if (!mine) {
     return (
-      <Screen title="where you live">
-        <T size={15} color={c.muted2}>pick your hall. resets every may 15.</T>
+      <Screen hero={<PhotoHero photo="tree.jpg" title="where you live" sub="pick your hall · resets every may 15" />}>
         <HomePicker />
       </Screen>
     );
@@ -82,7 +82,7 @@ export default function HomeSpace() {
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
-    <Screen title="where you live">
+    <Screen hero={<PhotoHero photo="tree.jpg" title="where you live" />}>
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <View style={{ width: 46, height: 46, borderRadius: rad.md, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={mine.kind === "off" ? "pin" : "home"} size={21} color={c.pinkInk} /></View>
         <View style={{ flex: 1 }}>

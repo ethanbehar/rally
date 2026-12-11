@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { PhotoHero } from "@/components/PhotoHero";
 import { Icon } from "@/components/Icon";
 import { StoryStrip } from "@/components/Stories";
 import { ActionList, Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useToast, useCanModerate } from "@/components/ui";
@@ -40,7 +41,7 @@ export default function ClassSpace() {
   if (mates.isLoading) return <Screen title="your class"><Loading /></Screen>;
   if (!yr) return <Screen title="your class"><Empty title="add your class year" sub="set it in settings and your year's space opens up" action="open settings" onAction={() => router.push("/account" as never)} /><Button label="open settings" onPress={() => router.push("/settings?edit=1")} /></Screen>;
   return (
-    <Screen title={`class of '${String(yr).slice(2)}`}>
+    <Screen hero={<PhotoHero photo="ev/street.jpg" title={`class of '${String(yr).slice(2)}`} sub="your year's space" />}>
       <StoryStrip />
       <Row gap={8}>
         {cls.data ? <Pressable accessibilityLabel="Class chat" onPress={() => router.push(`/chat/${cls.data}`)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.blue, gap: 2 })}><Icon name="chat" size={18} color={c.ink} /><T size={15} weight="black">class chat</T><T size={12.5} color={c.blueInk}>everyone in your year</T></Pressable> : null}

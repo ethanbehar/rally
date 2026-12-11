@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
+import { PhotoHero } from "@/components/PhotoHero";
 import { Icon } from "@/components/Icon";
 import { Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useClassBlocks } from "@/hooks/data";
@@ -40,8 +41,7 @@ export default function Schedule() {
   };
   const chip = (on: boolean) => ({ minHeight: 40, paddingHorizontal: 12, borderRadius: rad.md, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
   return (
-    <Screen title="your classes">
-      <T size={14} color={c.muted2}>add your classes once · they repeat every week on your profile, and friends can see when you're free</T>
+    <Screen hero={<PhotoHero photo="ev/hack3.jpg" title="your classes" sub="add them once · friends see when you're free" />}>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no classes yet" /> : (q.data ?? []).map((b) => (
         <Card key={b.id}>
           <Row>

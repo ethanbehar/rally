@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./ui";
 import * as api from "@/lib/api";
@@ -118,7 +118,15 @@ const WASHES: Record<string, [string, string]> = {
   deals: ["#C99A4E", "#EFCF9F"], services: ["#8E7A6A", "#DCC0A4"], housing: ["#6F7F5E", "#C9D6B4"],
 };
 
-/** The top of every category page: a picture (the top thing there, or the category's colour), the title you tap to
+// each category's own photo, behind its banner when nothing there has a picture yet: real people and places,
+// not a plain colour
+const CAT_PHOTOS: Record<string, string> = {
+  events: "ev/choir.jpg", places: "ev/coffee.jpg", orgs: "ev/trail.jpg", people: "jump.jpg", opportunities: "ev/hack2.jpg",
+  deals: "ev/bbq2.jpg", services: "ev/photog.jpg", housing: "peoples.jpg",
+};
+const catPhoto = (k: string) => CAT_PHOTOS[k] ? (Platform.OS === "web" ? "/demo/" : "https://rallyu.app/demo/") + CAT_PHOTOS[k] : null;
+
+/** The top of every category page: a picture (the top thing there, or the category's own photo), the title you tap to
  *  switch category, one line about it, a few live numbers, back, and its add button. */
 export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, action, onBack, onPick, places, tabs, tools, toolsH = 0 }: { current: string; sub: string; photo?: string | null; stats: string[];
   action?: { label: string; icon?: IconName; onPress: () => void }; onBack: () => void; onPick?: (c: CampusCat) => void; /** the places category's title (it has the town in it) */ places?: string;
@@ -130,12 +138,13 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
   const [open, setOpen] = useState(false);
   const cur = cats.find((x) => x.key === current);
   const w = WASHES[current] ?? WASHES.events;
+  const pic = photo || catPhoto(current);
   const glass = "rgba(255,253,246,0.9)";
   return (
     <View style={{ zIndex: 10 }}>
       {/* edge to edge and up under the status bar, like the top of a website */}
       <View style={{ height: insets.top + 116 + (tabs ? 40 : 0) + toolsH, overflow: "hidden", backgroundColor: w[0] }}>
-        {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+        {pic ? <Image source={{ uri: pic }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <><LinearGradient colors={w} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /><Motif k={current} /></>}
         <LinearGradient colors={["rgba(30,20,15,0.28)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.66)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 14, paddingBottom: tabs || tools ? 6 : 12, justifyContent: "space-between" }}>
