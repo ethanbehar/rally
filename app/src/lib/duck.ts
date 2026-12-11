@@ -28,20 +28,20 @@ export type Pose = keyof typeof POSES;
 
 /** The lines, by where they show. A list means one is picked for the day (steady while you look at it). */
 export const LINES = {
-  emptyFeed: ["nothing here yet. same."],
-  noEventsTonight: ["nothing tonight. finally.", "no plans. love that for us."],
-  loading: ["loading. no rush.", "one sec. or five."],
-  error: ["something broke. wasn't me.", "that didn't work. relatable."],
-  emptyChat: ["no messages yet. peaceful.", "it's quiet. suspiciously."],
-  noResults: ["nothing found. i tried. barely."],
-  noneGoing: ["0 going. be the first. or don't."],
-  going: ["you're going. proud of you. kind of."],
-  saved: ["saved. now actually go."],
-  joinedClub: ["you joined a club. growth."],
-  emptyBio: ["no bio. mysterious."],
+  emptyFeed: ["nothing here yet. same.", "empty. like my bread bag.", "nothing yet. be the first. or don't.", "it's quiet. suspiciously.", "the silence is loud."],
+  noEventsTonight: ["nothing tonight. finally.", "no plans. love that for us.", "a night in. respect.", "nothing on. just staring at a rock."],
+  loading: ["loading. no rush.", "one sec. or five.", "loading. hold on.", "waddling. it takes a second.", "getting there. slowly."],
+  error: ["something broke. wasn't me.", "that didn't work. relatable.", "something broke. typical.", "it crashed. act surprised.", "something went wrong. not my problem.", "error. i blame the geese.", "hold on. i am asking chageepeetee for help.", "try again later. maybe."],
+  emptyChat: ["no messages yet. peaceful.", "it's quiet. suspiciously.", "say something. or do not.", "you're the only one here. but it's okay. i'm here too.", "the silence is loud."],
+  noResults: ["nothing found. i tried. barely.", "nothing. i looked under every rock.", "no luck. try other words."],
+  noneGoing: ["0 going. be the first. or don't.", "nobody yet. trendsetter opportunity."],
+  going: ["you're going. proud of you. kind of.", "going. look at you, leaving the house.", "you're in. don't flake."],
+  saved: ["saved. now actually go.", "saved. future you can deal with it."],
+  joinedClub: ["you joined a club. growth.", "welcome welcome.", "a club. look at you."],
+  emptyBio: ["no bio. mysterious.", "no bio. do not perceive them."],
   notificationsOff: ["notifications off. respect."],
-  leaving: ["leaving? same."],
-  caughtUp: ["that's everything. go outside.", "all caught up. impressive."],
+  leaving: ["leaving? same.", "migrated. bye.", "bye. bring bread next time."],
+  caughtUp: ["that's everything. go outside.", "all caught up. impressive.", "you scrolled too far. stop.", "that's the bottom. there's no secret level."],
 } as const;
 export type Spot = keyof typeof LINES;
 
@@ -60,13 +60,17 @@ export function seasonLine(d = new Date()): string | null {
 }
 export const SNOW_DAY = "snow day. not moving.";
 
-/** One line for today, steady for a given spot. */
+/** One line for a spot: a different one each visit, never the same twice in a row, but steady for a minute so a
+ *  page that redraws while you look at it keeps its line. */
+const lastLine = new Map<string, { line: string; at: number }>();
 export function lineFor(spot: Spot | readonly string[] | string, key = typeof spot === "string" ? spot : "x"): string {
   const list: readonly string[] = typeof spot === "string" ? ((LINES as Record<string, readonly string[]>)[spot] ?? [spot]) : spot;
-  const d = new Date();
-  let h = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  return list[h % list.length];
+  const was = lastLine.get(key);
+  if (was && Date.now() - was.at < 60_000 && list.includes(was.line)) return was.line;
+  const from = list.length > 1 ? list.filter((l) => l !== was?.line) : list;
+  const line = from[Math.floor(Math.random() * from.length)];
+  lastLine.set(key, { line, at: Date.now() });
+  return line;
 }
 
 /** The duck stickers for chats: sent as [[duck:key]], drawn from assets/stickers/duck-<key>.png (the words are in the
