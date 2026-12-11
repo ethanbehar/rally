@@ -681,5 +681,5 @@ built-in drawn scenes; RPI's traditions written up.
 - New profiles get a random duck scene (migration 291, trigger give_banner, from a pool of broadly-liked scenes; coquette/gamer/party etc. are left to pick). profiles.banner_given records it; Usage › banners shows how many kept it.
 - Dark buttons: `polishedInk(c)` in frost.ts (same ink colour, faint bright rim, top highlight, soft shadow). Button kind="ink" uses it, and `pol(c, c.ink)` now returns it, so every picked chip and hand-built dark button gets it (81 more spots swapped by a codemod, on top of the 253 beige ones).
 - Shoutout / fundraiser / for-sale tags moved to the right end of the author line (Author `end`).
-- Claim buttons: handshake icon + "claim" (no price; the pay is already big on the card and in the preview).
+- Claim buttons: raised-hand icon ("hand", new in Icon.tsx; the handshake stays the favour kind) + "claim" (no price; the pay is already big on the card and in the preview).
 - No plain-colour banner any more: removed from the picker, and migration 292 gave everyone on the plain colour a random scene (marked as given, not logged as a pick). The colour fallback in ProfileBanner stays for safety.

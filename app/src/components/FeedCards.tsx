@@ -506,7 +506,7 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
         ) : (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, minWidth: 84, paddingHorizontal: 14, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             {/* an icon like every other button; the pay is already big at the top of the card, so it isn't repeated here */}
-            <Icon name="handshake" size={15} color={c.bg} /><T size={13} weight="black" color={c.bg}>claim</T>
+            <Icon name="hand" size={15} color={c.bg} /><T size={13} weight="black" color={c.bg}>claim</T>
           </Pressable>
         )}
         <View style={{ flex: 1 }} />

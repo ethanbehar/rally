@@ -71,7 +71,7 @@ export function TaskPreviewHost() {
       ) : (
         <Row gap={8}>
           <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 7, alignItems: "center", justifyContent: "center" })}>
-            <Icon name="handshake" size={17} color={c.bg} /><T size={15.5} weight="bold" color={c.bg}>claim</T>
+            <Icon name="hand" size={17} color={c.bg} /><T size={15.5} weight="bold" color={c.bg}>claim</T>
           </Pressable>
           <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}>
             <Icon name="ask" size={16} color={c.ink} /><T size={14.5} weight="bold" asis>ask {firstName(name)}</T>
