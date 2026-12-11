@@ -683,3 +683,4 @@ built-in drawn scenes; RPI's traditions written up.
 - Shoutout / fundraiser / for-sale tags moved to the right end of the author line (Author `end`).
 - Claim buttons: raised-hand icon ("hand", new in Icon.tsx; the handshake stays the favour kind) + "claim" (no price; the pay is already big on the card and in the preview).
 - No plain-colour banner any more: removed from the picker, and migration 292 gave everyone on the plain colour a random scene (marked as given, not logged as a pick). The colour fallback in ProfileBanner stays for safety.
+- Saving an event flipped back to unsaved / vanished: the feed read every RSVP at the school in one query, which hit the 1000-row cap, so your fresh save often wasn't in it. Now it reads RSVPs only for the feed's events, plus your own separately. Also: a save no longer refetches the feed (the card updates in place), and a saved event never sorts further down than it would unsaved.

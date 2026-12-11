@@ -97,7 +97,8 @@ export default function Home() {
   const schools = useQuery({ queryKey: ["adminSchools"], queryFn: api.adminSchools, enabled: !!isAdmin.data });
   const townName = (school.data?.city ?? "town").split(",")[0];
   // saving shows at once; the server catches up behind it, and it flips back only if that fails
-  const saveRun = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["feed"], ["myWeek"]]);
+  // the feed isn't refetched after a save: the card updates where it is, so it doesn't jump away under your thumb (Dec 11)
+  const saveRun = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["myWeek"]]);
   const save = { mutate: ([id, next]: [string, "saved" | null]) => {
     qc.cancelQueries({ queryKey: ["feed"] });
     const before = qc.getQueryData(["feed"]);

@@ -390,18 +390,28 @@ export function eventOver(e: { starts_at: string; ends_at?: string | null; dates
 
 export async function feed(): Promise<FeedItem[]> {
   const me_ = await uid();
-  const [ev, tasks, posts, updates, rsvps, fr, sells] = await Promise.all([
+  const [ev, tasks, posts, updates, fr, sells] = await Promise.all([
     supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`)
       .gte("starts_at", new Date(Date.now() - 12 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(60),
     supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card})`).eq("status", "open").order("created_at", { ascending: false }).limit(30),
     supabase.from("posts").select(`*, author:profiles!posts_author_id_fkey(${card}), org:orgs(${orgCard}), event:events(id, starts_at)`).is("deleted_at", null).order("created_at", { ascending: false }).limit(40),
     supabase.from("event_updates").select(`*, event:events(id, title, starts_at, location_name, cover_path, org:orgs(${orgCard}))`).order("created_at", { ascending: false }).limit(20),
-    supabase.from("event_rsvps").select("event_id, user_id, status"),
     friends(),
     // things for sale or trade from the last five days: they go in the feed like any post, so selling works all year
     // without a market tab that has to look full
     supabase.from("listings").select(`*, seller:profiles!listings_seller_id_fkey(${card}, verified)`).eq("kind", "item").eq("status", "active").gte("created_at", new Date(Date.now() - 5 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(8),
   ]);
+  // who saved or is going to the events above. only those events, and your own answers fetched on their own: asking
+  // for every RSVP at the school hit the 1000-row cap, so a fresh save could be missing and the card flipped back to
+  // unsaved (Dec 11)
+  const evIds = ((ev.data ?? []) as { id: string }[]).map((e) => e.id);
+  const [othersR, mineR] = evIds.length ? await Promise.all([
+    supabase.from("event_rsvps").select("event_id, user_id, status").in("event_id", evIds).neq("status", "not_going").limit(5000),
+    supabase.from("event_rsvps").select("event_id, user_id, status").in("event_id", evIds).eq("user_id", me_),
+  ]) : [{ data: [] }, { data: [] }];
+  const rsvpMap = new Map<string, { event_id: string; user_id: string; status: string }>();
+  for (const r of [...((othersR.data ?? []) as any[]), ...((mineR.data ?? []) as any[])]) rsvpMap.set(r.event_id + ":" + r.user_id, r);
+  const rsvps = { data: [...rsvpMap.values()] };
   if (!seenSnap) { try { seenSnap = new Set(((await supabase.rpc("my_seen")).data ?? []) as string[]); } catch { seenSnap = new Set(); } }
   const seen = seenSnap;
   let gate: Gate = { on: false, people: 0, need: 0, orgs: [], wide: [] };
@@ -486,10 +496,15 @@ export async function feed(): Promise<FeedItem[]> {
   // the calendar) until about three days out, and again the day of. if you saved it you get reminders, not repeats.
   const eventAt = (e: EventRow, mine: boolean): string | null => {
     const made = new Date(e.created_at).getTime(), until = new Date(e.starts_at).getTime() - now;
-    if (now - made < 48 * H || mine) return lift(e);
-    if (until <= 18 * H) return new Date(Math.max(made, Math.min(now - 1 * H, new Date(e.starts_at).getTime() - 18 * H))).toISOString();
-    if (until <= 72 * H) return new Date(Math.max(made, new Date(e.starts_at).getTime() - 72 * H)).toISOString();
-    return null;   // the quiet stretch
+    // saving it never sends it further down than it would sit anyway (it used to drop back to when it was posted,
+    // so a saved event seemed to vanish from the feed, Dec 11)
+    const base = now - made < 48 * H ? lift(e)
+      : until <= 18 * H ? new Date(Math.max(made, Math.min(now - 1 * H, new Date(e.starts_at).getTime() - 18 * H))).toISOString()
+      : until <= 72 * H ? new Date(Math.max(made, new Date(e.starts_at).getTime() - 72 * H)).toISOString()
+      : null;   // the quiet stretch
+    if (!mine) return base;
+    const l = lift(e);
+    return base && base > l ? base : l;
   };
   const fresh: FeedItem[] = [], resting: FeedItem[] = [];
   for (const e of (ev.data ?? []) as EventRow[]) {
