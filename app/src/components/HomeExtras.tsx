@@ -1,7 +1,7 @@
 // Two cards that sit at the top of home when they have something to say: the welcome for someone's first days
 // (who's already here, one thing to do), and the drawing week while it's open.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { cardFill, pol } from "@/lib/frost";
+import { cardFill, pol, clip } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -199,7 +199,7 @@ export function GoalCard({ style }: { style?: any; feed?: boolean } = {}) {
           <T size={15.5} weight="black" asis lines={2}>{g.title}</T>
         </View>
       </Row>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 8, borderRadius: 4, backgroundColor: done ? c.sageInk : c.blueInk }} /></View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden", ...clip }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 8, borderRadius: 4, backgroundColor: done ? c.sageInk : c.blueInk }} /></View>
       <Row gap={8}>
         <T size={13} weight="black">{g.count.toLocaleString()}<T size={13} color={c.muted2}> of {g.target.toLocaleString()}</T></T>
         <T size={12} color={c.muted2} asis lines={1} style={{ flex: 1, textAlign: "right" }}>{done ? "done. everyone here did that" : how}</T>
