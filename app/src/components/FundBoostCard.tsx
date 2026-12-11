@@ -1,5 +1,6 @@
 // A club fundraiser a campus mod boosted for 48 hours: one card in the home feed, clearly the club's ask.
 import { useQuery } from "@tanstack/react-query";
+import { Icon } from "@/components/Icon";
 import { cardFill } from "@/lib/frost";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
@@ -17,15 +18,17 @@ export function FundBoostCard() {
   const pct = Math.min(1, f.raised_cents / f.goal_cents);
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/fund/${f.id}` as never)} style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.xl, ...(pressed ? { backgroundColor: c.press } : cardFill(c)), borderWidth: 1, borderColor: c.div })}>
-      <Row gap={8}>
-        <Avatar name={f.org.name} path={f.org.logo_path} id={f.org.id} size={28} square bg={f.org.color ?? undefined} />
-        <T size={13} weight="bold" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{f.org.name} is raising money</T>
-        <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center", backgroundColor: c.butter }}><T size={11.5} weight="black" color={c.butterInk}>philanthropy</T></View>
-      </Row>
+      {/* laid out like a shoutout: the tag first, the cause in the middle, who's raising it at the bottom */}
+      <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.butter }}><Icon name="heart" size={12} color={c.butterInk} solid /><T size={12} weight="black" color={c.butterInk}>philanthropy</T></View>
       <T size={18} weight="display" asis>{f.title}</T>
       {f.cause ? <T size={13} color={c.muted2} asis lines={1}>{f.cause}</T> : null}
       <View style={{ height: 10, borderRadius: 5, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>
-      <Row><T size={13} weight="black" style={{ flex: 1 }}>{usd(f.raised_cents)} of {usd(f.goal_cents)}</T><T size={13} weight="bold" color={c.roseInk}>give ›</T></Row>
+      <Row><T size={13} weight="black" style={{ flex: 1 }}>{usd(f.raised_cents)} of {usd(f.goal_cents)}</T></Row>
+      <Row gap={8}>
+        <Avatar name={f.org.name} path={f.org.logo_path} id={f.org.id} size={24} square bg={f.org.color ?? undefined} />
+        <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{f.org.name}</T>
+        <T size={13} weight="bold" color={c.roseInk}>give ›</T>
+      </Row>
     </Pressable>
   );
 }
