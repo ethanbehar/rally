@@ -1,6 +1,6 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
-import { BANNER_SCENES, ProfileBanner } from "@/components/ProfileBanner";
+import { BANNER_SCENES, ProfileBanner, bannerSource } from "@/components/ProfileBanner";
 import { polished } from "@/lib/frost";
 import { GOOSE_SCENES } from "@/components/ui";
 import { RidePicker } from "@/components/RidePicker";
@@ -355,12 +355,13 @@ export default function Account() {
       </View>
 
       </View>
-      <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="a photo of your own, or one of the duck's scenes">
+      <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="a photo of your own, or pick one">
         <Button icon="camera" label={photoBusy === "banner" ? "saving…" : "upload a photo"} onPress={() => { setBannerOpen(false); void photo("banner"); }} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {/* the plain colour first, then the duck scenes, then the drawn ones */}
           {BANNER_SCENES.map(([k, label]) => { const on = p.banner_path === "scene:" + k; return (
-            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`The ${label} scene`} onPress={() => pickScene("scene:" + k)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ height: 76, borderRadius: rad.md, overflow: "hidden", borderWidth: on ? 2.5 : 0, borderColor: c.ink }}><Image source={GOOSE_SCENES[k]} style={{ flex: 1 }} contentFit="cover" /></View>
+            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`The ${label} banner`} onPress={() => pickScene("scene:" + k)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ height: 76, borderRadius: rad.md, overflow: "hidden", borderWidth: on ? 2.5 : 0, borderColor: c.ink }}><Image source={bannerSource("scene:" + k)!} style={{ flex: 1 }} contentFit="cover" /></View>
               <T size={12.5} weight="bold" color={on ? c.ink : c.muted2}>{label}</T>
             </Pressable>
           ); })}
