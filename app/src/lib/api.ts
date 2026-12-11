@@ -19,7 +19,14 @@ export type Org = {
   join_policy: "open" | "request" | "invite"; listed: boolean; status: string; created_at: string;
   money_on?: boolean; pay_methods?: PayMethod[]; venmo_handle?: string | null; pay_link?: string | null; pay_link_label?: string | null; money_collect?: string[]; money_dest?: "union" | "bank" | null; dues_cents?: number | null; dues_period?: "semester" | "year" | null;
 };
-export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number };
+export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number;
+  /** per-date switches (Dec 11): sign-ups open at a time, closed by hand, details shown from a time, or kept hidden */
+  signups_open_at?: string | null; signups_closed?: boolean; announce_at?: string | null; hidden?: boolean };
+/** Is this date announced yet? Before then people see the day and "details soon". */
+export const dateShown = (d: EventDate) => !d.hidden && (!d.announce_at || new Date(d.announce_at).getTime() <= Date.now());
+/** Where sign-ups stand for one date: open, not open yet (with when), or closed. */
+export const dateSignup = (d: EventDate): { state: "open" } | { state: "soon"; at: string } | { state: "closed" } | { state: "hidden" } =>
+  !dateShown(d) ? { state: "hidden" } : d.signups_closed ? { state: "closed" } : d.signups_open_at && new Date(d.signups_open_at).getTime() > Date.now() ? { state: "soon", at: d.signups_open_at } : { state: "open" };
 export type EventRow = {
   id: string; org_id: string | null; host_user_id: string | null; title: string; description: string | null;
   starts_at: string; ends_at: string | null; location_name: string | null; lat: number | null; lng: number | null; meet_at?: string | null;
@@ -2051,9 +2058,21 @@ export async function myDateRsvps(): Promise<Record<string, "going" | "waitlist"
   const r = await supabase.from("event_date_rsvps").select("date_id, status").eq("user_id", await uid());
   return Object.fromEntries(((r.data ?? []) as { date_id: string; status: "going" | "waitlist" }[]).map((x) => [x.date_id, x.status]));
 }
-export const setEventDates = async (eventId: string, dates: { id?: string; starts_at: string; title: string; note?: string | null; cover_path?: string | null; capacity?: number | null }[]) =>
+export const setEventDates = async (eventId: string, dates: { id?: string; starts_at: string; title: string; note?: string | null; cover_path?: string | null; capacity?: number | null; signups_open_at?: string | null; announce_at?: string | null; signups_closed?: boolean; hidden?: boolean }[]) =>
   check(await supabase.rpc("set_event_dates", { e: eventId, dates }));
 /** An event's dates in order. */
+/** How many are going and waiting for each date of an event: { [dateId]: { going, waitlist } } */
+export const dateCounts = async (eventId: string) => {
+  const r = await supabase.rpc("date_counts", { e: eventId });
+  const out: Record<string, { going: number; waitlist: number }> = {};
+  for (const x of (r.data ?? []) as { date_id: string; going: number; waitlist: number }[]) out[x.date_id] = { going: x.going, waitlist: x.waitlist };
+  return out;
+};
+/** The host's quick switches on one date: close sign-ups, hide it, or set when sign-ups open / it gets announced. */
+export const setDateSwitch = async (dateId: string, what: "closed" | "hidden" | "open_at" | "announce_at", val?: boolean | null, at?: string | null) =>
+  check(await supabase.rpc("set_date_switch", { d: dateId, what, val: val ?? null, at_: at ?? null }));
+/** Combine events you host into one series: the others become dates of `keep`. Returns how many moved. */
+export const mergeEvents = async (keep: string, others: string[]) => check(await supabase.rpc("merge_events", { keep, others })) as number;
 export const sortedDates = (e: { dates?: EventDate[] }) => [...(e.dates ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 
 // ---- signing up for an event, and bringing guests ----

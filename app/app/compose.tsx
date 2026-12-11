@@ -517,6 +517,108 @@ function useRallyAccount(mine: any[] | undefined) {
 
 // ---------- event ----------
 const PERKS: [string, string][] = [["food", "free food"], ["drinks", "free drinks"], ["swag", "free swag"], ["raffle", "raffle"]];
+/** One extra date in a series post. note/cap/openAt/announceAt are the per-date options. */
+type SeriesDate = { at: Date; t: string; note?: string; cap?: number | null; openAt?: Date | null; announceAt?: Date | null };
+
+/** The dates of a series post, right under "when": the first date is the event itself (its time is set above), then
+ *  every other date with its own name. Each row opens for its options: a note, a seat limit, when sign-ups open and
+ *  when it gets announced. Ski club opens sign-ups before each trip and announces each one; this is where. (Dec 11) */
+function SeriesDates({ title, first, firstOpt, setFirstOpt, dates, setDates, onOff }: { title: string; first: Date | null; firstOpt: Omit<SeriesDate, "at" | "t">; setFirstOpt: (o: Omit<SeriesDate, "at" | "t">) => void; dates: SeriesDate[]; setDates: (d: SeriesDate[]) => void; onOff: () => void }) {
+  const c = useColors();
+  const toast = useToast();
+  const [open, setOpen] = useState<number | null>(null);   // which row's options are showing (-1 = the first date)
+  const [pick, setPick] = useState<string | null>(null);    // which date picker is open: "at:2", "open:-1", "ann:0"…
+  const upd = (i: number, x: Partial<SeriesDate>) => (i < 0 ? setFirstOpt({ ...firstOpt, ...x }) : setDates(dates.map((d, k) => (k === i ? { ...d, ...x } : d))));
+  const opts = (i: number) => (i < 0 ? firstOpt : dates[i]);
+  const when = (d: Date) => `${dayLabel(d).replace(",", "")} · ${timeLabel(d)}`;
+  // called as a function, not as <Options />, so the note box keeps focus while you type
+  const options = (i: number) => {
+    const o = opts(i);
+    return (
+      <View style={{ gap: 10, paddingLeft: 44, paddingRight: 4, paddingBottom: 12 }}>
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Note" value={o.note ?? ""} onChangeText={(v) => upd(i, { note: v.slice(0, 60) })} placeholder="a short note · e.g. beginner night, ikon pass" placeholderTextColor={c.ph}
+          style={{ height: 40, borderRadius: rad.sm, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12, fontSize: 15, fontFamily: fonts.body, color: c.ink }} />
+        <Row gap={8}>
+          <T size={13} weight="semi" style={{ flex: 1 }}>spots</T>
+          <Stepper label="spots" width={64} value={o.cap ? String(o.cap) : "no limit"} onMinus={() => upd(i, { cap: o.cap && o.cap > 5 ? o.cap - 5 : null })} onPlus={() => upd(i, { cap: (o.cap ?? 0) + 5 })} minusOff={!o.cap} />
+        </Row>
+        {(["open", "ann"] as const).map((k) => {
+          const v = k === "open" ? o.openAt : o.announceAt, key = `${k}:${i}`;
+          return (
+            <View key={k} style={{ gap: 6 }}>
+              <Row gap={6} style={{ flexWrap: "wrap" }}>
+                <T size={13} weight="semi" style={{ width: 118 }}>{k === "open" ? "sign-ups open" : "announce it"}</T>
+                <Choice label="now" on={!v} onPress={() => { upd(i, k === "open" ? { openAt: null } : { announceAt: null }); setPick(null); }} />
+                <Choice icon="clock" label={v ? when(v) : "pick a time"} on={!!v} onPress={() => { if (!v) upd(i, k === "open" ? { openAt: new Date(Math.max(Date.now() + 864e5, (i < 0 ? first : dates[i].at)?.getTime() ?? 0) - 7 * 864e5) } : { announceAt: new Date(Math.max(Date.now() + 864e5, ((i < 0 ? first : dates[i].at)?.getTime() ?? 0) - 14 * 864e5)) }); setPick(pick === key ? null : key); }} />
+              </Row>
+              {pick === key && v ? <DatePick value={v} onChange={(d) => upd(i, k === "open" ? { openAt: d } : { announceAt: d })} onClose={() => setPick(null)} /> : null}
+            </View>
+          );
+        })}
+        <T size={11.5} color={c.muted}>{"until it's announced, people see the day and \"details soon\". you can switch any of this later from the event page"}</T>
+      </View>
+    );
+  };
+  const Num = ({ n }: { n: number }) => <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.tanTint }}><T size={12} weight="black">{n}</T></View>;
+  const Gear = ({ i }: { i: number }) => {
+    const o = opts(i), set = !!(o.note || o.cap || o.openAt || o.announceAt);
+    return (
+      <Pressable accessibilityLabel="Options for this date" hitSlop={6} onPress={() => setOpen(open === i ? null : i)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...(open === i ? polishedInk(c) : polished(c)), ...(pressed ? { opacity: 0.8 } : null) })}>
+        <Icon name="tune" size={12} color={open === i ? c.bg : c.ink} /><T size={12} weight="bold" color={open === i ? c.bg : c.ink}>{set ? "options ·" : "options"}{set ? " set" : ""}</T>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 4 }}>
+      <Row gap={8} style={{ paddingTop: 2, paddingBottom: 4 }}>
+        <T size={13} weight="black" style={{ flex: 1 }}>{dates.length + 1} dates in this post</T>
+        <Pressable hitSlop={8} onPress={onOff}><T size={12.5} weight="bold" color={c.muted2}>just one date</T></Pressable>
+      </Row>
+      {/* the first date is the event itself */}
+      <View style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+        <Row gap={10} style={{ minHeight: 50 }}>
+          <Num n={1} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={15} weight="semi" asis lines={1}>{title.trim() || "the first date"}</T>
+            <T size={12} color={c.muted2}>{first ? when(first) : "pick a time above"}</T>
+          </View>
+          <Gear i={-1} />
+        </Row>
+        {open === -1 ? options(-1) : null}
+      </View>
+      {dates.map((d, i) => (
+        <View key={i} style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+          <Row gap={10} style={{ minHeight: 54 }}>
+            <Num n={i + 2} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={`Name of date ${i + 2}`} value={d.t} onChangeText={(v) => upd(i, { t: v.slice(0, 60) })} placeholder={`name it · e.g. ${["Killington", "week 2", "rehearsal"][i % 3]}`} placeholderTextColor={c.ph}
+                style={{ height: 30, padding: 0, fontSize: 15, fontFamily: fonts.bodySemi, color: c.ink }} />
+              <Pressable hitSlop={4} onPress={() => setPick(pick === `at:${i}` ? null : `at:${i}`)}><T size={12} weight="semi" color={c.roseInk}>{when(d.at)} · change</T></Pressable>
+            </View>
+            <Gear i={i} />
+            <Pressable accessibilityLabel="Remove this date" hitSlop={6} onPress={() => { setDates(dates.filter((_, k) => k !== i)); setOpen(null); if (dates.length === 1) onOff(); }} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={c.muted2} /></Pressable>
+          </Row>
+          {pick === `at:${i}` ? <DatePick value={d.at} onChange={(v) => upd(i, { at: v })} onClose={() => setPick(null)} /> : null}
+          {open === i ? options(i) : null}
+        </View>
+      ))}
+      <Row gap={6} style={{ flexWrap: "wrap", paddingTop: 8, borderTopWidth: 1, borderTopColor: c.div }}>
+        <Choice icon="plus" label="add a date" dashed onPress={() => { const last = dates.length ? dates[dates.length - 1].at : first ?? new Date(); setDates([...dates, { at: new Date(last.getTime() + 7 * 864e5), t: "" }]); }} />
+        {/* the weekly meeting in one tap: the same day and time, every week */}
+        {([[4, "weekly × 4"], [8, "weekly × 8"], [0, "weekly all semester"]] as const).map(([n, label]) => (
+          <Choice key={label} label={label} onPress={() => {
+            const f = first ?? new Date();
+            const y = f.getFullYear(), ends = [new Date(y, 4, 8), new Date(y, 11, 14), new Date(y + 1, 4, 8)].find((d) => d.getTime() > f.getTime() + 7 * 864e5)!;
+            const count = n || Math.min(16, Math.floor((ends.getTime() - f.getTime()) / (7 * 864e5)));
+            setDates(Array.from({ length: count }, (_, k) => ({ at: new Date(f.getTime() + (k + 1) * 7 * 864e5), t: title.trim() || "weekly meeting" })));
+            toast(`added ${count} weekly dates · rename or remove any`);
+          }} />
+        ))}
+      </Row>
+    </View>
+  );
+}
+
 function EventForm({ frame, report, restore }: FormProps) {
   const c = useColors();
   const toast = useToast();
@@ -599,7 +701,8 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [closeOn, setCloseOn] = useState(false);
   const [closeAt, setCloseAt] = useState(() => new Date(Date.now() + 2 * 86400e3));
   const [series, setSeries] = useState(false);
-  const [dates, setDates] = useState<{ at: Date; t: string }[]>([]);
+  const [dates, setDates] = useState<SeriesDate[]>([]);
+  const [firstOpt, setFirstOpt] = useState<Omit<SeriesDate, "at" | "t">>({});
   const [editDate, setEditDate] = useState<number | null>(null);
   const [guests, setGuests] = useState(0);
   const [form, setForm] = useState("");
@@ -644,7 +747,8 @@ function EventForm({ frame, report, restore }: FormProps) {
       } as any);
       const id = (e as any).id as string;
       const more_ = series ? dates.filter((d) => d.t.trim()) : [];
-      if (more_.length) await api.setEventDates(id, [{ starts_at: start.toISOString(), title: title.trim(), cover_path }, ...more_.map((d) => ({ starts_at: d.at.toISOString(), title: d.t.trim() }))]);
+      const extra = (o: Omit<SeriesDate, "at" | "t">) => ({ note: o.note?.trim() || null, capacity: o.cap ?? null, signups_open_at: o.openAt?.toISOString() ?? null, announce_at: o.announceAt?.toISOString() ?? null });
+      if (more_.length) await api.setEventDates(id, [{ starts_at: start.toISOString(), title: title.trim(), cover_path, ...extra(firstOpt) }, ...more_.map((d) => ({ starts_at: d.at.toISOString(), title: d.t.trim(), ...extra(d) }))]);
       if (sees === "invite") {
         let ids = [...inv];
         if (invMembers && host) { const o = await api.org(host); ids = [...ids, ...((o as any).members ?? []).map((m: any) => m.user.id)]; }
@@ -730,12 +834,17 @@ function EventForm({ frame, report, restore }: FormProps) {
       <SecLabel>when and where</SecLabel>
       <FormCard>
         <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
-        {/* more than one event in one post (a trip, a week of events, a weekly meeting): each gets its own date and name */}
-        <Pressable accessibilityRole="button" onPress={() => { setMore(true); if (!series) { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 86400e3), t: "" }]); } }}
-          style={({ pressed }) => ({ alignSelf: "flex-start", marginLeft: 16, marginBottom: 12, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
-          <Icon name="plus" size={13} color={c.roseInk} />
-          <T size={13} weight="bold" color={c.roseInk}>{series && dates.length ? `${dates.length} more in this post · edit` : "another event in this post"}</T>
-        </Pressable>
+        {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
+        {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : (
+          <Pressable accessibilityRole="button" onPress={() => { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }}
+            style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Icon name="plus" size={15} color={c.roseInk} />
+            <View style={{ flex: 1 }}>
+              <T size={13.5} weight="bold" color={c.roseInk}>add more dates</T>
+              <T size={11.5} color={c.muted2}>one post for a trip series or weekly meetings · each date gets its own sign-ups</T>
+            </View>
+          </Pressable>
+        )}
         <Hair />
         <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null} />
@@ -941,38 +1050,6 @@ function EventForm({ frame, report, restore }: FormProps) {
                   <LineRow label="sign-ups close" sub="stop sign-ups at a set time" right={<Toggle on={closeOn} onPress={() => setCloseOn(!closeOn)} label="Sign-ups close" />} />
                   {closeOn ? <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><DatePick value={closeAt} onChange={setCloseAt} onClose={() => {}} /></View> : null}
                 </>
-              ) : null}
-              <LineRow label="repeats, or more than one date" sub="a weekly meeting, a trip with several days" right={<Toggle on={series} onPress={() => { setSeries(!series); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }} label="More than one date" />} />
-              {series ? (
-                <View style={{ gap: 6, paddingHorizontal: 16, paddingBottom: 12 }}>
-                  {/* the weekly meeting in one tap: the same day and time, every week */}
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingBottom: 4 }}>
-                    <T size={12.5} weight="semi" color={c.muted2}>every week for</T>
-                    {([[4, "4 weeks"], [8, "8 weeks"], [12, "12 weeks"], [0, "the semester"]] as const).map(([n, label]) => (
-                      <Pressable key={label} accessibilityRole="button" onPress={() => {
-                        const first = when.at ?? new Date();
-                        // the semester: up to mid december or early may, whichever comes next
-                        const y = first.getFullYear(), ends = [new Date(y, 4, 8), new Date(y, 11, 14), new Date(y + 1, 4, 8)].find((d) => d.getTime() > first.getTime() + 7 * 864e5)!;
-                        const count = n || Math.min(16, Math.floor((ends.getTime() - first.getTime()) / (7 * 864e5)));
-                        setDates(Array.from({ length: count }, (_, k) => ({ at: new Date(first.getTime() + (k + 1) * 7 * 864e5), t: title.trim() || "weekly meeting" })));
-                        toast(`added ${count} weekly dates · edit or remove any of them`);
-                      }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.edge, justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
-                        <T size={12.5} weight="semi">{label}</T>
-                      </Pressable>
-                    ))}
-                  </View>
-                  {dates.map((d, i) => (
-                    <View key={i}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderBottomWidth: 1, borderBottomColor: c.div }}>
-                        <Pressable onPress={() => setEditDate(editDate === i ? null : i)} style={{ width: "38%", minHeight: 42, justifyContent: "center", paddingHorizontal: 12 }}><T size={15} weight="semi">{dayLabel(d.at).replace(",", "")}</T></Pressable>
-                        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What" value={d.t} onChangeText={(v) => setDates(dates.map((x, k) => (k === i ? { ...x, t: v.slice(0, 60) } : x)))} placeholder="what's happening" placeholderTextColor={c.ph} style={{ flex: 1, minWidth: 0, minHeight: 42, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
-                        <Pressable accessibilityLabel="Remove date" onPress={() => setDates(dates.filter((_, k) => k !== i))} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><T size={18} color={c.muted}>×</T></Pressable>
-                      </View>
-                      {editDate === i ? <DatePick value={d.at} onChange={(v) => setDates(dates.map((x, k) => (k === i ? { ...x, at: v } : x)))} onClose={() => setEditDate(null)} /> : null}
-                    </View>
-                  ))}
-                  <Pressable onPress={() => { const last = dates.length ? dates[dates.length - 1].at : when.at ?? new Date(); setDates([...dates, { at: new Date(last.getTime() + 7 * 86400e3), t: "" }]); }} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.grey2, justifyContent: "center" }}><T size={13} weight="semi" color={c.tanInk}>+ add a date</T></Pressable>
-                </View>
               ) : null}
               <Hair />
               <LineRow label="guests" sub="people can bring a +1 · we check if they're on rally" right={<Stepper label="guests" width={58} value={guests ? `up to ${guests}` : "none"} onMinus={() => setGuests(Math.max(0, guests - 1))} onPlus={() => setGuests(Math.min(10, guests + 1))} minusOff={!guests} />} />
