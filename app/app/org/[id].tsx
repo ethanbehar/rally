@@ -2,6 +2,7 @@ import { shareUrl } from "@/lib/shareUrl";
 import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
 import { OrgFunds } from "@/components/FundBoostCard";
 import { MonthCal } from "@/components/MonthCal";
+import { EventCover } from "@/components/EventCover";
 import { OrgWelcome } from "@/components/OrgWelcome";
 import { LinearGradient } from "expo-linear-gradient";
 import { OrgHoursSection } from "@/components/OrgHours";
@@ -204,6 +205,30 @@ export default function OrgScreen() {
           <MonthCal events={events} accent={accent} />
         </View>
       )}
+      {/* what they've been up to: the last two months' events as photo cards, newest first, so a club page shows
+          real people and nights out, not only what's next */}
+      {(() => {
+        const now = Date.now();
+        const past = events.filter((ev) => new Date(ev.ends_at ?? ev.starts_at).getTime() < now).reverse().slice(0, 8);
+        if (!past.length) return null;
+        return (
+          <View style={{ gap: 8 }}>
+            <T size={19} weight="display">lately</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+              {past.map((ev) => (
+                <Pressable key={ev.id} accessibilityLabel={ev.title} onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => ({ width: 140, height: 176, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft, opacity: pressed ? 0.88 : 1 })}>
+                  <EventCover e={{ ...ev, org: o }} />
+                  <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.72)"]} locations={[0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+                  <View style={{ position: "absolute", left: 10, right: 10, bottom: 10, gap: 1 }}>
+                    <T size={14} weight="black" color={fx.cream} asis lines={2}>{ev.title}</T>
+                    <T size={11.5} weight="bold" color="rgba(255,253,246,0.85)">{new Date(ev.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T>
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        );
+      })()}
       {/* weekly hours sit wherever the page puts its "weekly hours" block; without one, here */}
       {(pg.sections ?? []).some((x) => x.kind === "hours") ? null : <OrgHoursSection orgId={o.id} canEdit={!!mine && mine.role !== "member"} />}
       {o.kind === "greek" && !mine ? (
