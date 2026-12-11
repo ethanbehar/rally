@@ -586,3 +586,32 @@ built-in drawn scenes; RPI's traditions written up.
   the last two open "more options"). Sign-ups show as a row only once on.
 - Feed: an open task counts as posted within the last 20 hours (just now once due within 18 hours), and if no task is
   in the first five of what you haven't seen, the best one moves to third.
+
+## Dec 11 · overnight pass (migrations 283–286)
+- Flow tests (`supabase/tests/10_flows.sql`, `20_more.sql`) caught up with newer migrations; the class-year space check
+  passes again. New tests 49–51 cover the pieces below. All pass on local Postgres; a fresh build applies all 286.
+- Chat catch-up line: `useMessages` keeps your last-read time (`["readBefore", id]`) before marking read, so the line
+  also shows when a chat is opened from a notification.
+- Tips: "write up" opens the event form with the tip's first line as the title and the tip plus its link as the
+  description, and credits the tipper when the event posts (`tipClose`).
+- 283 close-friend nudges: "friends going" nudges only go to people whose close-friends lists include you. Someone
+  with no list still gets nudges from every friend.
+- 284 member lists locked: `org_members` rows are readable only per `can_see_membership` (yourself, officers, members,
+  friends, mods/admins, or people who don't hide their orgs). `member_count(orgs)` is a computed column, so headers
+  count everyone active even when some rows are hidden (and no longer count requested or invited rows).
+- Money names: "rally balance" and "cash out" everywhere (you tab, money, cash out, Stripe return, settings).
+- 285 `analytics_features(days, school)`: per-feature people and use against the period before, an events funnel
+  (opened → saved → going → checked in) with the biggest events, and orgs (most active, gone quiet). Admin → usage has
+  three new folded sections and three more "needs a look" flags.
+- 286 `event_host_stats(e)`: hosts see opened, shared, saved, going and came, and who said going this week, on the
+  event's host tools.
+- Home's move-out swap button only shows in season (`swapSoon`).
+- Photos: every campus category banner falls back to its own photo (`CAT_PHOTOS` in CampusCats). `PhotoHero` puts a
+  photo, back, title and one line across the top of plain pages (classes, graduating, friends, your class, where you
+  live, study spots, campus guide, moments, regular spots, challenges, borrow & lend, shoutouts, your list). Photos come
+  from `public/demo` (`demoPhoto`). Buttons over a photo use `GLASS`.
+- Org pages: a "lately" row of the last two months' events as photo cards.
+- Copy: the longest student-facing descriptions are shorter, page descriptions moved into the banner line, onboarding's
+  unreachable location and notification steps are gone, and the week's "add a block" button says "classes".
+- Not checked on a phone or in a browser: Playwright's browser download was blocked in this session, so none of the
+  Dec 11 screens have screenshots yet.
